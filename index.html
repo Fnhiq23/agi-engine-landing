@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGI Engine — 隐私优先的记忆基础设施 · 记忆可携带、可验证擦除</title>
+<meta name="description" content="隐私优先的记忆基础设施：记忆以开放格式留在你的设备，可携带、可审阅、可验证擦除；跨设备传输在本地密封、密钥不出设备。当前交付=格式+接口+索引验证；真实跨设备 E2EE 同步为路线图，尚未实现。AGI 是北极星不是现有能力。自带 Key 直连模型商，14 种语言。">
+<link rel="canonical" href="https://fnhiq23.github.io/agi-engine-landing/">
+<meta property="og:title" content="AGI Engine — 隐私优先的记忆基础设施 · Your memory. Your format. Your keys.">
+<meta property="og:description" content="Portable, verifiable-erasure memory infrastructure. Memories stay on your device in an open, reviewable format; you seal them locally for transfer. Cross-device E2EE relay is roadmap, not shipped.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fnhiq23.github.io/agi-engine-landing/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://fnhiq23.github.io/agi-engine-landing/assets/og-image.png">
+<meta property="og:image:secure_url" content="https://fnhiq23.github.io/agi-engine-landing/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AGI Engine — 隐私优先的记忆基础设施：记忆可携带、可验证擦除、密钥自持">
+<meta name="twitter:title" content="AGI Engine — 隐私优先的记忆基础设施">
+<meta name="twitter:description" content="记忆可携带、可验证擦除、密钥自持。本地优先，开源可审计。AGI 是路线图北极星，非现有能力。">
+<meta name="twitter:image" content="https://fnhiq23.github.io/agi-engine-landing/assets/og-image.png">
+<meta name="twitter:image:alt" content="AGI Engine 分享卡片">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AGI Engine","applicationCategory":"ProductivityApplication","operatingSystem":"Web browser","description":"Privacy-first, portable memory infrastructure: memories stay on your device in an open, reviewable, verifiable-erasure format; transfer is sealed client-side with keys that never leave the device. Delivered now: format + read/write API + integration-index verification; cross-device E2EE relay is roadmap, not implemented. AGI is a roadmap north star, not an implemented capability — no AGI or digital human is delivered. Local-first PWA with BYOK and on-device identity layer.","offers":[{"@type":"Offer","name":"Pro Annual","price":"100","priceCurrency":"USD"},{"@type":"Offer","name":"Pro Monthly","price":"15","priceCurrency":"USD"}]}
+</script>
+<style>
+:root{--bg:#0a0d12;--bg2:#0f141b;--card:#141b24;--line:#222e3b;--fg:#e8eef4;--muted:#8b9bab;--acc:#00e5a0;--acc2:#38bdf8;--amb:#ffb84d;--red:#ff6b6b;--grad:linear-gradient(135deg,#00e5a0,#38bdf8)}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.glow{position:fixed;border-radius:50%;filter:blur(120px);opacity:.16;pointer-events:none;z-index:0}
+.glow.a{width:520px;height:520px;background:#00e5a0;top:-180px;left:-120px}.glow.b{width:480px;height:480px;background:#38bdf8;top:120px;right:-160px}
+.content{position:relative;z-index:1}
+nav{position:sticky;top:0;z-index:50;background:rgba(10,13,18,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.4px}.logo .mark{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:16px}
+.nav-links{display:flex;gap:26px;align-items:center;font-size:14px;color:var(--muted)}.nav-links a:hover{color:var(--fg)}.nav-cta{display:flex;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:12px;font-weight:700;font-size:15px;border:1px solid transparent;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-primary{background:var(--grad);color:#04120d;box-shadow:0 6px 24px rgba(0,229,160,.22)}.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(0,229,160,.34)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--fg)}.btn-ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn-sm{padding:9px 16px;font-size:13px;border-radius:10px}
+.lang-wrap{position:relative}.lang-btn{background:transparent;border:1px solid var(--line);border-radius:9px;padding:7px 11px;color:var(--muted);font-size:13px;cursor:pointer}
+.globe-ic{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;position:relative;vertical-align:-2px;margin-right:3px}.globe-ic::before{content:"";position:absolute;inset:0;border-radius:50%;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:scaleX(.45)}
+.lang-menu{position:absolute;top:42px;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:none;grid-template-columns:1fr 1fr;gap:2px;min-width:230px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.lang-menu.open{display:grid}.lang-menu button{background:transparent;border:0;color:var(--muted);padding:8px 10px;text-align:left;border-radius:7px;cursor:pointer;font-size:13px}
+.lang-menu button:hover,.lang-menu button.active{background:rgba(0,229,160,.1);color:var(--acc)}
+header{padding:76px 0 40px;text-align:center}
+.badge-top{display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.25);color:var(--acc);padding:7px 14px;border-radius:100px;font-size:13px;font-weight:600;margin-bottom:26px}
+.badge-top .dot{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+h1{font-size:clamp(34px,6.2vw,62px);line-height:1.12;letter-spacing:-2px;font-weight:850;max-width:900px;margin:0 auto}h1 .hl{color:var(--amb)}
+.sub{font-size:clamp(15px,2.3vw,19px);color:var(--muted);max-width:720px;margin:22px auto 0;line-height:1.7}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:34px 0 20px}.hero-note{font-size:12.5px;color:var(--muted)}.hero-note span{color:var(--acc)}
+.roadmap{margin:48px auto 0;max-width:940px;text-align:left}
+.roadmap-h{font-size:13px;color:var(--acc);font-weight:700;text-align:center;margin-bottom:14px;letter-spacing:.02em}
+.roadmap-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rm-stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 14px}
+.rm-stage.rm-now{border-color:var(--acc);background:linear-gradient(135deg,var(--card),rgba(0,229,160,.06))}
+.rm-phase{font-size:11px;color:var(--muted);font-weight:700}
+.rm-slogan{font-size:14px;font-weight:750;margin:6px 0;line-height:1.4}
+.rm-ev{font-size:11px;color:var(--muted);line-height:1.5;min-height:30px}
+.rm-badge{display:inline-block;margin-top:8px;font-size:10px;font-weight:700;border-radius:20px;padding:3px 9px;background:var(--acc);color:#04120d}
+.rm-badge.rm-plan{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.rm-note{font-size:11px;color:var(--muted);line-height:1.6;text-align:center;margin-top:12px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px}
+@media(max-width:720px){.roadmap-row{grid-template-columns:1fr}.rm-ev{min-height:0}}
+.flow{margin:56px auto 0;max-width:860px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;text-align:left}
+.flow-title{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;margin-bottom:20px;text-align:center}
+.flow-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.flow-node{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;min-width:150px;text-align:center}
+.flow-node .ic{font-size:22px}.flow-node .t{font-size:13px;font-weight:700;margin-top:6px}.flow-node .s{font-size:11px;color:var(--muted);margin-top:2px}
+.flow-node.mine{border-color:rgba(0,229,160,.4)}.flow-node.mine .t{color:var(--acc)}.flow-arrow{color:var(--muted);font-size:20px}.flow-x{color:var(--red)!important;font-size:12px;font-weight:700;margin-top:6px}
+.trust-strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg2);margin-top:24px}
+.trust-strip .wrap{display:flex;justify-content:center;gap:clamp(20px,5vw,64px);flex-wrap:wrap;padding:24px}.stat{text-align:center}.stat .n{font-size:22px;font-weight:850;color:var(--acc);letter-spacing:-.5px}.stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+section{padding:82px 0}.eyebrow{color:var(--acc);font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-align:center;margin-bottom:14px}
+h2{font-size:clamp(28px,4.5vw,42px);letter-spacing:-1.2px;text-align:center;font-weight:820;line-height:1.2}.sec-sub{color:var(--muted);text-align:center;max-width:640px;margin:16px auto 0;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin-top:44px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;transition:.2s}
+.card:hover{border-color:rgba(0,229,160,.35);transform:translateY(-3px)}.card .ic{font-size:26px;margin-bottom:14px}.card h3{font-size:18px;margin-bottom:8px}.card p{color:var(--muted);font-size:14px;line-height:1.7}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:44px}.step{position:relative;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.step:before{counter-increment:s;content:counter(s);position:absolute;top:-14px;left:20px;background:var(--grad);color:#04120d;font-weight:850;font-size:14px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.step h3{font-size:16px;margin:8px 0 6px}.step p{font-size:13.5px;color:var(--muted)}
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:820px;margin:48px auto 0;align-items:stretch}.price-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px;position:relative}
+.price-card.featured{border-color:var(--acc);box-shadow:0 0 0 1px rgba(0,229,160,.2),0 20px 60px rgba(0,229,160,.08)}
+.price-tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--grad);color:#04120d;font-size:12px;font-weight:800;padding:5px 14px;border-radius:100px}
+.price-name{font-size:15px;color:var(--muted);font-weight:600}.price-amount{font-size:46px;font-weight:850;letter-spacing:-2px;margin:12px 0 2px}.price-amount small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
+.price-anchor{font-size:13px;color:var(--muted);text-decoration:line-through}.price-save{display:inline-block;background:rgba(0,229,160,.12);color:var(--acc);font-size:12px;font-weight:700;padding:4px 10px;border-radius:100px;margin:8px 0 18px}
+.price-feats{list-style:none;margin:18px 0 24px}.price-feats li{padding:7px 0;font-size:14px;color:var(--fg);border-bottom:1px solid rgba(255,255,255,.04)}.price-feats li:before{content:'✓';color:var(--acc);font-weight:800;margin-right:10px}
+.price-card .btn{width:100%}.pricing-foot{text-align:center;margin-top:26px;font-size:13px;color:var(--muted)}.pricing-foot a{color:var(--acc);text-decoration:underline}
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:44px}.risk{text-align:center;padding:22px;background:rgba(0,229,160,.04);border:1px solid rgba(0,229,160,.14);border-radius:16px}
+.risk .ic{font-size:24px;margin-bottom:10px}.risk h4{font-size:15px;margin-bottom:5px}.risk p{font-size:12.5px;color:var(--muted)}
+.proof{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.proof-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:40px}
+.proof-item{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.proof-item .ic{font-size:22px;margin-bottom:10px}.proof-item h4{font-size:15px;margin-bottom:6px}.proof-item p{font-size:13px;color:var(--muted)}.proof-item a{color:var(--acc);text-decoration:underline;font-size:12px}
+.faq-list{max-width:780px;margin:44px auto 0}.faq-item{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--card);overflow:hidden}
+.faq-q{padding:18px 22px;cursor:pointer;font-weight:650;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:12px}.faq-q:after{content:'+';color:var(--acc);font-size:20px;font-weight:400;transition:.2s}.faq-item.open .faq-q:after{transform:rotate(45deg)}
+.faq-a{display:none;padding:0 22px 20px;color:var(--muted);font-size:14px;line-height:1.75}.faq-item.open .faq-a{display:block}.faq-a a{color:var(--acc);text-decoration:underline}
+.devband{background:linear-gradient(135deg,rgba(0,229,160,.08),rgba(56,189,248,.06));border:1px solid rgba(0,229,160,.2);border-radius:22px;padding:40px;margin-top:20px;text-align:center}
+.devband h3{font-size:24px;margin-bottom:12px}.devband p{color:var(--muted);max-width:620px;margin:0 auto 22px;font-size:15px}.devband .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.final{text-align:center;padding:96px 0}.final h2{font-size:clamp(30px,5vw,48px)}.final .sub{margin:18px auto 30px}
+footer{border-top:1px solid var(--line);padding:46px 0 34px;color:var(--muted);font-size:13px}.foot-grid{display:flex;justify-content:space-between;flex-wrap:wrap;gap:30px}
+.foot-brand{max-width:320px}.foot-brand .logo{margin-bottom:10px;color:var(--fg)}.foot-col h5{color:var(--fg);font-size:13px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+.foot-col a{display:block;padding:4px 0;color:var(--muted)}.foot-col a:hover{color:var(--acc)}.foot-bottom{border-top:1px solid var(--line);margin-top:34px;padding-top:20px;text-align:center;font-size:12px}
+@media(max-width:760px){nav .wrap{flex-wrap:wrap;gap:10px}.nav-links{display:flex;order:3;width:100%;gap:18px;overflow-x:auto;white-space:nowrap;padding:4px 0 8px;-webkit-overflow-scrolling:touch}header{padding:52px 0 30px}section{padding:60px 0}.flow-row{gap:8px}.flow-arrow{transform:rotate(90deg)}.trust-strip .wrap{gap:24px}}
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+<nav><div class="wrap">
+  <a href="#top" class="logo"><span class="mark">◈</span> AGI Engine</a>
+  <div class="nav-links"><a href="#how" data-i18n="nav_how">如何工作</a><a href="#features" data-i18n="nav_features">功能</a><a href="#pricing" data-i18n="nav_pricing">定价</a><a href="#faq" data-i18n="nav_faq">FAQ</a><a href="#developers" data-i18n="nav_dev">开发者</a></div>
+  <div class="nav-cta"><div class="lang-wrap"><button class="lang-btn" onclick="toggleLang()"><span class="globe-ic" aria-hidden="true"></span> <span id="langCur">简体中文</span></button><div class="lang-menu" id="langMenu"></div></div><a href="pricing.html" class="btn btn-primary btn-sm" data-cta="nav" data-i18n="cta_free">免费开始</a></div>
+</div></nav>
+<div class="content" id="top">
+<header><div class="wrap">
+  <div class="badge-top"><span class="dot"></span><span data-i18n="badge_top">开源 · 本地优先 · 零数据上传</span></div>
+  <h1 data-i18n="hero_h1">记忆不进我们的服务器，<span class="hl">只留在你自己的设备。</span></h1>
+  <p class="sub" data-i18n="hero_sub">每一条笔记、每一次对话，本该留在你自己的设备里。导出可加密备份，钥匙自持，随时完整导出。免费开始，年付一次付清更省。</p>
+  <div class="hero-cta"><a href="pricing.html" class="btn btn-primary" data-cta="hero-free" data-i18n="hero_cta1">把记忆留在本地 · 免费开始</a><a href="#pricing" class="btn btn-ghost" data-cta="hero-pricing" data-i18n="hero_cta2">了解定价</a></div>
+  <div class="hero-note" data-i18n="hero_note">无需信用卡 · <span>随时取消</span> · 数据随时完整导出</div>
+  <div class="roadmap">
+    <div class="roadmap-h" data-i18n="rm_head">路线图 · AGI 是北极星，不是今天的能力声明</div>
+    <div class="roadmap-row">
+      <div class="rm-stage rm-now">
+        <div class="rm-phase" data-i18n="rm_p0">现在 · 记忆层</div>
+        <div class="rm-slogan" data-i18n="rm_s0">AGI 数字人的记忆底座</div>
+        <div class="rm-ev" data-i18n="rm_e0">跨会话记忆 · 本地身份层 · 数据可导出</div>
+        <div class="rm-badge" data-i18n="rm_b0">当前阶段 · 已交付</div>
+      </div>
+      <div class="rm-stage">
+        <div class="rm-phase" data-i18n="rm_p1">12–18 个月 · 人格层</div>
+        <div class="rm-slogan" data-i18n="rm_s1">从记忆到人格</div>
+        <div class="rm-ev" data-i18n="rm_e1a">已交付：身份层建模（SOUL/IDENTITY/USER）· 情感状态追踪（Heartbeat 本地时间感）</div>
+        <div class="rm-ev" style="color:var(--acc);" data-i18n="rm_e1b">已交付：关系模型（本地台账）· 人格一致性引擎（本地评分）· 跨会话人格演化（本地时间线）</div>
+        <div class="rm-badges" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <span class="rm-badge" style="background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.35);color:var(--acc);" data-i18n="rm_b1a">部分已交付</span>
+          <span class="rm-badge" style="background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.35);color:var(--acc);" data-i18n="rm_b1b">其余规划中</span>
+        </div>
+      </div>
+      <div class="rm-stage">
+        <div class="rm-phase" data-i18n="rm_p2">24 个月+ · 具身层</div>
+        <div class="rm-slogan" data-i18n="rm_s2">让记忆拥有面孔与声音</div>
+        <div class="rm-ev" data-i18n="rm_e2a">已交付：语音输入/朗读（Web Speech）· 具身接口预留（模型无关 JSON）· 生成内容标识</div>
+        <div class="rm-ev" style="color:var(--acc);" data-i18n="rm_e2b">已交付：多模态人格输出（参数建议）· 视觉具身（程序化抽象形象）· 本地边缘部署（离线核验）</div>
+        <div class="rm-badges" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <span class="rm-badge" style="background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.35);color:var(--acc);" data-i18n="rm_b2a">接口与语音已交付</span>
+          <span class="rm-badge" style="background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.35);color:var(--acc);" data-i18n="rm_b2b">具身仍前瞻预留</span>
+        </div>
+      </div>
+    </div>
+    <div class="rm-note" data-i18n="rm_note">当前产品是记忆底座，尚未实现 AGI 或数字人。以上为路线图愿景，不是已交付功能。</div>
+  </div>
+  <div class="flow"><div class="flow-title" data-i18n="flow_title">你的数据，只走这条路径</div><div class="flow-row">
+    <div class="flow-node mine"><div class="ic">💻</div><div class="t" data-i18n="flow_n1">你的浏览器</div><div class="s" data-i18n="flow_n1s">本地运行</div></div><div class="flow-arrow">→</div>
+    <div class="flow-node mine"><div class="ic">◈</div><div class="t" data-i18n="flow_n2">导出可选加密</div><div class="s" data-i18n="flow_n2s">口令只有你知道</div></div><div class="flow-arrow">→</div>
+    <div class="flow-node mine"><div class="ic">◇</div><div class="t" data-i18n="flow_n3">你的设备</div><div class="s" data-i18n="flow_n3s">localStorage</div></div><div class="flow-arrow">···</div>
+    <div class="flow-node"><div class="ic">☁️</div><div class="t" data-i18n="flow_n4">我们的服务器</div><div class="s flow-x" data-i18n="flow_n4s">✕ 永不存储你的记忆</div></div>
+  </div></div>
+</div></header>
+<div class="trust-strip"><div class="wrap">
+  <div class="stat"><div class="n">AES-256</div><div class="l" data-i18n="stat1">GCM 加密导出</div></div>
+  <div class="stat"><div class="n">210K</div><div class="l" data-i18n="stat2">PBKDF2 迭代</div></div>
+  <div class="stat"><div class="n">0</div><div class="l" data-i18n="stat3">记忆上传服务器</div></div>
+  <div class="stat"><div class="n">14</div><div class="l" data-i18n="stat4">种语言界面</div></div>
+  <div class="stat"><div class="n">100%</div><div class="l" data-i18n="stat5">数据可导出</div></div>
+</div></div>
+<section id="how"><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_how">HOW IT WORKS</div><h2 data-i18n="h2_how">三步，把 AI 变成“你的”</h2>
+  <p class="sec-sub" data-i18n="sub_how">不需要注册账号，不需要信任我们的服务器。打开即用，钥匙在你手里。</p>
+  <div class="steps">
+    <div class="step"><h3 data-i18n="step1t">打开就用</h3><p data-i18n="step1p">单文件应用，浏览器直接运行。免费版无需信用卡，先体验再决定。</p></div>
+    <div class="step"><h3 data-i18n="step2t">设置你的钥匙</h3><p data-i18n="step2p">填入你自己的 LLM API Key（OpenAI / Anthropic / OpenRouter / 本地 Ollama），模型与花费都由你决定。</p></div>
+    <div class="step"><h3 data-i18n="step3t">加密导出备份</h3><p data-i18n="step3p">设一个只有你知道的口令，用 AES-256-GCM 加密导出的备份文件。口令不存不传，忘了无法找回。</p></div>
+  </div>
+</div></section>
+<section id="features"><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_feat">WHY AGI ENGINE</div><h2 data-i18n="h2_feat">隐私不是功能，是前提</h2>
+  <p class="sec-sub" data-i18n="sub_feat">大部分 AI 工具把你的对话存到云端。我们把它留在你手里——并且用数学保证。</p>
+  <div class="grid">
+    <div class="card"><div class="ic">◇</div><h3 data-i18n="f1t">钥匙只在你手里</h3><p data-i18n="f1p">口令经 PBKDF2（21 万次迭代）派生密钥，从不存储、从不上传。忘了口令？连我们也救不回——这正是加密该有的样子。</p></div>
+    <div class="card"><div class="ic">◆</div><h3 data-i18n="f2t">真正记得你的 AI</h3><p data-i18n="f2p">记忆与偏好在本地积累，越用越懂你。不锁定、不画像，数据始终属于你。</p></div>
+    <div class="card"><div class="ic">🔌</div><h3 data-i18n="f3t">模型自带，成本自控</h3><p data-i18n="f3p">用你自己的 API Key 直连模型商，不经过我们服务器。用哪个模型、花多少钱，你说了算。免费模型是另一条通道，对话正文会经服务端转发给模型商。</p></div>
+    <div class="card"><div class="ic">📦</div><h3 data-i18n="f4t">随时完整带走</h3><p data-i18n="f4p">一键导出全部数据。想走就走，不留残渣，没有任何绑定。</p></div>
+    <div class="card"><div class="ic">◇</div><h3 data-i18n="f5t">14 种语言</h3><p data-i18n="f5p">中文、英文、日文、韩文、西法德葡俄印阿等，按浏览器语言自动切换。</p></div>
+    <div class="card"><div class="ic">🎮</div><h3 data-i18n="f6t">用着用着就上瘾</h3><p data-i18n="f6p">连续签到、等级、成就、任务市场。把“保护隐私”变成一件有正反馈的事。</p></div>
+  </div>
+</div></section>
+<section id="protocol"><div class="wrap">
+  <div class="eyebrow" data-i18n="amp_eyebrow">记忆协议层 · MEMORY AS AN ASSET</div><h2 data-i18n="amp_h2">记忆不该被锁在任何一家公司里</h2>
+  <p class="sec-sub" data-i18n="amp_sub">把隐私从功能变成可携带的数据资产：开放格式、可审阅、可验证擦除。换模型、换工具，记忆不丢。</p>
+  <div class="grid">
+    <div class="card"><div class="ic">◇</div><h3 data-i18n="amp_c1t">开放格式 · 明文可审阅</h3><p data-i18n="amp_c1p">每条记忆是带版本、带来源的明文单元，你能直接读懂、直接修正。磁盘上可读可改，不需要先解密。</p></div>
+    <div class="card"><div class="ic">◈</div><h3 data-i18n="amp_c2t">本地密封 · 密钥不出设备</h3><p data-i18n="amp_c2p">跨设备传输时由你在本地用口令加密，中继（若启用）只见密文信封，永远看不到内容。</p></div>
+    <div class="card"><div class="ic">✓</div><h3 data-i18n="amp_c3t">可验证擦除 · 不是口头承诺</h3><p data-i18n="amp_c3p">用 SHA-256 承诺与内容哈希让"删了什么"可被独立核对，区分软删除与密码学擦除，不夸大。</p></div>
+    <div class="card"><div class="ic">⌁</div><h3 data-i18n="amp_c4t">集成索引 · 不做插件市场</h3><p data-i18n="amp_c4p">静态清单 + 主动探测 + 你显式确认才启用。清单是发现入口，不是信任根；不自签名冒充防克隆。</p></div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:36px;">
+    <span style="display:inline-block;padding:8px 16px;border-radius:100px;background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.35);color:var(--acc);font-size:13px;font-weight:700;" data-i18n="amp_now">已交付 · 格式 + 接口 + 索引验证</span>
+    <span style="display:inline-block;padding:8px 16px;border-radius:100px;background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.3);color:var(--amb);font-size:13px;font-weight:700;" data-i18n="amp_next">路线图 · 跨设备 E2EE 中继（尚未实现）</span>
+  </div>
+  <p style="max-width:780px;margin:26px auto 0;font-size:12.5px;color:var(--muted);line-height:1.7;text-align:center;" data-i18n="amp_note">我们不自称"定义了协议标准"。SAIHM 是个人草案，plur 是本地工具，云端记忆受监管行业不能用——我们只做可复现的工程事实，不把外部草案或竞品自测当护城河。</p>
+</div></section>
+
+<!-- 第50轮：授权路由器·记忆化策略引擎（路线图；保守叙事：不引用无法核实的Cage、不称标准、标明PWA边界） -->
+<section id="auth-router"><div class="wrap">
+  <div class="eyebrow" data-i18n="ar_eyebrow">授权路由器 · 记忆化策略引擎（路线图）</div>
+  <h2 data-i18n="ar_h2">不做密码管理器，也不做交易终端</h2>
+  <p class="sec-sub" data-i18n="ar_sub">我们只做三者之间的授权中介：把「你在什么条件下批准了什么」变成可累积、可审计的授权元数据。这是设计方向，不是已交付能力。</p>
+  <div class="grid">
+    <div class="card"><h3 data-i18n="ar_c1t">意图与执行分离</h3><p data-i18n="ar_c1p">代表性方案呈现同一趋势：模型只解读意图，确定性代码与硬件负责敏感动作，人保留最终批准权。这是行业趋势，不是标准或法律。</p></div>
+    <div class="card"><h3 data-i18n="ar_c2t">默认只读 · 人工批准</h3><p data-i18n="ar_c2p">策略状态机默认只读，写操作永不静默放行；白名单、限额、风险分级都需你显式确认。写权限切换随时可退回只读。</p></div>
+    <div class="card"><h3 data-i18n="ar_c3t">授权元数据可审计</h3><p data-i18n="ar_c3p">只记录 agent、操作类型、风险级别、批准/拒绝与时间，不存任何密码、私钥、助记词；与可携带记忆隔离，可一键清空。</p></div>
+    <div class="card"><h3 data-i18n="ar_c4t">记忆化策略偏好</h3><p data-i18n="ar_c4p">反复批准或拒绝的模式会成为下次的默认建议——这是策略记忆的复利，也是我们真正想做的护城河。</p></div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:36px;">
+    <span style="display:inline-block;padding:8px 16px;border-radius:100px;background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.35);color:var(--acc);font-size:13px;" data-i18n="ar_now">本版已交付 · 纯前端策略状态机 + 批准界面演示</span>
+    <span style="display:inline-block;padding:8px 16px;border-radius:100px;background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.3);color:var(--amb);font-size:13px;" data-i18n="ar_next">路线图 · 生物识别签名 / 资产写权限 / 系统自动化（未实现）</span>
+  </div>
+  <p style="max-width:780px;margin:26px auto 0;font-size:12.5px;color:var(--muted);line-height:1.7;text-align:center;" data-i18n="ar_note">诚实边界：本产品是浏览器 PWA，不具备 Secure Enclave / TEE / Touch ID 硬件签名能力；WebAuthn 仅做本机探测与注册，无服务端验签。所引用方案为参考架构，不是本产品已实现能力。</p>
+</div></section>
+<section id="pricing"><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_price">SIMPLE PRICING</div><h2 data-i18n="h2_price">年付一次付清，月付随时取消</h2>
+  <p class="sec-sub" data-i18n="sub_price">免费版永久可用。Pro 解锁当前已交付的全部能力——年付折合 $8.33/月，按月付算一年省 $80。</p>
+  <div class="pricing-grid">
+    <div class="price-card"><div class="price-name" data-i18n="p_free_name">Free</div><div class="price-amount">$0</div><div style="color:var(--muted);font-size:13px" data-i18n="p_free_desc">永久免费</div>
+      <ul class="price-feats"><li data-i18n="p_free_f1">本地 AI 对话</li><li data-i18n="p_free_f2">基础记忆存储</li><li data-i18n="p_free_f3">14 种语言</li><li data-i18n="p_free_f4">数据导出</li></ul>
+      <a href="pricing.html" class="btn btn-ghost" data-cta="free-tier" data-i18n="cta_free2">免费开始</a>
+    </div>
+    <div class="price-card featured"><div class="price-tag" data-i18n="p_best">最佳价值 · 省 $80 (44%)</div><div class="price-name">Pro Annual</div>
+      <div class="price-amount">$100<small data-i18n="p_year">/年</small></div><div class="price-anchor">$180 <span data-i18n="p_vs">按月付算一年</span></div><br><div class="price-save" data-i18n="p_save">折合 $8.33/月 · 省 $80 (44%)</div>
+      <ul class="price-feats"><li data-i18n="p_pro_f1">全部免费功能</li><li data-i18n="p_pro_f2">无限记忆 + 加密导出</li><li data-i18n="p_pro_f3">高级记忆搜索</li><li data-i18n="p_pro_f4">全部成就与任务</li><li data-i18n="p_pro_f5">推荐返利 · 好友各得 +1 月</li><li data-i18n="p_pro_f6">新功能优先体验</li></ul>
+      <a href="https://www.paypal.com/ncp/payment/SBJ2ZGWP7ACLQ" target="_blank" rel="noopener" class="btn btn-primary" data-cta="paypal-annual" data-i18n="cta_buy">年付 $100 · 立省 $80</a>
+    </div>
+  </div>
+  <div class="pricing-foot"><span data-i18n="pf1">月付 $15 可选 · </span><a href="https://www.paypal.com/ncp/payment/6SAYLMHK2ZHNE" target="_blank" rel="noopener" data-cta="paypal-monthly" data-i18n="pf2">立即月付</a><span data-i18n="pf3"> · 或 </span><a href="https://paypal.me/fnhiq23" target="_blank" rel="noopener" data-cta="paypal-me">PayPal.Me</a><span data-i18n="pf4" style="display:block;margin-top:8px">自带 API Key 的费用另计，由你与模型商直接结算。</span></div>
+</div></section>
+<section><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_risk">ZERO RISK</div><h2 data-i18n="h2_risk">先体验，再决定</h2>
+  <div class="risk-grid">
+    <div class="risk"><div class="ic">🆓</div><h4 data-i18n="r1t">先免费，无需信用卡</h4><p data-i18n="r1p">免费版永久可用，先确认它真的适合你。</p></div>
+    <div class="risk"><div class="ic">↩️</div><h4 data-i18n="r2t">随时取消，无合约</h4><p data-i18n="r2p">在 PayPal 一键取消自动付款，不被套牢。</p></div>
+    <div class="risk"><div class="ic">↗</div><h4 data-i18n="r3t">数据随时完整导出</h4><p data-i18n="r3p">不爽就带走所有数据，说走就走。</p></div>
+    <div class="risk"><div class="ic">◆️</div><h4 data-i18n="r4t">PayPal 买家保护</h4><p data-i18n="r4p">通过 PayPal 付款，受其买家保护政策覆盖。</p></div>
+  </div>
+</div></section>
+<section class="proof"><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_proof">BUILT ON TRUST, NOT HYPE</div><h2 data-i18n="h2_proof">没有虚假的“10 万用户”</h2>
+  <p class="sec-sub" data-i18n="sub_proof">我们刚起步。所以不靠编造的数字取信你，而是靠可验证的事实。</p>
+  <div class="proof-grid">
+    <div class="proof-item"><div class="ic">○</div><h4 data-i18n="pr1t">构建可核验</h4><p data-i18n="pr1p">代码公开，任何人都能验证“零上传”不是一句口号。</p><a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">GitHub →</a></div>
+    <div class="proof-item"><div class="ic">◈</div><h4 data-i18n="pr2t">导出加密用标准算法</h4><p data-i18n="pr2p">导出备份使用 AES-256-GCM + PBKDF2 210K，浏览器原生 Web Crypto API；工作正本为本地明文。</p></div>
+    <div class="proof-item"><div class="ic">▤</div><h4 data-i18n="pr3t">白纸黑字的政策</h4><p data-i18n="pr3p">隐私政策、服务条款、退款政策全部公开，不含隐藏条款。</p><a href="privacy.html" target="_blank" rel="noopener">阅读政策 →</a></div>
+    <div class="proof-item"><div class="ic">💳</div><h4 data-i18n="pr4t">PayPal 处理支付</h4><p data-i18n="pr4p">我们不接触你的银行卡信息，支付由 PayPal 安全处理。</p></div>
+    <div class="proof-item"><div class="ic">🧾</div><h4 data-i18n="pr5t">哈希可自证</h4><p data-i18n="pr5p">运行一条命令即可核对核心文件的 SHA-256，确认你用的就是官网所说的版本。</p><a href="transparency.html" target="_blank" rel="noopener">查看清单 →</a></div>
+  </div>
+</div></section>
+<section id="faq"><div class="wrap">
+  <div class="eyebrow" data-i18n="eyebrow_faq">FAQ</div><h2 data-i18n="h2_faq">付款前，你可能想问</h2>
+  <div class="faq-list">
+    <div class="faq-item"><div class="faq-q" data-i18n="q1">我的数据安全吗？你们能看到吗？</div><div class="faq-a" data-i18n="a1">不能。记忆保存在你自己的浏览器本地，服务器只记录匿名埋点事件和付款认领状态，不存储、不读取你的内容。工作正本以明文存于你的浏览器；导出的备份可选用 AES-256-GCM 加密，口令只有你知道。详见隐私政策。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q2">为什么要收费？免费版不够吗？</div><div class="faq-a" data-i18n="a2">免费版永久可用，核心功能都在。Pro 解锁无限记忆与加密导出、高级搜索、全部成就与推荐返利。收费是为了让项目能持续维护，而不是靠广告或出卖数据。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q3">为什么还要我自己配 API Key？</div><div class="faq-a" data-i18n="a3">因为这是“数据主权”的一部分——模型调用由你直连模型商，不经过我们服务器，成本也由你直接控制。API Key 不会上传。模型费用与 Pro 费用分开。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q4">能退款吗？</div><div class="faq-a" data-i18n="a4">订阅可随时取消，已付费用原则上不退。若遇到重复扣款、付款后服务未开通等情形，可发邮件至 80306495@qq.com 申请，由创始人逐案确认（需创始人确认），不承诺具体结果。也可向 PayPal 申请买家保护。详见退款政策。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q5">支持哪些支付方式？</div><div class="faq-a" data-i18n="a5">通过 PayPal 付款（年付 $100 / 月付 $15），也可用 PayPal.Me 转账。PayPal 处理支付，我们不接触你的银行卡信息。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q6">怎么取消订阅？</div><div class="faq-a" data-i18n="a6">随时在 PayPal 账户“付款与收款 → 自动付款”中取消，或发邮件至 80306495@qq.com 协助。取消后权限保留到当前周期结束，之后不再扣款。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q7">换设备或清浏览器数据会怎样？</div><div class="faq-a" data-i18n="a7">记忆存在本地，清理浏览器数据或换设备会导致本地数据丢失——请务必用导出功能自行备份。这是本地优先架构的诚实代价。</div></div>
+    <div class="faq-item"><div class="faq-q" data-i18n="q8">有区块链、代币或智能合约吗？</div><div class="faq-a" data-i18n="a8">没有。我们不蹭任何概念。AGI Engine 当前交付的是记忆底座，AGI 是路线图愿景而非现有能力；用成熟加密标准保护数据。看到声称本项目有代币的信息，都不是官方。</div></div>
+  </div>
+</div></section>
+<section id="github-repos"><div class="wrap">
+  <div class="eyebrow" data-i18n="gh_eyebrow">GITHUB · 公开镜像仓</div>
+  <h2 data-i18n="gh_h2">本项目公开镜像仓</h2>
+  <p class="sec-sub" data-i18n="gh_sub">本站 GitHub 入口只指向本项目的官方公开仓：构建产物 + SDK/API 接口契约。核心实现闭源，二开走授权 API。我们不展示、也不引导访问任何与本产品无关的仓库。</p>
+  <div style="text-align:center;margin-top:28px;max-width:100%;overflow:hidden;">
+    <a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener" class="btn btn-primary" data-cta="github-repo" data-i18n="gh_account">进入公开镜像仓 agi-engine-landing ↗</a>
+  </div>
+  <div class="grid" style="margin-top:36px;grid-template-columns:minmax(0,1fr);">
+    <div class="card" style="border-color:rgba(0,229,160,.35);"><div class="ic">✓</div><h3>agi-engine-landing</h3><p><span style="color:var(--acc);font-weight:700;" data-i18n="gh_official">公开镜像仓</span> — 只含构建产物 + SDK/API + 文档；核心服务与源码闭源，授权调用走 <code>/api/v1/*</code>。</p></div>
+  </div>
+  <p style="max-width:820px;margin:28px auto 0;font-size:12.5px;color:var(--muted);line-height:1.75;text-align:center;" data-i18n="gh_redline">知识产权红线：AGI Engine 名称与 Logo 为 Fnhiq23 使用的标识（未注册商标）；MIT 只授予代码权利，不授予名称与官方身份。任何 fork 须改名、不得暗示官方背书。官方身份只认 agi-engine-landing 仓库与本官网；本项目其余仓库不对外展示。</p>
+  <p style="max-width:820px;margin:12px auto 0;font-size:11px;color:var(--muted);text-align:center;opacity:.7;" data-i18n="gh_note">仓库清单来自 GitHub 公开 API（2026-12-08），仅作导航；以 GitHub 实时页面为准。</p>
+</div></section>
+<section id="developers"><div class="wrap">
+  <div class="devband"><div class="eyebrow" data-i18n="eyebrow_dev">BUILD WITH US</div><h3 data-i18n="dev_h3">开发者与推广者，一起把隐私做成一门生意</h3>
+    <p data-i18n="dev_p">通过公开的 SDK/API 做二次开发（需授权），或把产品推荐给朋友——都能获得回报。推荐好友订阅，双方各得 +1 个月 Pro；认证推广者可获首年 20% 现金佣金（需申请与确认）。</p>
+    <div class="row"><a href="transparency.html" target="_blank" rel="noopener" class="btn btn-ghost" data-cta="contributing" data-i18n="dev_b1">成为贡献者</a><a href="pricing.html" target="_blank" rel="noopener" class="btn btn-ghost" data-cta="affiliate" data-i18n="dev_b2">推广分润计划</a><a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener" class="btn btn-ghost" data-cta="github" data-i18n="dev_b3">GitHub 仓库</a></div>
+  </div>
+</div></section>
+<section class="final"><div class="wrap"><h2 data-i18n="final_h2">你的记忆，值得一个只属于你的地方。</h2><p class="sub" data-i18n="final_sub">免费开始，无需信用卡。30 秒内就能感受到区别。</p><a href="pricing.html" class="btn btn-primary" data-cta="final-free" data-i18n="final_cta">免费开始 · 把记忆留在本地</a></div></section>
+<footer><div class="wrap"><div class="foot-grid">
+  <div class="foot-brand"><div class="logo"><span class="mark">◈</span> AGI Engine</div><p data-i18n="foot_desc">浏览器本地运行的个人 AI 助手。你的 AI，你的钥匙，你的数据。</p></div>
+  <div class="foot-col"><h5 data-i18n="foot_product">产品</h5><a href="#how" data-i18n="nav_how">如何工作</a><a href="#features" data-i18n="nav_features">功能</a><a href="#pricing" data-i18n="nav_pricing">定价</a><a href="pricing.html" data-i18n="cta_free">免费开始</a></div>
+  <div class="foot-col"><h5 data-i18n="foot_trust">信任与法律</h5><a href="privacy.html">隐私政策</a><a href="terms.html">服务条款</a><a href="refund.html">退款政策</a><a href="faq.html" data-i18n="nav_faq">FAQ</a><a href="transparency.html">可审计清单</a></div>
+  <div class="foot-col"><h5 data-i18n="foot_community">社区</h5><a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">GitHub</a><a href="transparency.html" target="_blank" rel="noopener" data-i18n="nav_dev">开发者</a><a href="pricing.html" target="_blank" rel="noopener" data-i18n="foot_affiliate">推广分润</a><a href="mailto:80306495@qq.com">80306495@qq.com</a></div>
+</div><div class="foot-bottom" data-i18n="foot_bottom">© 2026 AGI Engine · SDK/API 公开 · 本项目不含区块链、代币或智能合约 · 数据主张可通过抓包与公开 SDK/API 核验</div></div></footer>
+</div>
+<script>
+/* ===== i18n ===== */
+const LANGS={'zh-CN':'简体中文','zh-TW':'繁體中文','en':'English','ja':'日本語','ko':'한국어','es':'Español','fr':'Français','de':'Deutsch','pt':'Português','ru':'Русский','hi':'हिन्दी','ar':'العربية','id':'Bahasa Indonesia','vi':'Tiếng Việt'};
+const I18N={
+'zh-CN':{
+nav_how:'如何工作',nav_features:'功能',nav_pricing:'定价',nav_faq:'FAQ',nav_dev:'开发者',cta_free:'免费开始',badge_top:'开源 · 本地优先 · 零数据上传',
+rm_head:'路线图 · AGI 是北极星，不是今天的能力声明',rm_p0:'现在 · 记忆层',rm_s0:'AGI 数字人的记忆底座',rm_e0:'跨会话记忆 · 本地身份层 · 数据可导出',rm_b0:'当前阶段 · 已交付',rm_p1:'12–18 个月 · 人格层',rm_s1:'从记忆到人格',rm_e1:'身份层建模 · 情感状态追踪 · 关系模型',rm_b1:'规划中 · 未交付',rm_p2:'24 个月+ · 具身层',rm_s2:'让记忆拥有面孔与声音',rm_e2:'多模态人格 · 语音/视觉具身 · 本地边缘部署',rm_b2:'前瞻预留 · 未交付',rm_e1a:'已交付：身份层建模（SOUL/IDENTITY/USER）· 情感状态追踪（Heartbeat 本地时间感）',rm_e1b:'已交付：关系模型（本地台账）· 人格一致性引擎（本地评分）· 跨会话人格演化（本地时间线）',rm_b1a:'部分已交付',rm_b1b:'已交付',rm_e2a:'已交付：语音输入/朗读（Web Speech）· 具身接口预留（模型无关 JSON）· 生成内容标识',rm_e2b:'已交付：多模态人格输出（参数建议）· 视觉具身（程序化抽象形象）· 本地边缘部署（离线核验）',rm_b2a:'接口与语音已交付',rm_b2b:'已交付',rm_note:'当前产品是记忆底座，尚未实现 AGI 或数字人。上述六项为本地受限实现（统计评分/参数建议/抽象几何/离线核验），非 AGI、非数字人、非意识；人格层与具身层的完整形态仍是路线图愿景。',
+gh_eyebrow:'GITHUB · 公开镜像仓',gh_h2:'本项目公开镜像仓',gh_sub:'本站 GitHub 入口只指向本项目的官方公开仓：构建产物 + SDK/API 接口契约。核心实现闭源，二开走授权 API。我们不展示、也不引导访问任何与本产品无关的仓库。',gh_account:'进入公开镜像仓 agi-engine-landing ↗',gh_official:'公开镜像仓',gh_legacy:'历史版本',gh_personal:'个人/演示项目',gh_redline:'知识产权红线：AGI Engine 名称与 Logo 为 Fnhiq23 使用的标识（未注册商标）；MIT 只授予代码权利，不授予名称与官方身份。任何 fork 须改名、不得暗示官方背书。官方身份只认 agi-engine-landing 仓库与本官网；本项目其余仓库不对外展示。',gh_note:'仓库清单来自 GitHub 公开 API（2026-12-08），仅作导航；以 GitHub 实时页面为准。',
+ar_eyebrow:'授权路由器 · 记忆化策略引擎（路线图）',ar_h2:'不做密码管理器，也不做交易终端',ar_sub:'我们只做三者之间的授权中介：把「你在什么条件下批准了什么」变成可累积、可审计的授权元数据。这是设计方向，不是已交付能力。',ar_c1t:'意图与执行分离',ar_c1p:'代表性方案呈现同一趋势：模型只解读意图，确定性代码与硬件负责敏感动作，人保留最终批准权。这是行业趋势，不是标准或法律。',ar_c2t:'默认只读 · 人工批准',ar_c2p:'策略状态机默认只读，写操作永不静默放行；白名单、限额、风险分级都需你显式确认。写权限切换随时可退回只读。',ar_c3t:'授权元数据可审计',ar_c3p:'只记录 agent、操作类型、风险级别、批准/拒绝与时间，不存任何密码、私钥、助记词；与可携带记忆隔离，可一键清空。',ar_c4t:'记忆化策略偏好',ar_c4p:'反复批准或拒绝的模式会成为下次的默认建议——这是策略记忆的复利，也是我们真正想做的护城河。',ar_now:'本版已交付 · 纯前端策略状态机 + 批准界面演示',ar_next:'路线图 · 生物识别签名 / 资产写权限 / 系统自动化（未实现）',ar_note:'诚实边界：本产品是浏览器 PWA，不具备 Secure Enclave / TEE / Touch ID 硬件签名能力；WebAuthn 仅做本机探测与注册，无服务端验签。所引用的 maki、PENNY、MetaMask、1Password 等为参考架构（多为黑客松或早期访问项目），不是本产品已实现能力。iOS 自动化相关能力受地区与机型限制，中国大陆当前不可用。',
+amp_eyebrow:'记忆协议层 · MEMORY AS AN ASSET',amp_h2:'记忆不该被锁在任何一家公司里',amp_sub:'把隐私从功能变成可携带的数据资产：开放格式、可审阅、可验证擦除。换模型、换工具，记忆不丢。',amp_c1t:'开放格式 · 明文可审阅',amp_c1p:'每条记忆是带版本、带来源的明文单元，你能直接读懂、直接修正。磁盘上可读可改，不需要先解密。',amp_c2t:'本地密封 · 密钥不出设备',amp_c2p:'跨设备传输时由你在本地用口令加密，中继（若启用）只见密文信封，永远看不到内容。',amp_c3t:'可验证擦除 · 不是口头承诺',amp_c3p:'用 SHA-256 承诺与内容哈希让"删了什么"可被独立核对，区分软删除与密码学擦除，不夸大。',amp_c4t:'集成索引 · 不做插件市场',amp_c4p:'静态清单 + 主动探测 + 你显式确认才启用。清单是发现入口，不是信任根；不自签名冒充防克隆。',amp_now:'已交付 · 格式 + 接口 + 索引验证',amp_next:'路线图 · 跨设备 E2EE 中继（尚未实现）',amp_note:'我们不自称"定义了协议标准"。SAIHM 是个人草案，plur 是本地工具，云端记忆受监管行业不能用——我们只做可复现的工程事实，不把外部草案或竞品自测当护城河。',
+hero_h1:'记忆不进我们的服务器，<span class="hl">只留在你自己的设备。</span>',hero_sub:'每一条笔记、每一次对话，默认只存在你的设备里。用云模型时，内容只发给你自己选的模型商，不经过我们。导出可加密备份，钥匙自持。免费模型经服务端转发，自带 Key 则直连。免费开始，年付一次付清更省。',hero_cta1:'把记忆留在本地 · 免费开始',hero_cta2:'了解定价',hero_note:'无需信用卡 · <span>随时取消</span> · 数据随时完整导出',
+flow_title:'你的数据，只走这条路径',flow_n1:'你的浏览器',flow_n1s:'本地运行',flow_n2:'AES-256 加密',flow_n2s:'钥匙只有你知道',flow_n3:'你的设备',flow_n3s:'localStorage',flow_n4:'我们的服务器',flow_n4s:'✕ 永不存储你的记忆',
+stat1:'GCM 加密导出',stat2:'PBKDF2 迭代',stat3:'记忆上传服务器',stat4:'种语言界面',stat5:'数据可导出',
+eyebrow_how:'HOW IT WORKS',h2_how:'三步，把 AI 变成“你的”',sub_how:'不需要注册账号，不需要信任我们的服务器。打开即用，钥匙在你手里。',step1t:'打开就用',step1p:'单文件应用，浏览器直接运行。免费版无需信用卡，先体验再决定。',step2t:'设置你的钥匙',step2p:'填入你自己的 LLM API Key（OpenAI / Anthropic / OpenRouter / 本地 Ollama），模型与花费都由你决定。',step3t:'加密你的记忆',step3p:'设一个只有你知道的口令，用 AES-256-GCM 加密导出的备份文件。口令不存不传，忘了无法找回。',
+eyebrow_feat:'WHY AGI ENGINE',h2_feat:'隐私不是功能，是前提',sub_feat:'大部分 AI 工具把你的对话存到云端。我们把它留在你手里——并且用数学保证。',f1t:'钥匙只在你手里',f1p:'口令经 PBKDF2（21 万次迭代）派生密钥，从不存储、从不上传，用于加密你主动导出的备份。忘了口令无法找回——这正是加密该有的样子。',f2t:'按相关性检索本地记忆',f2p:'记忆与偏好在本地积累，按相关性检索并在对话中自然引用。不锁定、不画像，数据始终属于你。',f3t:'模型自带，成本自控',f3p:'用你自己的 API Key 直连模型商，不经过我们服务器。用哪个模型、花多少钱，你说了算。免费模型是另一条通道，对话正文会经服务端转发给模型商。',f4t:'随时完整带走',f4p:'一键导出全部数据。想走就走，不留残渣，没有任何绑定。',f5t:'14 种语言',f5p:'中文、英文、日文、韩文、西法德葡俄印阿等，按浏览器语言自动切换。',f6t:'用着用着就上瘾',f6p:'连续签到、等级、成就、任务市场。把“保护隐私”变成一件有正反馈的事。',
+eyebrow_price:'SIMPLE PRICING',h2_price:'年付一次付清，月付随时取消',sub_price:'免费版永久可用。Pro 解锁当前已交付的全部能力——年付折合 $8.33/月，按月付算一年省 $80。',p_free_name:'Free',p_free_desc:'永久免费',p_free_f1:'本地 AI 对话',p_free_f2:'基础记忆存储',p_free_f3:'14 种语言',p_free_f4:'数据导出',cta_free2:'免费开始',p_best:'最佳价值 · 省 $80 (44%)',p_year:'/年',p_vs:'按月付算一年',p_save:'折合 $8.33/月 · 省 $80 (44%)',p_pro_f1:'全部免费功能',p_pro_f2:'无限记忆 + 加密导出',p_pro_f3:'高级记忆搜索',p_pro_f4:'全部成就与任务',p_pro_f5:'推荐返利 · 好友各得 +1 月',p_pro_f6:'新功能优先体验',cta_buy:'年付 $100 · 立省 $80',pf1:'月付 $15 可选 · ',pf2:'立即月付',pf3:' · 或 ',pf4:'自带 API Key 的费用另计，由你与模型商直接结算。',
+eyebrow_risk:'ZERO RISK',h2_risk:'先体验，再决定',r1t:'先免费，无需信用卡',r1p:'免费版永久可用，先确认它真的适合你。',r2t:'随时取消，无合约',r2p:'在 PayPal 一键取消自动付款，不被套牢。',r3t:'数据随时完整导出',r3p:'不爽就带走所有数据，说走就走。',r4t:'PayPal 买家保护',r4p:'通过 PayPal 付款，受其买家保护政策覆盖。',
+eyebrow_proof:'BUILT ON TRUST, NOT HYPE',h2_proof:'没有虚假的“10 万用户”',sub_proof:'我们刚起步。所以不靠编造的数字取信你，而是靠可验证的事实。',pr1t:'构建可核验',pr1p:'公开构建产物与 SDK/API；记忆正文从不发到我们的服务器，可自行抓包验证。',pr2t:'加密用标准算法',pr2p:'AES-256-GCM + PBKDF2 210K，浏览器原生 Web Crypto API，无自研“魔法”。',pr3t:'白纸黑字的政策',pr3p:'隐私政策、服务条款、退款政策全部公开，不含隐藏条款。',pr4t:'PayPal 处理支付',pr4p:'我们不接触你的银行卡信息，支付由 PayPal 安全处理。',pr5t:'哈希可自证',pr5p:'运行一条命令即可核对核心文件的 SHA-256，确认你用的就是官网所说的版本。',
+eyebrow_faq:'FAQ',h2_faq:'付款前，你可能想问',q1:'我的数据安全吗？你们能看到吗？',a1:'不能。记忆保存在你自己的浏览器本地，我们的服务器只记录匿名埋点事件和付款认领状态，不存储、不读取你的内容。需要说明：如果你在设置里接入云模型，对话内容会由你的浏览器直接发给所选的模型商（如 DeepSeek、OpenAI），不经过我们服务器——这是你自带的 Key 与模型商之间的直连。可启用 Privacy Vault 用 AES-256-GCM 加密导出的备份，口令只有你知道。另需说明：若使用平台提供的免费模型，对话正文会经我们的服务器短暂转发给模型商（用于通道调度与额度控制），不写入我们的数据库、不用于训练；你随时可改用自带 Key 直连。详见隐私政策。',q2:'为什么要收费？免费版不够吗？',a2:'免费版永久可用，核心功能都在。Pro 解锁无限记忆与加密导出、高级搜索、全部成就与推荐返利。收费是为了让项目能持续维护，而不是靠广告或出卖数据。',q3:'为什么还要我自己配 API Key？',a3:'因为这是“数据主权”的一部分——模型调用由你直连模型商，不经过我们服务器，成本也由你直接控制。API Key 不会上传。模型费用与 Pro 费用分开。',q4:'能退款吗？',a4:'订阅可随时取消，已付费用原则上不退。若遇到重复扣款、付款后服务未开通等情形，可发邮件至 80306495@qq.com 申请，由创始人逐案确认（需创始人确认），不承诺具体结果。也可向 PayPal 申请买家保护。详见退款政策。',q5:'支持哪些支付方式？',a5:'通过 PayPal 付款（年付 $100 / 月付 $15），也可用 PayPal.Me 转账。PayPal 处理支付，我们不接触你的银行卡信息。',q6:'怎么取消订阅？',a6:'随时在 PayPal 账户“付款与收款 → 自动付款”中取消，或发邮件至 80306495@qq.com 协助。取消后权限保留到当前周期结束，之后不再扣款。',q7:'换设备或清浏览器数据会怎样？',a7:'记忆存在本地，清理浏览器数据或换设备会导致本地数据丢失——请务必用导出功能自行备份。这是本地优先架构的诚实代价。',q8:'有区块链、代币或智能合约吗？',a8:'没有。我们不蹭任何概念。AGI Engine 当前交付的是记忆底座，AGI 是路线图愿景而非现有能力；用成熟加密标准保护数据。看到声称本项目有代币的信息，都不是官方。',
+eyebrow_dev:'BUILD WITH US',dev_h3:'开发者与推广者，一起把隐私做成一门生意',dev_p:'通过公开的 SDK/API 做二次开发（需授权），或把产品推荐给朋友——都能获得回报。推荐好友订阅，双方各得 +1 个月 Pro；认证推广者可获首年 20% 现金佣金（需申请与确认）。',dev_b1:'成为贡献者',dev_b2:'推广分润计划',dev_b3:'GitHub 仓库',final_h2:'你的记忆，值得一个只属于你的地方。',final_sub:'免费开始，无需信用卡。30 秒内就能感受到区别。',final_cta:'免费开始 · 把记忆留在本地',foot_desc:'AGI 数字人的记忆底座（当前交付记忆层）。你的 AI，你的钥匙，你的数据；尚未实现 AGI 或数字人。',foot_product:'产品',foot_trust:'信任与法律',foot_community:'社区',foot_affiliate:'推广分润',foot_bottom:'© 2026 AGI Engine · SDK/API 公开 · 本项目不含区块链、代币或智能合约 · 数据主张可通过抓包与公开 SDK/API 核验'
+},
+'en':{
+nav_how:'How it works',nav_features:'Features',nav_pricing:'Pricing',nav_faq:'FAQ',nav_dev:'Developers',cta_free:'Start free',badge_top:'Open source · Local-first · No content uploads',
+rm_head:'Roadmap · AGI is the north star, not a claim about today',rm_p0:'Now · Memory layer',rm_s0:'The memory foundation for AGI digital humans',rm_e0:'Cross-session memory · local identity layer · exportable data',rm_b0:'Current stage · Delivered',rm_p1:'12–18 months · Persona layer',rm_s1:'From memory to persona',rm_e1:'Identity modeling · emotional state tracking · relationship model',rm_b1:'Planned · Not delivered',rm_p2:'24 months+ · Embodied layer',rm_s2:'Give memory a face and voice',rm_e2:'Multimodal persona · voice/visual embodiment · local edge',rm_b2:'Forward-looking · Not delivered',rm_e1a:'Delivered: identity modeling (SOUL/IDENTITY/USER) · emotional state tracking (Heartbeat local time sense)',rm_e1b:'Delivered: relationship model (local ledger) · consistency engine (local scoring) · cross-session evolution (local timeline)',rm_b1a:'Partly delivered',rm_b1b:'Delivered',rm_e2a:'Delivered: voice input/read-aloud (Web Speech) · embodied interface placeholder (model-agnostic JSON) · AI-content labels',rm_e2b:'Delivered: multimodal persona output (parameter hints) · visual embodiment (procedural abstract figure) · local edge deploy (offline check)',rm_b2a:'Interface + voice delivered',rm_b2b:'Delivered',rm_note:'The current product is a memory foundation; AGI and digital humans are not implemented. This is a roadmap vision, not delivered functionality.',
+gh_eyebrow:'GITHUB · THE ONLY OFFICIAL OPEN-SOURCE REPO',gh_h2:'Public landing mirror for this project',gh_sub:'This site links only to the official public repo of this project: web build + SDK/API contract. Core implementation is closed-source; third-party builds use the licensed API. We do not list or link to any repository unrelated to this product.',gh_account:'Open the public mirror: agi-engine-landing ↗',gh_official:'Public mirror repository',gh_legacy:'Historical version',gh_personal:'Personal / demo project',gh_redline:'IP red line: the AGI Engine name and logo are identifiers used by Fnhiq23 (unregistered trademark); MIT grants code rights only, not the name or official identity. Any fork must be renamed and must not imply official endorsement. Official identity is only the agi-engine-landing repo and this site; other repositories of this project are not listed.',gh_note:'Repository list from GitHub public API (2026-12-08), for navigation only; the live GitHub page is authoritative.',
+ar_eyebrow:'AUTHORIZATION ROUTER · MEMORY-BASED POLICY ENGINE (ROADMAP)',ar_h2:'Not a password manager. Not a trading terminal.',ar_sub:'We only build the authorization layer between them: turning "what you approved, under which conditions" into accumulative, auditable authorization metadata. This is a design direction, not a delivered capability.',ar_c1t:'Intent separated from execution',ar_c1p:'Representative solutions share one trend: models interpret intent, deterministic code and hardware handle sensitive actions, humans keep final approval. This is an industry trend, not a standard or law.',ar_c2t:'Readonly by default · human approval',ar_c2p:'The policy state machine is readonly by default; writes are never silently allowed. Allowlists, limits and risk tiers all require explicit confirmation. Write mode can revert to readonly anytime.',ar_c3t:'Auditable authorization metadata',ar_c3p:'Only agent, operation type, risk level, approve/deny and time are recorded — never passwords, private keys or mnemonics. Isolated from portable memory, clearable with one click.',ar_c4t:'Memory-based policy preferences',ar_c4p:'Repeated approve/deny patterns become next time\'s default suggestion — the compounding value of policy memory, and the moat we actually want to build.',ar_now:'Delivered this version · frontend policy state machine + approval-gate demo',ar_next:'Roadmap · biometric signing / asset write access / OS automation (not implemented)',ar_note:'Honest boundary: this product is a browser PWA and has no Secure Enclave / TEE / Touch ID hardware signing. WebAuthn only does local detection and registration, without server-side verification. maki, PENNY, MetaMask, 1Password and others are cited as reference architectures (mostly hackathon or early-access projects), NOT implemented capabilities of this product. iOS automation features are region/device limited and currently unavailable in mainland China.',
+amp_eyebrow:'MEMORY PROTOCOL LAYER · MEMORY AS AN ASSET',amp_h2:'Your memories should not be locked to any one company',amp_sub:'Turning privacy into a portable data asset: open format, reviewable, verifiable erasure. Switch models and tools without losing your memory.',amp_c1t:'Open format · plaintext reviewable',amp_c1p:'Each memory is a versioned, sourced plaintext unit you can read and edit directly. Readable and editable on disk — no decryption needed.',amp_c2t:'Local sealing · keys never leave',amp_c2p:'For transfer, you encrypt locally with your passphrase; a relay (if enabled) sees only a sealed envelope, never the content.',amp_c3t:'Verifiable erasure · not just words',amp_c3p:'SHA-256 commitments and content hashes let others verify what was erased — distinguishing soft delete from cryptographic erasure without overclaiming.',amp_c4t:'Integration index · not a plugin market',amp_c4p:'Static manifest + active probing + explicit user consent. The manifest is a discovery entry, not a trust root; no self-signed fake "anti-clone".',amp_now:'Delivered · format + API + index verification',amp_next:'Roadmap · cross-device E2EE relay (not implemented)',amp_note:'We do not claim to have "defined a protocol standard". SAIHM is an individual draft, plur is a local tool, and cloud memory is unusable in regulated fields — we ship reproducible engineering facts, not external drafts or vendor benchmarks as moats.',
+hero_h1:"Your memories never touch our servers — <span class=\"hl\">they stay on your device.</span>",hero_sub:'Every note, every conversation lives on your device by default. With a cloud model, content goes only to the provider you pick — never through us. Encrypted export, key only you hold. Free models relay via our server; your own key connects directly. Start free — pay once a year and save.',hero_cta1:'Keep it local — start free',hero_cta2:'See pricing',hero_note:'No credit card · <span>Cancel anytime</span> · Export everything anytime',
+flow_title:'Your data only travels this path',flow_n1:'Your browser',flow_n1s:'Runs locally',flow_n2:'Optional encrypted export',flow_n2s:'Passphrase only you know',flow_n3:'Your device',flow_n3s:'localStorage',flow_n4:'Our server',flow_n4s:'✕ Never stores your memories',
+stat1:'GCM encrypted export',stat2:'PBKDF2 iterations',stat3:'memories uploaded',stat4:'languages',stat5:'data exportable',
+eyebrow_how:'HOW IT WORKS',h2_how:'Three steps to make the AI yours',sub_how:'No signup, no need to trust our servers. Open and go — the keys stay with you.',step1t:'Open and use',step1p:'A single-file app that runs in your browser. Free tier needs no credit card — try it, then decide.',step2t:'Set your key',step2p:'Bring your own LLM API key (OpenAI / Anthropic / OpenRouter / local Ollama). You choose the model and control the spend.',step3t:'Encrypt your backups',step3p:'Set a passphrase only you know to encrypt exported backups with AES-256-GCM. Never stored, never uploaded — and unrecoverable if lost.',
+eyebrow_feat:'WHY AGI ENGINE',h2_feat:'Privacy isn’t a feature. It’s the foundation.',sub_feat:'Most AI tools store your conversations in the cloud. We keep them in your hands — and guarantee it with math.',f1t:'The key stays with you',f1p:'Your passphrase derives the key via PBKDF2 (210k iterations) — never stored or uploaded — to encrypt backups you choose to export. Forget it? Unrecoverable — that’s how encryption should work.',f2t:'Local memory, retrieved by relevance',f2p:'Memories and preferences accumulate locally and are referenced by relevance. No lock-in, no profiling — your data stays yours.',f3t:'Bring your model, control cost',f3p:'Use your own API key to connect directly to the provider — never through our servers. You decide the model and the spend. Free models are a separate path: the conversation text is relayed through our server to the provider.',f4t:'Take it all, anytime',f4p:'Export all your data in one click. Leave anytime, no residue, no binding.',f5t:'14 languages',f5p:'Chinese, English, Japanese, Korean, Spanish, French, German, Portuguese, Russian, Hindi, Arabic and more — auto-switches by browser language.',f6t:'Addictive in a good way',f6p:'Daily streaks, levels, achievements, a task market. Protecting privacy becomes a rewarding habit.',
+eyebrow_price:'SIMPLE PRICING',h2_price:'Pay yearly once, or monthly — cancel anytime.',sub_price:'Free forever. Pro unlocks all currently delivered capabilities — annual is $8.33/mo, saving $80 vs paying monthly for a year.',p_free_name:'Free',p_free_desc:'Free forever',p_free_f1:'Local AI chat',p_free_f2:'Basic memory storage',p_free_f3:'14 languages',p_free_f4:'Data export',cta_free2:'Start free',p_best:'Best value · Save $80 (44%)',p_year:'/yr',p_vs:'vs paying monthly for a year',p_save:'$8.33/mo · Save $80 (44%)',p_pro_f1:'Everything in Free',p_pro_f2:'Unlimited memory + encrypted export',p_pro_f3:'Advanced memory search',p_pro_f4:'All achievements & tasks',p_pro_f5:'Referral rewards · both get +1 mo',p_pro_f6:'Early access to new features',cta_buy:'Annual $100 · Save $80',pf1:'Monthly $15 available · ',pf2:'Pay monthly',pf3:' · or ',pf4:'BYOK API costs are separate, settled directly with your provider.',
+eyebrow_risk:'ZERO RISK',h2_risk:'Try it first. Decide later.',r1t:'Free first, no credit card',r1p:'Free tier is permanent — confirm it truly fits you.',r2t:'Cancel anytime, no contract',r2p:'Cancel automatic payments in PayPal with one click.',r3t:'Export everything, anytime',r3p:'Take all your data with you. Leave with nothing left behind.',r4t:'PayPal buyer protection',r4p:'Pay via PayPal, covered by its buyer protection policy.',
+eyebrow_proof:'BUILT ON TRUST, NOT HYPE',h2_proof:'No fake “100,000 users”',sub_proof:'We just started. So we earn trust with verifiable facts, not invented numbers.',pr1t:'Verifiable build',pr1p:'Public build and SDK/API; core source is private. Verify memories are never sent to our servers with a packet capture.',pr2t:'Standard export encryption',pr2p:'Exported backups use AES-256-GCM + PBKDF2 210K via native Web Crypto API; the working copy stays local in plain text.',pr3t:'Policies in black and white',pr3p:'Privacy, Terms, and Refund policies are all public — no hidden clauses.',pr4t:'PayPal handles payment',pr4p:'We never touch your card details; PayPal handles payments securely.',pr5t:'Hash-verifiable',pr5p:'Run one command to check core file SHA-256 hashes — confirm you use the exact version the site describes.',
+eyebrow_faq:'FAQ',h2_faq:'Before you pay, you may ask',q1:'Is my data safe? Can you see it?',a1:'No. Memories stay in your browser. Our server only logs anonymous events and payment-claim status — it never stores or reads your content. Note: if you connect a cloud model in Settings, your browser sends conversation content directly to the provider you chose (e.g. DeepSeek, OpenAI) — never through our servers. That is a direct link between your own key and the provider. Enable Privacy Vault to encrypt exported backups with AES-256-GCM; only you know the passphrase. Also note: if you use a platform-provided free model, the conversation text is briefly relayed through our server to the provider (for routing and quota control); it is not written to our database or used for training. You can switch to your own key for a direct link at any time. See the Privacy Policy.',q2:'Why charge? Isn’t free enough?',a2:'Free is permanent with core features. Pro unlocks unlimited encrypted memory, advanced search, all achievements, and referral rewards. Charging keeps the project maintained — not funded by ads or selling data.',q3:'Why do I bring my own API key?',a3:'It’s part of data sovereignty — model calls go directly from you to the provider, never through our servers, and you control the cost. Keys are never uploaded. Model costs are separate from Pro.',q4:'Can I get a refund?',a4:'Subscriptions can be cancelled anytime; paid fees are generally non-refundable. For double charges or unactivated service, email 80306495@qq.com — decided case-by-case by the founder (subject to founder confirmation), no specific outcome guaranteed. You may also claim via PayPal. See the Refund Policy.',q5:'What payment methods?',a5:'Pay via PayPal (annual $100 / monthly $15), or PayPal.Me. PayPal handles payment; we never touch your card details.',q6:'How do I cancel?',a6:'Cancel anytime under PayPal “Payments → Automatic payments”, or email 80306495@qq.com for help. Access continues until the period ends, then no further charge.',q7:'What if I switch devices or clear browser data?',a7:'Memories are local — clearing browser data or switching devices loses them. Please back up via export. That’s the honest trade-off of local-first.',q8:'Is there blockchain, tokens, or smart contracts?',a8:'No. We don’t chase buzzwords. AGI Engine currently delivers a memory foundation; AGI is a roadmap vision, not an implemented capability. It uses mature encryption standards. Any claim that this project has a token is not official.',
+eyebrow_dev:'BUILD WITH US',dev_h3:'Developers & promoters: let’s make privacy a business',dev_p:'MIT open source. Contribute code, translations, security audits — or refer friends — and get rewarded. Refer a subscriber and both get +1 month Pro; certified affiliates can earn 20% first-year commission (application & confirmation required).',dev_b1:'Become a contributor',dev_b2:'Affiliate program',dev_b3:'GitHub repo',final_h2:'Your memories deserve a place that’s only yours.',final_sub:'Start free, no credit card. Feel the difference in 30 seconds.',final_cta:'Start free — keep memories local',foot_desc:'The memory foundation for AGI digital humans (current: memory layer). Your AI, your key, your data; no AGI or digital human implemented.',foot_product:'Product',foot_trust:'Trust & legal',foot_community:'Community',foot_affiliate:'Affiliate',foot_bottom:'© 2026 AGI Engine · MIT licensed · No blockchain, tokens, or smart contracts · Every data claim is verifiable against public code'
+}
+};
+let CUR='zh-CN';
+function t(k){return (I18N[CUR]&&I18N[CUR][k])||(I18N.en[k])||k;}
+function applyLang(){document.documentElement.lang=CUR;document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.getAttribute('data-i18n'));});document.getElementById('langCur').textContent=LANGS[CUR]||CUR;try{localStorage.setItem('agi_site_lang',CUR);}catch(e){}}
+function renderLangMenu(){const m=document.getElementById('langMenu');const supported=Object.keys(I18N);m.innerHTML=supported.map(k=>'<button data-lang="'+k+'" class="'+(k===CUR?'active':'')+'">'+LANGS[k]+'</button>').join('')+'<div style="font-size:11px;color:var(--muted);padding:8px 10px;line-height:1.5;">本站提供中英双语，应用内支持 14 种语言。</div>';m.querySelectorAll('button').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);toggleLang();});}
+function setLang(l){CUR=I18N[l]?l:'en';applyLang();}
+function toggleLang(){document.getElementById('langMenu').classList.toggle('open');}
+document.addEventListener('click',e=>{if(!e.target.closest('.lang-wrap'))document.getElementById('langMenu').classList.remove('open');});
+/* ===== Analytics (surface=site) ===== */
+const SITE_BACKEND='https://acb7adbd80f066c9d.app.workbuddy.host'; // change: 埋点接口无鉴权，不再携带管理 sharecode
+function sid(){let s=sessionStorage.getItem('agi_site_sid');if(!s){s='s_'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('agi_site_sid',s);}return s;}
+function srcInfo(){const q=new URLSearchParams(location.search);const src=(q.get('src')||'direct').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,32);const ref=(q.get('ref')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16);if(src!=='direct'){try{localStorage.setItem('agi_site_src',src);}catch(e){}}if(ref){try{localStorage.setItem('agi_ref_by',JSON.stringify({code:ref,ts:Date.now()}));}catch(e){}}let ss='',sr='';try{ss=localStorage.getItem('agi_site_src')||'';const v=JSON.parse(localStorage.getItem('agi_ref_by')||'{}');sr=v.code||'';}catch(e){}return{src,ref,ss,sr};}
+function trackSite(type,extra){try{const s=srcInfo();const data=Object.assign({page:location.pathname.split('/').pop()||'index',lang:CUR,sid:sid(),sourceRaw:s.src,refCode:s.sr||s.ref},(extra&&extra.data)||{});const body={type,surface:'site',clientId:sid(),channel:s.ss||s.src||'direct',data};fetch(SITE_BACKEND+'/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{});}catch(e){}}
+function decorateLinks(){const s=srcInfo();document.querySelectorAll('a[data-cta]').forEach(a=>{a.addEventListener('click',()=>{const c=a.getAttribute('data-cta');let type='hero_cta_click';if(c.indexOf('paypal')===0)type='outbound_paypal_click';else if(['hero-free','final-free','nav','free-tier'].indexOf(c)>=0)type='site_to_app_click';trackSite(type,{data:{ctaId:c}});// FIX(change): 主 CTA 同时计入 hero 点击漏斗，使"曝光→点击"转化率可计算
+if(c==='hero-free')trackSite('hero_cta_click',{data:{ctaId:c}});});});document.querySelectorAll('a[href="pricing.html"]').forEach(a=>{const u=new URL(a.getAttribute('href'),location.href);if(s.src!=='direct')u.searchParams.set('src',s.src);if(s.sr)u.searchParams.set('ref',s.sr);u.searchParams.set('sid',sid());a.setAttribute('href',u.pathname+u.search);});}
+function observeOnce(sel,type,data){const el=document.querySelector(sel);if(!el)return;const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){trackSite(type,{data});io.disconnect();}});},{threshold:0.5});io.observe(el);}
+(function init(){try{const saved=localStorage.getItem('agi_site_lang');if(saved)CUR=I18N[saved]?saved:'en';else{const bl=(navigator.language||'en').toLowerCase();CUR=bl.startsWith('zh')?'zh-CN':'en';}}catch(e){}applyLang();renderLangMenu();decorateLinks();trackSite('site_view');observeOnce('.hero-cta .btn-primary','hero_cta_view',{ctaId:'hero-free'});observeOnce('#pricing .price-card.featured','pricing_view',{planHighlighted:'annual'});document.querySelectorAll('.faq-q').forEach(q=>q.addEventListener('click',()=>{q.parentElement.classList.toggle('open');if(q.parentElement.classList.contains('open'))trackSite('faq_expand');}));document.querySelectorAll('a[href="privacy.html"],a[href="terms.html"],a[href="refund.html"],a[href="faq.html"]').forEach(a=>a.addEventListener('click',()=>trackSite('policy_link_click')));})();
+</script>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>

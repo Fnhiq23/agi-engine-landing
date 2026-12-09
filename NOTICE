@@ -1,0 +1,47 @@
+# NOTICE — 公开镜像说明
+
+# NOTICE — 商标、官方渠道与数据说明
+
+## 商标声明（Trademark）
+
+"AGI Engine" 与 "AGI Monthly Pass" 是 Fnhiq23 使用的**项目名与标识**（未注册商标；商标权具有地域性，未注册声明主要起警示与证据留存作用，不构成已注册商标的主张）。未经授权，不得以暗示官方身份的方式使用。
+
+MIT License 仅授予**软件代码**的使用权，**不授予**项目名称、Logo 或官方品牌标识的使用权，也不授予任何商标权。
+任何 fork、修改或衍生版本：
+
+- 必须改名并移除 "AGI Engine" 名称与官方标识；
+- 不得以任何方式暗示由 Fnhiq23 官方发布、背书、赞助或与之关联；
+- 不得使用官方渠道清单之外的域名或分发方式自称"官方"。
+
+**例外说明**：本仓库 `Fnhiq23/agi-engine-v3` 是同一所有者 Fnhiq23 对 `Fnhiq23/agi-engine` 的自我分叉优化版，属官方主线，不适用上述"必须改名"要求。第三方分叉不适用本例外。
+
+商标权具有地域性；在商标申请/注册完成前，上述声明主要起**警示与证据留存**作用。本文件不构成法律建议。
+
+## 官方渠道（唯一授权清单）
+
+以下为唯一经所有者授权的官方渠道（2026-12-08 校正，与 README / IP_BOUNDARY.md 一致）：
+
+- **GitHub 账号**：`https://github.com/Fnhiq23`（账号下全部仓库在此，可点 "Repositories" 查看）
+- **公开镜像仓**：`https://github.com/Fnhiq23/agi-engine-landing`（构建产物 + SDK/API；唯一可公开 clone 的官方来源）
+- **演示 / 官网**：`https://fnhiq23.github.io/agi-engine-landing/`
+- **支持 / 联系邮箱**：80306495@qq.com
+
+主仓 `agi-engine-v3` 已转私有，不再是公众可 clone 的官方来源，任何声称从其获取官方源码的说法均不成立。
+
+**账号下其他仓库（红线说明）**：`agi-engine`、`agi-engine-v2`、`sentinel-guard`、`lattice-demo`、`gitwrapped`、`low-altitude-app`、`Iow-altitude-app` 为历史版本、演示或个人实验项目，**不是 AGI Engine 官方产品分发渠道**，不提供官方订阅与权益，不应被当作当前官方版本。官方身份只认上方清单。
+
+任何未在本清单中列出的域名、账号、仓库或分发渠道自称官方，均属未经授权。
+
+## 安全披露
+
+发现安全漏洞请**私下**联系 80306495@qq.com，不要开公开 issue；详见 [SECURITY.md](SECURITY.md)。
+开源边界与防克隆说明见 [IP_BOUNDARY.md](IP_BOUNDARY.md)。
+
+---
+
+## 隐私与数据说明（真实实现，非营销话术）
+- 记忆/笔记默认保存在用户自己的浏览器 localStorage；用户可启用 Privacy Vault，
+  使用 AES-256-GCM + PBKDF2（210,000 次迭代）本地加密，口令由用户自持。
+- LLM 调用由用户自带 API Key，直连用户选择的模型商，不经过本项目服务器。
+- 后端仅记录匿名埋点事件（clientId、事件类型）与付款认领状态，不存储用户记忆内容。
+- 本项目不含区块链、代币或智能合约。

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | https://github.com/Fnhiq23/agi-engine-landing -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06060C">
+<title>定价方案 · AGI Engine</title>
+<style>
+:root{--bg:#06060C;--surface:#0D0D16;--surface2:#14141F;--border:#222233;--text:#E8E8F0;--muted:#8B8BB8;--grn:#00E5A0;--blu:#38BDF8;--red:#FF5C7A;--amb:#FFB800;--pur:#A855F7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;padding:0 0 70px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.hero{position:relative;overflow:hidden;padding:78px 0 50px;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 700px 380px at 16% 8%,rgba(168,85,247,.12),transparent 70%),radial-gradient(ellipse 600px 360px at 86% 12%,rgba(0,229,160,.12),transparent 70%)}
+.hero::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--pur);border:1px solid rgba(168,85,247,.35);background:rgba(168,85,247,.06);border-radius:999px;padding:6px 14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pur);box-shadow:0 0 12px var(--pur)}
+h1{font-size:clamp(30px,5.2vw,54px);line-height:1.16;letter-spacing:-.02em;margin:24px 0 18px;font-weight:800}
+h1 .hl{background:linear-gradient(100deg,var(--pur),var(--blu),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:860px;font-size:16px;color:var(--muted)}
+.meta{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px}
+.chip b{color:var(--text);font-weight:600}
+section{padding:50px 0;border-bottom:1px solid var(--border)}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.sec-n{font-size:12px;color:var(--grn);letter-spacing:.16em;font-weight:700}
+h2{font-size:clamp(21px,3vw,29px);letter-spacing:-.01em}
+.sec-sub{color:var(--muted);font-size:14px;margin-top:8px;max-width:880px}
+.alert{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;border:1px solid rgba(255,184,0,.35);background:linear-gradient(135deg,rgba(255,184,0,.09),rgba(255,184,0,.02));border-radius:16px;padding:22px 24px}
+.alert-mark{width:34px;height:34px;border-radius:10px;background:rgba(255,184,0,.16);color:var(--amb);display:grid;place-items:center;font-weight:800;font-size:18px}
+.alert h3{font-size:17px;margin-bottom:6px}
+.alert p{font-size:14px;color:var(--muted)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:980px){.tiers{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.tiers{grid-template-columns:1fr}}
+.tier{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column}
+.tier.pro{border-color:rgba(0,229,160,.45);background:linear-gradient(160deg,rgba(0,229,160,.06),var(--surface) 45%)}
+.tier h3{font-size:17px;margin-bottom:4px}
+.price{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:10px 0 2px}
+.price span{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0}
+.tier .desc{font-size:13px;color:var(--muted);min-height:44px}
+ul{list-style:none;margin-top:14px}
+li{font-size:13px;color:var(--muted);padding:7px 0;border-bottom:1px solid var(--border);position:relative;padding-left:68px}
+li:last-child{border-bottom:none}
+.yes{color:var(--grn);font-weight:700}.soon{color:var(--amb);font-weight:700}.no{color:var(--red);font-weight:700}
+.tag{position:absolute;left:0;top:7px;font-size:10px;border-radius:4px;padding:1px 5px;border:1px solid currentColor}
+.tag.y{color:var(--grn)}.tag.s{color:var(--amb)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--surface2)}
+tr:last-child td{border-bottom:none}
+a{color:var(--blu);text-decoration:none}a:hover{text-decoration:underline}
+code{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--blu)}
+footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <span class="eyebrow"><span class="dot"></span> PRICING · 本地优先 + BYOK · 诚实标注版</span>
+  <h1>你付的是<span class="hl">信任与工具</span>，<br>不是托管算力</h1>
+  <p class="lede">本页把五档定价与"当前真实状态"并列展示。<b>已实现</b>与<b>规划中</b>逐项标注；未上线能力不假装已上线。模型费用由你直接付给所选模型商，与本站订阅分开结算。</p>
+  <div class="meta">
+    <span class="chip">主推 Pro <b>$100 / 年</b></span>
+    <span class="chip">订阅通道 <b class="yes">已实现</b></span>
+    <span class="chip">团队/企业/POC <b class="soon">规划中</b></span>
+    <span class="chip">真实付费用户 <b class="amb">未核验</b></span>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+<section>
+  <div class="alert"><div class="alert-mark">!</div><div>
+    <h3>阅读前必看：状态标注的含义</h3>
+    <p><span class="yes">已实现</span> = 仓库中可核验的现有能力；<span class="soon">规划中 / Coming soon</span> = 设计或文档，**当前不可用**，不得据此付费决策。本页不声称任何档位已被市场验证，也不承诺收入、转化或估值。$100/年 ≈ $8.33/月，对应的是本地工具与订阅通道，不是全托管 AI 服务。</p>
+    <p style="margin-top:10px">产品定位：<b>AGI 数字人的记忆底座</b>——AGI 是路线图北极星，当前交付的是记忆层（记忆 + 本地身份层，均已包含在上述档位）。人格层（12–18 个月）与具身层（24 个月+）为规划/前瞻，不在此售卖、不构成付费决策依据；当前不宣称已实现 AGI 或数字人。</p>
+  </div></div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">01</span><h2>五档方案</h2></div>
+  <div class="tiers">
+
+    <div class="tier"><h3>Free · 本地版</h3><div class="price">$0 <span>永久免费</span></div><div class="desc">建立信任与分发的主入口。无需注册账户，数据默认留在浏览器本地。</div>
+      <ul>
+        <li><span class="tag y">已实现</span> BYOK 自购密钥，直连模型商，Key 不上传服务器</li>
+        <li><span class="tag y">已实现</span> 本地加密记忆（AES-256-GCM / PBKDF2）</li>
+        <li><span class="tag y">已实现</span> 搜索、导出、加密备份与导入</li>
+        <li><span class="tag s">规划中</span> 有限容量分级闸门（当前受浏览器配额约束，无硬性分档）</li>
+      </ul>
+    </div>
+
+    <div class="tier pro"><h3>Pro · 年付</h3><div class="price">$100 <span>/ 年（主推）</span></div><div class="desc">为愿意支持项目、需要跨端携带的用户提供订阅通道与后续增强权益。</div>
+      <ul>
+        <li><span class="tag y">已实现</span> PayPal 年付订阅创建与 Webhook 签名验签（见 PRODUCTION_STATUS.md）</li>
+        <li><span class="tag y">已实现</span> 加密备份能力（当前为基础能力，非 Pro 专属）</li>
+        <li><span class="tag s">规划中</span> 端到端加密同步（当前为导出/导入加密包，非自动云同步）</li>
+        <li><span class="tag s">规划中</span> 高级连接器（市场未上线，见 change）</li>
+        <li><span class="tag s">规划中</span> 优先支持（当前无 SLA、无专属支持团队）</li>
+      </ul>
+    </div>
+
+    <div class="tier"><h3>Team · 席位制</h3><div class="price">待定 <span>/ 席位 / 月（未上线）</span></div><div class="desc">面向小团队的共享与治理。当前无账户体系与多租户隔离，价格未确定。</div>
+      <ul>
+        <li><span class="tag s">规划中</span> 共享空间</li>
+        <li><span class="tag s">规划中</span> 角色与权限（RBAC）</li>
+        <li><span class="tag s">规划中</span> 审计日志与导出</li>
+        <li><span class="tag s">规划中</span> 席位计费与账单</li>
+      </ul>
+    </div>
+
+    <div class="tier"><h3>企业 POC</h3><div class="price">$50,000 <span>报价锚点（非成交价）</span></div><div class="desc">2–3 家定向 POC，不做重销售。私有部署方案见 change；报价需按范围确认。</div>
+      <ul>
+        <li><span class="tag y">已实现</span> 私有部署与合规网关方案文档</li>
+        <li><span class="tag s">规划中</span> 私有部署镜像与实施交付</li>
+        <li><span class="tag s">规划中</span> SSO 对接（当前仅预留接口）</li>
+        <li><span class="tag s">规划中</span> 审计导出与 DLP 钩子</li>
+      </ul>
+    </div>
+
+    <div class="tier"><h3>开发者 API</h3><div class="price">按量 <span>计费方案规划中</span></div><div class="desc">基于公开的 <code>pricing.html</code> v1 契约二次开发；当前授权 API 已存在，但无检索/存储/同步计费端点。</div>
+      <ul>
+        <li><span class="tag y">已实现</span> 授权 API v1：status / stats / subscription / event，默认 fail closed</li>
+        <li><span class="tag s">规划中</span> 按检索计费</li>
+        <li><span class="tag s">规划中</span> 按存储计费</li>
+        <li><span class="tag s">规划中</span> 按同步计费</li>
+      </ul>
+      <p class="note" style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">计费口径提示：创始人方案为按检索/存储/同步计量。行业对标中 Zep 对检索、存储、用户、图存储计 0 credit，仅按摄取字节计费；Cognee 按 token，Letta 按 agent 数。按检索计费会惩罚用户高频使用，定案前建议做口径压力测试——本提示不影响当前规划，仅作尽调准备。</p>
+    </div>
+
+    <div class="tier"><h3>推荐与贡献</h3><div class="price">权益点 <span>非现金</span></div><div class="desc">单层、有上限、不可兑现。贡献积分是平台内权益点，不是代币。</div>
+      <ul>
+        <li><span class="tag y">已实现</span> 每笔已验签付款 → 推荐人 +1 个月 Pro（单层）</li>
+        <li><span class="tag y">已实现</span> 贡献积分抵扣 Pro 时长（500 分 = 1 天，动态常量）</li>
+        <li><span class="tag s">规划中</span> 连接器悬赏积分（上限见 change）</li>
+        <li><span class="tag y">已实现</span> 现有奖励只发权益、不发现金，无转账接口</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">02</span><h2>竞品价格锚点（2026-12-07 检索）</h2></div>
+  <p class="sec-sub">以下为公开页面/公开对比资料中的标价，可能变化；成交前请以厂商官网为准。带"二手来源"的行非官网直查，仅作量级参考。</p>
+  <table>
+    <tr><th>产品</th><th>公开标价</th><th>关键条件</th><th>来源</th></tr>
+    <tr><td>AnythingLLM Cloud</td><td>Basic $50/月 · Pro $99/月 · Enterprise 定制；Docker 自托管免费</td><td>托管实例，用户自带 LLM API Key，模型费另计</td><td><a href="https://anythingllm.com/cloud">官网</a></td></tr>
+    <tr><td>Mem0</td><td>Hobby 免费 · Starter $19/月 · Pro $249/月 · Enterprise 定制</td><td>Pro 含 50 万 add / 5 万 retrieval 每月与图记忆；Enterprise 含本地部署/审计日志/SSO</td><td><a href="https://mem0.ai/pricing">官网</a></td></tr>
+    <tr><td>Letta</td><td>Pro $20/月 · Max Lite $100/月 · Max $200/月；API  plan $20/月 + $0.10/活跃 agent/月 + $0.00015/秒工具执行</td><td>各档支持 BYOK，自托管免费</td><td><a href="https://widemem.ai/blog/memory-cost">二手来源</a></td></tr>
+    <tr><td>Cognee</td><td>Developer $35/月 · Team $200/月 · On-Prem 定制</td><td>自托管开源免费；云服务按文档/调用量分档</td><td><a href="https://widemem.ai/blog/memory-cost">二手来源</a></td></tr>
+  </table>
+  <p class="sec-sub" style="margin-top:16px;">定位判断：$100/年显著低于托管记忆服务，因为本站不代付模型推理与向量检索算力；它对应的是"本地优先 + BYOK + 加密记忆"的工具型订阅，而非 Mem0/AnythingLLM 式托管实例。这个差异必须在销售材料中说清，否则会被当成低价倾销或被质疑成本不成立。</p>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">03</span><h2>BYOK 与托管成本倒挂的坑</h2></div>
+  <ul style="margin-left:20px">
+    <li><b>成本归属</b>：BYOK 下模型调用费由用户直接结算给模型商；运营方只承担静态托管、订阅验签和少量事件存储。若把"免费无限模型"写进 Pro，运营方就要代付推理费，Heavy user 的成本会迅速超过 $8.33/月的订阅收入。</li>
+    <li><b>同步不是免费的</b>：端到端加密同步需要服务端存储与带宽；当前只做加密包导出/导入，正因如此才不把同步写进"已实现"。</li>
+    <li><b>企业交付是人力成本</b>：私有部署、SSO、DLP、审计导出都需要实施与维护；$50,000 只是 POC 报价锚点，不能据此推算规模化毛利。</li>
+    <li><b>免费位不等于旗舰</b>：公开免费模型位多为小模型/Flash 版；若平台代付，必须显著告知对话内容会转发给模型商，且不能宣称等于付费旗舰。</li>
+    <li><b>不做的事</b>：不承诺无限托管、不承诺代付模型费、不承诺固定成本下的无限用量、不碰代币/收益叙事。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">04</span><h2>付费入口与核验</h2></div>
+  <p class="sec-sub">年付 $100 / 月付 $15 的 PayPal 订阅计划与 Webhook 签名验签链路已在生产账户配置并实测（见 <code>PRODUCTION_STATUS.md</code>）。本页不读取订单数据，也不展示未经核验的付费人数或收入。真实订阅数、收入与转化率以服务端 <code>/api/report</code> 和 PayPal 后台为准。</p>
+</section>
+
+</div>
+<footer><div class="wrap">AGI Engine · Pricing · BYOK 本地优先 · 已实现与规划中逐项标注 · 不承诺收入 · 不承诺估值 · 不含代币/链上收益</div></footer>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | https://github.com/Fnhiq23/agi-engine-landing -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06060C">
+<title>透明数据看板 · 可验证的诚实状态 · AGI Engine</title>
+<style>
+:root{--bg:#06060C;--surface:#0D0D16;--surface2:#14141F;--border:#222233;--text:#E8E8F0;--muted:#8B8BB8;--grn:#00E5A0;--blu:#38BDF8;--red:#FF5C7A;--amb:#FFB800;--pur:#A855F7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;padding:0 0 80px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.hero{position:relative;overflow:hidden;padding:82px 0 56px;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 700px 380px at 18% 8%,rgba(168,85,247,.12),transparent 70%),radial-gradient(ellipse 600px 360px at 86% 12%,rgba(0,229,160,.12),transparent 70%)}
+.hero::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--pur);border:1px solid rgba(168,85,247,.35);background:rgba(168,85,247,.06);border-radius:999px;padding:6px 14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pur);box-shadow:0 0 12px var(--pur)}
+h1{font-size:clamp(32px,5.4vw,58px);line-height:1.15;letter-spacing:-.02em;margin:24px 0 18px;font-weight:800}
+h1 .hl{background:linear-gradient(100deg,var(--pur),var(--blu),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:860px;font-size:17px;color:var(--muted)}
+.meta{margin-top:30px;display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px}
+.chip b{color:var(--text);font-weight:600}
+section{padding:56px 0;border-bottom:1px solid var(--border)}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:26px;flex-wrap:wrap}
+.sec-n{font-size:12px;color:var(--grn);letter-spacing:.16em;font-weight:700}
+h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.01em}
+.sec-sub{color:var(--muted);font-size:14px;margin-top:8px;max-width:860px}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.big{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center}
+.stat .n{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.stat .n.r{color:var(--red)}
+.stat .l{font-size:12px;color:var(--muted);margin-top:6px}
+.note{margin-top:16px;border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:18px 20px;font-size:13px;color:var(--muted)}
+.note b{color:var(--text)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.col{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.col h4{font-size:15px;margin-bottom:10px;color:var(--blu)}
+.col p{font-size:13px;color:var(--muted);margin-bottom:10px}
+.col ul{list-style:none}
+.col li{font-size:13px;color:var(--muted);padding:7px 0 7px 22px;position:relative;border-bottom:1px solid var(--border)}
+.col li:last-child{border-bottom:none}
+.col li::before{content:'›';position:absolute;left:0;color:var(--grn);font-weight:800}
+.alert{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;border:1px solid rgba(255,184,0,.35);background:linear-gradient(135deg,rgba(255,184,0,.09),rgba(255,184,0,.02));border-radius:16px;padding:22px 24px}
+.alert-mark{width:34px;height:34px;border-radius:10px;background:rgba(255,184,0,.16);color:var(--amb);display:grid;place-items:center;font-weight:800;font-size:18px}
+.alert h3{font-size:17px;margin-bottom:6px}
+.alert p{font-size:14px;color:var(--muted)}
+.ok{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;border:1px solid rgba(0,229,160,.3);background:linear-gradient(135deg,rgba(0,229,160,.07),transparent);border-radius:16px;padding:22px 24px;margin-top:16px}
+.ok-mark{width:34px;height:34px;border-radius:10px;background:rgba(0,229,160,.16);color:var(--grn);display:grid;place-items:center;font-weight:800;font-size:18px}
+.ok h3{font-size:17px;margin-bottom:6px}
+.ok p{font-size:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:var(--surface2)}
+tr:last-child td{border-bottom:none}
+code{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--blu)}
+a{color:var(--blu);text-decoration:none}
+a:hover{text-decoration:underline}
+footer{padding:40px 0;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span> TRANSPARENCY · READ-ONLY · 快照 2026-12-07</span>
+    <h1>可验证的<span class="hl">诚实状态</span></h1>
+    <p class="lede">公开只读看板：订阅数、付款数、推广佣金显示真实全零，不伪造数字。每条对外主张都附核验入口；未公开的生产数据库与核心源码本身也如实说明。</p>
+    <div class="meta">
+      <span class="chip"><b>0</b> 订阅 / 付款 / 佣金</span>
+      <span class="chip"><b>静态</b> 无后端 API</span>
+      <span class="chip"><b>哈希</b> 可复现核验</span>
+      <span class="chip"><b>web</b> agi-engine-landing</span>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-h"><span class="sec-n">01</span><h2>截至快照的公开数据</h2></div>
+    <p class="sec-sub">以下数字来自维护者对生产数据的真实人工核对。无真实用户、无真实收入——全零是事实，不是占位符。</p>
+    <div class="big">
+      <div class="stat"><div class="n r">0</div><div class="l">有效订阅数</div></div>
+      <div class="stat"><div class="n r">0</div><div class="l">付款数</div></div>
+      <div class="stat"><div class="n r">$0.00</div><div class="l">推广佣金（已入账）</div></div>
+      <div class="stat"><div class="n r">$0.00</div><div class="l">已支付分润</div></div>
+    </div>
+    <div class="note">
+      <b>快照时间：</b>2026-12-07T11:08:24Z（UTC）<br>
+      <b>数据来源：</b><code>server/data/db.json</code> 的 <code>subscriptions</code> / <code>payments</code> / <code>commissions</code> / <code>payouts</code> 集合，由维护者在该时间点人工核对，四项均为 0；<code>events</code> 仅为埋点事件数，不等于付款数。<br>
+      <b>为什么是快照：</b>本页是静态 HTML，没有后端 API，生产 <code>db.json</code> 不公开，因此无法实时读取。这里显示的是"截至上述时间点"的事实快照，而不是动态数字。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-h"><span class="sec-n">02</span><h2>可验证入口</h2></div>
+    <p class="sec-sub">公众无需信任声明本身：用下列命令与文档自行复核。</p>
+    <div class="cols">
+      <div class="col">
+        <h4>① 行为测试</h4>
+        <p>后端纯函数测试（node:test）+ 前端真实交互测试（Playwright）。</p>
+        <ul>
+          <li><code>npm test</code></li>
+          <li>单项：<code>npm run test:unit</code> / <code>npm run test:e2e</code></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h4>② 构建哈希核验</h4>
+        <p>逐项计算 SHA-256 与清单比对，输出 MATCH / MISMATCH / MISSING。</p>
+        <ul>
+          <li>内部：<code>python3 tools/verify_build.py</code></li>
+          <li>公众：对公开仓 <code>dist/</code> 产物执行 <code>sha256sum</code>，对照 <a href="https://github.com/Fnhiq23/agi-engine-landing">agi-engine-landing</a> 发布的哈希清单</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h4>③ SDK / API 契约</h4>
+        <p>唯一对外公开的授权 API 契约与双语言 SDK，均在公开仓。</p>
+        <ul>
+          <li><a href="./pricing.html">pricing.html（v1 契约）</a></li>
+          <li><a href="./pricing.html">JavaScript SDK</a> · <a href="./pricing.html">Python SDK</a></li>
+          <li><a href="https://fnhiq23.github.io/agi-engine-landing/">公开仓 Pages</a></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h4>④ 付款账户</h4>
+        <p>付款只通过 PayPal，且只认唯一官方账户名。</p>
+        <ul>
+          <li>官方 PayPal 账户名：<code>fnhiq23</code></li>
+          <li>任何要求向其他账户/链接付款的说法均非官方</li>
+          <li>本站不收集卡号，不含区块链/代币/智能合约</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-h"><span class="sec-n">03</span><h2>诚实声明</h2></div>
+    <div class="alert">
+      <div class="alert-mark">!</div>
+      <div>
+        <h3>不声称有真实用户或收入</h3>
+        <p>本项目不声称有真实用户、真实收入或已完成的交易。上表全零是事实；"能收钱"不等于"收过钱"。任何"日入过万"式承诺都与本项目无关。</p>
+      </div>
+    </div>
+    <div class="alert" style="margin-top:16px">
+      <div class="alert-mark">!</div>
+      <div>
+        <h3>静态快照，不实时读库</h3>
+        <p>没有公开后端 API，生产 <code>db.json</code> 不公开，本页不能实时读取数据库。数据是带时间戳的人工快照；这一限制本身也在此如实写明，不伪装成实时数据。</p>
+      </div>
+    </div>
+    <div class="ok">
+      <div class="ok-mark">✓</div>
+      <div><h3>每条主张都可核验</h3><p>测试命令、构建哈希核验方法、SDK/API 契约、付款账户名均已列出。唯一公众不能直接复核的是未公开的生产 db 本身——这一点不隐瞒。核心源码不公开；公众可核验的是 <a href="https://github.com/Fnhiq23/agi-engine-landing">agi-engine-landing</a> 的构建产物哈希与 SDK/API 契约，闭源服务不公开源码。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  AGI Engine · © 2026 Fnhiq23 · SDK/API 公开 · 核心源码不公开 · 构建产物可哈希核验<br>
+  公开仓 <a href="https://github.com/Fnhiq23/agi-engine-landing">github.com/Fnhiq23/agi-engine-landing</a> · 付款只认 PayPal 账户 <code>fnhiq23</code> · 不含区块链、代币或智能合约
+</footer>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>

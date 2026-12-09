@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>常见问题 FAQ | AGI Engine</title>
+<meta name="description" content="AGI Engine 付费前常见问题：数据安全、退款、支付方式、API Key、取消订阅、本地备份。">
+<style>
+:root{--bg:#0b0f14;--fg:#e8eef4;--muted:#93a1b1;--acc:#6ee7b7;--line:#24303d;--amb:#f5c26b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px}
+a{color:var(--acc)}nav.doc-nav{display:flex;gap:16px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+h1{font-size:30px;line-height:1.3}h2{margin-top:40px;font-size:21px;border-left:3px solid var(--acc);padding-left:12px}
+h3{font-size:17px;margin-top:26px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#131c26}
+blockquote{border-left:3px solid var(--amb);margin:16px 0;padding:10px 14px;background:#1a150c;color:#f3d9a5}
+code{background:#131c26;padding:1px 5px;border-radius:4px;font-size:14px}.meta{color:var(--muted);font-size:14px}
+.q-en{color:var(--muted);font-size:14px;margin:4px 0 8px}.a-en{color:var(--muted);font-size:14px;margin-top:6px}
+footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="doc-nav">
+  <a href="index.html">AGI Engine 首页</a>
+  <a href="privacy.html">隐私政策</a>
+  <a href="terms.html">服务条款</a>
+  <a href="refund.html">退款与取消政策</a>
+  <a href="faq.html" aria-current="page">常见问题 FAQ</a>
+</nav>
+
+<h1 id="top">付费前常见问题 FAQ</h1>
+<p class="meta"><strong>生效日期：</strong>2026-11-27　　<strong>最后更新：</strong>2026-11-27　|　以下回答基于产品当前真实实现；涉及退款与个案处理的回答保持诚实，不作过度承诺。</p>
+
+<h2 id="q1">Q1：我的数据安全吗？ / Is my data safe?</h2>
+<p class="q-en">EN: Is my data safe?</p>
+<p>你的记忆与笔记以明文保存在你自己的浏览器 localStorage 中，不会上传到我们的服务器。当你主动导出备份时，可选择用 AES-256-GCM（PBKDF2 210,000 次迭代）加密导出文件，口令只有你自己知道、我们也不保存。工作正本的静态加密目前尚未实现，我们不会声称已实现。请注意：口令丢失无法恢复加密备份，清理浏览器数据或更换设备可能导致本地数据丢失，请务必自行备份。详见<a href="privacy.html#storage">隐私政策第 3 节</a>。</p>
+<p class="a-en">EN: Your notes are stored in plaintext in your own browser's localStorage and are never uploaded to our servers. When you export a backup, you can optionally encrypt it with AES-256-GCM (PBKDF2, 210k iterations). Only you know the passphrase — we never store it. At-rest encryption of the working copy is not yet implemented, and we don't claim otherwise. Note: a lost passphrase can't recover an encrypted backup, and clearing browser data or switching devices may erase local notes, so please back up.</p>
+
+<h2 id="q2">Q2：你们能看到我的聊天记录和记忆吗？ / Can you see my chats or notes?</h2>
+<p class="q-en">EN: Can you see my chats or notes?</p>
+<p>不能。对话与记忆内容保存在你的浏览器本地，我们的服务器只记录匿名埋点事件（<code>clientId</code>、事件类型）和付款认领状态，不存储、不读取你的内容。详见<a href="privacy.html#collect">隐私政策第 1 节</a>。</p>
+<p class="a-en">EN: No. Your conversations and notes stay in your browser. Our servers only record anonymous telemetry (clientId, event type) and payment-claim status — never your content.</p>
+
+<h2 id="q3">Q3：为什么要收费？ / Why do you charge?</h2>
+<p class="q-en">EN: Why do you charge?</p>
+<p>AGI Engine 是独立开发的产品。收费是为了让开发、维护与支持可持续，而不是靠广告或出售用户数据变现。你支付的是软件使用权限；模型调用费用由你与模型服务商直接结算，不包含在内。具体 Pro 权益以付费页面展示为准。</p>
+<p class="a-en">EN: AGI Engine is independently developed. Charging keeps development, maintenance, and support sustainable — without ads or selling user data. You pay for the software license; model usage costs are billed directly by your model provider and are not included. Pro benefits are as shown on the checkout page.</p>
+
+<h2 id="q4">Q4：能退款吗？ / Can I get a refund?</h2>
+<p class="q-en">EN: Can I get a refund?</p>
+<p>订阅可随时取消，但已付费用原则上不退。若遇到重复扣款、付款后服务未开通等情形，可发邮件至 <a href="mailto:80306495@qq.com">80306495@qq.com</a> 申请退款。是否批准、退款比例与时限由创始人逐案确认（需创始人确认），我们不承诺任何具体结果。你也可同时向 PayPal 申请买家保护，是否适用由 PayPal 决定。详见<a href="refund.html">退款与取消政策</a>。</p>
+<p class="a-en">EN: You can cancel anytime, but paid fees are generally non-refundable. If you're double-charged or your service wasn't activated after payment, email <a href="mailto:80306495@qq.com">80306495@qq.com</a> to request a refund. Approval, amount, and timing are decided case-by-case by the founder (subject to founder confirmation) — we don't guarantee any specific outcome. You may also file a claim with PayPal; eligibility is decided by PayPal.</p>
+
+<h2 id="q5">Q5：支持哪些支付方式？ / What payment methods do you support?</h2>
+<p class="q-en">EN: What payment methods do you support?</p>
+<p>目前通过 PayPal 支付，包括 PayPal 余额、绑定的银行卡等 PayPal 支持的方式。具体可用方式以 PayPal 结算页面为准。我们不接受银行转账、加密货币等其他方式。</p>
+<p class="a-en">EN: We currently accept payment via PayPal — including your PayPal balance, linked cards, and other methods PayPal supports. Availability depends on your PayPal checkout. We don't accept bank transfers, cryptocurrency, or other methods.</p>
+
+<h2 id="q6">Q6：如何取消自动续费？ / How do I cancel auto-renewal?</h2>
+<p class="q-en">EN: How do I cancel auto-renewal?</p>
+<p>可随时在 PayPal 账户的"付款与收款 → 自动付款"中取消定期付款，或发邮件至 <a href="mailto:80306495@qq.com">80306495@qq.com</a> 让我们协助。取消后权限保留到当前周期结束，之后自动降级，不再扣款；已付费用不退。详见<a href="refund.html#cancel">退款与取消政策第 1 节</a>。</p>
+<p class="a-en">EN: Cancel anytime in your PayPal account under "Payments → Automatic payments", or email <a href="mailto:80306495@qq.com">80306495@qq.com</a> for help. Your access continues until the end of the current period, then downgrades automatically with no further charge. Fees already paid are non-refundable.</p>
+
+<h2 id="q7">Q7：我必须自己提供 API Key 吗？模型费用由谁承担？ / Do I need my own API key, and who pays for model usage?</h2>
+<p class="q-en">EN: Do I need my own API key, and who pays for model usage?</p>
+<p>是的。本产品不含 AI 模型，你需要在浏览器中设置自己的 API Key，直连你选择的模型服务商（如 OpenAI、Anthropic、OpenRouter、阶跃，或本地 Ollama）。Key 不会上传到我们服务器，模型调用费用由你与服务商直接结算，与 Pro 费用分开。详见<a href="terms.html#apikey-fees">服务条款第 2 节</a>。</p>
+<p class="a-en">EN: Yes. AGI Engine doesn't include an AI model. You'll set your own API key in the browser and connect directly to your chosen provider (e.g., OpenAI, Anthropic, OpenRouter, StepFun, or local Ollama). Your key is never uploaded to our servers, and model costs are billed directly by the provider, separately from Pro.</p>
+
+<h2 id="q8">Q8：换设备或清理浏览器数据，我的记忆会怎样？ / What happens to my notes if I switch devices or clear browser data?</h2>
+<p class="q-en">EN: What happens to my notes if I switch devices or clear browser data?</p>
+<p>由于记忆保存在浏览器本地，换设备、清理站点数据或使用无痕模式都可能导致本地记忆丢失。请使用产品内置的导出/备份功能自行保存，并妥善保管加密口令——口令丢失我们无法帮你找回数据。</p>
+<p class="a-en">EN: Because notes are stored locally, switching devices, clearing site data, or using private browsing can erase them. Please use the built-in export/backup feature, and keep your encryption passphrase safe — we can't recover data without it.</p>
+
+<h2 id="q9">Q9：你们说自己是 AGI / 数字人吗？ / Do you claim to be AGI or a digital human?</h2>
+<p class="q-en">EN: Do you claim to be AGI or a digital human?</p>
+<p>不。AGI 是我们路线图的北极星，不是现有能力。当前产品是「AGI 数字人的记忆底座」——交付的是记忆层：跨会话记忆、本地身份层（SOUL/IDENTITY/USER，可编辑、版本化、可导出）、基于本地统计的语气一致性，以及内置的 AI 生成内容标识。人格层（12–18 个月）与具身层（24 个月+）是规划与前瞻，均未交付。我们不采集人脸/声纹/生物特征，不克隆任何真人的人格，也不宣称有自主意识或后台心跳。</p>
+<p class="a-en">EN: No. AGI is our roadmap north star, not a current capability. Today the product is "the memory foundation for AGI digital humans" — we deliver the memory layer: cross-session memory, a local identity layer (SOUL/IDENTITY/USER — editable, versioned, exportable), locally-statistical tone alignment, and built-in AI-generated content labels. The persona layer (12–18 months) and embodied layer (24 months+) are planned/forward-looking and not delivered. We do not collect face/voiceprint/biometrics, clone any real person's persona, or claim consciousness or a background heartbeat.</p>
+
+<p style="margin-top:32px">还有其他问题？请联系 <a href="mailto:80306495@qq.com">80306495@qq.com</a>，或阅读 <a href="privacy.html">隐私政策</a>、<a href="terms.html">服务条款</a>、<a href="refund.html">退款与取消政策</a>。</p>
+
+<footer class="doc-footer">
+  <p><a href="#top">返回顶部 ↑</a>　|　<a href="privacy.html">隐私政策</a>　|　<a href="terms.html">服务条款</a>　|　<a href="refund.html">退款与取消政策</a></p>
+  <p>© 2026 AGI Engine. 隐私优先 · 数据留在你的设备上 · 自带 API Key · PayPal 安全支付</p>
+  <p>联系：<a href="mailto:80306495@qq.com">80306495@qq.com</a></p>
+</footer>
+</div>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>

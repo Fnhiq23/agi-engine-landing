@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | https://github.com/Fnhiq23/agi-engine-landing -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06060C">
+<title>M20 Kill Criteria 仪表盘 · AGI Engine</title>
+<style>
+:root{--bg:#06060C;--surface:#0D0D16;--surface2:#14141F;--border:#222233;--text:#E8E8F0;--muted:#8B8BB8;--grn:#00E5A0;--blu:#38BDF8;--red:#FF5C7A;--amb:#FFB800;--pur:#A855F7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;padding:0 0 70px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.hero{position:relative;overflow:hidden;padding:76px 0 50px;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 700px 380px at 16% 8%,rgba(168,85,247,.12),transparent 70%),radial-gradient(ellipse 600px 360px at 86% 12%,rgba(0,229,160,.12),transparent 70%)}
+.hero::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--pur);border:1px solid rgba(168,85,247,.35);background:rgba(168,85,247,.06);border-radius:999px;padding:6px 14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pur);box-shadow:0 0 12px var(--pur)}
+h1{font-size:clamp(30px,5.2vw,54px);line-height:1.16;letter-spacing:-.02em;margin:24px 0 18px;font-weight:800}
+h1 .hl{background:linear-gradient(100deg,var(--pur),var(--blu),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:840px;font-size:16px;color:var(--muted)}
+.meta{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px}
+.chip b{color:var(--text);font-weight:600}
+section{padding:50px 0;border-bottom:1px solid var(--border)}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.sec-n{font-size:12px;color:var(--grn);letter-spacing:.16em;font-weight:700}
+h2{font-size:clamp(21px,3vw,29px);letter-spacing:-.01em}
+.sec-sub{color:var(--muted);font-size:14px;margin-top:8px;max-width:860px}
+.alert{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;border:1px solid rgba(255,184,0,.35);background:linear-gradient(135deg,rgba(255,184,0,.09),rgba(255,184,0,.02));border-radius:16px;padding:22px 24px}
+.alert-mark{width:34px;height:34px;border-radius:10px;background:rgba(255,184,0,.16);color:var(--amb);display:grid;place-items:center;font-weight:800;font-size:18px}
+.alert h3{font-size:17px;margin-bottom:6px}
+.alert p{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;min-height:190px;display:flex;flex-direction:column}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card h4{font-size:15px;color:var(--text)}
+.badge{font-size:10px;letter-spacing:.06em;color:var(--amb);border:1px solid rgba(255,184,0,.35);background:rgba(255,184,0,.07);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.val{font-size:38px;font-weight:800;letter-spacing:-.03em;color:var(--muted);margin:16px 0 2px;line-height:1}
+.val small{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.chartless{margin-top:14px;height:34px;border:1px dashed var(--border);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:11px;letter-spacing:.05em}
+.thr{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--blu)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:var(--surface2)}
+tr:last-child td{border-bottom:none}
+.amb{color:var(--amb);font-weight:700}.grn{color:var(--grn);font-weight:700}.red{color:var(--red);font-weight:700}
+ol,ul{margin-left:20px;color:var(--muted);font-size:14px}
+li{padding:4px 0}
+code{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--blu)}
+footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <span class="eyebrow"><span class="dot"></span> M20 · Kill Criteria · 静态占位仪表盘</span>
+  <h1>什么时候该停：<span class="hl">六个指标，一条硬规矩</span></h1>
+  <p class="lede">本页是一个独立、静态、可直接打开的仪表盘。它<b>不连接任何后端，不读取生产数据，不绘制增长曲线</b>。所有指标当前显示"暂无真实数据 / 演示占位"。阈值均为待创始人确认的提案值，不是已验证结论。</p>
+  <div class="meta">
+    <span class="chip">指标卡 <b>6</b></span>
+    <span class="chip">数据来源 <b class="amb">未接入</b></span>
+    <span class="chip">真实数值 <b class="amb">0 条展示</b></span>
+    <span class="chip">页面形态 <b>静态 HTML</b></span>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+<section>
+  <div class="alert"><div class="alert-mark">!</div><div>
+    <h3>诚实声明：以下是占位，不是业绩</h3>
+    <p>项目当前没有可核验的留存、付费、同步周活、连接器调用、群注册率与 POC 转化数据。本页刻意不填任何数字、不画任何曲线，避免把演示当成真实增长。填入真实数值前，必须先完成数据源对接与口径确认；填入后须标注统计区间、样本量与更新时间。</p>
+  </div></div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">01</span><h2>六个 Kill Criteria 指标卡</h2></div>
+  <p class="sec-sub">阈值列是"提案值 / 待确认"，用于触发复盘，不构成自动决策，也不代表产品已达标。</p>
+  <div class="grid">
+    <div class="card"><div class="top"><h4>留存（D30）</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 未接入埋点聚合</div>
+      <div class="chartless">不绘制曲线：无真实样本</div>
+      <div class="thr">提案阈值：D30 ≥ 20%（待确认）</div></div>
+
+    <div class="card"><div class="top"><h4>付费（验签后转化）</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 仅计 Webhook 验签通过的订单</div>
+      <div class="chartless">不绘制曲线：无真实订单</div>
+      <div class="thr">提案阈值：累计验签付费 ≥ 3%（待确认）</div></div>
+
+    <div class="card"><div class="top"><h4>同步周活（WAS）</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 加密包同步/导出去重周活</div>
+      <div class="chartless">不绘制曲线：无真实事件</div>
+      <div class="thr">提案阈值：WAS ≥ 100（待确认）</div></div>
+
+    <div class="card"><div class="top"><h4>连接器调用（周有效）</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 市场未上线，调用无来源</div>
+      <div class="chartless">不绘制曲线：连接器市场规划中</div>
+      <div class="thr">提案阈值：周有效调用 ≥ 50（待确认）</div></div>
+
+    <div class="card"><div class="top"><h4>群注册率</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 不读取群平台、不做自动拉新</div>
+      <div class="chartless">不绘制曲线：无渠道归因数据</div>
+      <div class="thr">提案阈值：落地页→注册 ≥ 5%（待确认）</div></div>
+
+    <div class="card"><div class="top"><h4>POC 转化</h4><span class="badge">暂无真实数据</span></div>
+      <div class="val">—</div><div class="note">占位 · 2–3 家 POC 尚未启动</div>
+      <div class="chartless">不绘制曲线：无 POC 样本</div>
+      <div class="thr">运营目标：> 15%（非工程可保证）</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">02</span><h2>阈值告警说明</h2></div>
+  <table>
+    <tr><th>指标</th><th>提案阈值</th><th>触发动作</th><th>性质</th></tr>
+    <tr><td>D30 留存</td><td>≥ 20%</td><td>连续 2 个月低于阈值 → 暂停付费投放，回到留存访谈与产品修复</td><td class="amb">待确认</td></tr>
+    <tr><td>验签付费转化</td><td>≥ 3%</td><td>连续 2 个月低于阈值 → 停止扩大渠道预算，先复核定价页与信任材料</td><td class="amb">待确认</td></tr>
+    <tr><td>同步周活</td><td>≥ 100</td><td>低于阈值 → 检查同步链路与导出/导入体验，不把"打开应用"当作同步</td><td class="amb">待确认</td></tr>
+    <tr><td>连接器有效调用</td><td>≥ 50 / 周</td><td>市场上线后低于阈值 → 缩减悬赏投放；未上线前该指标不参与决策</td><td class="amb">待确认</td></tr>
+    <tr><td>群注册率</td><td>≥ 5%</td><td>低于阈值 → 复核渠道质量；禁止用买粉/批量注册补数</td><td class="amb">待确认</td></tr>
+    <tr><td>POC 转化</td><td class="amb">> 15%</td><td>低于阈值 → 复盘 POC 范围与报价；<b>运营目标，非工程可保证</b></td><td class="amb">待确认</td></tr>
+  </table>
+  <p class="sec-sub" style="margin-top:16px;">告警是"触发复盘"的信号，不是自动关停开关，更不是收入预测。任何阈值都不能替代对真实样本量与口径的人工核对。</p>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">03</span><h2>周报生成说明</h2></div>
+  <ol>
+    <li>从服务端 <code>GET /api/report</code>（见 <code>pricing.html</code>）导出本周原始 JSON；该端点的真实数据以运行中的实例为准，本静态页不调用它。</li>
+    <li>人工核对口径：留存的分母、付费只计 Webhook 验签通过、同步周活按用户去重、连接器调用去重、群注册按来源归因、POC 按已签约/已结束口径。</li>
+    <li>把核对后的数字填入本页对应卡片，并标注统计区间、样本量、更新时间与数据来源；<b>无数据的指标继续保留"—"与"暂无真实数据"标记</b>。</li>
+    <li>将填充后的副本与原始导出一并归档；不要在未被核实时把占位数字写进对外材料。</li>
+  </ol>
+  <p class="sec-sub" style="margin-top:14px;">本页<b>不自动生成周报</b>，也不存在"自动上报给投资人/监管"的能力。任何"已送达"的说法都必须有真实发送凭证才可写明。</p>
+</section>
+
+<section>
+  <div class="sec-h"><span class="sec-n">04</span><h2>本页明确不做的事</h2></div>
+  <ul>
+    <li class="red">不伪造增长曲线、不把 0 写成有增长、不用演示数据冒充生产数据。</li>
+    <li class="red">不承诺收入、转化或估值；POC 与阈值均为待验证目标。</li>
+    <li class="red">不碰代币、链上收益、分红叙事。</li>
+    <li class="grn">只展示可核验口径 + 明确的缺口，让尽调时能逐项追问。</li>
+  </ul>
+</section>
+
+</div>
+<footer><div class="wrap">AGI Engine · M20 · Kill Criteria · 静态占位页 · 无真实数据 · 不绘制曲线 · 不承诺收入或估值</div></footer>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>

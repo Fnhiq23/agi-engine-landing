@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AGI Engine · 把记忆留在你自己的设备</title>
+<meta name="description" content="AGI 数字人的记忆底座（当前交付记忆层，尚未实现 AGI 或数字人）。记忆默认只存你的设备，身份数据可导出；自带 API Key，云模型直连你选的模型商。免费开始。">
+<meta property="og:title" content="AGI Engine · 记忆只留在你的设备">
+<meta property="og:description" content="AGI 数字人的记忆底座：按相关性检索本地记忆、身份数据可导出，不把记忆上传。14 种语言，随时完整导出。">
+<meta property="og:image" content="assets/share-card.svg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<style>
+:root{--bg:#0a0d12;--bg2:#0f141b;--card:#141b24;--line:#222e3b;--fg:#e8eef4;--muted:#8b9bab;--acc:#00e5a0;--acc2:#38bdf8;--amb:#ffb84d;--grad:linear-gradient(135deg,#00e5a0,#38bdf8)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{padding:22px 0;text-align:center;border-bottom:1px solid var(--line)}
+.hd-logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+.hd-logo img{width:36px;height:36px}
+.hd-logo span b{color:var(--acc)}
+.hero{text-align:center;padding:48px 0 30px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:400px;height:400px;background:#00e5a0;filter:blur(120px);opacity:.12;top:-200px;left:50%;transform:translateX(-50%);pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:7px;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.25);color:var(--acc);padding:6px 13px;border-radius:100px;font-size:12.5px;font-weight:600;margin-bottom:20px}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+h1{font-size:clamp(30px,7.4vw,52px);line-height:1.18;letter-spacing:-1.5px;font-weight:850;margin:0 auto;max-width:760px;position:relative}
+h1 .hl{color:var(--acc)}
+.sub{font-size:clamp(14px,3.4vw,18px);color:var(--muted);max-width:640px;margin:20px auto 0;line-height:1.7}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 26px;border-radius:12px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:.2s}
+.btn-p{background:var(--grad);color:#04120d;box-shadow:0 8px 30px rgba(0,229,160,.22)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(0,229,160,.34)}
+.btn-g{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn-g:hover{border-color:var(--acc);color:var(--acc)}
+.note{font-size:12px;color:var(--muted)}
+.note span{color:var(--acc)}
+.seccard{margin:18px 0 40px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 22px}
+.seccard h2{font-size:13px;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase;text-align:center;margin:0 0 24px}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:640px){.feats{grid-template-columns:1fr}}
+.feat{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px 16px;text-align:center}
+.feat .ic{font-size:30px;margin-bottom:10px}.feat .ic.sym{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);color:var(--acc);font-size:22px;font-weight:800}
+.feat h3{font-size:16px;margin:0 0 8px}
+.feat p{font-size:13px;color:var(--muted);margin:0;line-height:1.6}
+.price{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 22px;text-align:center;margin-bottom:40px}
+.price .tag{color:var(--acc);font-size:13px;font-weight:700;letter-spacing:1px}
+.price .amt{font-size:52px;font-weight:850;letter-spacing:-2px;margin:8px 0 4px}
+.price .amt small{font-size:18px;color:var(--muted);font-weight:600}
+.price .was{color:var(--muted);text-decoration:line-through;font-size:16px}
+.price .save{display:inline-block;background:rgba(0,229,160,.1);color:var(--acc);border:1px solid rgba(0,229,160,.25);border-radius:100px;padding:5px 14px;font-size:13px;font-weight:700;margin:10px 0 22px}
+.price .btn{width:100%;max-width:340px}
+.honest{background:rgba(255,184,77,.06);border:1px solid rgba(255,184,77,.22);border-radius:14px;padding:18px 20px;margin-bottom:30px;font-size:13px;color:var(--muted);line-height:1.7}
+.honest b{color:var(--amb)}
+footer{text-align:center;padding:26px 0 40px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+footer a{color:var(--acc);text-decoration:none;margin:0 8px}
+.wx-tip{display:inline-block;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.22);color:var(--acc2);border-radius:10px;padding:10px 16px;font-size:13px;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-logo"><img src="assets/logo.svg" alt="AGI Engine"><span>AGI <b>Engine</b></span></div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="badge"><span class="dot"></span>开源 · 本地优先 · 可审计</div>
+    <h1>按相关性记住你，<br><span class="hl">又不会上传你记忆</span>的 AI</h1>
+    <p class="sub">记忆默认只存在你的设备里，不进我们的服务器。用云模型时，内容只发给你自己选的模型商。导出可加密备份，钥匙只在你的手里。</p>
+    <div class="cta">
+      <a href="pricing.html?src=wechat" class="btn btn-p" id="mainCta">免费开始 →</a>
+      <a href="index.html?src=wechat" class="btn btn-g">了解详情</a>
+    </div>
+    <div class="note">无需信用卡 · <span>随时导出</span> · 应用内 14 种语言</div>
+    <div class="wx-tip">想以后还能找到？点右上角「···」→ 收藏，或直接把本页链接转发给朋友。</div>
+  </section>
+
+  <section class="seccard">
+    <h2>为什么值得你试</h2>
+    <div class="feats">
+      <div class="feat"><div class="ic sym">M</div><h3>按相关性记住你</h3><p>记忆与偏好在本地积累，按相关性与时间近因检索并自然引用，不会“转头就忘”。</p></div>
+      <div class="feat"><div class="ic sym">K</div><h3>钥匙在你手里</h3><p>自带 API Key，模型直连你选的服务商，不经过我们。导出可加密，口令不存不传。</p></div>
+      <div class="feat"><div class="ic sym">✓</div><h3>开源可自证</h3><p>代码公开、构建哈希可校验。不含区块链、不玩代币，承诺都能自己验证。</p></div>
+    </div>
+  </section>
+
+  <section class="price">
+    <div class="tag">简单定价 · 年付省 $80</div>
+    <div class="amt">$100 <small>/ 年</small></div>
+    <div class="was">月付 $15 · 一年 $180</div>
+    <div class="save">省 $80（44%）· 折合 $8.33 / 月</div>
+    <a href="pricing.html?src=wechat&ref=WX-PROMO" class="btn btn-p" id="buyCta">免费开始 · 需要时再升级</a>
+    <p class="note" style="margin-top:14px;">BYOK 模型费用另计，直接付给你选的模型商。</p>
+  </section>
+
+  <div class="honest">
+    <b>诚实说明：</b>本产品不承诺任何收益，不诱导分享，不收集你的记忆正文或 API Key。工作记忆以本地明文存储，导出备份可选 AES-256-GCM 加密——口令丢失无法找回，这正是加密的代价。使用云模型时，对话内容会发送给你所选的模型商。
+  </div>
+
+  <footer>
+    <div><a href="index.html">官网</a>·<a href="faq.html">FAQ</a>·<a href="privacy.html">隐私</a>·<a href="transparency.html">可审计清单</a></div>
+    <div style="margin-top:8px;">AGI Engine · 记忆只留在你的设备</div>
+    <div id="qrSlot" style="margin-top:14px;"><a href="index.html?src=wechat&ref=WX-QR" class="note">打开官网了解详情 ↗</a><div style="font-size:12px;color:var(--muted);margin-top:8px;">转发时把本页链接发给朋友即可；如需二维码，可在推广后台生成后替换此处。</div></div>
+  </footer>
+</main>
+
+<script>
+// 推广页埋点：与官网 /api/event 对齐，只上报匿名事件，不含正文/Key
+(function(){
+  var params=new URLSearchParams(location.search);
+  var src=params.get('src')||'wechat';
+  var ref=params.get('ref')||'';
+  var cid=params.get('cid')||'';
+  function fire(name,extra){
+    try{
+      var body=Object.assign({type:name,clientId:cid||('wx-'+Math.random().toString(36).slice(2,10)),channel:'wechat',src:src,ref:ref,ts:Date.now()},extra||{});
+      fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(function(){});
+    }catch(e){}
+  }
+  fire('promo_view');
+  document.getElementById('mainCta')?.addEventListener('click',function(){fire('promo_cta_click',{ctaId:'free'});});
+  document.getElementById('buyCta')?.addEventListener('click',function(){fire('promo_cta_click',{ctaId:'buy'});});
+})();
+</script>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v57 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</body>
+</html>
