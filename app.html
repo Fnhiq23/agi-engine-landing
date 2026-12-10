@@ -5151,6 +5151,7 @@ const RELAY_CFG = {
   maxOverlap: 240,        // 续写去重：最大重叠
   maxOutline: 40,         // 记忆大纲最多保留的标题数
   disableHorde: false,    // 用户可在设置里关掉 Horde 兜底
+  disableOvh: false,      // 用户可在设置里关掉 OVH 真 DeepSeek 通道
   // 第50轮：自有稳定底座（Cloudflare Workers AI · DeepSeek-R1-Distill-32B）
   // 由部署方自行部署，端点公开写死在这里；鉴权在 Worker 服务端，前端无密钥。
   // 首发地址来自部署者的 Cloudflare 子域，可按实际部署修改 base.url。
@@ -5331,7 +5332,24 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
 // 通道池：默认零 Key 通道 + 部署方兜底 + 用户自带 Key/本机 + 用户自定义免费端点
 function relayChannels() {
   const list = [];
-  // 第50轮：自有稳定底座优先——Cloudflare Workers AI 跑 DeepSeek-R1，无限流、输出稳。
+  // 真·DeepSeek 通道（OVHcloud 免费公共推理端点，无需 key / 无需注册）。
+  // 实测 2026-12：DeepSeek-V4.1-Flash-1017 带 reasoning 链、OpenAI 兼容、CORS:*
+  // 非流式解析以稳定拿到 content+reasoning；限流(429)时 relayCallCustom 自动标记换道。
+  if (!RELAY_CFG.disableOvh) {
+    list.push({
+      id: 'ovh-deepseek', label: bi('DeepSeek V4.1（真·推理·免费）', 'DeepSeek V4.1 (real reasoning, free)'), tier: 'base', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) {
+        return relayCallCustom({
+          endpoint: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
+          model: 'DeepSeek-V4.1-Flash-1017',
+          apiKey: '',
+          noStream: true,
+          maxTokens: RELAY_CFG.segMaxTokens
+        }, messages, signal, onChunk);
+      }
+    });
+  }
+  // 第50轮：自有稳定底座——Cloudflare Workers AI（llama 兜底）。
   // 通过 relayCallCustom 走 OpenAI 兼容端点；流式由 Worker 转发。健康探测在 useFree 分支统一做。
   const base = RELAY_CFG.base;
   if (base && base.enabled && base.url) {
