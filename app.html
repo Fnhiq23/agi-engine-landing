@@ -5650,6 +5650,46 @@ function relayApplyPreset() {
   if (md) md.value = p.model;
   if (lb) lb.value = key;
 }
+// 一键配置链接：URL hash 携带 base64 配置，打开即自动写入本机通道，随后清除 hash 防泄露。
+// 格式：app.html#setup=<base64url(JSON)>，JSON = {p:'orcarouter', k:'<key>'}
+// key 只经 URL 片段传递（不进 HTTP 请求、不进服务器日志），配置成功后立即从地址栏抹除。
+function relayAutoSetupFromHash() {
+  try {
+    const h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return;
+    const m = /(?:^|&)setup=([^&]+)/.exec(h);
+    if (!m) return;
+    let b64 = decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const cfg = JSON.parse(atob(b64));
+    const p = String(cfg.p || '');
+    const preset = RELAY_PRESETS[p];
+    if (!preset || !cfg.k) return;
+    const labels = { orcarouter: 'OrcaRouter 真DeepSeek', unorouter: 'UnoRouter 真DeepSeek',
+      groq: 'Groq', openrouter: 'OpenRouter', gemini: 'Gemini', kilo: 'Kilo' };
+    const arr = relayLoadCustomChannels();
+    const key = String(cfg.k).trim();
+    const exists = arr.some(function (c) { return c.endpoint === preset.endpoint && c.apiKey === key; });
+    if (!exists) {
+      arr.unshift({ id: 'r' + Date.now().toString(36), endpoint: preset.endpoint,
+        model: preset.model, label: labels[p] || p, apiKey: key });
+      relaySaveCustomChannels(arr);
+    }
+    // 抹除 hash，避免 key 留在地址栏/历史/截图
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    relayRenderChannels();
+    const box = document.getElementById('relayChannelList');
+    let note = document.getElementById('relaySetupNote');
+    if (!note && box) {
+      note = document.createElement('div');
+      note.id = 'relaySetupNote';
+      note.style.cssText = 'color:var(--acc);font-size:12px;margin-top:8px;';
+      box.parentNode.insertBefore(note, box.nextSibling);
+    }
+    if (note) note.textContent = bi('✓ 已自动配置你的 DeepSeek 通道（Key 只存本机，已清除链接）。限流时会自动降级到其它免费通道。', '✓ DeepSeek channel configured (key stored locally, link cleared). Falls back on rate limit.');
+  } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', relayAutoSetupFromHash);
 function relayToggleHorde() {
   const el = document.getElementById('relayHordeToggle');
   RELAY_CFG.disableHorde = !!(el && !el.checked);
