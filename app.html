@@ -1456,6 +1456,21 @@ h1, h2, h3 { line-height: 1.25; }
 .chat-h5 { font-size: 1em; color: var(--pri); }
 /* 朗读进行中的视觉反馈 */
 .chat-icon-btn.speaking { color: var(--pri) !important; border-color: var(--pri) !important; font-weight: 800; }
+/* 第48轮：永动接力状态条——生成中显示段数/字数/换道，完成后显示继续写入口 */
+.relay-status {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 6px 9px; font-size: 11px; color: var(--muted);
+  border: 1px dashed var(--border); border-radius: 8px;
+}
+.relay-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--pri); flex: none;
+  animation: relayPulse 1.2s ease-in-out infinite;
+}
+@keyframes relayPulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+.relay-running { opacity: .8; }
+.relay-done { border-style: solid; }
+.relay-done .relay-dot { animation: none; background: var(--grn, var(--pri)); }
+.relay-done .chat-icon-btn { border-color: var(--pri) !important; color: var(--pri) !important; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -2460,6 +2475,28 @@ h1, h2, h3 { line-height: 1.25; }
         <button type="button" class="btn btn-secondary btn-sm" style="width:100%;min-height:44px;justify-content:center;margin-bottom:8px;" onclick="poolRefreshDevice()">检测设备档位 / Detect device tier</button>
         <pre id="poolDeviceResult" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0 0 8px;">尚未检测 / Not detected yet</pre>
         <pre id="poolRecommendResult" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">检测设备档位后显示推荐 / Detect device to see recommendations</pre>
+      </div>
+
+      <!-- 第48轮：永动生成器 · 免费通道池（真端点自配，Key 只存本机） -->
+      <div class="card">
+        <div class="card-title">∞ 接力生成 · 免费通道池 / Relay channels</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
+          长文自动分段续写：命中长度上限就换下一条通道接着写，遇到限流就冷却换道，全文与大纲持续携带，刷新后记忆仍在。默认通道为 Pollinations（零 Key，匿名约 45 秒/次）。添加你自己的免费层端点（Groq / OpenRouter / Gemini 等 OpenAI 兼容地址）即可真正多通道轮换。<br>
+          <span style="opacity:.8;">Long text is written in segments: on a length cap it switches channel and continues; on rate-limit it cools that channel and rotates. Default channel is Pollinations (no key, ~45s/IP). Add your own free-tier OpenAI-compatible endpoint (Groq / OpenRouter / Gemini, etc.) for real multi-channel rotation.</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;margin-bottom:12px;">
+          端点为完整 chat/completions 地址；Key 只存本机，不上传。请只使用官方免费额度并自行遵守其条款。<br>
+          <span style="opacity:.8;">Full chat/completions URL required. Keys stay on this device. Use only official free tiers and follow their terms.</span>
+        </div>
+        <input id="relayEp" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+        <input id="relayModel" type="text" placeholder="模型 ID / model id" aria-label="Relay model" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+        <input id="relayLabel" type="text" placeholder="显示名称（可选）/ label (optional)" aria-label="Relay label" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+        <input id="relayKey" type="password" placeholder="API Key（可选，只存本机）/ optional key" aria-label="Relay key" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1;min-height:44px;justify-content:center;" onclick="relayAddCustomChannel()">添加通道 / Add</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;min-height:44px;justify-content:center;" onclick="relayClearCustomChannels()">清空 / Clear</button>
+        </div>
+        <pre id="relayChannelList" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">尚未加载 / Not loaded</pre>
       </div>
 
       <!-- 第39轮：GitHub 扫描模型目录 · 仅元数据，权重自配、不入库、许可按 checkpoint -->
@@ -4927,7 +4964,8 @@ function chatCallDirectFree(messages, signal) {
         reasoning: String(msg.reasoning_content || msg.reasoning || first.reasoning || data.reasoning || ''),
         provider: 'pollinations-direct',
         model: DIRECT_FREE.model,
-        direct: true
+        direct: true,
+        finishReason: String(first.finish_reason || '') // 第48轮：永动引擎判定截断用
       };
     });
   }).catch(function (err) {
@@ -4983,7 +5021,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
         const msg = ch.message || {};
         const c = String(msg.content || '');
         const r = String(msg.reasoning_content || msg.reasoning || ch.reasoning || d.reasoning || '');
-        return { content: c, reasoning: r, provider: 'pollinations-direct', direct: true, streamed: true };
+        return { content: c, reasoning: r, provider: 'pollinations-direct', direct: true, streamed: true, finishReason: '' };
       } catch (err) {
         return { error: '直连响应解析失败 / Direct response parse failed' };
       }
@@ -4996,6 +5034,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     let reasoning = '';
     let streamErr = '';
     let finished = false;
+    let finishReason = ''; // 第48轮：捕获真实 finish_reason，供永动引擎判定是否撞上长度上限
     const asText = function (v) { return (v == null) ? '' : (typeof v === 'string' ? v : String(v)); };
     const dispatch = function (lines) {
       if (!lines.length) return true;
@@ -5010,6 +5049,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
         return false;
       }
       const choice = (evt && Array.isArray(evt.choices) && evt.choices[0]) || {};
+      if (choice.finish_reason != null && !finishReason) finishReason = String(choice.finish_reason); // 第48轮
       const delta = choice.delta || choice.message || {};
       let addedContent = '';
       let addedReason = '';
@@ -5051,12 +5091,405 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
       return { error: '免费通道稍忙（' + streamErr.slice(0, 120) + '）/ Free channel busy', rateLimited: limited };
     }
     emit(content, reasoning, true);
-    return { content: content, reasoning: reasoning, provider: 'pollinations-direct', direct: true, streamed: true };
+    return { content: content, reasoning: reasoning, provider: 'pollinations-direct', direct: true, streamed: true, finishReason: finishReason };
   } catch (err) {
     if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
     return { error: '直连失败 / Direct connection failed：' + String((err && err.message) || err) };
   }
 }
+
+// ═══════════════════════════════════════════════════════════
+// 第48轮 · 永动生成器 Relay Engine（无限续写 · 自动换道 · 记忆不断）
+// 第一性原理：单次请求必有 max_tokens 上限，但"段落序列"没有上限。
+//   一篇长文拆成多段：每段带原问题 + 已完成大纲 + 最近正文；
+//   命中 finish_reason=length → 自动换下一条通道接着写；
+//   限流/报错 → 该通道冷却、立刻切下一条；全部冷却则排队等待。
+//   全文一次写入 chatHistory 与本地归档，刷新后记忆仍在。
+// 诚实边界：真正零 Key 的稳定通道只有 Pollinations（匿名约 45 秒/次）。
+//   用户自备免费层端点可加入通道池实现真实多通道轮换；绝不硬编码假模型。
+// ═══════════════════════════════════════════════════════════
+const RELAY_CFG = {
+  maxSegments: 400,       // 安全闸：400 段 × 约 2000 字 ≈ 80 万字；点"停止"随时可中断
+  maxChars: 2000000,      // 字符硬闸，防浏览器内存溢出
+  segMaxTokens: 4096,     // 单段请求上限；无限来自"多段"，不是单条超长
+  cooldownMs: 60000,      // 通道冷却基准（Pollinations 匿名约 45 秒/IP）
+  tailChars: 5000,        // 免 Key 通道携带的最近正文字数
+  minOverlap: 12,         // 续写去重：最小重叠
+  maxOverlap: 240,        // 续写去重：最大重叠
+  maxOutline: 40          // 记忆大纲最多保留的标题数
+};
+const RELAY_CUSTOM_KEY = 'agi_relay_custom_channels';
+const RELAY_ARCHIVE_KEY = 'agi_relay_archive';
+let relayActiveSession = null;
+
+function relayLoadCustomChannels() {
+  try {
+    const raw = localStorage.getItem(RELAY_CUSTOM_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr)
+      ? arr.filter(function (c) { return c && /^https?:\/\//i.test(String(c.endpoint || '')) && String(c.model || '').trim(); }).slice(0, 8)
+      : [];
+  } catch (e) { return []; }
+}
+function relaySaveCustomChannels(arr) {
+  try { localStorage.setItem(RELAY_CUSTOM_KEY, JSON.stringify((arr || []).slice(0, 8))); } catch (e) {}
+}
+// 续写去重：去掉新段落开头与上一段结尾的重复（模型常复述结尾）
+function relayDedupe(full, seg) {
+  const a = String(full || '');
+  let b = String(seg || '');
+  if (!a || !b) return b;
+  const hi = Math.min(RELAY_CFG.maxOverlap, Math.floor(Math.min(a.length, b.length) / 2));
+  for (let n = hi; n >= RELAY_CFG.minOverlap; n--) {
+    if (a.slice(a.length - n) === b.slice(0, n)) return b.slice(n);
+  }
+  return b;
+}
+// 从全文抽取标题/章节号作为"记忆大纲"，换道后不跑题、不重复
+function relayOutline(text) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    const m = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
+    if (m) { out.push(String(m[1]).length + ' · ' + String(m[2]).trim().slice(0, 100)); return; }
+    const n = line.match(/^\s{0,3}(第[一二三四五六七八九十百千零〇\d]+[章节篇部卷回].{0,100})$/);
+    if (n) out.push(String(n[1]).trim().slice(0, 100));
+  });
+  return out.slice(-RELAY_CFG.maxOutline);
+}
+// 用户自定义免费通道：标准 OpenAI 兼容 /chat/completions，真端点、真模型，支持 SSE
+async function relayCallCustom(cfg, messages, signal, onChunk) {
+  const roles = ['system', 'user', 'assistant'];
+  const safe = (Array.isArray(messages) ? messages : []).slice(-30).map(function (m) {
+    const r = roles.indexOf(m && m.role) >= 0 ? m.role : 'user';
+    return { role: r, content: String((m && m.content) || '').slice(0, 60000) };
+  });
+  const body = { model: cfg.model, messages: safe, stream: true, max_tokens: RELAY_CFG.segMaxTokens };
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' };
+  if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
+  const emit = function (c, r, done) { if (typeof onChunk === 'function') { try { onChunk({ content: c, reasoning: r, done: !!done }); } catch (e) {} } };
+  let res;
+  try {
+    res = await fetch(cfg.endpoint, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: signal });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
+    return { error: '通道连接失败 / Channel failed：' + String((err && err.message) || err) };
+  }
+  if (res.status === 402 || res.status === 429) {
+    try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+    return { error: '通道限流（HTTP ' + res.status + '）/ Channel busy', rateLimited: true };
+  }
+  if (!res.ok) {
+    let d = 'HTTP ' + res.status;
+    try { const j = await res.json(); d = String((j && j.error && (j.error.message || j.error.code)) || d); } catch (e) {}
+    return { error: '通道暂不可用（' + d.slice(0, 120) + '）/ Channel unavailable' };
+  }
+  if (!res.body || !res.body.getReader) {
+    try {
+      const d = await res.json();
+      const ch = (d && d.choices && d.choices[0]) || {};
+      const msg = ch.message || {};
+      const c = String(msg.content || '');
+      const r = String(msg.reasoning_content || msg.reasoning || ch.reasoning || '');
+      emit(c, r, true);
+      return { content: c, reasoning: r, finishReason: String(ch.finish_reason || '') };
+    } catch (err) { return { error: '通道响应解析失败 / Parse failed' }; }
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '', dataLines = [], content = '', reasoning = '', finishReason = '', streamErr = '', done = false;
+  const dispatch = function (lines) {
+    if (!lines.length) return true;
+    const payload = lines.join('\n').trim();
+    lines.length = 0;
+    if (!payload) return true;
+    if (payload === '[DONE]') return false;
+    let evt = null;
+    try { evt = JSON.parse(payload); } catch (e) { return true; }
+    if (evt && evt.error && (evt.error.code || evt.error.message)) { streamErr = String(evt.error.message || evt.error.code); return false; }
+    const choice = (evt && Array.isArray(evt.choices) && evt.choices[0]) || {};
+    if (choice.finish_reason != null && !finishReason) finishReason = String(choice.finish_reason);
+    const delta = choice.delta || choice.message || {};
+    let ac = '', ar = '';
+    if (typeof delta.content === 'string' || typeof delta.content === 'number') ac = String(delta.content);
+    if (delta.reasoning_content != null) ar = String(delta.reasoning_content);
+    else if (delta.reasoning != null) ar = String(delta.reasoning);
+    if (ac) content += ac;
+    if (ar) reasoning += ar;
+    if (ac || ar) emit(content, reasoning, false);
+    return true;
+  };
+  try {
+    while (!done) {
+      const part = await reader.read();
+      if (part.done) break;
+      if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+      buffer += decoder.decode(part.value, { stream: true });
+      const lines = buffer.split(/\r\n|\r|\n/);
+      buffer = lines.pop() || '';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) { if (dataLines.length && dispatch(dataLines) === false) { done = true; break; } continue; }
+        if (line.charAt(0) === ':') continue;
+        if (line.indexOf('data:') === 0) { const v = line.slice(5); dataLines.push(v.charAt(0) === ' ' ? v.slice(1) : v); }
+      }
+    }
+    if (!done && dataLines.length) dispatch(dataLines);
+    if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+    if (streamErr) return { error: '通道稍忙（' + streamErr.slice(0, 120) + '）/ Channel busy', rateLimited: /LIMIT|RATE|429|402|QUOTA/i.test(streamErr) };
+    emit(content, reasoning, true);
+    return { content: content, reasoning: reasoning, finishReason: finishReason };
+  } catch (err) {
+    if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
+    return { error: '通道读取失败 / Stream failed：' + String((err && err.message) || err) };
+  }
+}
+// 通道池：默认零 Key 通道 + 部署方兜底 + 用户自带 Key/本机 + 用户自定义免费端点
+function relayChannels() {
+  const list = [];
+  list.push({
+    id: 'pollinations-direct', label: 'Pollinations', tier: 'free', cooldownUntil: 0,
+    call: function (messages, signal, onChunk) { return chatCallDirectFreeStream(messages, signal, onChunk); }
+  });
+  if (BACKEND_BASE) {
+    list.push({
+      id: 'backend-free', label: bi('部署方免费通道', 'Hosted free'), tier: 'free', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) {
+        return chatCallBackendFree(messages, signal).then(function (r) {
+          if (r && !r.error && r.content && typeof onChunk === 'function') { try { onChunk({ content: r.content, reasoning: r.reasoning || '', done: true }); } catch (e) {} }
+          return r;
+        });
+      }
+    });
+  }
+  let byokOn = false;
+  try { byokOn = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled; } catch (e) {}
+  if (byokOn) {
+    list.push({
+      id: 'byok', label: bi('自带 Key', 'Your key'), tier: 'byok', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) {
+        return Promise.resolve(LLMConnector.chat(messages, { signal: signal, maxTokens: RELAY_CFG.segMaxTokens })).then(function (r) {
+          if (r && !r.error && r.content && typeof onChunk === 'function') { try { onChunk({ content: r.content, reasoning: r.reasoning || '', done: true }); } catch (e) {} }
+          return r;
+        });
+      }
+    });
+  }
+  relayLoadCustomChannels().forEach(function (c) {
+    list.push({
+      id: 'custom-' + c.id, label: c.label || c.model, tier: 'custom', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) { return relayCallCustom(c, messages, signal, onChunk); }
+    });
+  });
+  return list;
+}
+// 选通道：优先可用的；全部冷却时排队等待最早恢复者，期间响应"停止"
+async function relayPickChannel(channels, signal) {
+  const deadline = Date.now() + 5 * 60 * 1000;
+  while (Date.now() < deadline) {
+    if (chatStopped || (signal && signal.aborted)) return null;
+    const now = Date.now();
+    let best = null;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i];
+      const cd = Number(c.cooldownUntil || 0);
+      if (!cd || cd <= now) return c;
+      if (!best || cd < Number(best.cooldownUntil || 0)) best = c;
+    }
+    if (!best) return null;
+    const wait = Math.max(200, Math.min(2000, Number(best.cooldownUntil) - Date.now()));
+    await new Promise(function (r) { setTimeout(r, wait); });
+  }
+  return null;
+}
+// 构造续写上下文：原问题 + 记忆大纲 + 最近正文 + 明确"接着写"指令
+function relayBuildMessages(session, seg) {
+  const outline = session.outline.length
+    ? bi('【已完成内容大纲】', '[OUTLINE SO FAR]') + '\n' + session.outline.join('\n') + '\n'
+    : '';
+  const sys = bi(
+    '你正在为用户撰写一部长篇作品。严格遵守：\n1. 从下方"已写内容结尾"之后继续写，绝不重复已写内容。\n2. 不要写"总结 / 小结 / 全文完 / 以上"等收尾语，除非用户明确要求结束。\n3. 本次只写一段（约 1500-2500 字），写到一个自然段落边界就停，剩下的交给后续。\n4. 延续已有大纲与编号，不要跳号、不要重开新头。\n5. 用用户的语言写作，只输出正文，不要任何解释。\n\n',
+    'You are writing one continuous long-form work. HARD RULES:\n1. Continue AFTER the "ending so far" below. Never repeat anything already written.\n2. Do NOT write closing lines like "The End / In summary / 完". The work is ongoing.\n3. Write only the NEXT segment (~500-800 words), stop at a natural paragraph boundary.\n4. Follow the existing outline and numbering — no skipping, no restarting.\n5. Write in the user\'s language. Output ONLY the continuation.\n\n'
+  ) + outline;
+  const msgs = [{ role: 'system', content: sys }];
+  if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
+  msgs.push({ role: 'user', content: bi('用户的原始要求（只作为写作方向，不要重新回答）：\n', 'Original request (direction only — do not re-answer):\n') + session.origin.slice(0, 2000) });
+  if (session.fullContent) {
+    if (session.longContext) {
+      const size = 12000, parts = [];
+      for (let i = 0; i < session.fullContent.length; i += size) parts.push(session.fullContent.slice(i, i + size));
+      parts.slice(-8).forEach(function (p) { msgs.push({ role: 'assistant', content: p }); });
+    } else {
+      msgs.push({ role: 'assistant', content: bi('（这是你已写内容的结尾片段，请从它之后继续）\n', '(Ending of what you already wrote — continue AFTER this)\n') + session.fullContent.slice(-RELAY_CFG.tailChars) });
+    }
+  }
+  msgs.push({ role: 'user', content: bi(
+    '请继续写下一段（第 ' + (seg + 1) + ' 段），从上面的结尾之后直接接着写；不要重复、不要收尾。',
+    'Write part ' + (seg + 1) + ' now. Continue right after the ending above. No repetition, no wrap-up.') });
+  return msgs;
+}
+function relayStatusBar(session, seg, channels, live) {
+  const chars = String(session.fullContent.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const parts = bi('接力生成 · 第 ' + (seg + 1) + ' 段 · ' + chars + ' 字', 'Relay · part ' + (seg + 1) + ' · ' + chars + ' chars');
+  const run = live ? '<span class="relay-running">' + esc(bi('换道续写中…', 'Switching channel…')) + '</span>' : '';
+  return '<div class="relay-status"><span class="relay-dot"></span><span>' + esc(parts) + '</span>' + run + '</div>';
+}
+function relayDoneBar(out) {
+  const chars = String(out.result.content.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const info = bi('已写完 ' + out.seg + ' 段 · ' + chars + ' 字 · 通道 ' + out.result.channel,
+                  'Completed ' + out.seg + ' parts · ' + chars + ' chars · via ' + out.result.channel);
+  return '<div class="relay-status relay-done"><span>' + esc(info) + '</span>' +
+    "<button type='button' class='chat-icon-btn' onclick='chatContinueRelay(this)' data-bi='继续写下去 →|Keep writing →'>" + esc(bi('继续写下去 →', 'Keep writing →')) + '</button></div>';
+}
+function relayErrorHtml(msg) {
+  return '<div>' + esc(msg) + '</div>' +
+    "<div><button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
+    "<button type='button' class='chat-icon-btn' style='margin-top:6px;' data-action='goto-settings' data-bi='设置通道 →|Channels →'>" + esc(bi('设置通道 →', 'Channels →')) + '</button></div>';
+}
+// 本地归档：完整长文单独存档，不受 chatHistory 50 条轮次上限影响
+function relayArchive(content, meta) {
+  try {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(RELAY_ARCHIVE_KEY) || '[]') || []; } catch (e) {}
+    arr.push({ t: Date.now(), q: String((meta && meta.q) || '').slice(0, 200), len: content.length, text: content });
+    arr = arr.slice(-6);
+    try { localStorage.setItem(RELAY_ARCHIVE_KEY, JSON.stringify(arr)); }
+    catch (e) {
+      try { localStorage.setItem(RELAY_ARCHIVE_KEY, JSON.stringify(arr.slice(-2).map(function (x) { x.text = String(x.text).slice(0, 200000); return x; }))); } catch (e2) {}
+    }
+  } catch (e) {}
+}
+// 永动主循环：截断即换道续写，限流即冷却换道，全文持续累积，最后落盘
+async function relayGenerate(opt) {
+  const pending = opt.pending;
+  const getBubble = function () { return pending && pending.querySelector ? pending.querySelector('.demo-msg') : null; };
+  const channels = relayChannels();
+  const seed = String((opt && opt.seed) || '').slice(0, RELAY_CFG.maxChars);
+  // 永动模式：长文/续写任务即使模型返回 stop 也继续写，直到用户点"停止"或触到安全闸。
+  const endless = !!(opt && opt.endless) || !!seed;
+  const session = {
+    origin: String((opt && opt.origin) || ''),
+    ctxPrefix: String((opt && opt.ctxPrefix) || ''),
+    fullContent: seed,
+    fullReasoning: '',
+    outline: relayOutline(seed),
+    longContext: channels.some(function (c) { return c.tier === 'byok' || c.tier === 'custom'; }),
+    segments: 0
+  };
+  relayActiveSession = session;
+  let seg = 0, errors = 0, lastErr = '', final = null;
+  const started = Date.now();
+  let lastRender = 0;
+  const render = function (delta, done) {
+    const b = getBubble(); if (!b) return;
+    const now = Date.now();
+    // 超长文优化：流式期按 60ms 节流，并用轻量转义渲染；段末才做完整白名单 Markdown 渲染。
+    if (!done && now - lastRender < 60) return;
+    lastRender = now;
+    const shown = session.fullContent + (delta ? relayDedupe(session.fullContent, delta) : '');
+    const body = done ? chatAnswerHtml(shown, session.fullReasoning) : esc(shown).replace(/\n/g, '<br>');
+    b.innerHTML = body +
+      relayStatusBar(session, seg, channels, done ? '' : 'live') +
+      (done ? '' : '<span class="chat-cursor">▍</span>');
+    b.dataset.raw = shown;
+    b.dataset.reasoning = session.fullReasoning;
+    chatStreamLastScroll = 0; chatScroll();
+  };
+  const onChunk = function (chunk) {
+    if (chatStopped || (opt.signal && opt.signal.aborted)) return;
+    if (chunk && chunk.content != null) render(String(chunk.content), false);
+    if (chunk && chunk.reasoning) session.fullReasoning = String(chunk.reasoning);
+  };
+  try {
+    while (seg < RELAY_CFG.maxSegments && session.fullContent.length < RELAY_CFG.maxChars) {
+      if (chatStopped || (opt.signal && opt.signal.aborted)) break;
+      const ch = await relayPickChannel(channels, opt.signal);
+      if (!ch) break;
+      const segMessages = relayBuildMessages(session, seg);
+      let r;
+      try { r = await ch.call(segMessages, opt.signal, onChunk); }
+      catch (e) { r = { error: String((e && e.message) || e) }; }
+      if (chatStopped || (opt.signal && opt.signal.aborted)) break;
+      if (r && r.aborted) break;
+      if (!r || r.error || (!r.content && !r.streamed)) {
+        lastErr = String((r && r.error) || 'empty');
+        errors++;
+        ch.cooldownUntil = Date.now() + RELAY_CFG.cooldownMs; // 接住：冷却该通道，换下一条
+        if (errors >= Math.max(2, channels.length * 2)) break;
+        continue;
+      }
+      const segText = String(r.content || '');
+      const added = relayDedupe(session.fullContent, segText);
+      if (added) { session.fullContent += added; session.outline = relayOutline(session.fullContent); }
+      if (r.reasoning) session.fullReasoning = String(r.reasoning);
+      errors = 0;
+      final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id, segments: seg + 1, ms: Date.now() - started };
+      render('', true);
+      const fr = String((r && r.finishReason) || '').toLowerCase();
+      const truncated = fr === 'length' || fr === 'max_tokens' || (!fr && segText.length > 2800);
+      if (!truncated) {
+        // 永动模式：模型说"写完"也不停，除非出现明确完结标志；普通问答仍就此收尾。
+        const tail = segText.slice(-160);
+        const closing = /全文完|全书完|（完）|\(完\)|全文结束|the end\b|end of (?:book|work|volume)/i.test(tail);
+        if (!(endless && !closing && segText.length >= 200)) break;
+      }
+      seg++;
+      if (typeof opt.onProgress === 'function') { try { opt.onProgress(session, seg, ch); } catch (e) {} }
+    }
+  } catch (e) {
+    lastErr = String((e && e.message) || e);
+  } finally {
+    relayActiveSession = null;
+  }
+  return { result: final, error: final ? '' : (lastErr || bi('未获取到内容', 'No content')), seg: seg, stopped: !!(chatStopped || (opt.signal && opt.signal.aborted)) };
+}
+// 设置页：自定义通道管理（真端点、真模型；Key 只存本机）
+function relayRenderChannels() {
+  const box = document.getElementById('relayChannelList');
+  if (!box) return;
+  const arr = relayLoadCustomChannels();
+  if (!arr.length) {
+    box.textContent = bi('尚未添加自定义通道。默认通道：Pollinations（零 Key，匿名约 45 秒/次）+ 部署方兜底（若有）。', 'No custom channels yet. Default: Pollinations (no key, ~45s/IP) + hosted fallback (if any).');
+    return;
+  }
+  box.textContent = arr.map(function (c, i) {
+    return (i + 1) + '. ' + (c.label || c.model) + ' — ' + c.endpoint + ' [' + c.model + ']' + (c.apiKey ? ' (key)' : '');
+  }).join('\n') + '\n\n' + bi('以上为你的真实配置，仅存本机。', 'Your own config, stored locally only.');
+}
+function relayAddCustomChannel() {
+  const ep = document.getElementById('relayEp');
+  const md = document.getElementById('relayModel');
+  const lb = document.getElementById('relayLabel');
+  const ky = document.getElementById('relayKey');
+  const endpoint = String((ep && ep.value) || '').trim().replace(/\/$/, '');
+  const model = String((md && md.value) || '').trim();
+  if (!/^https:\/\//i.test(endpoint) || !model) {
+    alert(bi('请填写 https 开头的 OpenAI 兼容 chat/completions 完整地址与模型 ID。', 'Enter a full https OpenAI-compatible chat/completions URL and a model ID.'));
+    return;
+  }
+  const arr = relayLoadCustomChannels();
+  arr.push({ id: 'r' + Date.now().toString(36), endpoint: endpoint, model: model,
+    label: String((lb && lb.value) || '').trim().slice(0, 40), apiKey: String((ky && ky.value) || '').trim() });
+  relaySaveCustomChannels(arr);
+  if (ep) ep.value = ''; if (md) md.value = ''; if (ky) ky.value = ''; if (lb) lb.value = '';
+  relayRenderChannels();
+}
+function relayClearCustomChannels() {
+  if (!window.confirm(bi('确定清空所有自定义接力通道？', 'Clear all custom relay channels?'))) return;
+  relaySaveCustomChannels([]); relayRenderChannels();
+}
+// "继续写下去"：把当前全文作种子，再起一轮永动
+function chatContinueRelay(btn) {
+  if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
+  chatAbort = null; chatSetBusy(false);
+  const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+  const bubble = wrap && wrap.querySelector('.demo-msg');
+  const seed = bubble ? String(bubble.dataset.raw || '') : '';
+  if (!seed) return;
+  const q = bi('继续写下去：从我上一条长文的结尾接着写，不要重复，把整部作品继续写完。',
+               'Keep writing: continue exactly after the end of my last long text, no repetition, carry the whole work forward.');
+  sendChat(q, { reuseUser: true, relaySeed: seed });
+}
+relayRenderChannels();
 
 function checkFreeModelStatus() {
   if (FREE_MODEL.checked) return Promise.resolve(FREE_MODEL);
@@ -5344,93 +5777,58 @@ function sendChat(preset, opts) {
     });
     finishTurn();
   } else if (useFree) {
-    // 第38轮：SSE 流式直连优先（首字即渲染）；服务端限流/失败时自动回退备用通道，不让用户干等。
-    const messages = [
-      ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-10),
-      { role: 'user', content: ctxPrefix + text },
-    ];
+    // 第48轮：永动生成器——截断/限流自动换道续写，全文一次落盘，不设单次输出硬上限。
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     if (!pending) return;
     pending.classList.add('chat-pending');
     chatSetBusy(true); chatStopped = false;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
-    const getBubble = function () { return pending.querySelector('.demo-msg'); };
     const finish = function () {
       chatAbort = null; chatSetBusy(false);
       pending.classList.remove('chat-pending');
       chatScroll();
     };
-    const showStopped = function () {
-      const b = getBubble();
-      if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
-      chatStopped = false; chatScroll();
-    };
-    const showSuccess = function (result, switched) {
-      const b = getBubble();
-      if (!b) return;
-      const content = String((result && result.content) || '');
-      const reasoning = String((result && result.reasoning) || '');
-      b.innerHTML = chatAnswerHtml(content, reasoning); // 白名单渲染，不拼原文
-      b.dataset.raw = content;
-      b.dataset.reasoning = reasoning;
-      // 第46轮：生成完成后只出对话内容——不再附加中英双语的通道/切换小字。
-      // 数据去向与免费通道状态在对话顶部状态条统一如实披露，不在每条消息下重复。
-      const iso = new Date().toISOString();
-      GAME.chatHistory.push({ role: 'user', content: text, time: iso });
-      GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso });
-      if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
-      saveGame();
-      if (typeof Analytics !== 'undefined') Analytics.track('free_model_response', { len: content.length, streamed: !!result.streamed });
-      chatScroll();
-    };
-    const showError = function (result, switched) {
-      const b = getBubble();
-      if (!b) return;
-      const msg = String((result && result.error) || bi('请求失败', 'Request failed'));
-      if (result && (result.quota || /DAILY_QUOTA_EXCEEDED|TOO_MANY_REQUESTS/.test(msg))) {
-        b.innerHTML = '<div>' + bi('今日免费额度已用完，明天继续或自带 Key 无限聊。', 'Daily free cap reached — try tomorrow, or bring your own key for unlimited chat.') + '</div>' +
-          "<button type='button' class='chat-icon-btn' style='margin-top:6px;' data-action='goto-settings' data-bi='去设置 →|Settings →'>" + bi('去设置 →', 'Settings →') + '</button>';
-        return;
-      }
-      // 第38轮：不再让用户干等"N 秒后重试"——如实说稍忙，并给出自带 Key 的无等待路径。
-      const lead = switched
-        ? bi('免费通道稍忙，已切换备用通道也未能回复', 'Free channel busy, backup also failed') + '：' + esc(msg.slice(0, 160))
-        : (result && result.rateLimited
-          ? bi('免费通道稍忙，暂时没能连上', 'Free channel is busy right now.')
-          : esc(msg));
-      b.innerHTML = '<div>' + lead + '</div>' +
-        '<span style="color:var(--muted);font-size:11px;">' + bi('自带 Key 秒回无限制，无需等待', 'Bring your own key for instant, unlimited chat.') + '</span>' +
-        "<div><button type='button' class='chat-icon-btn' style='margin-top:6px;' data-action='goto-settings' data-bi='去设置 →|Settings →'>" + bi('去设置 →', 'Settings →') + '</button>' +
-        "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + bi('重试', 'Retry') + '</button></div>';
-      chatRestoreText(text);
-    };
-    Promise.resolve(chatCallDirectFreeStream(messages, callOpts.signal, function (chunk) {
-      if (!pending.isConnected || chatStopped) return;
-      chatStreamRender(pending, chunk.content, chunk.reasoning, chunk.done);
-    })).then(function (result) {
+    Promise.resolve(relayGenerate({
+      pending: pending,
+      origin: text,
+      ctxPrefix: ctxPrefix,
+      seed: (opts && opts.relaySeed) || '',
+      endless: /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text),
+      signal: callOpts.signal
+    })).then(function (out) {
       if (!pending.isConnected) return;
-      if (chatStopped) { finish(); showStopped(); return; }
-      const content = String((result && result.content) || '');
-      if (result && result.streamed && content) { finish(); showSuccess(result, false); return; }
-      // 流式失败（限流/空内容/错误）→ 自动回退备用通道，不让用户干等。
-      const busy = !!(result && (result.rateLimited || (result.error && !content)));
-      Promise.resolve(chatCallBackendFree(messages, callOpts.signal)).then(function (fb) {
-        if (!pending.isConnected) return;
-        if (chatStopped) { finish(); showStopped(); return; }
-        finish();
-        if (fb && !fb.error && fb.content) showSuccess(fb, busy);
-        else showError(fb && fb.error ? fb : { error: bi('备用通道也未回复', 'Backup did not respond'), rateLimited: busy }, true);
-      }).catch(function (err) {
-        if (!pending.isConnected) return;
-        finish();
-        showError({ error: bi('备用通道请求失败', 'Backup request failed') + '：' + String((err && err.message) || err) }, true);
-      });
+      finish();
+      const b = pending.querySelector('.demo-msg');
+      if (chatStopped) {
+        if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+        chatStopped = false; chatScroll(); return;
+      }
+      if (out && out.result && out.result.content) {
+        const content = out.result.content;
+        const reasoning = String(out.result.reasoning || '');
+        if (b) {
+          b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out);
+          b.dataset.raw = content; b.dataset.reasoning = reasoning;
+        }
+        const iso = new Date().toISOString();
+        GAME.chatHistory.push({ role: 'user', content: text, time: iso });
+        GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel } });
+        if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+        saveGame();
+        relayArchive(content, { q: text });
+        if (typeof Analytics !== 'undefined') Analytics.track('relay_response', { len: content.length, seg: out.seg });
+      } else {
+        if (b) b.innerHTML = relayErrorHtml((out && out.error) || bi('未获取到内容', 'No content'));
+        chatRestoreText(text);
+      }
+      chatScroll();
     }).catch(function (err) {
       if (!pending.isConnected) return;
       finish();
-      if (chatStopped) { showStopped(); return; }
-      showError({ error: bi('请求失败', 'Request failed') + '：' + String((err && err.message) || err) }, false);
+      const b = pending.querySelector('.demo-msg');
+      if (b) b.innerHTML = relayErrorHtml(String((err && err.message) || err));
+      chatStopped = false; chatScroll();
     });
     finishTurn();
   } else {
