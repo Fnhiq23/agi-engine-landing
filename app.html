@@ -2488,6 +2488,15 @@ h1, h2, h3 { line-height: 1.25; }
           端点为完整 chat/completions 地址；Key 只存本机，不上传。请只使用官方免费额度并自行遵守其条款。<br>
           <span style="opacity:.8;">Full chat/completions URL required. Keys stay on this device. Use only official free tiers and follow their terms.</span>
         </div>
+        <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">一键预设 / Quick preset（选后填 Key 即可，自动补全端点与模型）</label>
+        <select id="relayPreset" onchange="relayApplyPreset()" aria-label="Relay preset" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+          <option value="">— 选择免费层预设 / choose a free-tier preset —</option>
+          <option value="groq">Groq（gpt-oss-20b，免费层，需 Key）</option>
+          <option value="openrouter">OpenRouter（:free 模型，需 Key）</option>
+          <option value="gemini">Google Gemini（Flash，免费层，需 Key）</option>
+          <option value="kilo">Kilo Gateway（免费模型，需 Key；浏览器 CORS 可能受限）</option>
+          <option value="custom">自定义 / Custom（下方手填）</option>
+        </select>
         <input id="relayEp" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
         <input id="relayModel" type="text" placeholder="模型 ID / model id" aria-label="Relay model" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
         <input id="relayLabel" type="text" placeholder="显示名称（可选）/ label (optional)" aria-label="Relay label" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -2497,6 +2506,10 @@ h1, h2, h3 { line-height: 1.25; }
           <button type="button" class="btn btn-secondary btn-sm" style="flex:1;min-height:44px;justify-content:center;" onclick="relayClearCustomChannels()">清空 / Clear</button>
         </div>
         <pre id="relayChannelList" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">尚未加载 / Not loaded</pre>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input type="checkbox" id="relayHordeToggle" checked onchange="relayToggleHorde()" style="width:18px;height:18px;">
+          <span>内置 AI Horde 公共队列兜底（零 Key，队列制较慢，内容由志愿者节点处理）/ Built-in AI Horde fallback (no key, slow queue, handled by volunteer nodes)</span>
+        </label>
       </div>
 
       <!-- 第39轮：GitHub 扫描模型目录 · 仅元数据，权重自配、不入库、许可按 checkpoint -->
@@ -5116,7 +5129,13 @@ const RELAY_CFG = {
   tailChars: 5000,        // 免 Key 通道携带的最近正文字数
   minOverlap: 12,         // 续写去重：最小重叠
   maxOverlap: 240,        // 续写去重：最大重叠
-  maxOutline: 40          // 记忆大纲最多保留的标题数
+  maxOutline: 40,         // 记忆大纲最多保留的标题数
+  disableHorde: false,    // 用户可在设置里关掉 Horde 兜底
+  horde: {                // 第49轮：官方零 Key 公共队列（CORS:* 实测，2026-12-10）
+    endpoint: 'https://oai.aihorde.net/v1/chat/completions',
+    model: 'koboldcpp/Llama-3.2-3B-Instruct', // 实测有 5 个 worker、排队最短
+    key: '0000000000'     // AI Horde 公开的匿名占位值，非密钥
+  }
 };
 const RELAY_CUSTOM_KEY = 'agi_relay_custom_channels';
 const RELAY_ARCHIVE_KEY = 'agi_relay_archive';
@@ -5163,9 +5182,12 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     const r = roles.indexOf(m && m.role) >= 0 ? m.role : 'user';
     return { role: r, content: String((m && m.content) || '').slice(0, 60000) };
   });
-  const body = { model: cfg.model, messages: safe, stream: true, max_tokens: RELAY_CFG.segMaxTokens };
-  const headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' };
-  if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
+  // cfg.noStream：队列制端点（如 AI Horde）返回普通 JSON 而非 SSE，强制非流式解析
+  const body = { model: cfg.model, messages: safe, stream: !cfg.noStream, max_tokens: cfg.maxTokens || RELAY_CFG.segMaxTokens };
+  const headers = { 'Content-Type': 'application/json' };
+  if (!cfg.noStream) headers['Accept'] = 'text/event-stream';
+  if (cfg.authHeader) headers[cfg.authHeader] = 'Bearer ' + (cfg.apiKey || '0000000000'); // AI Horde 匿名 Bearer 占位
+  else if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
   const emit = function (c, r, done) { if (typeof onChunk === 'function') { try { onChunk({ content: c, reasoning: r, done: !!done }); } catch (e) {} } };
   let res;
   try {
@@ -5183,7 +5205,7 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     try { const j = await res.json(); d = String((j && j.error && (j.error.message || j.error.code)) || d); } catch (e) {}
     return { error: '通道暂不可用（' + d.slice(0, 120) + '）/ Channel unavailable' };
   }
-  if (!res.body || !res.body.getReader) {
+  if (cfg.noStream || !res.body || !res.body.getReader) {
     try {
       const d = await res.json();
       const ch = (d && d.choices && d.choices[0]) || {};
@@ -5250,6 +5272,23 @@ function relayChannels() {
     id: 'pollinations-direct', label: 'Pollinations', tier: 'free', cooldownUntil: 0,
     call: function (messages, signal, onChunk) { return chatCallDirectFreeStream(messages, signal, onChunk); }
   });
+  // 第49轮：AI Horde（官方零 Key 公共队列，CORS:* 实测）。CORS 预检通过、匿名可用；
+  // 队列制匿名低优先级、模型由志愿者提供，速度慢且输出不稳定——如实标注为兜底通道。
+  if (!RELAY_CFG.disableHorde) {
+    list.push({
+      id: 'ai-horde', label: bi('AI Horde 公共队列', 'AI Horde community'), tier: 'free', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) {
+        return relayCallCustom({
+          endpoint: RELAY_CFG.horde.endpoint,
+          model: RELAY_CFG.horde.model,
+          apiKey: RELAY_CFG.horde.key,
+          authHeader: 'Authorization', // Bearer 0000000000 = 匿名
+          noStream: true,
+          maxTokens: 900 // 小模型 + 队列制，限制单次长度，靠续写拼全文
+        }, messages, signal, onChunk);
+      }
+    });
+  }
   if (BACKEND_BASE) {
     list.push({
       id: 'backend-free', label: bi('部署方免费通道', 'Hosted free'), tier: 'free', cooldownUntil: 0,
@@ -5447,11 +5486,17 @@ function relayRenderChannels() {
   const box = document.getElementById('relayChannelList');
   if (!box) return;
   const arr = relayLoadCustomChannels();
+  const builtin = bi(
+    '内置零 Key 通道：① Pollinations（匿名约 45 秒/次）' + (RELAY_CFG.disableHorde ? '' : ' ② AI Horde 公共队列（队列制、较慢）') + '。' +
+    (BACKEND_BASE ? ' ③ 部署方兜底。' : '') + '\n\n',
+    'Built-in no-key channels: ① Pollinations (~45s/IP)' + (RELAY_CFG.disableHorde ? '' : ' ② AI Horde community queue (queued, slower)') + '.' +
+    (BACKEND_BASE ? ' ③ Hosted fallback.' : '') + '\n\n'
+  );
   if (!arr.length) {
-    box.textContent = bi('尚未添加自定义通道。默认通道：Pollinations（零 Key，匿名约 45 秒/次）+ 部署方兜底（若有）。', 'No custom channels yet. Default: Pollinations (no key, ~45s/IP) + hosted fallback (if any).');
+    box.textContent = builtin + bi('尚未添加自定义通道。选上方预设、粘贴你自己的 Key 即可增加高速通道。', 'No custom channels yet. Pick a preset above and paste your own key to add a fast channel.');
     return;
   }
-  box.textContent = arr.map(function (c, i) {
+  box.textContent = builtin + bi('你的自定义通道：', 'Your custom channels:') + '\n' + arr.map(function (c, i) {
     return (i + 1) + '. ' + (c.label || c.model) + ' — ' + c.endpoint + ' [' + c.model + ']' + (c.apiKey ? ' (key)' : '');
   }).join('\n') + '\n\n' + bi('以上为你的真实配置，仅存本机。', 'Your own config, stored locally only.');
 }
@@ -5477,6 +5522,30 @@ function relayClearCustomChannels() {
   if (!window.confirm(bi('确定清空所有自定义接力通道？', 'Clear all custom relay channels?'))) return;
   relaySaveCustomChannels([]); relayRenderChannels();
 }
+// 免费层预设：一键补全端点/模型，用户只需粘自己的 Key。模型 ID 以各官方文档为准。
+const RELAY_PRESETS = {
+  groq:        { endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b' },
+  openrouter:  { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'meta-llama/llama-3.3-70b-instruct:free' },
+  gemini:      { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
+  kilo:        { endpoint: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3.5-lightning:free' }
+};
+function relayApplyPreset() {
+  const sel = document.getElementById('relayPreset');
+  const key = sel && sel.value;
+  const p = RELAY_PRESETS[key];
+  if (!p) return; // custom 或空：保留用户手填
+  const ep = document.getElementById('relayEp');
+  const md = document.getElementById('relayModel');
+  const lb = document.getElementById('relayLabel');
+  if (ep) ep.value = p.endpoint;
+  if (md) md.value = p.model;
+  if (lb) lb.value = key;
+}
+function relayToggleHorde() {
+  const el = document.getElementById('relayHordeToggle');
+  RELAY_CFG.disableHorde = !!(el && !el.checked);
+  try { localStorage.setItem('agi_relay_disable_horde', RELAY_CFG.disableHorde ? '1' : '0'); } catch (e) {}
+}
 // "继续写下去"：把当前全文作种子，再起一轮永动
 function chatContinueRelay(btn) {
   if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
@@ -5489,6 +5558,9 @@ function chatContinueRelay(btn) {
                'Keep writing: continue exactly after the end of my last long text, no repetition, carry the whole work forward.');
   sendChat(q, { reuseUser: true, relaySeed: seed });
 }
+// 恢复用户对 Horde 开关的偏好
+try { RELAY_CFG.disableHorde = localStorage.getItem('agi_relay_disable_horde') === '1'; } catch (e) {}
+{ const ht = document.getElementById('relayHordeToggle'); if (ht) ht.checked = !RELAY_CFG.disableHorde; }
 relayRenderChannels();
 
 function checkFreeModelStatus() {
