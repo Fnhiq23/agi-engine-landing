@@ -1424,6 +1424,38 @@ h1, h2, h3 { line-height: 1.25; }
 .geom-ic { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px;
   background:linear-gradient(135deg, rgba(0,212,255,.18), rgba(139,92,246,.18));
   border:1px solid var(--border); font-size:17px; color:var(--pri); font-weight:800; }
+
+/* ════════════════════════════════════════════════════════════════
+   CHAT UX FIX — 对话体验精修（最高优先级，置于样式表末尾）
+   ════════════════════════════════════════════════════════════════ */
+/* 1) 气泡占满对话框：统一 96%，覆盖此前所有 82/88/90% */
+.demo-msg, .chat-msg-user .demo-msg, .chat-msg-ai .demo-msg {
+  max-width: 96% !important;
+  font-size: 15px !important;
+  line-height: 1.68 !important;
+  padding: 13px 15px !important;
+}
+/* 2) 操作按钮合理缩小：更紧凑、更轻，但仍保留 30px 触控下限 */
+.chat-msg-actions { gap: 4px !important; }
+.chat-icon-btn {
+  min-height: 30px !important; min-width: 30px !important;
+  padding: 2px 6px !important; font-size: 10px !important;
+  border-radius: 7px !important; opacity: .9;
+}
+.chat-icon-btn:active { transform: scale(.94) !important; }
+.ai-badge, .provenance-badge { font-size: 9px !important; }
+.chat-msg-time { font-size: 10px !important; }
+/* 3) Markdown 标题样式：渲染出的标题不再是一坨正文 */
+.chat-h2, .chat-h3, .chat-h4, .chat-h5 {
+  display: block; font-weight: 800; color: var(--text);
+  margin: 10px 0 5px; line-height: 1.35;
+}
+.chat-h2 { font-size: 1.16em; border-left: 3px solid var(--pri); padding-left: 8px; }
+.chat-h3 { font-size: 1.1em; }
+.chat-h4 { font-size: 1.04em; }
+.chat-h5 { font-size: 1em; color: var(--pri); }
+/* 朗读进行中的视觉反馈 */
+.chat-icon-btn.speaking { color: var(--pri) !important; border-color: var(--pri) !important; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -3800,7 +3832,12 @@ function kbChatDay(time) {
 function kbChatStamp(time) {
   const ms = kbChatMs(time);
   if (!ms) return '未知时间';
-  try { return new Date(ms).toISOString().slice(0, 16).replace('T', ' '); } catch (e) { return '未知时间'; }
+  // CHAT UX FIX: 按机主本地时区显示（原 toISOString 是 UTC，比北京时间慢 8 小时）
+  try {
+    const d = new Date(ms);
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return '未知时间'; }
 }
 
 function kbRenderChats() {
@@ -4314,6 +4351,12 @@ function renderAi(text) {
   });
   s = s.replace(/`([^`\n]{1,200})`/g, '<code class="chat-inline-code">$1</code>');
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  // CHAT UX FIX: Markdown 标题渲染（##### 到 #），放到加粗之后、换行之前
+  s = s.replace(/^#####\s+(.+)$/gm, '<span class="chat-h5">$1</span>');
+  s = s.replace(/^####\s+(.+)$/gm, '<span class="chat-h4">$1</span>');
+  s = s.replace(/^###\s+(.+)$/gm, '<span class="chat-h3">$1</span>');
+  s = s.replace(/^##\s+(.+)$/gm, '<span class="chat-h2">$1</span>');
+  s = s.replace(/^#\s+(.+)$/gm, '<span class="chat-h2">$1</span>');
   s = s.replace(/\n/g, '<br>');
   return s.replace(/\u0000CB(\d+)\u0000/g, (m, i) => blocks[Number(i)] || '')
           .replace(/\u0000CT(\d+)\u0000/g, (m, i) => renderThink(thoughts[Number(i)]));
@@ -4669,26 +4712,51 @@ function chatStopVoice() {
 }
 // 朗读：只朗读回答正文（data-raw），不含思考链与隐藏元数据；再点一次停止。
 function chatSpeak(btn) {
-  if (!chatSpeakSupported()) { if (btn) setBi(btn, '🔇 不支持', '🔇 Unsupported'); return; }
+  // CHAT UX FIX: 朗读加可见反馈 + 修复 iOS/锁定模式静默失败
+  const reset = () => { if (btn) { setBi(btn, '🔊 朗读', '🔊 Read'); btn.classList.remove('speaking'); } };
+  if (!chatSpeakSupported()) { if (btn) { setBi(btn, '🔇 不支持', '🔇 Unsupported'); btn.title = bi('此浏览器不支持朗读，请换 Chrome/Edge 或关闭锁定模式', 'TTS unsupported, try Chrome/Edge or disable Lockdown Mode'); } return; }
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const bubble = wrap && wrap.querySelector('.demo-msg');
-  const raw = bubble ? (bubble.dataset.raw || bubble.textContent || '') : '';
-  const text = String(raw).replace(/<[^>]*>/g, ' ').slice(0, 4000);
-  if (!text) return;
-  if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); if (btn) setBi(btn, '🔊 朗读', '🔊 Read'); return; }
+  const raw = bubble ? (bubble.dataset.raw || bubble.dataset.content || bubble.textContent || '') : '';
+  const text = String(raw).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4000);
+  if (!text) { if (btn) { setBi(btn, '⚠ 无内容', '⚠ No text'); setTimeout(reset, 1500); } return; }
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    window.speechSynthesis.cancel(); reset(); return;
+  }
   try {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = /^zh/i.test(String(AGI_LANG || '')) ? 'zh-CN' : 'en-US';
-    u.rate = 1; u.pitch = 1;
+    const zh = /^zh/i.test(String(AGI_LANG || ''));
+    u.lang = zh ? 'zh-CN' : 'en-US';
+    u.rate = 0.98; u.pitch = 1;
     const vs = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const match = vs.find(v => v && v.lang && v.lang.toLowerCase().indexOf(u.lang.toLowerCase().slice(0, 2)) === 0);
-    if (match) u.voice = match;
-    u.onend = () => { if (btn) setBi(btn, '🔊 朗读', '🔊 Read'); };
-    u.onerror = () => { if (btn) setBi(btn, '🔊 朗读', '🔊 Read'); };
+    const match = vs.find(v => v && v.lang && v.lang.toLowerCase().replace('_','-').indexOf(u.lang.slice(0,2)) === 0);
+    if (match) { u.voice = match; u.lang = match.lang; }
+    u.onstart = () => { if (btn) { setBi(btn, '⏹ 停止', '⏹ Stop'); btn.classList.add('speaking'); } };
+    u.onend = reset;
+    u.onerror = (ev) => {
+      reset();
+      // iOS 锁定模式 / 无语音包会走到这里，给出明确原因而非静默
+      const err = ev && ev.error;
+      if (btn) {
+        setBi(btn, '⚠ 朗读失败', '⚠ TTS failed');
+        btn.title = (err === 'not-allowed' || err === 'synthesis-unavailable')
+          ? bi('系统拦截了朗读（可能开了锁定模式），请关闭后重试', 'System blocked TTS (Lockdown Mode?), disable and retry')
+          : bi('朗读失败，可能缺少系统语音包', 'TTS failed, system voice may be missing');
+        setTimeout(reset, 2500);
+      }
+    };
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(u);
+    // iOS 偶尔处于 suspended，需要 resume 才真正出声
+    try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
+    // 兜底：若 1.2s 内没有 onstart 也没有报错，提示可能受限
+    setTimeout(() => {
+      if (btn && !btn.classList.contains('speaking') && !window.speechSynthesis.speaking) {
+        btn.title = bi('若无声音，请检查静音键或锁定模式', 'No sound? Check mute switch / Lockdown Mode');
+      }
+    }, 1200);
     if (btn) setBi(btn, '⏹ 停止', '⏹ Stop');
-  } catch (e) { if (btn) setBi(btn, '🔇 不支持', '🔇 Unsupported'); }
+  } catch (e) { if (btn) { setBi(btn, '🔇 不支持', '🔇 Unsupported'); setTimeout(reset, 2000); } }
 }
 // 分享海报：Canvas 本地绘制，含官网网址 + 推荐码；链接一点即跳回应用。
 function chatPosterShareUrl() {
