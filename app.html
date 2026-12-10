@@ -1551,7 +1551,7 @@ input, textarea, select { font-size: 16px !important; }
         </details>
 
         <!-- 第50轮：统一授权批准界面（演示；不调用 Touch ID / Secure Enclave，不接触真实凭据） -->
-        <div id="authGate" hidden role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;">
+        <div id="authGate" hidden role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;">
           <div style="background:var(--card-bg,#141420);border:1px solid var(--pri,#7c5cff);border-radius:14px;padding:20px;max-width:460px;width:100%;line-height:1.7;font-size:13px;">
             <div id="authGateTitle" style="font-size:16px;font-weight:700;margin-bottom:12px;">授权请求</div>
             <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin-bottom:14px;">
@@ -11460,13 +11460,14 @@ function ampVerifyIndex() {
         var pre = document.getElementById('authPre'); if (pre) pre.textContent = ev.inPreAuth ? 'YES' : 'NO';
         var evl = document.getElementById('authEval'); if (evl) evl.textContent = String(ev.decision || 'prompt') + ' / ' + String(ev.reason || '');
         gate.hidden = false;
+        gate.style.display = 'flex';
         gate.setAttribute('aria-hidden', 'false');
       });
     };
 
     function closeAuth(choice) {
       var gate = document.getElementById('authGate');
-      if (gate) { gate.hidden = true; gate.setAttribute('aria-hidden', 'true'); }
+      if (gate) { gate.hidden = true; gate.style.display = 'none'; gate.setAttribute('aria-hidden', 'true'); }
       var req = window.__pendingAuthReq;
       if (req && choice) {
         policyEngine.recordDecision(req, choice === 'allow' ? 'allow_once' : 'deny', 'manual-demo').then(function () {
