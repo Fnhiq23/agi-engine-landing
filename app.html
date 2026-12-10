@@ -5224,6 +5224,213 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
 }
 
 // ═══════════════════════════════════════════════════════════
+// 第58轮 · 动态超图记忆仓 HyperMem（分层分仓 + 超边 + 记忆函数）
+// 第一性原理：长文断裂的根因不是"模型不行"，而是"上下文被当成一条扁平字符串"。
+//   超图 = 节点(事实/实体/术语/章节) + 超边(一段长文可同时连多个节点)。
+//   分仓 = 把记忆按类型/时效分层存放，续写时按"当前段"检索回注，跨模型不丢。
+//   所有数据本机 localStorage，零 LLM 摘要调用，不上传、不造假。
+// 对外不展示任何通道/模型名；仅内部一致性与去重使用。
+// ═══════════════════════════════════════════════════════════
+const HYPERMEM_KEY = 'agi_hypermem_v1';
+const HyperMem = {
+  // 分词：中文按 2/3/4-gram，英文按单词。用于检索与重复检测。
+  _tokens: function (s) {
+    s = String(s || '').toLowerCase();
+    const cn = s.match(/[\u4e00-\u9fa5]+/g) || [];
+    const en = s.match(/[a-z0-9][a-z0-9'\-]*/g) || [];
+    const out = [];
+    cn.forEach(function (run) {
+      for (var n = 2; n <= 4 && n <= run.length; n++) {
+        for (var i = 0; i + n <= run.length; i++) out.push(run.slice(i, i + n));
+      }
+    });
+    return out.concat(en.filter(function (w) { return w.length >= 2; }));
+  },
+  // 新会话：把种子/原文切成"节点"，建立初始超边
+  newSession: function (origin, seed) {
+    const S = {
+      v: 1,
+      origin: String(origin || '').slice(0, 4000),
+      // 分仓：一次性落盘的骨架/术语/实体
+      bins: {
+        outline: [],       // 章节骨架（来自标题/编号）
+        glossary: {},      // 术语锚点：term -> {n, first}
+        entities: {},      // 命名实体/关键名词：name -> {n, first}
+        style: null        // 语言/体裁指纹，跨模型保持一致
+      },
+      // 超边：每段 -> {节点集合, 摘要句, 段号, 模型族}
+      edges: [],
+      // 近文滚动窗口（逐字，边界安全）
+      recent: '',
+      stats: { segs: 0, repeatsBlocked: 0, modelSwitches: 0, lastFamily: '' }
+    };
+    S.bins.style = HyperMem._detectStyle(origin || seed || '');
+    const init = String(seed || '').trim();
+    if (init) HyperMem.absorb(S, init, 0, '', false);
+    return S;
+  },
+  _detectStyle: function (s) {
+    const t = String(s || '');
+    const zh = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+    const lang = zh > t.length * 0.12 ? 'zh' : 'en';
+    let kind = 'prose';
+    if (/[#]{1,6}\s|第[一二三四五六七八九十百千零〇\d]+[章节篇部卷回]/.test(t)) kind = 'structured';
+    else if (/^\s*[-*•\d]+[.)、]|\b\d+\.\s/m.test(t)) kind = 'list';
+    return { lang: lang, kind: kind };
+  },
+  // 从一段正文抽取节点并加入超边；同时刷新术语/实体/骨架仓
+  absorb: function (S, segText, segIdx, family, countRepeat) {
+    if (!S || !S.bins) return;
+    const text = String(segText || '');
+    if (!text.trim()) return;
+    // 1) 骨架节点：标题/章节号
+    const heads = [];
+    text.split(/\r?\n/).forEach(function (line) {
+      const h = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
+      if (h) { heads.push(String(h[2]).trim().slice(0, 120)); return; }
+      const c = line.match(/^\s{0,3}(第[一二三四五六七八九十百千零〇\d]+[章节篇部卷回][^\n]{0,120})/);
+      if (c) heads.push(String(c[1]).trim().slice(0, 120));
+    });
+    heads.forEach(function (x) { if (S.bins.outline.indexOf(x) < 0) S.bins.outline.push(x); });
+    if (S.bins.outline.length > 120) S.bins.outline = S.bins.outline.slice(-120);
+    // 2) 术语/实体节点：高频 2-4 字词 + 英文词（出现≥2 次才入仓，降噪）
+    const tf = {};
+    HyperMem._tokens(text).forEach(function (w) { tf[w] = (tf[w] || 0) + 1; });
+    Object.keys(tf).forEach(function (w) {
+      if (tf[w] < 2 || w.length > 18) return;
+      if (!S.bins.glossary[w]) S.bins.glossary[w] = { n: 0, first: segIdx };
+      S.bins.glossary[w].n += tf[w];
+      if (/^[a-z]/.test(w) || w.length >= 3) {
+        if (!S.bins.entities[w]) S.bins.entities[w] = { n: 0, first: segIdx };
+        S.bins.entities[w].n += tf[w];
+      }
+    });
+    // 词仓体积闸：只留最近高频，防 localStorage 膨胀
+    const gKeys = Object.keys(S.bins.glossary);
+    if (gKeys.length > 1200) {
+      const keep = gKeys.sort(function (a, b) { return S.bins.glossary[b].n - S.bins.glossary[a].n; }).slice(0, 800);
+      const ng = {}; keep.forEach(function (k) { ng[k] = S.bins.glossary[k]; }); S.bins.glossary = ng;
+    }
+    const eKeys = Object.keys(S.bins.entities);
+    if (eKeys.length > 600) {
+      const keepE = eKeys.sort(function (a, b) { return S.bins.entities[b].n - S.bins.entities[a].n; }).slice(0, 400);
+      const ne = {}; keepE.forEach(function (k) { ne[k] = S.bins.entities[k]; }); S.bins.entities = ne;
+    }
+    // 3) 超边：本段的节点集（取该段 tf 最高的词）
+    const nodes = Object.keys(tf).filter(function (w) { return tf[w] >= 2; })
+      .sort(function (a, b) { return tf[b] - tf[a]; }).slice(0, 24);
+    const digest = text.replace(/\s+/g, '').slice(0, 60);
+    S.edges.push({ seg: segIdx, nodes: nodes, digest: digest, family: String(family || '') });
+    if (S.edges.length > 400) S.edges = S.edges.slice(-400);
+    // 4) 近文滚动窗口：边界安全裁尾
+    S.recent = HyperMem.safeTail(text, 2200);
+    S.stats.segs = Math.max(S.stats.segs, segIdx + 1);
+    if (family && S.stats.lastFamily && family !== S.stats.lastFamily) S.stats.modelSwitches++;
+    if (family) S.stats.lastFamily = String(family);
+    if (countRepeat) S.stats.repeatsBlocked++;
+  },
+  // 边界安全：优先在换行/句号处裁，避免把半个词喂给下一个模型
+  safeTail: function (text, maxChars) {
+    let s = String(text || '');
+    const cap = Math.max(400, Math.min(maxChars || 2200, 6000));
+    if (s.length <= cap) return s;
+    s = s.slice(-cap);
+    const nl = Math.max(s.lastIndexOf('\n'), s.lastIndexOf('\r'));
+    const pun = Math.max(s.lastIndexOf('。'), s.lastIndexOf('！'), s.lastIndexOf('？'), s.lastIndexOf('. '), s.lastIndexOf('! '), s.lastIndexOf('? '));
+    const cut = Math.max(nl, pun);
+    if (cut > cap * 0.45) return s.slice(cut + 1).trim();
+    return s.trim();
+  },
+  // 检索：给定"上一段节点"，回注相关骨架/术语/实体（跨模型一致的记忆锚）
+  recall: function (S, lastSegIdx, limit) {
+    if (!S || !S.bins) return { outline: [], glossary: [], entities: [] };
+    const lim = limit || 22;
+    let seeds = [];
+    if (typeof lastSegIdx === 'number' && S.edges.length) {
+      const e = S.edges[S.edges.length - 1];
+      if (e && e.seg === lastSegIdx) seeds = e.nodes.slice();
+    }
+    if (!seeds.length && S.edges.length) seeds = (S.edges[S.edges.length - 1].nodes || []).slice();
+    const pickTop = function (store) {
+      return Object.keys(store)
+        .sort(function (a, b) { return (store[b].n || 0) - (store[a].n || 0); })
+        .slice(0, lim);
+    };
+    // 只回注与当前节点相关或全局高频的锚点
+    const related = Object.keys(S.bins.glossary).filter(function (w) {
+      return seeds.indexOf(w) >= 0 || (S.bins.glossary[w].n || 0) >= 3;
+    }).sort(function (a, b) { return S.bins.glossary[b].n - S.bins.glossary[a].n; }).slice(0, lim);
+    return {
+      outline: S.bins.outline.slice(-12),
+      glossary: related.length ? related : pickTop(S.bins.glossary),
+      entities: pickTop(S.bins.entities).slice(0, 12)
+    };
+  },
+  // 一致性提示词：注入短小"记忆卡"，命令后续模型延续同一骨架/术语/语言
+  memoryCard: function (S, lastSegIdx) {
+    if (!S || !S.bins) return '';
+    const r = HyperMem.recall(S, lastSegIdx, 18);
+    const st = S.bins.style || {};
+    const L = [];
+    if (r.outline.length) L.push(bi('【必须延续的章节骨架·不得重开或跳号】', '[Chapter skeleton — continue, never restart or skip]\n') + r.outline.join('\n'));
+    if (r.glossary.length) L.push(bi('【术语锚点·全文统一用词】', '[Terminology anchors — use consistently]') + '\n' + r.glossary.join(' / '));
+    if (r.entities.length) L.push(bi('【已出现的实体·保持同一写法】', '[Established entities — keep identical spelling]') + '\n' + r.entities.join(' / '));
+    if (st.lang) L.push(bi('【语言指纹】全文使用' + (st.lang === 'zh' ? '中文' : 'English') + '，体裁=' + (st.kind === 'structured' ? '结构化章节' : st.kind === 'list' ? '条目列表' : '连续散文') + '，跨模型不得切换。',
+      '[Language lock] Use ' + (st.lang === 'zh' ? 'Chinese' : 'English') + ' throughout; genre=' + (st.kind === 'structured' ? 'structured chapters' : st.kind === 'list' ? 'itemized list' : 'continuous prose') + '; never switch across model handoffs.'));
+    return L.join('\n\n');
+  },
+  persist: function (S) {
+    try {
+      // 只存轻量骨架，正文由 relayArchive 单独存，避免双份大文本
+      const slim = { v: 1, bins: S.bins, edges: S.edges.slice(-120), stats: S.stats, origin: S.origin };
+      localStorage.setItem(HYPERMEM_KEY, JSON.stringify(slim));
+    } catch (e) {}
+  }
+};
+
+// ── 重复退化护栏：识别"关联关系图元关联关联关系图元…"这类死循环 ──
+const RELAY_GUARD = {
+  // 归一化后统计重复 n-gram 覆盖率 + 找重复起点；返回干净截断位置。
+  analyze: function (text) {
+    const raw = String(text || '');
+    const s = raw.replace(/\s+/g, '');
+    const len = s.length;
+    if (len < 40) return { bad: false, cut: raw.length, ratio: 0, run: 0 };
+    let ratio = 0, runGram = '', runCount = 0;
+    [6, 8, 12].forEach(function (n) {
+      const seen = {};
+      for (let i = 0; i + n <= s.length; i++) { const g = s.slice(i, i + n); seen[g] = (seen[g] || 0) + 1; }
+      Object.keys(seen).forEach(function (g) {
+        const r = seen[g] * n / len;
+        if (r > ratio) { ratio = r; runGram = g; runCount = seen[g]; }
+      });
+    });
+    // 判据：单一片段覆盖 >30% 文本才算死循环（正常强调/术语远低于此），或同串连续 ≥10 次。
+    const bad = ratio > 0.30 || runCount >= 10;
+    if (!bad) return { bad: false, cut: raw.length, ratio: ratio, run: runGram.length * runCount };
+    // 找重复起点：滑动窗口多样性——首个"窗口内被单一 8 字片段覆盖 >55%"处即退化开始。
+    let onsetS = -1;
+    const W = 64, ng = 8;
+    for (let i = 0; i + W <= s.length; i += 3) {
+      const win = s.slice(i, i + W);
+      const wc = {};
+      for (let j = 0; j + ng <= win.length; j++) { const g = win.slice(j, j + ng); wc[g] = (wc[g] || 0) + 1; }
+      let wr = 0;
+      for (const g in wc) { const r = wc[g] * ng / W; if (r > wr) wr = r; }
+      if (wr > 0.55) { onsetS = i; break; }
+    }
+    if (onsetS < 0 || onsetS <= 2) return { bad: true, cut: 0, ratio: ratio, run: runGram.length * runCount };
+    const rawCut = Math.max(24, Math.min(raw.length, Math.round(onsetS / len * raw.length)));
+    return { bad: true, cut: rawCut, ratio: ratio, run: runGram.length * runCount };
+  },
+  clean: function (text) {
+    const a = RELAY_GUARD.analyze(text);
+    if (!a.bad) return { text: String(text || ''), bad: false, info: a };
+    return { text: String(text || '').slice(0, a.cut).trim(), bad: true, info: a };
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
 // 第48轮 · 永动生成器 Relay Engine（无限续写 · 自动换道 · 记忆不断）
 // 第一性原理：单次请求必有 max_tokens 上限，但"段落序列"没有上限。
 //   一篇长文拆成多段：每段带原问题 + 已完成大纲 + 最近正文；
@@ -5529,12 +5736,28 @@ function relayChannels() {
   });
   return list;
 }
-// 选通道：优先可用的；全部冷却时排队等待最早恢复者，期间响应"停止"
-async function relayPickChannel(channels, signal) {
+// 通道族：仅内部用于"减少无谓换模型"，不对外展示
+function relayFamily(ch) {
+  const id = String((ch && ch.id) || '');
+  if (id.indexOf('ovh') >= 0 || id.indexOf('base') >= 0) return 'reason';
+  if (id.indexOf('kilo') >= 0) return 'auto';
+  if (id.indexOf('horde') >= 0) return 'small';
+  if (id.indexOf('pollinations') >= 0) return 'general';
+  if (id.indexOf('byok') >= 0) return 'byok';
+  if (id.indexOf('custom') >= 0) return 'custom';
+  if (id.indexOf('backend') >= 0) return 'general';
+  return 'other';
+}
+// 选通道：粘性优先——上一段成功的通道没冷却就继续用，避免段间跳模型导致文风断裂；
+//   只有撞限流/报错（被冷却）才换，且尽量同族优先；全部冷却时排队等待最早恢复者。
+async function relayPickChannel(channels, signal, preferId, preferFamily) {
   const deadline = Date.now() + 5 * 60 * 1000;
   while (Date.now() < deadline) {
     if (chatStopped || (signal && signal.aborted)) return null;
     const now = Date.now();
+    const ready = function (c) { const cd = Number(c.cooldownUntil || 0); return !cd || cd <= now; };
+    if (preferId) { const pref = channels.find(function (c) { return c.id === preferId && ready(c); }); if (pref) return pref; }
+    if (preferFamily) { const fam = channels.find(function (c) { return relayFamily(c) === preferFamily && ready(c); }); if (fam) return fam; }
     let best = null;
     for (let i = 0; i < channels.length; i++) {
       const c = channels[i];
@@ -5558,16 +5781,18 @@ function relayBuildMessages(session, seg) {
     'You are writing one continuous long-form work. HARD RULES:\n1. Continue AFTER the "ending so far" below. Never repeat anything already written.\n2. Do NOT write closing lines like "The End / In summary / 完". The work is ongoing.\n3. Write only the NEXT segment (~500-800 words), stop at a natural paragraph boundary.\n4. Follow the existing outline and numbering — no skipping, no restarting.\n5. Write in the user\'s language. Output ONLY the continuation.\n\n'
   ) + outline;
   const msgs = [{ role: 'system', content: sys }];
+  // 第58轮：动态超图记忆卡——骨架/术语/实体/语言指纹跨模型恒定，根治"换模型即断裂"
+  if (session.mem && typeof HyperMem !== 'undefined') {
+    const card = HyperMem.memoryCard(session.mem, Math.max(0, session.mem.stats.segs - 1));
+    if (card) msgs.push({ role: 'system', content: card });
+  }
   if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
   msgs.push({ role: 'user', content: bi('用户的原始要求（只作为写作方向，不要重新回答）：\n', 'Original request (direction only — do not re-answer):\n') + session.origin.slice(0, 2000) });
-  if (session.fullContent) {
-    if (session.longContext) {
-      const size = 12000, parts = [];
-      for (let i = 0; i < session.fullContent.length; i += size) parts.push(session.fullContent.slice(i, i + size));
-      parts.slice(-8).forEach(function (p) { msgs.push({ role: 'assistant', content: p }); });
-    } else {
-      msgs.push({ role: 'assistant', content: bi('（这是你已写内容的结尾片段，请从它之后继续）\n', '(Ending of what you already wrote — continue AFTER this)\n') + session.fullContent.slice(-RELAY_CFG.tailChars) });
-    }
+  if (session.fullContent || (session.mem && session.mem.recent)) {
+    const tail = (session.mem && session.mem.recent)
+      ? session.mem.recent
+      : (typeof HyperMem !== 'undefined' ? HyperMem.safeTail(session.fullContent, RELAY_CFG.tailChars) : session.fullContent.slice(-RELAY_CFG.tailChars));
+    msgs.push({ role: 'assistant', content: bi('（这是你已写内容的结尾片段，请从它之后继续，切勿复述结尾）\n', '(Ending of what you already wrote — continue AFTER this, never echo it)\n') + tail });
   }
   msgs.push({ role: 'user', content: bi(
     '请继续写下一段（第 ' + (seg + 1) + ' 段），从上面的结尾之后直接接着写；不要重复、不要收尾。',
@@ -5626,7 +5851,9 @@ async function relayGenerate(opt) {
     fullReasoning: '',
     outline: relayOutline(seed),
     longContext: channels.some(function (c) { return c.tier === 'byok' || c.tier === 'custom'; }),
-    segments: 0
+    segments: 0,
+    // 第58轮：动态超图记忆仓——分仓骨架/术语/实体 + 超边，跨模型续写不丢记忆、不重复
+    mem: (typeof HyperMem !== 'undefined') ? HyperMem.newSession((opt && opt.origin) || '', seed) : null
   };
   relayActiveSession = session;
   let seg = 0, errors = 0, lastErr = '', final = null;
@@ -5638,7 +5865,10 @@ async function relayGenerate(opt) {
     // 超长文优化：流式期按 60ms 节流，并用轻量转义渲染；段末才做完整白名单 Markdown 渲染。
     if (!done && now - lastRender < 60) return;
     lastRender = now;
-    const shown = session.fullContent + (delta ? relayDedupe(session.fullContent, delta) : '');
+    let d = delta ? String(delta) : '';
+    // 第58轮：流式期也拦重复——发现死循环立即截断显示，不让乱码刷屏
+    if (d && typeof RELAY_GUARD !== 'undefined') d = RELAY_GUARD.clean(d).text;
+    const shown = session.fullContent + (d ? relayDedupe(session.fullContent, d) : '');
     const body = done ? chatAnswerHtml(shown, session.fullReasoning) : esc(shown).replace(/\n/g, '<br>');
     b.innerHTML = body +
       relayStatusBar(session, seg, channels, done ? '' : 'live') +
@@ -5655,7 +5885,9 @@ async function relayGenerate(opt) {
   try {
     while (seg < RELAY_CFG.maxSegments && session.fullContent.length < RELAY_CFG.maxChars) {
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
-      const ch = await relayPickChannel(channels, opt.signal);
+      const prefId = session.mem ? (session.mem.prefId || '') : '';
+      const prefFamily = session.mem ? (session.mem.prefFamily || '') : '';
+      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily);
       if (!ch) break;
       const segMessages = relayBuildMessages(session, seg);
       let r;
@@ -5670,9 +5902,26 @@ async function relayGenerate(opt) {
         if (errors >= Math.max(2, channels.length * 2)) break;
         continue;
       }
-      const segText = String(r.content || '');
+      let segText = String(r.content || '');
+      // 第58轮：重复退化护栏——发现死循环（如"关联关系…关联关联…"）先截断，阻止污染全文
+      let guardedBad = false;
+      if (segText && typeof RELAY_GUARD !== 'undefined') {
+        const g = RELAY_GUARD.clean(segText);
+        segText = g.text; guardedBad = g.bad;
+      }
       const added = relayDedupe(session.fullContent, segText);
-      if (added) { session.fullContent += added; session.outline = relayOutline(session.fullContent); }
+      if (added) {
+        session.fullContent += added;
+        session.outline = relayOutline(session.fullContent);
+        // 超图吸收：本段节点写入分仓与超边，供下一段（可能是另一个模型）回注
+        if (session.mem) {
+          HyperMem.absorb(session.mem, added, seg, relayFamily(ch), guardedBad);
+          session.mem.prefId = ch.id;                 // 粘性：成功即优先续用
+          session.mem.prefFamily = relayFamily(ch);
+          if (guardedBad) ch.cooldownUntil = Date.now() + Math.ceil(RELAY_CFG.cooldownMs / 2);
+          HyperMem.persist(session.mem);
+        }
+      }
       if (r.reasoning) session.fullReasoning = String(r.reasoning);
       errors = 0;
       final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id, segments: seg + 1, ms: Date.now() - started };
