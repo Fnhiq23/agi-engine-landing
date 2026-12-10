@@ -2512,6 +2512,10 @@ h1, h2, h3 { line-height: 1.25; }
           <input type="checkbox" id="relayHordeToggle" checked onchange="relayToggleHorde()" style="width:18px;height:18px;">
           <span>内置 AI Horde 公共队列兜底（零 Key，队列制较慢，内容由志愿者节点处理）/ Built-in AI Horde fallback (no key, slow queue, handled by volunteer nodes)</span>
         </label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input type="checkbox" id="relayKiloToggle" checked onchange="relayToggleKilo()" style="width:18px;height:18px;">
+          <span>内置 Kilo 免费自动路由（零 Key，200次/小时，上游自动选免费模型，可能记录 Prompt——勿传敏感内容）/ Built-in Kilo free auto-route (no key, 200/h, auto-picks free model — may log prompts, no sensitive data)</span>
+        </label>
       </div>
 
       <!-- 第50轮：自有稳定底座（Cloudflare Workers AI · DeepSeek-R1）-->
@@ -5154,6 +5158,7 @@ const RELAY_CFG = {
   maxOutline: 40,         // 记忆大纲最多保留的标题数
   disableHorde: false,    // 用户可在设置里关掉 Horde 兜底
   disableOvh: false,      // 用户可在设置里关掉 OVH 真 DeepSeek 通道
+  disableKilo: false,     // 用户可在设置里关掉 Kilo 免 key 自动路由通道
   // 第50轮：自有稳定底座（Cloudflare Workers AI · DeepSeek-R1-Distill-32B）
   // 由部署方自行部署，端点公开写死在这里；鉴权在 Worker 服务端，前端无密钥。
   // 首发地址来自部署者的 Cloudflare 子域，可按实际部署修改 base.url。
@@ -5345,6 +5350,23 @@ function relayChannels() {
           endpoint: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
           model: 'DeepSeek-V4.1-Flash-1017',
           apiKey: '',
+          noStream: true,
+          maxTokens: RELAY_CFG.segMaxTokens
+        }, messages, signal, onChunk);
+      }
+    });
+  }
+  // 免 key 自动路由通道：Kilo AI Gateway 免费池（2026-12 实测 CORS:*、kilo-auto/free 免 key 200次/小时）。
+  // 上游按可用性自动选免费模型（Nemotron/Qwen/DeepSeek 等），不保证固定模型；带 reasoning 链。
+  // 放在 OVH 之后：真 DeepSeek 撞限流时，这是第一个接棒的免注册高速通道。
+  if (!RELAY_CFG.disableKilo) {
+    list.push({
+      id: 'kilo-auto-free', label: bi('免费自动路由（200次/小时）', 'Free auto-route (200/h)'), tier: 'base', cooldownUntil: 0,
+      call: function (messages, signal, onChunk) {
+        return relayCallCustom({
+          endpoint: 'https://api.kilo.ai/api/gateway/chat/completions',
+          model: 'kilo-auto/free',
+          apiKey: 'public',
           noStream: true,
           maxTokens: RELAY_CFG.segMaxTokens
         }, messages, signal, onChunk);
@@ -5695,6 +5717,20 @@ function relayToggleHorde() {
   RELAY_CFG.disableHorde = !!(el && !el.checked);
   try { localStorage.setItem('agi_relay_disable_horde', RELAY_CFG.disableHorde ? '1' : '0'); } catch (e) {}
 }
+function relayToggleKilo() {
+  const el = document.getElementById('relayKiloToggle');
+  RELAY_CFG.disableKilo = !!(el && !el.checked);
+  try { localStorage.setItem('agi_relay_disable_kilo', RELAY_CFG.disableKilo ? '1' : '0'); } catch (e) {}
+}
+function relayInitToggles() {
+  try {
+    RELAY_CFG.disableHorde = localStorage.getItem('agi_relay_disable_horde') === '1';
+    RELAY_CFG.disableKilo = localStorage.getItem('agi_relay_disable_kilo') === '1';
+    const h = document.getElementById('relayHordeToggle'); if (h) h.checked = !RELAY_CFG.disableHorde;
+    const k = document.getElementById('relayKiloToggle'); if (k) k.checked = !RELAY_CFG.disableKilo;
+  } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', relayInitToggles);
 // 稳定底座：保存 / 测试 / 开关 / 回填
 function relayBaseSave() {
   const urlEl = document.getElementById('relayBaseUrl');
