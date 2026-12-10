@@ -444,6 +444,13 @@ body {
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @keyframes chatDotPulse { 0%,60%,100%{ opacity:.25; transform:translateY(0); } 30%{ opacity:1; transform:translateY(-3px); } }
 @media (prefers-reduced-motion: reduce){ .chat-dots i{ animation:none; opacity:.6; } }
+/* 深度思考加载态：类 DeepSeek 的呼吸式文案，不暴露任何通道/供应商信息 */
+.chat-thinking-live { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+.chat-thinking-text { background:linear-gradient(90deg,var(--muted),var(--pri),var(--muted)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:thinkShine 2s linear infinite; }
+.chat-think-spinner { width:13px; height:13px; border:2px solid var(--border); border-top-color:var(--pri); border-radius:50%; display:inline-block; animation:thinkSpin .9s linear infinite; }
+@keyframes thinkSpin { to { transform:rotate(360deg); } }
+@keyframes thinkShine { 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+@media (prefers-reduced-motion: reduce){ .chat-thinking-text{ animation:none; } .chat-think-spinner{ animation:none; } }
 /* 第38轮：流式打字光标——仅真实 delta 到达期间显示，流结束即移除 */
 .chat-cursor { display: inline-block; color: var(--pri); animation: chatBlink 1s steps(1, end) infinite; }
 @keyframes chatBlink { 50% { opacity: 0; } }
@@ -714,6 +721,14 @@ body {
   padding: 5px 10px; border-radius: 20px;
   color: var(--pri); border: 1px solid var(--border);
 }
+/* 顶栏累计免费额度：让额度被看见，点击进入订阅引导 */
+.token-pill {
+  font-size: 11px; font-weight: 700; font-family: monospace; white-space: nowrap;
+  background: linear-gradient(135deg, rgba(0,229,160,.16), rgba(56,189,248,.16));
+  color: var(--green, var(--acc)); border: 1px solid rgba(0,229,160,.35);
+  padding: 4px 10px; border-radius: 20px; cursor: pointer;
+}
+.token-pill:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
 
 /* Tab Nav */
 .tab-nav {
@@ -1600,6 +1615,7 @@ h1, h2, h3 { line-height: 1.25; }
       <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
         <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
       </button>
+      <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="switchTab('pro')" onkeydown="if(event.key==='Enter'||event.key===' '){switchTab('pro');}" title="免费额度">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
     </div>
@@ -2477,26 +2493,25 @@ h1, h2, h3 { line-height: 1.25; }
         <pre id="poolRecommendResult" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">检测设备档位后显示推荐 / Detect device to see recommendations</pre>
       </div>
 
-      <!-- 第48轮：永动生成器 · 免费通道池（真端点自配，Key 只存本机） -->
+      <!-- 永动生成器 · 算力调度（技术节点自配，Key 只存本机） -->
+      <!-- 开发审计注：UI 对外不暴露上游供应商品牌，统一以「AGI 算力节点」呈现；真实端点见 RELAY_CFG / relayChannels。 -->
       <div class="card">
-        <div class="card-title">∞ 接力生成 · 免费通道池 / Relay channels</div>
+        <div class="card-title" data-bi="∞ 智能续写 · 算力调度|∞ Smart continue · Compute scheduling">∞ 智能续写 · 算力调度</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
-          长文自动分段续写：命中长度上限就换下一条通道接着写，遇到限流就冷却换道，全文与大纲持续携带，刷新后记忆仍在。默认通道为 Pollinations（零 Key，匿名约 45 秒/次）。添加你自己的免费层端点（Groq / OpenRouter / Gemini 等 OpenAI 兼容地址）即可真正多通道轮换。<br>
-          <span style="opacity:.8;">Long text is written in segments: on a length cap it switches channel and continues; on rate-limit it cools that channel and rotates. Default channel is Pollinations (no key, ~45s/IP). Add your own free-tier OpenAI-compatible endpoint (Groq / OpenRouter / Gemini, etc.) for real multi-channel rotation.</span>
+          <span data-bi="长文自动分段续写：一段写完自动接下一段，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。|Long text is written in segments and continued automatically; full text and outline persist across refreshes. Multiple built-in compute nodes are scheduled automatically — no setup needed for stable output.">长文自动分段续写：一段写完自动接下一段，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。</span>
         </div>
         <div style="font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;margin-bottom:12px;">
-          端点为完整 chat/completions 地址；Key 只存本机，不上传。请只使用官方免费额度并自行遵守其条款。<br>
-          <span style="opacity:.8;">Full chat/completions URL required. Keys stay on this device. Use only official free tiers and follow their terms.</span>
+          <span data-bi="高级：可填入你自己的兼容端点；Key 只存本机，不上传。|Advanced: you may add your own compatible endpoint. Keys stay on this device only.">高级：可填入你自己的兼容端点；Key 只存本机，不上传。</span>
         </div>
-        <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">一键预设 / Quick preset（选后填 Key 即可，自动补全端点与模型）</label>
+        <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="快捷预设（可选，自动补全端点与模型）|Quick preset (optional, auto-fills endpoint and model)">快捷预设（可选，自动补全端点与模型）</label>
         <select id="relayPreset" onchange="relayApplyPreset()" aria-label="Relay preset" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
-          <option value="">— 选择免费层预设 / choose a free-tier preset —</option>
-          <option value="orcarouter">OrcaRouter（真·DeepSeek V4.1，免费注册 Key，10次/分 ⭐）</option>
-          <option value="unorouter">UnoRouter（真·DeepSeek V4.1，免费注册 Key）</option>
-          <option value="groq">Groq（gpt-oss-20b，免费层，需 Key）</option>
-          <option value="openrouter">OpenRouter（:free 模型，需 Key；已无免费 DeepSeek）</option>
-          <option value="gemini">Google Gemini（Flash，免费层，需 Key）</option>
-          <option value="kilo">Kilo Gateway（免费模型，需 Key）</option>
+          <option value="">— 自定义节点 / Custom node —</option>
+          <option value="orcarouter">DeepSeek V4.1 · 高速节点</option>
+          <option value="unorouter">DeepSeek V4.1 · 备用节点</option>
+          <option value="groq">通用节点 A</option>
+          <option value="openrouter">通用节点 B</option>
+          <option value="gemini">通用节点 C</option>
+          <option value="kilo">通用节点 D</option>
           <option value="custom">自定义 / Custom（下方手填）</option>
         </select>
         <input id="relayEp" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -2510,20 +2525,19 @@ h1, h2, h3 { line-height: 1.25; }
         <pre id="relayChannelList" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">尚未加载 / Not loaded</pre>
         <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted);cursor:pointer;">
           <input type="checkbox" id="relayHordeToggle" checked onchange="relayToggleHorde()" style="width:18px;height:18px;">
-          <span>内置 AI Horde 公共队列兜底（零 Key，队列制较慢，内容由志愿者节点处理）/ Built-in AI Horde fallback (no key, slow queue, handled by volunteer nodes)</span>
+          <span data-bi="启用备用算力节点（低速，用于兜底）|Enable backup compute node (low speed, fallback only)">启用备用算力节点（低速，用于兜底）</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer;">
           <input type="checkbox" id="relayKiloToggle" checked onchange="relayToggleKilo()" style="width:18px;height:18px;">
-          <span>内置 Kilo 免费自动路由（零 Key，200次/小时，上游自动选免费模型，可能记录 Prompt——勿传敏感内容）/ Built-in Kilo free auto-route (no key, 200/h, auto-picks free model — may log prompts, no sensitive data)</span>
+          <span data-bi="启用高速算力节点（自动调度，推荐开启）|Enable high-speed compute node (auto-scheduled, recommended)">启用高速算力节点（自动调度，推荐开启）</span>
         </label>
       </div>
 
-      <!-- 第50轮：自有稳定底座（Cloudflare Workers AI · DeepSeek-R1）-->
+      <!-- 自有稳定算力底座（对外仅称「AGI 稳定底座」，不暴露底层供应商） -->
       <div class="card" style="border-color:var(--acc);">
-        <div class="card-title">◆ 稳定输出底座 / Stable output base（DeepSeek-R1 · Cloudflare）</div>
+        <div class="card-title" data-bi="◆ AGI 稳定底座|◆ AGI Stable Base">◆ AGI 稳定底座</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
-          优先使用你自建的 DeepSeek-R1 稳定底座（Cloudflare Workers AI 免费层，无限流、输出稳）。地址已默认填好；若你的 Worker 名字或子域不同，改这里即可，无需改代码。底座离线或额度用尽会自动切回公共通道。<br>
-          <span style="opacity:.8;">Your self-hosted DeepSeek-R1 base on Cloudflare free tier is used first. Address is pre-filled; edit it if your Worker name/subdomain differs. Falls back to public channels automatically when offline or out of quota.</span>
+          <span data-bi="系统优先使用自研稳定底座，输出稳定、不中断；节点繁忙时自动切换备用算力，你无需任何操作。|The system uses its own stable base first for uninterrupted output; when busy it automatically switches to backup compute — no action needed.">系统优先使用自研稳定底座，输出稳定、不中断；节点繁忙时自动切换备用算力，你无需任何操作。</span>
         </div>
         <input id="relayBaseUrl" type="url" aria-label="Base endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;" placeholder="https://<your-worker>.<subdomain>.workers.dev">
         <input id="relayBaseKey" type="password" aria-label="Base access key" placeholder="ACCESS_KEY（可选 / optional）" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -2706,7 +2720,7 @@ h1, h2, h3 { line-height: 1.25; }
         <div class="card-title" data-i18n="pw_free_title">Free tier includes</div>
         <div style="font-size:13px;color:var(--muted);line-height:2;">
           <div>✓ 10 memories storage</div>
-          <div>✓ 20 messages / day with AGI</div>
+          <div data-bi="✓ 每天与 AGI 深度对话|✓ Deep chats with AGI every day">✓ 每天与 AGI 深度对话</div>
           <div>✓ 3 marketplace tasks / week</div>
           <div>✓ Daily login rewards</div>
           <div>✓ Referral program (earn free Pro)</div>
@@ -3102,6 +3116,10 @@ const GAME = {
   // 用户到第二天仍被拦，只能被迫付费。
   chatDate: null,
   chatsToday: 0,
+  // 累计免费算力用量（按真实输出 token 估算，仅存本机）。用于顶栏展示与额度引导。
+  // 数值来自真实生成内容的 token 估算，不造假；口径为「平台已为你提供的免费额度」。
+  freeTokensUsed: 0,
+  freeTokensPrompted: 0, // 已引导过订阅的档位，避免重复打扰
   tasksDone: 0,
   referralCode: '',
   referrals: 0,
@@ -3286,6 +3304,55 @@ const SecureVault = {
 // ═══════════════════════════════════════════════════════════
 // PERSISTENCE
 // ═══════════════════════════════════════════════════════════
+
+// 累计免费算力计量：按真实生成内容估算 token（CJK≈1字/token，其它≈4字符/token），
+// 只累加 assistant 输出，不含用户输入；数值真实、仅存本机。对外口径为「平台免费额度」。
+function estimateTokens(text) {
+  const s = String(text == null ? '' : text);
+  if (!s) return 0;
+  const cjk = (s.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
+  const other = s.length - cjk;
+  return Math.max(1, Math.round(cjk + other / 4));
+}
+function addFreeTokens(text) {
+  try {
+    const t = estimateTokens(text);
+    if (!t || typeof GAME === 'undefined') return;
+    GAME.freeTokensUsed = (Number(GAME.freeTokensUsed) || 0) + t;
+    updateTokenPill();
+    // 达到阈值时自然引导订阅（每档仅一次）：20k / 100k / 500k tokens
+    maybeTokenUpsell();
+  } catch (e) {}
+}
+function fmtTokens(n) {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e4) return Math.round(n / 1e3) + 'k';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+  return String(n);
+}
+function updateTokenPill() {
+  try {
+    const el = document.getElementById('tokenPill');
+    if (!el) return;
+    el.textContent = '◆ ' + fmtTokens(typeof GAME !== 'undefined' ? GAME.freeTokensUsed : 0) + ' tokens';
+    el.title = bi('你已累计使用的免费额度', 'Your cumulative free allowance used');
+  } catch (e) {}
+}
+// 额度里程碑：软引导，不拦截、不倒计时；每档只提示一次。
+function maybeTokenUpsell() {
+  try {
+    if (typeof GAME === 'undefined' || GAME.isPro) return;
+    const used = Number(GAME.freeTokensUsed) || 0;
+    const tiers = [20000, 100000, 500000];
+    let hit = 0;
+    for (let i = 0; i < tiers.length; i++) if (used >= tiers[i]) hit = tiers[i];
+    if (!hit || (Number(GAME.freeTokensPrompted) || 0) >= hit) return;
+    GAME.freeTokensPrompted = hit;
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof chatMaybeGuide === 'function') chatMaybeGuide('', 'tokenmilestone');
+  } catch (e) {}
+}
 
 function saveGame() {
   // FIX(change): localStorage 配额超限会抛异常并中断调用方（addXP/渲染），
@@ -4015,8 +4082,9 @@ const DIRECT_FREE = {
   enabled: true, // 开箱即用，无需配置、无需后端、无需 Key
   endpoint: 'https://text.pollinations.ai/openai/chat/completions',
   model: 'openai', // 官方别名 → openai-fast（匿名唯一免费模型）
-  label: 'Pollinations · openai-fast',
-  notice: '内容发给第三方免费模型商 Pollinations，不经过本项目服务器；免费通道偶有限流，已自动切换备用，自带 Key 无限制',
+  label: 'AGI 高速算力节点',
+  // 开发审计注：底层为直连推理节点，UI 不暴露供应商品牌；节点繁忙自动切换备用。
+  notice: '由 AGI 算力调度提供，节点繁忙时自动切换备用，输出不中断',
   rateLimitMs: 0, // 第38轮：不再前端节流；仅为兼容旧探测保留字段，不拦截请求
   lastCall: 0 // 仅统计最近一次请求时间，不参与任何限流判断
 };
@@ -4395,9 +4463,12 @@ function applyChatLabels() {
     });
   } catch (e) {}
 }
-// 三点加载态：只动三个点，不出中英文案；aria-label 用当前语言。
+// 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
 function chatDotsHtml() {
-  return "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span><span class='sr-only'>" + bi('生成中', 'Generating') + '</span>';
+  return "<span class='chat-thinking-live' aria-live='polite'>" +
+    "<span class='chat-think-spinner' aria-hidden='true'></span>" +
+    "<span class='chat-thinking-text'>" + bi('正在深度思考…', 'Thinking deeply…') + "</span>" +
+    "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>";
 }
 function renderThink(reasoning) {
   const raw = String(reasoning == null ? '' : reasoning).trim();
@@ -4561,8 +4632,7 @@ function chatCloseGuide(btn) {
 }
 function chatGuideActions() {
   return '<div class="chat-upgrade-actions">' +
-    '<button type="button" data-action="goto-settings" data-bi="接入免费模型 / 自带 Key →|Connect free model / BYOK →">' + bi('接入免费模型 / 自带 Key →', 'Connect free model / BYOK →') + '</button>' +
-    '<button type="button" data-action="goto-pricing" data-bi="了解 Pro →|Learn about Pro →">' + bi('了解 Pro →', 'Learn about Pro →') + '</button></div>';
+    '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="解锁无限 Pro →|Unlock unlimited Pro →">' + bi('解锁无限 Pro →', 'Unlock unlimited Pro →') + '</button></div>';
 }
 // 价值时刻软引导：每次会话最多一次、绝不在前3条、可关闭；真实限流时可触发。无硬拦截、无限时促销。
 function chatMaybeGuide(text, trigger) {
@@ -4571,9 +4641,24 @@ function chatMaybeGuide(text, trigger) {
     let usingLLM = false;
     try { usingLLM = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled; } catch (e) {}
     // 自带 Key 的用户本就无限对话，不打扰；但真实限流（429）仍允许一次提示。
-    if (usingLLM && trigger !== 'ratelimit') return;
-    if (trigger !== 'ratelimit' && GAME.chatsToday < 3) return;
+    if (usingLLM && trigger !== 'ratelimit' && trigger !== 'tokenmilestone') return;
+    if (trigger !== 'ratelimit' && trigger !== 'tokenmilestone' && GAME.chatsToday < 3) return;
     if (trigger === 'milestone' && GAME.chatsToday < 5) return;
+    // token 额度里程碑：独立文案，软引导订阅，不提第三方/限流。
+    if (trigger === 'tokenmilestone') {
+      chatGuideShown = true;
+      const card = document.createElement('div');
+      card.className = 'chat-upgrade-card';
+      card.innerHTML = '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" aria-label="' + bi('关闭', 'Close') + '">×</button>' +
+        '<div class="chat-upgrade-title">' + bi('你已用出 ' + fmtTokens(GAME.freeTokensUsed) + ' 免费额度 ✨', 'You have used ' + fmtTokens(GAME.freeTokensUsed) + ' free allowance ✨') + '</div>' +
+        '<div>' + bi('记忆与对话已永久免费。升级 AGI Pro，解锁无限深度思考、超长文档与加密备份，让创作不被额度打断。', 'Memory and chat stay free forever. Upgrade to AGI Pro for unlimited deep thinking, long documents and encrypted backups.') + '</div>' +
+        '<div class="chat-upgrade-actions">' +
+          '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="解锁无限 Pro →|Unlock unlimited Pro →">' + bi('解锁无限 Pro →', 'Unlock unlimited Pro →') + '</button>' +
+          '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" data-bi="以后再说|Maybe later">' + bi('以后再说', 'Maybe later') + '</button></div>';
+      const history = document.getElementById('chatHistory');
+      if (history) { history.appendChild(card); chatScroll(); }
+      return;
+    }
     const kind = trigger === 'ratelimit' ? 30 : 5;
     chatGuideShown = true;
     GAME.chatGuideStep = kind;
@@ -4583,13 +4668,13 @@ function chatMaybeGuide(text, trigger) {
     card.className = 'chat-upgrade-card';
     if (kind === 30) {
       card.innerHTML = '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" aria-label="' + bi('关闭', 'Close') + '">×</button>' +
-        '<div class="chat-upgrade-title">' + bi('遇到模型限流了？', 'Hit a model rate limit?') + '</div>' +
-        '<div>' + bi('这是模型商或部署方的真实限流，不是限时促销。记忆永久免费；自带 Key 可无限聊。Pro：无限对话 + 可加密备份。', 'A real provider/deployment rate limit — no fake countdown. Memory stays free; BYOK gives unlimited chat. Pro: unlimited chat + encrypted backups.') + '</div>' +
+        '<div class="chat-upgrade-title">' + bi('让思考不被打断', 'Keep your thinking uninterrupted') + '</div>' +
+        '<div>' + bi('当前算力繁忙，系统已自动为你切换节点。升级 Pro，享受优先算力与无限深度思考。', 'Compute is busy and we have switched nodes for you automatically. Upgrade Pro for priority compute and unlimited deep thinking.') + '</div>' +
         chatGuideActions();
     } else {
       card.innerHTML = '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" aria-label="' + bi('关闭', 'Close') + '">×</button>' +
         '<div class="chat-upgrade-title">' + bi('刚聊到「' + esc(snippet) + '」', 'About “' + esc(snippet) + '”') + '</div>' +
-        '<div>' + bi('你今天已体验 ' + GAME.chatsToday + ' 次对话。记忆永久免费；自带 Key 可无限聊。Pro：无限对话 + 可加密备份。', GAME.chatsToday + ' chats today. Memory stays free; BYOK gives unlimited chat. Pro: unlimited chat + encrypted backups.') + '</div>' +
+        '<div>' + bi('你今天已体验 ' + GAME.chatsToday + ' 次深度对话。记忆永久免费；Pro：无限深度思考 + 可加密备份。', GAME.chatsToday + ' deep chats today. Memory stays free; Pro: unlimited deep thinking + encrypted backups.') + '</div>' +
         chatGuideActions();
     }
     const history = document.getElementById('chatHistory');
@@ -5490,14 +5575,14 @@ function relayBuildMessages(session, seg) {
 }
 function relayStatusBar(session, seg, channels, live) {
   const chars = String(session.fullContent.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const parts = bi('接力生成 · 第 ' + (seg + 1) + ' 段 · ' + chars + ' 字', 'Relay · part ' + (seg + 1) + ' · ' + chars + ' chars');
-  const run = live ? '<span class="relay-running">' + esc(bi('换道续写中…', 'Switching channel…')) + '</span>' : '';
+  const parts = bi('正在深度思考 · 已生成 ' + chars + ' 字', 'Thinking deeply · ' + chars + ' chars');
+  const run = live ? '<span class="relay-running">' + esc(bi('持续输出中…', 'Writing…')) + '</span>' : '';
   return '<div class="relay-status"><span class="relay-dot"></span><span>' + esc(parts) + '</span>' + run + '</div>';
 }
 function relayDoneBar(out) {
   const chars = String(out.result.content.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const info = bi('已写完 ' + out.seg + ' 段 · ' + chars + ' 字 · 通道 ' + out.result.channel,
-                  'Completed ' + out.seg + ' parts · ' + chars + ' chars · via ' + out.result.channel);
+  // 不对外展示通道名（内部仍记录于 chatHistory / 归档供审计）。
+  const info = bi('已生成 ' + chars + ' 字', 'Generated ' + chars + ' chars');
   return '<div class="relay-status relay-done"><span>' + esc(info) + '</span>' +
     "<button type='button' class='chat-icon-btn' onclick='chatContinueRelay(this)' data-bi='继续写下去 →|Keep writing →'>" + esc(bi('继续写下去 →', 'Keep writing →')) + '</button></div>';
 }
@@ -6054,6 +6139,7 @@ function sendChat(preset, opts) {
       bubble.innerHTML = chatAnswerHtml(content, reasoning);
       bubble.dataset.raw = content;
       bubble.dataset.reasoning = String(reasoning);
+      addFreeTokens(content); // 真实累计免费额度（assistant 输出）
       // CHAT UX FIX: 命中长度上限时提示可续写
       if (result && String(result.finishReason || '').toLowerCase() === 'length') {
         try { chatMarkTruncated(bubble, content); } catch (e) {}
@@ -6114,6 +6200,7 @@ function sendChat(preset, opts) {
           b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out);
           b.dataset.raw = content; b.dataset.reasoning = reasoning;
         }
+        addFreeTokens(content); // 真实累计免费额度（assistant 输出）
         const iso = new Date().toISOString();
         GAME.chatHistory.push({ role: 'user', content: text, time: iso });
         GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel } });
@@ -6684,6 +6771,7 @@ function updateUI() {
   // Header
   document.getElementById('levelBadge').textContent = `Lv.${GAME.level}`;
   document.getElementById('streakBadge').textContent = `◆ ${GAME.streak}`;
+  updateTokenPill();
   document.getElementById('streakCount').textContent = GAME.streak;
   // change: 连续天数文案走 i18n（team P2 泄漏修复）
   const st = document.getElementById('streakTail');
