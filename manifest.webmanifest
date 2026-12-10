@@ -2,7 +2,7 @@
   "name": "AGI Engine — 本地优先 AI 记忆助手",
   "short_name": "AGI Engine",
   "description": "本地优先的 AI 记忆助手。自带 API Key，工作记忆保存在你的浏览器；导出备份可选加密。",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
