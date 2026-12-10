@@ -3320,6 +3320,7 @@ function addFreeTokens(text) {
     if (!t || typeof GAME === 'undefined') return;
     GAME.freeTokensUsed = (Number(GAME.freeTokensUsed) || 0) + t;
     updateTokenPill();
+    if (typeof saveGame === 'function') saveGame(); // 立即落盘，刷新后累计不丢
     // 达到阈值时自然引导订阅（每档仅一次）：20k / 100k / 500k tokens
     maybeTokenUpsell();
   } catch (e) {}
