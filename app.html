@@ -1419,6 +1419,11 @@ h1, h2, h3 { line-height: 1.25; }
   .main-content { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
+
+/* 引导图标几何化：不依赖 emoji 字体，任何机型都不显示豆腐块 */
+.geom-ic { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px;
+  background:linear-gradient(135deg, rgba(0,212,255,.18), rgba(139,92,246,.18));
+  border:1px solid var(--border); font-size:17px; color:var(--pri); font-weight:800; }
 </style>
 </head>
 <body>
@@ -1515,8 +1520,8 @@ h1, h2, h3 { line-height: 1.25; }
     <div class="stage-title">It Remembers Everything</div>
     <div class="stage-desc">Try storing a memory. AGI will remember it forever — encrypted and stored locally.</div>
     <div class="demo-area">
-      <input type="text" id="demoMemInput" class="demo-memory-input" placeholder="Type something to remember... (e.g. 'I love coffee, no sugar')" onkeydown="if(event.key==='Enter')addDemoMemory()">
-      <div class="demo-memory-list" id="demoMemList"></div>
+      <input type="text" id="obDemoMemInput" class="demo-memory-input" placeholder="Type something to remember... (e.g. 'I love coffee, no sugar')" onkeydown="if(event.key==='Enter')addDemoMemory()">
+      <div class="demo-memory-list" id="obDemoMemList"></div>
     </div>
   </div>
 
@@ -2085,21 +2090,21 @@ h1, h2, h3 { line-height: 1.25; }
         <div class="soc-deck-status" id="socDeckStatus"></div>
         <div class="soc-deck-steps">
           <button class="soc-step" onclick="socJump('friends')">
-            <span class="ss-n" aria-hidden="true">👥</span>
+            <span class="ss-n geom-ic" aria-hidden="true">◈</span>
             <div class="ss-t" data-i18n="deck_s1">① 加个好友</div>
             <div class="ss-d" data-i18n="deck_s1d">手动加、导入通讯录或 vCard，都只存本机</div>
             <div class="ss-go" data-i18n="deck_go">去添加 →</div>
             <span class="ss-done" id="socDoneFriends" style="display:none;">✓</span>
           </button>
           <button class="soc-step" onclick="socJump('radar')">
-            <span class="ss-n" aria-hidden="true">🎯</span>
+            <span class="ss-n geom-ic" aria-hidden="true">◎</span>
             <div class="ss-t" data-i18n="deck_s2">② 找到话题</div>
             <div class="ss-d" data-i18n="deck_s2d">选几个兴趣，本机算出能聊的话题和破冰句</div>
             <div class="ss-go" data-i18n="deck_go">去发现 →</div>
             <span class="ss-done" id="socDoneRadar" style="display:none;">✓</span>
           </button>
           <button class="soc-step" onclick="socJump('invite')">
-            <span class="ss-n" aria-hidden="true">✉️</span>
+            <span class="ss-n geom-ic" aria-hidden="true">▤</span>
             <div class="ss-t" data-i18n="deck_s3">③ 发出邀请</div>
             <div class="ss-d" data-i18n="deck_s3d">复制一句话邀请，或交给系统短信/邮件发送</div>
             <div class="ss-go" data-i18n="deck_go">去邀请 →</div>
@@ -2807,6 +2812,30 @@ h1, h2, h3 { line-height: 1.25; }
 
 
 <!-- index-v3.js inlined -->
+<script>
+/* ── 全局健壮性兜底（静默，不打扰用户）────────────────────────
+   第一性原理：单个组件的异常不应让整个界面卡死或白屏。
+   只记录不弹窗；不改写业务状态；不影响任何现有逻辑。 */
+(function(){
+  try {
+    window.__AGI_ERRS__ = [];
+    function rec(kind, msg){
+      try {
+        var a = window.__AGI_ERRS__;
+        a.push({ k: kind, m: String(msg||'').slice(0,300), t: Date.now() });
+        if (a.length > 50) a.shift();
+      } catch(e){}
+    }
+    window.addEventListener('error', function(e){
+      if (e && e.target && e.target !== window && e.target.tagName) { rec('res', e.target.src||e.target.href||e.target.tagName); return; }
+      rec('js', e && e.message);
+    }, true);
+    window.addEventListener('unhandledrejection', function(e){
+      rec('rej', e && e.reason && (e.reason.message || e.reason));
+    });
+  } catch(e){}
+})();
+</script>
 <script>
 /**
  * AGI Engine v3.0 — First-Principles Optimized
