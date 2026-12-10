@@ -1392,6 +1392,33 @@ h1, h2, h3 { line-height: 1.25; }
   }
 }
 
+
+/* ── 8. 超窄屏输入区可见性修复 ─────────────────────────────────
+   320px 老机型：建议按钮单列会把输入框顶到底部导航之下。
+   第一性原理：输入框是核心动作，任何视口都必须一眼可见、一按就到。 */
+@media (max-width: 360px) {
+  .demo-chat { height: clamp(200px, 38dvh, 320px) !important; }
+  .chat-empty { padding: 12px 8px !important; }
+  .chat-empty-icon { width: 48px; height: 48px; font-size: 22px; margin-bottom: 8px !important; }
+  .chat-suggestions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin-top: 10px !important;
+  }
+  .chat-suggest {
+    font-size: 11px !important;
+    padding: 8px 6px !important;
+    min-height: 40px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-suggest-ic { display: none; } /* 极窄屏省空间，保留文字 */
+  .demo-chat-input-row { position: sticky; bottom: 0; z-index: 5; background: var(--card-bg, var(--surface)); }
+  .main-content { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
 </style>
 </head>
 <body>
