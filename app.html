@@ -2491,10 +2491,12 @@ h1, h2, h3 { line-height: 1.25; }
         <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">一键预设 / Quick preset（选后填 Key 即可，自动补全端点与模型）</label>
         <select id="relayPreset" onchange="relayApplyPreset()" aria-label="Relay preset" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
           <option value="">— 选择免费层预设 / choose a free-tier preset —</option>
+          <option value="orcarouter">OrcaRouter（真·DeepSeek V4.1，免费注册 Key，10次/分 ⭐）</option>
+          <option value="unorouter">UnoRouter（真·DeepSeek V4.1，免费注册 Key）</option>
           <option value="groq">Groq（gpt-oss-20b，免费层，需 Key）</option>
-          <option value="openrouter">OpenRouter（:free 模型，需 Key）</option>
+          <option value="openrouter">OpenRouter（:free 模型，需 Key；已无免费 DeepSeek）</option>
           <option value="gemini">Google Gemini（Flash，免费层，需 Key）</option>
-          <option value="kilo">Kilo Gateway（免费模型，需 Key；浏览器 CORS 可能受限）</option>
+          <option value="kilo">Kilo Gateway（免费模型，需 Key）</option>
           <option value="custom">自定义 / Custom（下方手填）</option>
         </select>
         <input id="relayEp" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -5628,8 +5630,11 @@ function relayClearCustomChannels() {
 }
 // 免费层预设：一键补全端点/模型，用户只需粘自己的 Key。模型 ID 以各官方文档为准。
 const RELAY_PRESETS = {
+  // 真·DeepSeek 免费层（免费注册 Key，额度比 OVH 免 key 通道宽松；CORS:* 实测可浏览器直连）
+  orcarouter:  { endpoint: 'https://api.orcarouter.ai/v1/chat/completions', model: 'deepseek/deepseek-v4.1-flash-free' },
+  unorouter:   { endpoint: 'https://api.unorouter.com/v1/chat/completions', model: 'deepseek-v4.1-flash-1017:free' },
   groq:        { endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b' },
-  openrouter:  { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'meta-llama/llama-3.3-70b-instruct:free' },
+  openrouter:  { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' },
   gemini:      { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
   kilo:        { endpoint: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3.5-lightning:free' }
 };
