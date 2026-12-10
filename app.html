@@ -4833,6 +4833,42 @@ function chatCopyPosterLink() {
   } catch (e) { fallbackCopy(url, done); }
 }
 
+// CHAT UX FIX: 内容被 max_tokens 截断时，给出可见提示与"继续生成"入口
+function chatMarkTruncated(bubble, receivedText) {
+  if (!bubble) return;
+  const wrap = bubble.closest('.chat-msg');
+  if (!wrap || wrap.querySelector('.chat-truncated')) return;
+  const bar = document.createElement('div');
+  bar.className = 'chat-truncated';
+  bar.style.cssText = 'margin-top:8px;padding:7px 10px;border:1px dashed var(--border);border-radius:8px;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+  const label = document.createElement('span');
+  setBi(label, '⚠ 内容较长，可能未说完', '⚠ Long reply, may be cut off');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chat-icon-btn';
+  setBi(btn, '继续生成 →', 'Continue →');
+  btn.setAttribute('onclick', 'chatContinue(this)');
+  btn.style.cssText = 'border-color:var(--pri)!important;color:var(--pri)!important;font-weight:700;';
+  btn.dataset.partial = String(receivedText || '').slice(-2000);
+  bar.appendChild(label); bar.appendChild(btn);
+  wrap.appendChild(bar);
+  chatScroll();
+}
+// 续写：把已收到内容与用户原问题作为上下文，让模型接着写（不重复开头）
+function chatContinue(btn) {
+  if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
+  chatAbort = null; chatSetBusy(false);
+  const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+  const partial = (btn && btn.dataset.partial) || '';
+  const q = (wrap && wrap.dataset.q) || chatLastUserText;
+  const bar = wrap && wrap.querySelector('.chat-truncated');
+  if (bar) bar.remove();
+  if (!partial || !q) return;
+  const cont = bi('请从你上一条回答中断的地方继续，不要重复已经说过的内容，直接接着写完整：',
+                 'Continue exactly where your previous answer was cut off. Do not repeat. Resume directly:');
+  sendChat(cont + '\n\n【上文结尾】\n' + partial + '\n\n【用户原问题】\n' + q, { reuseUser: true });
+}
+
 function chatRegen(btn) {
   if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
   chatAbort = null; chatSetBusy(false);
@@ -4866,7 +4902,7 @@ function chatCallDirectFree(messages, signal) {
   const safe = (Array.isArray(messages) ? messages : []).slice(-12).map(function (m) {
     return { role: (m && m.role === 'assistant') ? 'assistant' : 'user', content: String((m && m.content) || '').slice(0, 12000) };
   });
-  const body = { model: DIRECT_FREE.model, messages: safe };
+  const body = { model: DIRECT_FREE.model, messages: safe, max_tokens: 4096 };
   DIRECT_FREE.lastCall = Date.now(); // 仅作统计，不参与限流判断
   return fetch(DIRECT_FREE.endpoint, {
     method: 'POST',
@@ -4907,7 +4943,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
   const safe = (Array.isArray(messages) ? messages : []).slice(-12).map(function (m) {
     return { role: (m && m.role === 'assistant') ? 'assistant' : 'user', content: String((m && m.content) || '').slice(0, 12000) };
   });
-  const body = { model: DIRECT_FREE.model, messages: safe, stream: true };
+  const body = { model: DIRECT_FREE.model, messages: safe, stream: true, max_tokens: 4096 };
   DIRECT_FREE.lastCall = Date.now(); // 仅作统计，不参与限流判断
   const emit = function (content, reasoning, done) {
     if (typeof onChunk !== 'function') return;
@@ -5282,6 +5318,10 @@ function sendChat(preset, opts) {
       bubble.innerHTML = chatAnswerHtml(content, reasoning);
       bubble.dataset.raw = content;
       bubble.dataset.reasoning = String(reasoning);
+      // CHAT UX FIX: 命中长度上限时提示可续写
+      if (result && String(result.finishReason || '').toLowerCase() === 'length') {
+        try { chatMarkTruncated(bubble, content); } catch (e) {}
+      }
       GAME.chatHistory.push({ role: 'user', content: text, time: new Date().toISOString() });
       GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: new Date().toISOString() });
       if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
@@ -7517,7 +7557,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
         { role: 'system', content: systemPrompt },
         ...messages,
       ],
-      max_tokens: options.maxTokens || 1024,
+      max_tokens: options.maxTokens || 4096,
       temperature: options.temperature || 0.7,
     };
     // 第34轮：推理型模型显式开 thinking；所有模型共用 OpenAI 兼容字段，失败时用户可换模型/代理
@@ -7577,7 +7617,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
       }
       if (typeof govAudit === 'function') govAudit('llm_call', String(state.provider || '') + ' · ' + model);
 
-      return { content, reasoning, usage: data.usage };
+      return { content, reasoning, usage: data.usage, finishReason: String(first.finish_reason || '') };
     } catch (err) {
       return { error: scrub(err && err.message || 'Network error. Check your connection.') };
     }
