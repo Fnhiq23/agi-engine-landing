@@ -1070,11 +1070,13 @@ body {
 .soc-invite-text { font-size:12px; color:var(--muted); line-height:1.6; background:var(--surface2);
   border:1px solid var(--border); border-radius:8px; padding:9px 10px; margin-bottom:9px; word-break:break-all; }
 .soc-conn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; }
-.soc-conn-item { border:1px solid var(--border); border-radius:9px; padding:9px 10px; background:var(--surface2); }
+.soc-conn-item { display:block; color:inherit; text-decoration:none; border:1px solid var(--border); border-radius:9px; padding:9px 10px; background:var(--surface2); transition:border-color .15s,transform .15s; }
+.soc-conn-item:hover { border-color:var(--pri); transform:translateY(-1px); }
 .soc-conn-item .sci-name { font-size:12px; font-weight:700; color:var(--text); }
 .soc-conn-item .sci-meta { font-size:10px; color:var(--muted); margin-top:3px; line-height:1.5; }
 .soc-conn-item .sci-off { display:inline-block; font-size:9px; color:var(--muted); border:1px solid var(--border);
   border-radius:8px; padding:0 5px; margin-top:5px; }
+.soc-conn-item .sci-docs { display:inline-block; font-size:9px; color:var(--pri); margin-top:5px; margin-left:5px; }
 .icebreak-card { border-left:3px solid var(--pur); }
 .icebreak-card .ib-why { font-size:10px; color:var(--acc); margin-top:5px; line-height:1.5; }
 .peer-meter { height:5px; border-radius:3px; background:var(--border); overflow:hidden; margin:7px 0 9px; }
@@ -2063,6 +2065,10 @@ input, textarea, select { font-size: 16px !important; }
         <div class="card-title" data-i18n="soc_conn_title">⊕ 外部平台连接器</div>
         <div class="privacy-note" data-i18n="soc_conn_note">
           这些是真实存在的第三方平台入口元数据。默认全部不可用：需要你自己在设置页配置凭据，本应用不代登录、不读取你的账号内容，也不把好友数据发给它们。
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;">
+          点击卡片只打开该平台的官方文档，不代登录、不读取账号、不保管密钥。<br>
+          Clicking a card opens official docs only — no login, no account read, no credential custody.
         </div>
         <div id="socConnectorList" class="soc-conn-grid"></div>
       </div>
@@ -8237,11 +8243,17 @@ function socRenderConnectors() {
   const cats = ['社交', '通信', '协作通信', '社区'];
   const list = EXT_CONNECTORS.filter(c => cats.some(k => String(c.cat || '').indexOf(k) >= 0)).slice(0, 12);
   box.innerHTML = list.length
-    ? list.map(c =>
-        '<div class="soc-conn-item"><div class="sci-name">' + esc(c.name) + '</div>' +
-        '<div class="sci-meta">' + esc(c.cat) + ' · ' + esc(c.auth) + '</div>' +
-        '<span class="sci-off">' + esc(socT('soc_conn_off')) + '</span></div>'
-      ).join('')
+    ? list.map(c => {
+        let docs = String(c.docs || '');
+        if (!/^https?:\/\//i.test(docs)) docs = '';
+        const badge = '<span class="sci-off">' + esc(socT('soc_conn_off')) + '</span>';
+        const doc = docs ? '<span class="sci-docs">官方文档 ↗</span>' : '';
+        const inner = '<div class="sci-name">' + esc(c.name) + '</div>' +
+          '<div class="sci-meta">' + esc(c.cat) + ' · ' + esc(c.auth) + '</div>' + badge + doc;
+        return docs
+          ? '<a class="soc-conn-item" href="' + esc(docs) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>'
+          : '<div class="soc-conn-item">' + inner + '</div>';
+      }).join('')
     : '<div style="font-size:12px;color:var(--muted);">' + esc(socT('soc_conn_none')) + '</div>';
 }
 </script>
