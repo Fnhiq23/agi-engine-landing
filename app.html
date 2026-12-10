@@ -1197,6 +1197,201 @@ input, textarea, select { font-size: 16px !important; }
 .lang-btn-sm { padding:5px 9px; font-size:11px; }
 .lang-menu-global { position:fixed; top:60px; right:12px; z-index:100; }
 
+
+/* ════════════════════════════════════════════════════════════════
+   UX ENHANCE LAYER — 移动端优先 / 全界面泛化 / 傻瓜式体验
+   第一性原理：用户只有拇指和眼睛。一切控件必须「看得清、点得中、
+   不犹豫」。本层只加样式，不改任何 JS 逻辑与数据结构。
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1. 全局触控与字号基线（覆盖所有 9 个界面）───────────────── */
+:root {
+  --ux-touch: 44px;              /* 苹果/谷歌最小可点尺寸 */
+  --ux-radius: 14px;
+  --ux-radius-sm: 10px;
+  --ux-space: 12px;
+}
+/* 所有可交互控件：最小触摸区 + 点按反馈 */
+button, [role="button"], select, .btn, .chat-icon-btn, .chat-suggest,
+.chat-extras-toggle, .bottom-btn, .tab-btn, .sci-docs, .soc-filter-chip,
+.topic-chip, summary, label.chat-skill-mini {
+  min-height: var(--ux-touch);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:active, [role="button"]:active, .btn:active {
+  transform: scale(.97);
+  opacity: .88;
+}
+/* 输入框/文本域/下拉：16px 防 iOS 聚焦自动放大；统一圆角内边距 */
+input[type="text"], input[type="tel"], input[type="email"],
+input[type="password"], input[type="number"], input[type="search"],
+textarea, select {
+  box-sizing: border-box !important;
+  font-size: 16px !important;
+  min-height: var(--ux-touch);
+  border-radius: var(--ux-radius-sm) !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  line-height: 1.5 !important;
+}
+textarea { padding-top: 10px !important; padding-bottom: 10px !important; resize: vertical; }
+input::placeholder, textarea::placeholder { color: #6b7684; opacity: 1; }
+
+/* ── 2. 卡片泛化：一致的呼吸感与可读性 ───────────────────────── */
+.card {
+  border-radius: var(--ux-radius) !important;
+  padding: 16px !important;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 14px rgba(0,0,0,.16);
+}
+.card-title { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+.privacy-note { border-radius: var(--ux-radius-sm); padding: 11px 13px; }
+
+/* ── 3. 对话界面深度优化 ─────────────────────────────────────── */
+.chat-card { padding: 14px !important; border-radius: 18px !important; }
+.chat-head { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.chat-mode-badge { font-size: 12px; padding: 5px 12px; }
+
+/* 聊天区高度：充分利用手机竖屏，横屏也不塌 */
+.demo-chat {
+  height: clamp(280px, 50dvh, 620px) !important;
+  padding: 6px 4px 10px !important;
+  -webkit-overflow-scrolling: touch;
+}
+.chat-msg { margin-bottom: 14px; }
+/* 头像：给每条消息一个视觉锚点，更自然 */
+.chat-msg::before {
+  content: "✦";
+  flex: 0 0 auto;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 13px; margin-bottom: 3px;
+  background: var(--surface2); color: var(--muted);
+  border: 1px solid var(--border);
+}
+.chat-msg-user::before { content: "我"; background: linear-gradient(135deg,var(--pri),var(--pur)); color:#000; border:0; font-weight:800; }
+.chat-msg-ai::before { content: "✦"; color: var(--pri); }
+.chat-msg-ai .demo-msg { margin-left: 0; }
+.demo-msg {
+  max-width: 82% !important;
+  padding: 12px 15px !important;
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,.12);
+}
+.chat-msg-user .demo-msg { max-width: 82% !important; border-bottom-right-radius: 6px !important; }
+.demo-msg.ai { border-bottom-left-radius: 6px !important; }
+.chat-msg-meta { padding: 0 4px; margin-top: 5px; }
+
+/* 空状态：更像现代 App 的欢迎引导 */
+.chat-empty { padding: 22px 12px; }
+.chat-empty-icon {
+  width: 64px; height: 64px; margin: 0 auto 14px;
+  display: grid; place-items: center;
+  border-radius: 20px; font-size: 30px;
+  background: linear-gradient(135deg, rgba(0,212,255,.14), rgba(139,92,246,.14));
+  border: 1px solid var(--border);
+}
+.chat-empty-title { font-size: 18px; font-weight: 800; }
+.chat-empty-sub { font-size: 13px; opacity: .85; margin-top: 4px; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 18px; }
+.chat-suggest {
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  border-radius: 12px !important;
+  background: var(--surface2) !important;
+  border: 1px solid var(--border) !important;
+}
+.chat-suggest:active { border-color: var(--pri) !important; }
+
+/* 输入区：吸底大按钮，语音/发送/停止都好点 */
+.demo-chat-input-row {
+  gap: 8px; align-items: flex-end;
+  padding-top: 8px;
+}
+.demo-chat-input-row textarea {
+  flex: 1 1 auto; min-width: 0;
+  border-radius: 18px !important;
+  padding: 10px 14px !important;
+  max-height: 130px;
+}
+.chat-send-btn, .chat-stop-btn {
+  min-height: 46px !important; min-width: 64px;
+  font-size: 15px !important; border-radius: 14px !important;
+  flex: 0 0 auto;
+}
+.chat-voice-btn { min-height: 46px !important; min-width: 46px; border-radius: 14px !important; font-size: 18px !important; }
+.chat-extras { gap: 8px; margin-top: 10px; }
+.chat-extras-toggle { border-radius: 11px !important; font-size: 12.5px !important; }
+.chat-skill-mini select, .chat-extras-toggle { min-height: 44px; }
+.chat-skill-mini { margin-left: auto; }
+
+/* ── 4. 底部导航：拇指区友好 + 安全区 + 激活态明显 ───────────── */
+.bottom-nav {
+  padding-top: 8px !important;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: 58px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.35);
+}
+.bottom-btn {
+  min-height: 50px !important;
+  min-width: 60px !important;
+  padding: 6px 8px !important;
+  gap: 3px;
+  position: relative;
+}
+.bottom-btn span { font-size: 11px; }
+.bottom-btn.active { color: var(--pri); font-weight: 700; }
+.bottom-btn.active::after {
+  content: ""; position: absolute; bottom: 2px; left: 50%;
+  transform: translateX(-50%);
+  width: 20px; height: 3px; border-radius: 3px;
+  background: var(--pri);
+}
+
+/* ── 5. 全界面标题层级与留白 ─────────────────────────────────── */
+.tab-panel { padding-bottom: 8px; }
+h1, h2, h3 { line-height: 1.25; }
+/* 说明性小字更易读 */
+[class*="note"], [class*="hint"], [class*="sub"] { line-height: 1.6; }
+
+/* ── 6. 多尺寸适配：小屏 / 大屏 / 横屏 / 折叠屏 ──────────────── */
+/* 超窄屏（320px 老机型）：压缩间距但不牺牲触控 */
+@media (max-width: 360px) {
+  .card { padding: 13px !important; }
+  .demo-msg { font-size: 14px !important; max-width: 90% !important; }
+  .chat-suggest { font-size: 12px !important; padding: 9px 11px !important; }
+  .bottom-btn { min-width: 52px !important; }
+  input, textarea, select { font-size: 16px !important; }
+}
+/* 大屏 / 平板：内容居中不拉伸过宽 */
+@media (min-width: 769px) {
+  .main-content, .tab-panel { max-width: 980px; margin-left: auto; margin-right: auto; }
+}
+/* 横屏矮视口：聊天区收缩，输入区始终可见 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .demo-chat { height: 45dvh !important; }
+  .chat-empty-icon { width: 46px; height: 46px; font-size: 22px; margin-bottom: 8px; }
+  .bottom-nav { min-height: 48px; }
+}
+/* 折叠屏/宽平板双栏友好：卡片网格自动分列 */
+@media (min-width: 600px) {
+  .soc-conn-grid, .chat-suggestions { gap: 10px; }
+}
+
+/* ── 7. 减少动态偏好：尊重系统无障碍设置 ─────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 </style>
 </head>
 <body>
