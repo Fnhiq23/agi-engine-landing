@@ -2106,11 +2106,21 @@ h1, h2, h3 { line-height: 1.25; }
         <div id="kb-graph" style="display:none;">
           <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;" data-bi="把你和 AI 的对话在本地整理成可检索的知识脉络，只有你自己能用，随时可导出或删除。原始对话默认不参与整理。|Your chats are organized locally into a searchable map only you can access — export or delete anytime. Raw chats stay out by default.">把你和 AI 的对话在本地整理成可检索的知识脉络，只有你自己能用，随时可导出或删除。原始对话默认不参与整理。</div>
           <div id="hpStats" style="margin-bottom:12px;"></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+
+          <!-- 第63轮·大脑可视化：直观看到总池记住了什么 + 单条删除 / 全部清空 -->
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;border-left:3px solid var(--acc);padding-left:9px;" data-bi="下面这些是总池从你历次对话里真实沉淀的要点（不是编造、也不是本地大模型）。你在对话里问到相关内容时，它会据此自动想起：命中即升温，越用越牢。所有内容只在本机。|Below are real notes the pool distilled from your past chats (not invented, and not a local LLM). When you later ask about related things, it recalls them — hits get warmer the more you use them. Everything stays on this device.">下面这些是总池从你历次对话里真实沉淀的要点（不是编造、也不是本地大模型）。你在对话里问到相关内容时，它会据此自动想起：命中即升温，越用越牢。所有内容只在本机。</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <input type="text" id="hpMindSearch" class="demo-memory-input" style="flex:2;min-width:150px;" placeholder="○ 搜索记住的要点…" data-bi-ph="○ Search remembered notes…" oninput="HyperPool.renderMindList()">
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.renderMindList()" data-bi="↻ 刷新|↻ Refresh">↻ 刷新</button>
+            <button class="btn btn-secondary btn-sm" style="color:var(--red,#e05252);" onclick="HyperPool.clearAll()" data-bi="⊘ 清空全部|⊘ Clear all">⊘ 清空全部</button>
+          </div>
+          <div id="hpMindList" style="max-height:360px;overflow-y:auto;"></div>
+          <div id="hpMindCount" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportGraph()" data-bi="⬇ 函数超图 .json|⬇ Function graph .json">⬇ 函数超图 .json</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportHashes()" data-bi="⬇ 哈希清单 .json|⬇ Hash manifest .json">⬇ 哈希清单 .json</button>
-            <button class="btn btn-secondary btn-sm" onclick="HyperPool.render()" data-bi="↻ 刷新|↻ Refresh">↻ 刷新</button>
           </div>
         </div>
       </div>
@@ -6485,6 +6495,94 @@ const HyperPool = {
   uiExportCorpus: function () { return HyperPool.download(HyperPool.exportCorpusJSONL(), 'hyperpool-corpus.jsonl', 'application/x-ndjson'); },
   uiExportGraph: function () { return HyperPool.download(HyperPool.exportGraphJSON(), 'hyperpool-graph.json', 'application/json'); },
   uiExportHashes: function () { return HyperPool.download(HyperPool.exportHashManifest(), 'hyperpool-hashes.json', 'application/json'); },
+
+  // 第63轮·大脑可视化：直观列出用户在本机真实沉淀的要点，支持搜索与单条删除。纯本机、零网络、零虚构。
+  _kindLabel: function (k) {
+    const zh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论' };
+    const en = { qa: 'Q&A', rule: 'Rule', term: 'Term', structure: 'Structure', code: 'Code', fact: 'Fact' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+  renderMindList: function () {
+    const box = document.getElementById('hpMindList');
+    if (!box) return;
+    const p = HyperPool.load();
+    const q = String((document.getElementById('hpMindSearch') || {}).value || '').toLowerCase().trim();
+    const ids = Object.keys(p.functions || {}).sort(function (a, b) {
+      const fa = p.functions[a], fb = p.functions[b];
+      const sa = (Number(fa.w) || 1) * 10 + (Number(fa.uses) || 0) + (Number(fa.t) || 0) / 1e12;
+      const sb = (Number(fb.w) || 1) * 10 + (Number(fb.uses) || 0) + (Number(fb.t) || 0) / 1e12;
+      return sb - sa; // 权重优先 → 复用次数 → 近因
+    });
+    const matched = ids.filter(function (id) {
+      if (!q) return true;
+      const f = p.functions[id];
+      return String(f.body || '').toLowerCase().indexOf(q) >= 0 ||
+        HyperPool._kindLabel(f.kind).zh.indexOf(q) >= 0 || HyperPool._kindLabel(f.kind).en.toLowerCase().indexOf(q) >= 0;
+    });
+    const countEl = document.getElementById('hpMindCount');
+    if (countEl) countEl.textContent = bi('显示 ' + matched.length + ' / ' + ids.length + ' 条要点 · 权重越高=越常被想起', 'Showing ' + matched.length + ' / ' + ids.length + ' notes · higher weight = more often recalled');
+    if (!matched.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.6;padding:10px 0;">' +
+        bi(ids.length ? '没有匹配的要点。' : '大脑还是空的——正常对话后，这里会沉淀出真实要点。', ids.length ? 'No matching notes.' : 'The brain is empty — real notes will distill here after normal chats.') + '</div>';
+      return;
+    }
+    box.innerHTML = matched.map(function (id) {
+      const f = p.functions[id];
+      const kl = HyperPool._kindLabel(f.kind);
+      const body = String(f.body || '').slice(0, 280);
+      const uses = Number(f.uses) || 0;
+      const w = Number(f.w) || 1;
+      return '<div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-bottom:8px;background:var(--bg);">' +
+        '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">' +
+          '<span class="value-pill">' + esc(bi(kl.zh, kl.en)) + '</span>' +
+          '<span style="font-size:10.5px;color:var(--muted);">' + bi('权重', 'Weight') + ' ' + esc(w) + ' · ' + bi('想起', 'Recalled') + ' ' + esc(uses) + ' ' + bi('次', 'x') + '</span>' +
+          '<button class="btn btn-secondary btn-sm" style="margin-left:auto;font-size:11px;padding:2px 8px;" onclick="HyperPool.removeItem(\'' + escAttr(id) + '\')" title="' + bi('删除这条要点', 'Delete this note') + '">✕ ' + bi('删除', 'Delete') + '</button>' +
+        '</div>' +
+        '<div style="font-size:12px;line-height:1.65;color:var(--text);word-break:break-word;white-space:pre-wrap;">' + esc(body) + '</div>' +
+      '</div>';
+    }).join('');
+  },
+  // 单条删除：同步清理函数簇成员、超边节点引用、哈希不删（哈希台账只做去重，不承载正文，保留无害）；重算统计并持久化。
+  removeItem: function (id) {
+    try {
+      const p = HyperPool.load();
+      if (!p.functions || !p.functions[id]) return false;
+      delete p.functions[id];
+      // 清理簇内成员引用
+      Object.keys(p.clusters || {}).forEach(function (cid) {
+        const c = p.clusters[cid];
+        if (c && Array.isArray(c.members)) {
+          c.members = c.members.filter(function (m) { return m !== id; });
+          c.size = c.members.length;
+          if (!c.members.length) delete p.clusters[cid];
+        }
+      });
+      // 清理超边内的节点引用（保留超边本身，其它节点仍有效）
+      (p.edges || []).forEach(function (e) {
+        if (e && Array.isArray(e.nodes)) e.nodes = e.nodes.filter(function (n) { return n !== id; });
+      });
+      p.stats.fns = Object.keys(p.functions).length;
+      p.stats.clusters = Object.keys(p.clusters).length;
+      p.updated = Date.now();
+      HyperPool.persist();
+      HyperPool.render(); // 内部会重算统计并调用 renderMindList
+      return true;
+    } catch (e) { return false; }
+  },
+  // 全部清空：二次确认；内存池重置为空，localStorage 与 IndexedDB 快照一并删除（彻底，不留裁剪副本）。
+  clearAll: function () {
+    const p = HyperPool.load();
+    const n = Object.keys(p.functions || {}).length;
+    const turns = (p.stats && p.stats.turns) || 0;
+    if (!window.confirm(bi('确定清空大脑记住的全部 ' + n + ' 条要点吗？\n\n这会同时清除本机缓存与备份快照，不可撤销（已导出的文件不受影响）。', 'Clear all ' + n + ' notes the brain remembers?\n\nThis also removes local cache and backup snapshots — irreversible (already-exported files are unaffected).'))) return false;
+    HyperPool.pool = HyperPool._empty();
+    try { localStorage.removeItem(HYPERPOOL_KEY); } catch (e) {}
+    try { StoreX.drop(HYPERPOOL_KEY).catch(function () {}); } catch (e) {}
+    HyperPool.render();
+    HyperPool.renderMindList();
+    try { vStatus(bi('大脑已清空（' + n + ' 条要点 / ' + turns + ' 轮对话）', 'Brain cleared (' + n + ' notes / ' + turns + ' chats)')); } catch (e) {}
+    return true;
+  },
   render: function () {
     const box = document.getElementById('hpStats');
     if (!box) return;
@@ -6500,6 +6598,7 @@ const HyperPool = {
       '<div style="font-size:11px;color:var(--muted);line-height:1.6;">' + bi('内容分类：', 'By category: ') + esc(kindLine) + '</div>' +
       '<details style="font-size:11px;color:var(--muted);margin-top:6px;"><summary style="cursor:pointer;padding:4px 0;">' + bi('技术细节（哈希 / 超边 / 函数簇）', 'Technical details (hashes / edges / clusters)') + '</summary>' +
       '<div style="line-height:1.6;padding-top:4px;">' + bi('哈希 ' + s.hashes + ' · 超边 ' + s.edges + ' · 函数簇 ' + s.clusters + '。全部本机生成；正文默认不进总池，只有你点导出才组装语料。', 'Hashes ' + s.hashes + ' · edges ' + s.edges + ' · clusters ' + s.clusters + '. All local; raw text stays out until you export.') + '</div></details>';
+    HyperPool.renderMindList();
   }
 };
 // 加载即衰减一次（轻量，幂等）
