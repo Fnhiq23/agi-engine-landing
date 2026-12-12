@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | https://github.com/Fnhiq23/agi-engine-landing -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06060C">
+<meta name="robots" content="noindex,nofollow">
+<title>产出凭证验真 · AGI Engine</title>
+<style>
+:root{--bg:#06060C;--surface:#0D0D16;--surface2:#14141F;--border:#222233;--text:#E8E8F0;--muted:#8B8BB8;--grn:#00E5A0;--blu:#38BDF8;--red:#FF5C7A;--amb:#FFB800;--pur:#A855F7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;padding:0 0 60px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;border-bottom:1px solid var(--border);margin-bottom:30px}
+.brand{font-weight:800;font-size:15px;letter-spacing:-.01em;background:linear-gradient(100deg,var(--pur),var(--blu),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lang{font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer}
+h1{font-size:clamp(22px,4vw,32px);letter-spacing:-.02em;margin-bottom:8px}
+.lede{color:var(--muted);font-size:14px;margin-bottom:22px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+.card h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}
+.kv .k{color:var(--muted)}
+.kv .v{word-break:break-word}
+.hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--blu)}
+.tag{display:inline-block;font-size:11px;color:var(--grn);border:1px solid rgba(0,229,160,.3);background:rgba(0,229,160,.06);border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0}
+.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px;color:var(--muted)}
+.bar-row .lbl{min-width:64px}
+.bar-row .track{flex:1;height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+.bar-row .fill{height:100%;background:linear-gradient(90deg,var(--blu),var(--grn))}
+.bar-row .num{min-width:26px;text-align:right;color:var(--text)}
+.summary{font-size:13px;line-height:1.7;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;word-break:break-word;max-height:200px;overflow:auto}
+.honest{border:1px solid rgba(255,184,0,.35);background:linear-gradient(135deg,rgba(255,184,0,.09),rgba(255,184,0,.02));border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.honest h3{font-size:14px;color:var(--amb);margin-bottom:8px}
+.honest ul{margin-left:18px;font-size:12.5px;color:var(--muted)}
+.honest li{padding:3px 0}
+textarea{width:100%;min-height:120px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:12px 14px;font-size:13px;font-family:inherit;resize:vertical;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--blu)}
+.btnrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{font-family:inherit;cursor:pointer;border-radius:10px;font-weight:700;font-size:13px;padding:10px 18px;border:1px solid transparent;transition:.15s}
+.btn-p{background:var(--grn);color:#04120C}
+.btn-p:hover{filter:brightness(1.08)}
+.btn-s{background:var(--surface2);color:var(--text);border-color:var(--border)}
+.btn-s:hover{border-color:var(--muted)}
+.result{margin-top:14px;font-size:13px;padding:12px 14px;border-radius:10px;display:none;line-height:1.6}
+.result.ok{display:block;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.35);color:var(--grn)}
+.result.bad{display:block;background:rgba(255,92,122,.07);border:1px solid rgba(255,92,122,.35);color:var(--red)}
+.result.warn{display:block;background:rgba(255,184,0,.07);border:1px solid rgba(255,184,0,.35);color:var(--amb)}
+.result .sub{color:var(--muted);font-size:11.5px;margin-top:4px;word-break:break-all}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .ic{font-size:44px;margin-bottom:14px}
+footer{text-align:center;color:var(--muted);font-size:11.5px;padding:30px 0 10px;line-height:1.8}
+a{color:var(--blu)}
+.seal{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 11px;margin-bottom:14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 10px var(--grn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">AGI Engine · 产出凭证</div>
+    <button class="lang" id="langBtn" onclick="toggleLang()">EN</button>
+  </div>
+
+  <div id="emptyView" class="empty" hidden>
+    <div class="ic">◇</div>
+    <h1 id="emptyH">这不是一张凭证链接</h1>
+    <p class="lede" id="emptyP">凭证需从 AGI Engine 的「产出资产工坊」生成。凭证卡通过链接片段传递，本页不会把它发到任何服务器。</p>
+  </div>
+
+  <div id="certView" hidden>
+    <span class="seal"><span class="dot"></span><span id="sealTxt">本机凭证 · 可验真副本</span></span>
+    <h1 id="certTitle">—</h1>
+    <div class="lede" id="certLede">下面是从凭证卡还原的信息。摘要仅为展示，真正的验真需要你持有原文。</div>
+
+    <div class="card">
+      <h2 id="hInfo">凭证信息 / Receipt</h2>
+      <div class="kv">
+        <div class="k">SHA-256</div><div class="v hash" id="kHash">—</div>
+        <div class="k" id="kTypeL">类型</div><div class="v" id="kType">—</div>
+        <div class="k" id="kLicL">授权声明</div><div class="v" id="kLic">—</div>
+        <div class="k" id="kPriceL">建议价</div><div class="v" id="kPrice">—</div>
+        <div class="k" id="kDateL">铸造时间</div><div class="v" id="kDate">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="hQuant">技术量化（启发式，非权威评估）</h2>
+      <div id="quantBox"></div>
+      <div style="margin-top:12px;" id="tagBox"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="hSummary">脱敏摘要（展示用，不是完整原文）</h2>
+      <div class="summary" id="summaryBox">—</div>
+    </div>
+
+    <div class="card">
+      <h2 id="hVerify">验真：证明你手里的原文对应这张凭证</h2>
+      <p class="lede" id="verifyHint" style="margin-bottom:12px;">把原始产出粘贴到下面。本页在你的浏览器里用与生成端相同的规则脱敏，再算 SHA-256 与凭证哈希比对。原文不会离开你的设备，也不会被保存。</p>
+      <textarea id="origInput" placeholder="在此粘贴原始产出全文…"></textarea>
+      <div class="btnrow">
+        <button class="btn-p" id="verifyBtn" onclick="doVerify()">验真比对</button>
+        <button class="btn-s" id="clearBtn" onclick="document.getElementById('origInput').value='';document.getElementById('vres').className='result';">清空</button>
+      </div>
+      <div class="result" id="vres"></div>
+    </div>
+  </div>
+
+  <div class="honest">
+    <h3 id="honestH">⚠ 请先看清边界</h3>
+    <ul id="honestList">
+      <li>这是一张<b>可验真的凭证副本</b>：哈希由原件脱敏后的 SHA-256 生成，任何人都能拿原文本地重算比对；但从哈希无法反推内容（可验不可看）。</li>
+      <li>移交凭证卡 <b>≠ 转让所有权</b>，也<b>不是链上确权、不是法律登记、不证明首创</b>。它只是一段可核对的内容指纹与声明。</li>
+      <li>授权、建议价、量化分都是<b>本机声明 / 启发式评估 / 演示</b>，不构成真实许可、合同或支付；平台不托管、不结算、不仲裁。</li>
+      <li>脱敏是规则式替换（邮箱/手机/身份证/卡号），<b>需你人工复核</b>；摘要经过截断，仅用于展示，不能替代原文验真。</li>
+      <li>本页<b>零网络请求</b>：不上传、不埋点、不读取你的其它数据。关闭页面即消失。</li>
+    </ul>
+  </div>
+
+  <footer>
+    <div>AGI Engine · 本机产出凭证验真器 · 纯静态 / 离线可用</div>
+    <div id="footNote">验真不依赖任何服务器 · 无账号 · 无追踪</div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+var LANG = 'zh';
+var CARD = null;
+
+function L(zh, en){ return LANG === 'zh' ? zh : en; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+function toggleLang(){
+  LANG = LANG === 'zh' ? 'en' : 'zh';
+  try { localStorage.setItem('verifyLang', LANG); } catch(e){}
+  applyLang();
+  if (CARD) renderCard();
+}
+
+// 与生成端 app.html 相同的脱敏规则，按凭证版本选择，保证跨版本验真一致。
+// v1（历史凭证 rv 缺省=1）：手机号规则在身份证前。
+function _redact(text, rules){
+  var s = String(text || '');
+  for (var i=0;i<rules.length;i++) s = s.replace(rules[i][0], rules[i][1]);
+  return s;
+}
+function redactTextV1(text){
+  return _redact(text, [
+    [/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[EMAIL]'],
+    [/1[3-9]\d{9}/g, '[PHONE]'],
+    [/\b\d{17}[\dXx]\b/g, '[ID]'],
+    [/\b\d{16,19}\b/g, '[CARD]']
+  ]);
+}
+function redactText(text){
+  return _redact(text, [
+    [/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[EMAIL]'],
+    [/\b\d{17}[\dXx]\b/g, '[ID]'],
+    [/\b\d{16,19}\b/g, '[CARD]'],
+    [/1[3-9]\d{9}/g, '[PHONE]']
+  ]);
+}
+// 按凭证版本选规则（默认页内测试用 redactText=v2；验真时对凭证走此函数）
+function redactForCard(text){
+  var rv = (CARD && Number(CARD.rv)) || 1;
+  return rv === 2 ? redactText(text) : redactTextV1(text);
+}
+
+async function sha256(text){
+  try{
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text||'')));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }catch(e){ return ''; }
+}
+
+// base64url（UTF-8 安全）解码：hash 里的片段 -> JSON 字符串
+function b64urlDecode(str){
+  str = String(str||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length % 4) str += '=';
+  var bin = atob(str);
+  var bytes = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function readHash(){
+  var h = String(location.hash||'').replace(/^#/,'');
+  // 支持 #c=<payload> 或 #<payload>
+  var m = h.match(/^(?:c=)?([A-Za-z0-9_\-]+)$/);
+  if (!m) return null;
+  try{
+    var obj = JSON.parse(b64urlDecode(m[1]));
+    if (!obj || obj.f !== 'agi-cred-v1') return null;
+    return obj;
+  }catch(e){ return null; }
+}
+
+function licLabel(l){
+  var map = {
+    personal: [L('仅自己 · 不可分享','Personal · not shareable')],
+    cc: [L('署名可分享（声明，非法律许可）','Attribution share (declaration, not a legal license)')],
+    royalty: [L('商用需付费（声明，非合同）','Commercial needs fee (declaration, not a contract)')]
+  };
+  return (map[l] || map.personal)[0];
+}
+
+function bar(label, v){
+  v = Math.max(0, Math.min(100, Number(v)||0));
+  return '<div class="bar-row"><span class="lbl">'+esc(label)+'</span><span class="track"><span class="fill" style="width:'+v+'%;display:block;"></span></span><span class="num">'+v+'</span></div>';
+}
+
+function applyLang(){
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('langBtn').textContent = LANG === 'zh' ? 'EN' : '中文';
+  document.getElementById('emptyH').textContent = L('这不是一张凭证链接','This is not a receipt link');
+  document.getElementById('emptyP').textContent = L('凭证需从 AGI Engine 的「产出资产工坊」生成。凭证卡通过链接片段传递，本页不会把它发到任何服务器。','Receipts are generated from the Asset Foundry in AGI Engine. The card travels in the link fragment; this page never sends it to any server.');
+  document.getElementById('sealTxt').textContent = L('本机凭证 · 可验真副本','Local receipt · verifiable copy');
+  document.getElementById('certLede').textContent = L('下面是从凭证卡还原的信息。摘要仅为展示，真正的验真需要你持有原文。','Information restored from the receipt card. The summary is display-only; real verification needs the original text.');
+  document.getElementById('hInfo').textContent = L('凭证信息 / Receipt','Receipt / 凭证信息');
+  document.getElementById('kTypeL').textContent = L('类型','Type');
+  document.getElementById('kLicL').textContent = L('授权声明','License');
+  document.getElementById('kPriceL').textContent = L('建议价','Asking price');
+  document.getElementById('kDateL').textContent = L('铸造时间','Minted at');
+  document.getElementById('hQuant').textContent = L('技术量化（启发式，非权威评估）','Technical metrics (heuristic, not authoritative)');
+  document.getElementById('hSummary').textContent = L('脱敏摘要（展示用，不是完整原文）','Redacted summary (display only, not the full original)');
+  document.getElementById('hVerify').textContent = L('验真：证明你手里的原文对应这张凭证','Verify: prove your original text matches this receipt');
+  document.getElementById('verifyHint').textContent = L('把原始产出粘贴到下面。本页在你的浏览器里用与生成端相同的规则脱敏，再算 SHA-256 与凭证哈希比对。原文不会离开你的设备，也不会被保存。','Paste the original deliverable below. This page redacts it locally with the same rules as the generator, then compares SHA-256 against the receipt hash. Your text never leaves your device and is never stored.');
+  document.getElementById('origInput').placeholder = L('在此粘贴原始产出全文…','Paste the full original deliverable here…');
+  document.getElementById('verifyBtn').textContent = L('验真比对','Verify');
+  document.getElementById('clearBtn').textContent = L('清空','Clear');
+  document.getElementById('honestH').textContent = L('⚠ 请先看清边界','⚠ Read the boundaries first');
+  document.getElementById('honestList').innerHTML = LANG === 'zh'
+    ? '<li>这是一张<b>可验真的凭证副本</b>：哈希由原件脱敏后的 SHA-256 生成，任何人都能拿原文本地重算比对；但从哈希无法反推内容（可验不可看）。</li><li>移交凭证卡 <b>≠ 转让所有权</b>，也<b>不是链上确权、不是法律登记、不证明首创</b>。它只是一段可核对的内容指纹与声明。</li><li>授权、建议价、量化分都是<b>本机声明 / 启发式评估 / 演示</b>，不构成真实许可、合同或支付；平台不托管、不结算、不仲裁。</li><li>脱敏是规则式替换（邮箱/手机/身份证/卡号），<b>需你人工复核</b>；摘要经过截断，仅用于展示，不能替代原文验真。</li><li>本页<b>零网络请求</b>：不上传、不埋点、不读取你的其它数据。关闭页面即消失。</li>'
+    : '<li>This is a <b>verifiable receipt copy</b>: the hash is SHA-256 of the redacted original; anyone can recompute it locally, but content cannot be reversed from the hash (verifiable, not viewable).</li><li>Handing over the card <b>≠ transferring ownership</b>, and is <b>not on-chain, not legal registration, not proof of priority</b>. It is just a checkable content fingerprint plus declarations.</li><li>License, asking price and metrics are <b>local declarations / heuristics / demos</b> — not real licenses, contracts or payments. The platform does not custody, settle or arbitrate.</li><li>Redaction is rule-based (email/phone/ID/card) and <b>needs your manual review</b>; the summary is truncated, display-only, and cannot replace original-text verification.</li><li>This page makes <b>zero network requests</b>: no upload, no analytics, no access to your other data. Close the tab and it is gone.</li>';
+  document.getElementById('footNote').textContent = L('验真不依赖任何服务器 · 无账号 · 无追踪','Verification needs no server · no account · no tracking');
+  var vres = document.getElementById('vres');
+  if (vres && vres._msg && vres._ok !== undefined) showResult(vres._msg, vres._ok);
+}
+
+function renderCard(){
+  var c = CARD;
+  document.getElementById('certTitle').textContent = String(c.t || L('未命名产出','Untitled deliverable'));
+  document.getElementById('kHash').textContent = String(c.h||'');
+  document.getElementById('kType').textContent = c.ty === 'code' ? L('代码','Code') : L('产出物','Deliverable');
+  document.getElementById('kLic').textContent = licLabel(c.l);
+  document.getElementById('kPrice').textContent = String(c.p||0) + ' ' + L('权益分（建议，非真实货币）','pts (suggested, not real currency)');
+  var d = Number(c.c)||0;
+  document.getElementById('kDate').textContent = d ? new Date(d).toLocaleString() : '—';
+  var q = c.q || {};
+  document.getElementById('quantBox').innerHTML =
+    bar(L('质量','Quality'), q.quality) +
+    bar(L('稀缺','Scarcity'), q.scarcity) +
+    bar(L('结构','Structure'), q.structure) +
+    bar(L('复用','Reuse'), (q.reuse||0)*12) +
+    '<div class="bar-row" style="margin-top:8px;color:var(--text);"><span class="lbl">'+L('综合','Composite')+'</span><span class="track"><span class="fill" style="width:'+Math.max(0,Math.min(100,q.composite||0))+'%;display:block;"></span></span><span class="num">'+(q.composite||0)+'</span></div>';
+  document.getElementById('tagBox').innerHTML = (c.g||[]).map(function(t){ return '<span class="tag">'+esc(t)+'</span>'; }).join('');
+  document.getElementById('summaryBox').textContent = String(c.r||L('（凭证卡未含摘要）','(no summary in card)'));
+}
+
+function showResult(msg, ok){
+  var r = document.getElementById('vres');
+  r._msg = msg; r._ok = ok;
+  r.className = 'result ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn');
+  r.innerHTML = msg;
+}
+
+async function doVerify(){
+  var orig = document.getElementById('origInput').value || '';
+  if (!CARD){ return; }
+  if (orig.trim().length < 8){
+    showResult(L('请先粘贴原文（至少 8 个字）。','Paste the original text first (at least 8 characters).'), null);
+    return;
+  }
+  showResult(L('正在本地脱敏并计算 SHA-256…','Redacting locally and computing SHA-256…'), null);
+  var red = redactForCard(orig);
+  var h = await sha256(red);
+  if (!h){
+    showResult(L('当前浏览器不支持 Web Crypto，无法验真。请用较新的浏览器打开。','This browser lacks Web Crypto; cannot verify. Use a newer browser.'), null);
+    return;
+  }
+  if (h === String(CARD.h||'')){
+    showResult('<b>'+L('✓ 验真通过：原文与凭证哈希一致。','✓ Verified: original text matches the receipt hash.')+'</b>'+
+      '<div class="sub">SHA-256(redacted) = '+esc(h)+'</div>'+
+      '<div class="sub">'+L('说明：这只证明内容一致，不证明首创、不构成确权或授权。','Note: this only proves content consistency — not priority, ownership or license.')+'</div>', true);
+  } else {
+    showResult('<b>'+L('✗ 不匹配：这段原文不是该凭证对应的内容。','✗ No match: this text is not the content behind the receipt.')+'</b>'+
+      '<div class="sub">'+L('计算得','computed')+' '+esc(h)+'</div>'+
+      '<div class="sub">'+L('凭证记','receipt')+' '+esc(CARD.h||'')+'</div>', false);
+  }
+}
+
+function init(){
+  try { LANG = localStorage.getItem('verifyLang') || 'zh'; } catch(e){}
+  applyLang();
+  CARD = readHash();
+  if (!CARD){
+    document.getElementById('emptyView').hidden = false;
+    document.getElementById('certView').hidden = true;
+    return;
+  }
+  document.getElementById('emptyView').hidden = true;
+  document.getElementById('certView').hidden = false;
+  renderCard();
+}
+init();
+</script>
+</body>
+</html>

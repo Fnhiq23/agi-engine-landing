@@ -4,9 +4,9 @@
  * 版本：CACHE 版本号递增即触发 activate 清理旧缓存（见 app.html 注册的 reg.update()）。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v21';
+const CACHE = 'agi-engine-v22';
 const SHELL = [
-  './', './index.html', './app.html', './manifest.webmanifest',
+  './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
   './refund.html', './transparency.html', './killcriteria.html', './promo.html',
   './assets/logo.svg', './assets/icon-192.png', './assets/icon-512.png',
