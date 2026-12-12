@@ -101,3 +101,42 @@ wrangler deploy
 ## 回滚
 
 App 侧"启用服务端代理"开关可随时关闭，关闭后立即恢复原来的直连方式，不依赖 Worker 是否在线。
+
+---
+
+## 实际部署记录（2026-12-13）
+
+> 本账号首次部署已完成并在线。下面只记录**非敏感**信息；令牌与端点表仅存 Cloudflare Secret 和本机，不写入本文件。
+
+| 项 | 值 |
+|---|---|
+| Worker 名称 | `agi-relay` |
+| Worker 地址 | `https://agi-relay.gewu-quote.workers.dev` |
+| 账号 | 80306495@qq.com（`897c42e071654e7a5f89f7fd299732db`） |
+| 版本 ID | `9a9fd96a-f7ca-4aa4-8ce7-8a5992abf3a0`（100% 在线） |
+| 已注入 Secret | `CHANNELS_JSON`、`AUTH_TOKEN`、`ALLOWED_ORIGINS` |
+| 环境变量 | `RATE_PER_MIN = 20` |
+| Origin 白名单 | `https://fnhiq23.github.io`、`http://localhost:8000`、`http://127.0.0.1:8000` |
+| 通道代号 | `ovh`、`kilo`、`base`、`pollin`、`horde` |
+
+### App 端启用步骤（在能正常上网的浏览器里做）
+1. 打开线上 App → **设置 → 高级：服务端算力代理**
+2. 代理地址填：`https://agi-relay.gewu-quote.workers.dev`
+3. 访问令牌填：部署时生成的 `AUTH_TOKEN`（仅存本机）
+4. 勾选"启用服务端代理"→ 保存
+5. 发一条消息实测，再打开开发者工具 Network 确认请求域名是你的 Worker 而非第三方
+
+> 若浏览器连不上 `workers.dev`（部分地区网络不稳定），关闭开关即可恢复直连，不影响原有功能。
+
+### 重新部署（令牌轮换或改端点后）
+```bash
+# 用有 All accounts / Workers Scripts:Edit 权限的 User API Token
+export CLOUDFLARE_API_TOKEN=<你的token>
+export CLOUDFLARE_ACCOUNT_ID=897c42e071654e7a5f89f7fd299732db
+cd relay-worker && wrangler deploy
+# 改端点：echo '<新 CHANNELS_JSON>' | wrangler secret put CHANNELS_JSON
+# 改令牌：echo '<新令牌>' | wrangler secret put AUTH_TOKEN
+```
+
+### 安全收尾
+部署用的 Cloudflare **User API Token** 有账号级权限，确认一切正常后请在 `My Profile → API Tokens` 里 **Revoke**，后续重新部署时再临时生成。
