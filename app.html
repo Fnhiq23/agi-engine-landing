@@ -5396,6 +5396,104 @@ function chatRegen(btn) {
   }
   sendChat(q, { reuseUser: true });
 }
+// ═══════════════════════════════════════════════════════════
+// 停止即固化：用户等了很久的生成成果，点"停止"绝不能凭空消失。
+// 第一性原理：流式内容其实一直在 bubble.dataset.raw 里完整累积（render 每次写完整 shown），
+// 但旧逻辑停止时直接 `b.innerHTML='已停止生成'` 覆盖掉，且从不走成功落盘路径——
+// 于是 2 万字产物在 DOM 和存储两层同时蒸发。此函数把它当作正式成果固化下来。
+// 幂等：dataset.settled==='1' 时不重复落盘；out 可能带来比流式窗口更完整的最终内容。
+// ═══════════════════════════════════════════════════════════
+function settleStoppedChat(pending, out) {
+  if (!pending || !pending.isConnected) return false;
+  const b = pending.querySelector('.demo-msg');
+  if (!b) return false;
+  const streaming = String(b.dataset.raw || '');
+  const outText = (out && out.result && out.result.content) ? String(out.result.content) : '';
+  const content = outText.length >= streaming.length ? outText : streaming;
+  const reasoning = String((out && out.result && out.result.reasoning) || b.dataset.reasoning || '');
+  pending.classList.remove('chat-pending');
+  const prevLen = Number((pending.dataset && pending.dataset.settledLen) || 0);
+  const already = !!(pending.dataset && pending.dataset.settled === '1');
+  // 已固化且本次没有更完整内容（第一次往往发生在点停止瞬间，只有流式片段）——直接跳过
+  if (already && content.length <= prevLen) return true;
+  if (!String(content).trim()) {
+    // 真的一字未成：保留停止提示 + 回填问题便于重试
+    if (!already) {
+      try { b.innerHTML = bi('已停止生成', 'Generation stopped'); } catch (e) {}
+      if (pending.dataset) { pending.dataset.settled = '1'; pending.dataset.settledLen = '0'; }
+      try { chatRestoreText(chatLastUserText); } catch (e) {}
+    }
+    chatScroll();
+    return false;
+  }
+  const isLong = !!(pending.dataset && pending.dataset.endless === '1') || content.length >= 1200;
+  const n = String(content.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const bar = '<div class="relay-status relay-done"><span>' +
+    esc(bi('已停止 · 已为你保留 ' + n + ' 字已生成内容', 'Stopped · kept ' + n + ' characters already generated')) +
+    '</span></div>';
+  try {
+    b.innerHTML = chatAnswerHtml(content, reasoning) + bar +
+      (isLong ? relayDoneBar({ result: { content: content }, endless: true }) : '');
+    b.dataset.raw = content; b.dataset.reasoning = reasoning;
+  } catch (e) {}
+  if (pending.dataset) { pending.dataset.settled = '1'; pending.dataset.settledLen = String(content.length); }
+  // 落盘：与成功路径一致，刷新后成果仍在。升级时只更新最后一条 assistant，不重复 push。
+  try { addFreeTokens(content.length - prevLen > 0 ? String(content).slice(prevLen) : content); } catch (e) {}
+  try {
+    const iso = new Date().toISOString();
+    const q = String((pending.dataset && pending.dataset.q) || chatLastUserText || '');
+    if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
+    if (already) {
+      // 升级：更新本次已落盘的最后一条 assistant（停止场景中间不会有其它写入）
+      const last = GAME.chatHistory[GAME.chatHistory.length - 1];
+      if (last && last.role === 'assistant' && last.relay && last.relay.stopped) {
+        last.content = content; last.reasoning = reasoning;
+        last.relay.seg = (out && out.seg) || last.relay.seg || 0;
+      }
+    } else {
+      GAME.chatHistory.push({ role: 'user', content: q, time: iso });
+      GAME.chatHistory.push({ role: 'assistant', content: content, reasoning: reasoning, time: iso,
+        relay: { stopped: true, seg: (out && out.seg) || 0 } });
+    }
+    if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
+    if (!already) hpIngest(q, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null });
+    saveGame();
+    relayArchive(content, { q: q, stopped: true, upgrade: already });
+  } catch (e) {}
+  if (typeof sessUpdateTitle === 'function') { try { sessUpdateTitle(); } catch (e) {} }
+  chatScroll();
+  return true;
+}
+// 解析用户文本里明确的字数目标：一万字 / 10000字 / 1万字 / 两千字 / 5000 汉字 → 数字
+function cnNumToInt(s) {
+  const d = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  let total = 0, sec = 0, num = 0;
+  for (const ch of String(s || '')) {
+    if (ch in d) num = d[ch];
+    else if (ch === '十') { sec += (num || 1) * 10; num = 0; }
+    else if (ch === '百') { sec += (num || 1) * 100; num = 0; }
+    else if (ch === '千') { sec += (num || 1) * 1000; num = 0; }
+    else if (ch === '万') { total += (sec + num || 1) * 10000; sec = 0; num = 0; }
+  }
+  return total + sec + num;
+}
+function parseLengthTarget(text) {
+  const s = String(text || '');
+  let m = s.match(/(\d[\d,，]*)\s*([万wW千kK])?\s*个?\s*(?:字|汉字)/);
+  if (m) {
+    let n = parseInt(m[1].replace(/[,，]/g, ''), 10);
+    const u = (m[2] || '').toLowerCase();
+    if (u === '万' || u === 'w') n *= 10000; else if (u === '千' || u === 'k') n *= 1000;
+    if (n >= 200 && n <= 500000) return n;
+  }
+  m = s.match(/([零〇一二两三四五六七八九十百千万]+)\s*(个)?\s*(?:字|汉字)/);
+  if (m) {
+    let n = cnNumToInt(m[1]);
+    if (m[2]) n = cnNumToInt(m[1]) || n; // 兼容"一万个字"里的量词不影响解析
+    if (n >= 200 && n <= 500000) return n;
+  }
+  return 0;
+}
 // 统一中断：幂等复位所有"生成中"状态。供停止生成、切换/新建/删除/清空会话共用。
 // 修复：切换/清空会话时若不清状态，pending 脱离 DOM 导致 finish() 永不执行，
 // 按钮永久卡"发送中"、后续所有消息被 sendChat 的 `if(chatAbort)return` 吞掉——"对话断了"。
@@ -5408,7 +5506,10 @@ function abortActiveChat(opts) {
   if (!o.keepPending) {
     const pend = document.querySelectorAll('.chat-pending');
     pend.forEach(function (node) {
-      if (!o.silent) {
+      if (!o.silent && !o.discard) {
+        // 用户主动停止：先固化已生成成果，绝不覆盖丢弃
+        try { settleStoppedChat(node, null); } catch (e) {}
+      } else if (!o.silent) {
         const b = node.querySelector('.demo-msg');
         if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
       }
@@ -5419,8 +5520,6 @@ function abortActiveChat(opts) {
 }
 function chatStop() {
   abortActiveChat();
-  // 停止后把最后的问题放回输入框，用户可直接改词重试，不必重打
-  chatRestoreText(chatLastUserText);
 }
 // ── 第31轮：平台代付免费模型（只读探测 + 真实聊天 + 自适应 UI）──
 // 探测免费模型可用性。第32轮：优先 GET /api/model/providers（含 public 免 Key provider，
@@ -6522,7 +6621,21 @@ function relayBuildMessages(session, seg) {
         '你是一位 helpful、准确、简洁的 AI 助手。直接回答用户的问题：\n1. 用与用户相同的语言作答。\n2. 先给结论，再按需补充要点；善用短段落、列表和 Markdown 让答案易读。\n3. 遇到代码请用代码块；不确定就如实说明，不要编造。\n4. 不要复述用户的问题，不要输出"以下是回答"之类的开场白。\n\n',
         'You are a helpful, accurate and concise AI assistant. Answer the user directly:\n1. Reply in the same language as the user.\n2. Lead with the answer, then add key points; use short paragraphs, lists and Markdown for readability.\n3. Use code blocks for code; be honest when unsure — never fabricate.\n4. Do not restate the question or open with "Here is the answer".\n\n'
       );
-  const msgs = [{ role: 'system', content: sys }];
+  // 字数目标：告诉模型总目标与已完成进度，让它接近目标时自然收尾而非被硬截断。
+  const goal = Number(session.lengthGoal || 0);
+  let sysFull = sys;
+  if (endlessMode && goal) {
+    const done = String(session.fullContent.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const total = String(goal).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const remain = Math.max(0, goal - session.fullContent.length);
+    sysFull += bi(
+      '\n【全文字数目标】全文约 ' + total + ' 字，目前已写 ' + done + ' 字，还差约 ' + remain + ' 字。' +
+      (remain <= 2600 ? '本次请写到目标附近后自然收尾（可以结束整篇），不要明显超出目标。' : '本次继续写下一段，不必收尾。') + '\n',
+      '\n[LENGTH GOAL] The whole piece should be about ' + total + ' chars; ' + done + ' written, ~' + remain + ' remaining.' +
+      (remain <= 2600 ? ' Write toward the goal and wrap up naturally near it — do not greatly exceed it.' : ' Just continue with the next segment; no wrap-up yet.') + '\n'
+    );
+  }
+  const msgs = [{ role: 'system', content: sysFull }];
   // 个人记忆/身份层（本机真实数据）——只在普通问答注入；长文续写有自己的大纲/超图，不混。
   if (!endlessMode && session.personal) msgs.push({ role: 'system', content: session.personal });
   // 第58轮：动态超图记忆卡——骨架/术语/实体/语言指纹跨模型恒定，根治"换模型即断裂"
@@ -6559,7 +6672,11 @@ function relayBuildMessages(session, seg) {
 }
 function relayStatusBar(session, seg, channels, live) {
   const chars = String(session.fullContent.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const parts = bi('正在深度思考 · 已生成 ' + chars + ' 字', 'Thinking deeply · ' + chars + ' chars');
+  const goal = Number(session.lengthGoal || 0);
+  const parts = goal
+    ? bi('正在深度思考 · ' + chars + ' / 目标 ' + String(goal).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 字',
+         'Thinking deeply · ' + chars + ' / goal ' + String(goal).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' chars')
+    : bi('正在深度思考 · 已生成 ' + chars + ' 字', 'Thinking deeply · ' + chars + ' chars');
   const run = live ? '<span class="relay-running">' + esc(bi('持续输出中…', 'Writing…')) + '</span>' : '';
   return '<div class="relay-status"><span class="relay-dot"></span><span>' + esc(parts) + '</span>' + run + '</div>';
 }
@@ -6691,12 +6808,19 @@ async function relayGenerate(opt) {
     fullReasoning: '',
     outline: relayOutline(seed),
     endless: endless, // 创始人修复：区分「长文续写」与「普通问答」，避免所有问题都被喂写小说提示词
+    // 字数目标：用户明确要求"写一万字"等时，作为软目标，达标即停，不再无限续到硬闸（要1万生成2万的根因）。
+    lengthTarget: Math.max(0, Number((opt && opt.lengthTarget) || 0)),
     longContext: channels.some(function (c) { return c.tier === 'byok' || c.tier === 'custom'; }),
     segments: 0,
     // 第58轮：动态超图记忆仓——分仓骨架/术语/实体 + 超边，跨模型续写不丢记忆、不重复
     mem: (typeof HyperMem !== 'undefined') ? HyperMem.newSession((opt && opt.origin) || '', seed) : null
   };
   relayActiveSession = session;
+  // 字数目标：用户明确说"一万字"时按目标收尾，不再一路续到 200 万硬闸。
+  // 目标留 8% 上浮容忍（模型单段可能略微超出），避免刚过线就硬停在不完整句。
+  const lengthGoal = session.lengthGoal = (Number(opt && opt.lengthTarget) > 0)
+    ? Math.floor(Number(opt.lengthTarget)) : 0;
+  const charCap = lengthGoal ? Math.max(lengthGoal, Math.floor(lengthGoal * 1.08)) : RELAY_CFG.maxChars;
   let seg = 0, errors = 0, lastErr = '', final = null;
   const started = Date.now();
   let lastRender = 0;
@@ -6727,7 +6851,7 @@ async function relayGenerate(opt) {
     if (chunk && chunk.reasoning) session.fullReasoning = String(chunk.reasoning);
   };
   try {
-    while (seg < RELAY_CFG.maxSegments && session.fullContent.length < RELAY_CFG.maxChars) {
+    while (seg < RELAY_CFG.maxSegments && session.fullContent.length < charCap) {
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
       const prefId = session.mem ? (session.mem.prefId || '') : '';
       const prefFamily = session.mem ? (session.mem.prefFamily || '') : '';
@@ -6781,6 +6905,8 @@ async function relayGenerate(opt) {
       errors = 0;
       final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id, segments: seg + 1, ms: Date.now() - started };
       render('', true);
+      // 字数目标优先：达到目标（含 8% 容忍）即收尾，不再因 truncated 继续续写到 2 倍。
+      if (lengthGoal && session.fullContent.length >= charCap) break;
       const fr = String((r && r.finishReason) || '').toLowerCase();
       const truncated = fr === 'length' || fr === 'max_tokens' || (!fr && segText.length > 2800);
       if (!truncated) {
@@ -7242,8 +7368,8 @@ function sendChat(preset, opts) {
       chatAbort = null; chatSetBusy(false);
       pending.classList.remove('chat-pending');
       const bubble = pending.querySelector('.demo-msg');
-      // 第30轮：用户点"停止生成"后，即便底层 Promise 仍 resolve，也不得覆盖停止态。
-      if (chatStopped) { bubble.innerHTML = bi('已停止生成', 'Generation stopped'); chatStopped = false; return; }
+      // 用户点"停止生成"后，即便底层 Promise 仍 resolve，也固化已生成内容，不再覆盖丢失。
+      if (chatStopped) { settleStoppedChat(pending, result ? { result: result } : null); chatStopped = false; return; }
       if (result && result.error) {
         const msg = String(result.error);
         bubble.innerHTML = chatErrorHtml(msg);
@@ -7274,7 +7400,7 @@ function sendChat(preset, opts) {
       pending.classList.remove('chat-pending');
       const bubble = pending.querySelector('.demo-msg');
       const errText = esc(err && err.message ? err.message : String(err));
-      if (chatStopped) bubble.innerHTML = bi('已停止生成', 'Generation stopped');
+      if (chatStopped) settleStoppedChat(pending, null);
       else {
         bubble.innerHTML = chatErrorHtml(errText);
         chatRestoreText(text);
@@ -7301,6 +7427,12 @@ function sendChat(preset, opts) {
     const isFirstTurn = !(Array.isArray(GAME.chatHistory) && GAME.chatHistory.some(function (m) { return m && m.role === 'user'; }));
     const retryMax = isFirstTurn ? RELAY_RETRY.firstMax : RELAY_RETRY.nextMax;
     let tries = 0, lastErr = '';
+    // 字数目标：用户明确说"一万字/10000字"时按目标收尾（此前无目标，一路续到 2 万字）。
+    // 有字数目标或明确长文意图 → 长文模式；继续写（relaySeed）也算长文。
+    const lengthTarget = (typeof parseLengthTarget === 'function') ? parseLengthTarget(text) : 0;
+    const endlessIntent = /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text);
+    const isLongTask = !!(lengthTarget || endlessIntent || (opts && opts.relaySeed));
+    if (pending.dataset) pending.dataset.endless = isLongTask ? '1' : '0';
     const bubble = function () { return pending.querySelector('.demo-msg'); };
     const setProgress = function (n) {
       const b = bubble();
@@ -7311,8 +7443,8 @@ function sendChat(preset, opts) {
     const attemptRelay = function () {
       if (!pending.isConnected) return;
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
-        finish(); const b = bubble();
-        if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+        finish();
+        settleStoppedChat(pending, null); // 停止即固化已生成成果（此前无条件覆盖成"已停止生成"导致产物丢失）
         chatStopped = false; chatScroll(); return;
       }
       Promise.resolve(relayGenerate({
@@ -7324,13 +7456,15 @@ function sendChat(preset, opts) {
           ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh' })
           : '',
         seed: (opts && opts.relaySeed) || '',
-        endless: /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text),
+        endless: isLongTask,
+        lengthTarget: lengthTarget,
         signal: callOpts.signal
       })).then(function (out) {
         if (!pending.isConnected) return;
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
-          finish(); const b = bubble();
-          if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+          finish();
+          // 关键：out.result.content 是本轮已生成的完整内容，停止时绝不丢弃——固化并升级。
+          settleStoppedChat(pending, out);
           chatStopped = false; chatScroll(); return;
         }
         if (out && out.result && out.result.content) {
@@ -7369,6 +7503,11 @@ function sendChat(preset, opts) {
         }
       }).catch(function (err) {
         if (!pending.isConnected) return;
+        if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+          finish();
+          settleStoppedChat(pending, null); // abort 通常在此落地：保住已生成内容
+          chatStopped = false; chatScroll(); return;
+        }
         lastErr = String((err && err.message) || err);
         if (tries < retryMax && relayShouldRetry(null, lastErr)) {
           tries++; setProgress(tries);
