@@ -53,6 +53,21 @@ tr:last-child td{border-bottom:none}
 a{color:var(--blu);text-decoration:none}a:hover{text-decoration:underline}
 code{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--blu)}
 footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
+.cta-row{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cta-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 22px;border-radius:11px;font-size:15px;font-weight:700;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.cta-btn:hover{text-decoration:none;transform:translateY(-1px)}
+.cta-primary{background:var(--grn);color:#05231A;box-shadow:0 6px 22px rgba(0,229,160,.2)}
+.cta-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.cta-ghost{color:var(--muted);font-size:14px}
+.cta-ghost a{color:var(--blu);font-weight:600}
+@media(prefers-reduced-motion:reduce){.cta-btn{transition:none}}
+@media(max-width:640px){.cta-btn{flex:1 1 100%}}
+details.disclosure{border-bottom:1px solid var(--border)}
+details.disclosure>summary{cursor:pointer;padding:26px 0;list-style:none;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--text)}
+details.disclosure>summary::-webkit-details-marker{display:none}
+details.disclosure>summary::before{content:'+';display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--border);border-radius:8px;color:var(--grn);font-size:18px;flex:none}
+details.disclosure[open]>summary::before{content:'−'}
+details.disclosure>summary .sum-note{font-size:12px;font-weight:400;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -66,6 +81,12 @@ footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
     <span class="chip">团队/企业/POC <b class="soon">规划中</b></span>
     <span class="chip">真实付费用户 <b class="amb">未核验</b></span>
   </div>
+  <div class="cta-row">
+    <a class="cta-btn cta-primary" href="https://www.paypal.com/ncp/payment/SBJ2ZGWP7ACLQ" target="_blank" rel="noopener">订阅 Pro · 年付 $100（最划算）</a>
+    <a class="cta-btn cta-secondary" href="https://www.paypal.com/ncp/payment/6SAYLMHK2ZHNE" target="_blank" rel="noopener">月付 $15</a>
+    <a class="cta-btn cta-secondary" href="app.html">先免费使用 →</a>
+  </div>
+  <div class="cta-ghost" style="margin-top:10px;">也可通过 <a href="https://paypal.me/fnhiq23" target="_blank" rel="noopener">PayPal.Me ↗</a> 付款（$100/年 或 $15/月）· 已付款？<a href="app.html">在 App 内领取 Pro</a> · <a href="refund.html">退款政策</a></div>
 </div></div>
 
 <div class="wrap">
@@ -141,6 +162,7 @@ footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
   </div>
 </section>
 
+<details class="disclosure"><summary>定价依据：竞品价格对照 <span class="sum-note">· 供深入了解，点击展开</span></summary>
 <section>
   <div class="sec-h"><span class="sec-n">02</span><h2>竞品价格锚点（2026-12-07 检索）</h2></div>
   <p class="sec-sub">以下为公开页面/公开对比资料中的标价，可能变化；成交前请以厂商官网为准。带"二手来源"的行非官网直查，仅作量级参考。</p>
@@ -153,9 +175,11 @@ footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
   </table>
   <p class="sec-sub" style="margin-top:16px;">定位判断：$100/年显著低于托管记忆服务，因为本站不代付模型推理与向量检索算力；它对应的是"本地优先 + BYOK + 加密记忆"的工具型订阅，而非 Mem0/AnythingLLM 式托管实例。这个差异必须在销售材料中说清，否则会被当成低价倾销或被质疑成本不成立。</p>
 </section>
+</details>
 
+<details class="disclosure"><summary>为什么这样定价：成本与使用边界 <span class="sum-note">· 供深入了解，点击展开</span></summary>
 <section>
-  <div class="sec-h"><span class="sec-n">03</span><h2>BYOK 与托管成本倒挂的坑</h2></div>
+  <div class="sec-h"><span class="sec-n">03</span><h2>BYOK 与成本说明</h2></div>
   <ul style="margin-left:20px">
     <li><b>成本归属</b>：BYOK 下模型调用费由用户直接结算给模型商；运营方只承担静态托管、订阅验签和少量事件存储。若把"免费无限模型"写进 Pro，运营方就要代付推理费，Heavy user 的成本会迅速超过 $8.33/月的订阅收入。</li>
     <li><b>同步不是免费的</b>：端到端加密同步需要服务端存储与带宽；当前只做加密包导出/导入，正因如此才不把同步写进"已实现"。</li>
@@ -164,6 +188,7 @@ footer{padding:36px 0;text-align:center;color:var(--muted);font-size:12px}
     <li><b>不做的事</b>：不承诺无限托管、不承诺代付模型费、不承诺固定成本下的无限用量、不碰代币/收益叙事。</li>
   </ul>
 </section>
+</details>
 
 <section>
   <div class="sec-h"><span class="sec-n">04</span><h2>付费入口与核验</h2></div>

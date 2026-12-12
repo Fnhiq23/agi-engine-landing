@@ -398,6 +398,9 @@ body {
 .gov-inline-open { background: none; border: 0; color: var(--pri); cursor: pointer; font-size: 11.5px; padding: 4px 0; white-space: nowrap; }
 .gov-inline-close { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1; margin-left: auto; padding: 4px 6px; }
 .chat-stage { position: relative; }
+/* UX：流式生成时用户上滑看前文，暂停强制跟随并显示"回到底部" */
+.chat-jump-bottom { position:absolute; right:14px; bottom:12px; z-index:5; background:var(--pri); color:#fff; border:none; border-radius:999px; padding:8px 15px; font-size:12px; font-weight:600; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .18s,transform .18s; transform:translateY(6px); }
+.chat-jump-bottom.show { opacity:1; pointer-events:auto; transform:translateY(0); }
 .demo-chat {
   height: clamp(240px, 42vh, 480px);
   overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
@@ -1625,7 +1628,7 @@ h1, h2, h3 { line-height: 1.25; }
       <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
         <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
       </button>
-      <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="switchTab('pro')" onkeydown="if(event.key==='Enter'||event.key===' '){switchTab('pro');}" title="免费额度">◆ 0 tokens</span>
+      <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
     </div>
@@ -1731,6 +1734,7 @@ h1, h2, h3 { line-height: 1.25; }
           </div>
           <div class="chat-stage">
             <div class="demo-chat" id="chatHistory" role="log" aria-live="polite"></div>
+            <button type="button" id="chatJumpBottom" class="chat-jump-bottom" onclick="chatJumpToBottom()" data-bi="↓ 回到底部|↓ Back to bottom" aria-label="回到底部">↓ 回到底部</button>
             <div class="chat-empty" id="chatEmpty">
               <div class="chat-empty-icon" aria-hidden="true">◈</div>
               <div class="chat-empty-title" data-bi="开始一段私密对话|Start a private chat">开始一段私密对话</div>
@@ -2009,7 +2013,7 @@ h1, h2, h3 { line-height: 1.25; }
           <button class="btn btn-sm kb-seg-btn active" data-kb="items" onclick="kbSwitch('items')">◆ 知识条目</button>
           <button class="btn btn-sm kb-seg-btn" data-kb="resources" onclick="kbSwitch('resources')">↗ 资源库</button>
           <button class="btn btn-sm kb-seg-btn" data-kb="chats" onclick="kbSwitch('chats')">○ 聊天记录</button>
-          <button class="btn btn-sm kb-seg-btn" data-kb="graph" onclick="kbSwitch('graph')">◇ 超图总池</button>
+          <button class="btn btn-sm kb-seg-btn" data-kb="graph" onclick="kbSwitch('graph')" data-bi="◇ 我的对话沉淀|◇ My conversation notes">◇ 我的对话沉淀</button>
         </div>
 
         <!-- 知识条目 -->
@@ -2058,7 +2062,7 @@ h1, h2, h3 { line-height: 1.25; }
 
         <!-- 超图总池（终局层：对话哈希 → 函数集群 → 函数动态超图） -->
         <div id="kb-graph" style="display:none;">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;" data-bi="把所有对话沉淀成可验证的函数超图——中后期自有大模型的骨架与前训练数据。哈希只存本机、可验证不可反推；正文默认不进总池。|Distill every conversation into a verifiable function hypergraph — the skeleton and pretraining data for a future model. Hashes stay local; raw text stays out of the pool.">把所有对话沉淀成可验证的函数超图——中后期自有大模型的骨架与前训练数据。哈希只存本机、可验证不可反推；正文默认不进总池。</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;" data-bi="把你和 AI 的对话在本地整理成可检索的知识脉络，只有你自己能用，随时可导出或删除。原始对话默认不参与整理。|Your chats are organized locally into a searchable map only you can access — export or delete anytime. Raw chats stay out by default.">把你和 AI 的对话在本地整理成可检索的知识脉络，只有你自己能用，随时可导出或删除。原始对话默认不参与整理。</div>
           <div id="hpStats" style="margin-bottom:12px;"></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
@@ -2472,7 +2476,10 @@ h1, h2, h3 { line-height: 1.25; }
         </div>
         <div style="margin-bottom:12px;">
           <label for="llmApiKey" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">API Key（只存本机，不上传）</label>
-          <input type="password" id="llmApiKey" aria-label="API Key" placeholder="sk-..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
+          <div style="display:flex;gap:6px;align-items:stretch;">
+            <input type="password" id="llmApiKey" aria-label="API Key" placeholder="sk-..." autocomplete="off" style="flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
+            <button type="button" class="btn btn-secondary btn-sm pw-toggle" onclick="togglePw('llmApiKey',this)" data-bi="显示|Show" aria-label="显示密钥" style="flex:none;min-height:44px;">显示</button>
+          </div>
         </div>
         <div style="margin-bottom:12px;">
           <label for="llmModel" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">模型 ID（可留空用默认；豆包请填接入点 ID ep-xxxx）</label>
@@ -3360,7 +3367,17 @@ function updateTokenPill() {
     const el = document.getElementById('tokenPill');
     if (!el) return;
     el.textContent = '◆ ' + fmtTokens(typeof GAME !== 'undefined' ? GAME.freeTokensUsed : 0) + ' tokens';
-    el.title = bi('你已累计使用的免费额度', 'Your cumulative free allowance used');
+    el.title = bi('累计用量 · 点击查看说明', 'Usage so far · tap for details');
+  } catch (e) {}
+}
+// UX：点击用量徽标先给真实说明，不再直接跳付费墙；想升级可在 Pro 页主动了解。
+function showTokenInfo() {
+  try {
+    const used = fmtTokens(typeof GAME !== 'undefined' ? GAME.freeTokensUsed : 0);
+    const msg = (typeof GAME !== 'undefined' && GAME.isPro)
+      ? bi('已累计使用 ' + used + ' tokens · Pro 会员，不限量。', 'Used ' + used + ' tokens · Pro, unlimited.')
+      : bi('已累计使用 ' + used + ' tokens · 没有硬性上限，可放心用。想支持开发并解锁深度推理、超长文档，可在「Pro」页了解。', 'Used ' + used + ' tokens · no hard cap, use freely. For deeper reasoning and long documents, see the Pro tab.');
+    if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
 // 额度里程碑：软引导，不拦截、不倒计时；每档只提示一次。
@@ -3690,6 +3707,8 @@ function onboardNext() {
     // FIX(change): 补发 onboard_complete 漏斗事件（此前只有字段定义、从未上报）
     if (typeof Analytics !== 'undefined') Analytics.track('onboard_complete', {});
     showApp();
+    // UX：引导结束直接落到对话并聚焦输入框，不让用户带着“已学会”的错觉停在首页找入口。
+    try { switchTab('chat'); const ci = document.getElementById('chatInput'); if (ci) setTimeout(function () { ci.focus(); }, 120); } catch (e) {}
   }
 }
 
@@ -3705,6 +3724,7 @@ function skipOnboard() {
   addXP(10);
   saveGame();
   showApp();
+  try { switchTab('chat'); const ci = document.getElementById('chatInput'); if (ci) setTimeout(function () { ci.focus(); }, 120); } catch (e) {}
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -4548,9 +4568,26 @@ function chatAnswerHtml(content, reasoning) {
   const thought = renderThink(reasoning);
   return (thought && !answerHtml.includes('class="chat-think"')) ? thought + answerHtml : answerHtml;
 }
-function chatScroll() {
+// UX：智能跟随——用户上滑离开底部时暂停自动滚动，避免长文生成时把视线拽回底部。
+let chatFollowBottom = true;
+function chatScroll(force) {
   const history = document.getElementById('chatHistory');
-  if (history) history.scrollTop = history.scrollHeight;
+  if (!history) return;
+  // 用户主动发消息(force)时强制跟随；否则距底部 80px 内视为“正在跟随”，上滑则暂停。
+  const gap = history.scrollHeight - history.scrollTop - history.clientHeight;
+  if (force) chatFollowBottom = true;
+  else chatFollowBottom = gap <= 80;
+  const btn = document.getElementById('chatJumpBottom');
+  if (btn) btn.classList.toggle('show', !chatFollowBottom && gap > 160);
+  if (chatFollowBottom) history.scrollTop = history.scrollHeight;
+}
+function chatJumpToBottom() {
+  const history = document.getElementById('chatHistory');
+  if (!history) return;
+  chatFollowBottom = true;
+  history.scrollTop = history.scrollHeight;
+  const btn = document.getElementById('chatJumpBottom');
+  if (btn) btn.classList.remove('show');
 }
 // 第38轮：流式气泡渲染。正文/思考链分开；正文走 chatAnswerHtml 白名单渲染，绝不 innerHTML 拼原文。
 // done=false 时显示闪烁光标，done=true 时移除；滚动节流 100ms，避免每 chunk 抖动。
@@ -5779,15 +5816,12 @@ const HyperPool = {
       .map(function (k) { return (kindZh[k] || k) + ' ' + s.kinds[k]; }).join(' · ') || '—';
     box.innerHTML =
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-      '<span class="value-pill">轮次 ' + s.turns + '</span>' +
-      '<span class="value-pill">哈希 ' + s.hashes + '</span>' +
-      '<span class="value-pill">函数 ' + s.functions + '</span>' +
-      '<span class="value-pill">函数簇 ' + s.clusters + '</span>' +
-      '<span class="value-pill">超边 ' + s.edges + '</span></div>' +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.6;">函数分布：' + esc(kindLine) + '</div>' +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">' + esc(bi(
-        '全部本机生成：哈希可验证不可反推；正文默认不进总池，只有你点导出才组装语料。',
-        'All local: hashes are verifiable but irreversible; raw text stays out of the pool until you export.')) + '</div>';
+      '<span class="value-pill">' + bi('已记录对话', 'Chats') + ' ' + s.turns + '</span>' +
+      '<span class="value-pill">' + bi('提炼要点', 'Ideas') + ' ' + s.functions + '</span>' +
+      '<span class="value-pill">' + bi('知识主题', 'Topics') + ' ' + s.clusters + '</span></div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;">' + bi('内容分类：', 'By category: ') + esc(kindLine) + '</div>' +
+      '<details style="font-size:11px;color:var(--muted);margin-top:6px;"><summary style="cursor:pointer;padding:4px 0;">' + bi('技术细节（哈希 / 超边 / 函数簇）', 'Technical details (hashes / edges / clusters)') + '</summary>' +
+      '<div style="line-height:1.6;padding-top:4px;">' + bi('哈希 ' + s.hashes + ' · 超边 ' + s.edges + ' · 函数簇 ' + s.clusters + '。全部本机生成；正文默认不进总池，只有你点导出才组装语料。', 'Hashes ' + s.hashes + ' · edges ' + s.edges + ' · clusters ' + s.clusters + '. All local; raw text stays out until you export.') + '</div></details>';
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -6211,8 +6245,55 @@ function relayDoneBar(out) {
   return '<div class="relay-status relay-done"><span>' + esc(info) + '</span>' +
     "<button type='button' class='chat-icon-btn' onclick='chatContinueRelay(this)' data-bi='继续写下去 →|Keep writing →'>" + esc(bi('继续写下去 →', 'Keep writing →')) + '</button></div>';
 }
+// UX：把技术异常翻译成人话，原文脱敏后仅留在 title 供排查；不出现第三方型号名/免费口吻。
+// UX：密钥框显隐切换——粘贴后能核对、输错能自查；失焦自动隐藏避免肩窥。
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  if (!el || !btn) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  btn.textContent = bi(show ? '隐藏' : '显示', show ? 'Hide' : 'Show');
+  btn.setAttribute('data-bi', (show ? '隐藏' : '显示') + '|' + (show ? 'Hide' : 'Show'));
+  btn.setAttribute('aria-label', bi(show ? '隐藏密钥' : '显示密钥', show ? 'Hide key' : 'Show key'));
+  if (show) {
+    el.focus();
+    const hide = function () {
+      if (document.activeElement !== el && el.type === 'text') {
+        el.type = 'password';
+        btn.textContent = bi('显示', 'Show');
+        btn.setAttribute('data-bi', '显示|Show');
+        btn.setAttribute('aria-label', bi('显示密钥', 'Show key'));
+      }
+    };
+    setTimeout(hide, 15000); // 15s 无操作自动收起
+    el.addEventListener('blur', hide, { once: true });
+  }
+}
+function friendlyErr(raw) {
+  const s = String(raw == null ? '' : raw);
+  let detail = s.replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|llama|r1|v3/gi, '节点')
+                .replace(/https?:\/\/[^\s)"']+/g, '节点地址').slice(0, 300);
+  let text;
+  if (/401|403|unauthor|invalid.*key|authentication|鉴权|密钥/i.test(s))
+    text = bi('连接未被授权，请在「设置」里检查密钥后重试。', 'Not authorized — check your key in Settings and retry.');
+  else if (/429|rate.?limit|频繁|额度|quota|too many/i.test(s))
+    text = bi('请求太密集，已自动放慢并换了线路，稍等一下再重试就好。', 'Requests were too frequent — we slowed down and switched routes. Retry shortly.');
+  else if (/402|billing|payment|欠费/i.test(s))
+    text = bi('账户额度或用量有问题，请到服务商后台确认后重试。', 'Billing or quota issue — check your provider account, then retry.');
+  else if (/timeout|超时|timed?\s?out|abort|deadline/i.test(s))
+    text = bi('响应超时了，网络可能有点慢，点「重试」再试一次。', 'Timed out — the network may be slow. Tap Retry to try again.');
+  else if (/cors|failed to fetch|network|网络|econn|enotfound|无法连接|load failed/i.test(s))
+    text = bi('网络好像断开了。检查一下网络或节点地址，再点「重试」。', 'Network seems offline. Check your connection or node address, then tap Retry.');
+  else if (/5\d\d|server|internal|繁忙|no content|未获取到/i.test(s))
+    text = bi('服务暂时有点忙，已经自动换线，请稍等再点「重试」。', 'The service is busy — we switched routes automatically. Retry in a moment.');
+  else
+    text = bi('这次没能完成，重试一次试试。你的问题已经保留。', 'Could not finish this time — tap Retry. Your question is kept.');
+  return { text, detail };
+}
 function relayErrorHtml(msg) {
-  return '<div>' + esc(msg) + '</div>' +
+  const e = friendlyErr(msg);
+  return '<div>' + esc(e.text) + '</div>' +
+    '<div style="color:var(--muted);font-size:11px;margin-top:3px;" title="' + escAttr(e.detail) + '">' + bi('（悬停可看技术详情）', '(hover for technical detail)') + '</div>' +
     "<div><button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
     "<button type='button' class='chat-icon-btn' style='margin-top:6px;' data-action='goto-settings' data-bi='设置通道 →|Channels →'>" + esc(bi('设置通道 →', 'Channels →')) + '</button></div>';
 }
@@ -6514,7 +6595,7 @@ async function relayBaseTestFn() {
   box.textContent = bi('正在测试…', 'Testing…');
   const ok = await relayBaseProbe();
   box.textContent = ok
-    ? bi('✓ 底座在线，DeepSeek-R1 可用', '✓ Base online, DeepSeek-R1 ready')
+    ? bi('✓ 底座已就绪，深度推理节点可用', '✓ Base ready, deep reasoning node online')
     : bi('✗ 未连上（地址不对 / 未部署 / 网络受限）。会继续用公共通道，不影响其它功能。', '✗ Unreachable (wrong URL / not deployed / network blocked). Public channels remain active.');
 }
 function relayBaseToggleFn() {
@@ -6726,8 +6807,9 @@ function chatRestore() {
   refreshChatEmpty(); chatRefreshMode();
 }
 function chatErrorHtml(msg) {
-  return '<div>' + esc(msg) + '</div>' +
-    "<div style='color:var(--muted);font-size:11px;margin-top:4px;'>" + bi('网络或模型商错误', 'Network or provider error') + '</div>' +
+  const e = friendlyErr(msg);
+  return '<div>' + esc(e.text) + '</div>' +
+    "<div style='color:var(--muted);font-size:11px;margin-top:4px;' title='" + escAttr(e.detail) + "'>" + bi('你的问题已保留 · 悬停可看技术详情', 'Your question is kept · hover for detail') + '</div>' +
     "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + bi('重试', 'Retry') + '</button>';
 }
 function sendChat(preset, opts) {
@@ -6750,7 +6832,7 @@ function sendChat(preset, opts) {
   if (GAME.chatDate !== today) { GAME.chatDate = today; GAME.chatsToday = 0; }
   GAME.chats++;
   GAME.chatsToday++;
-  chatScroll();
+  chatScroll(true); // 用户主动发消息：强制跟随到最新
 
   // change: BYOK 判定前置——自带 Key 的用户自己付费，不受演示额度引导打扰。
   const useLLM = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
@@ -6799,7 +6881,7 @@ function sendChat(preset, opts) {
       if (chatStopped) { bubble.innerHTML = bi('已停止生成', 'Generation stopped'); chatStopped = false; return; }
       if (result && result.error) {
         const msg = String(result.error);
-        bubble.innerHTML = chatErrorHtml('! ' + msg + '（请到设置检查 API Key 与模型配置 / Check Settings）');
+        bubble.innerHTML = chatErrorHtml(msg);
         chatRestoreText(text);
         if (/429|频繁|额度不足|rate limit/i.test(msg)) chatMaybeGuide(text, 'ratelimit');
         return;
@@ -6829,7 +6911,7 @@ function sendChat(preset, opts) {
       const errText = esc(err && err.message ? err.message : String(err));
       if (chatStopped) bubble.innerHTML = bi('已停止生成', 'Generation stopped');
       else {
-        bubble.innerHTML = chatErrorHtml('! ' + bi('请求失败', 'Request failed') + '：' + errText);
+        bubble.innerHTML = chatErrorHtml(errText);
         chatRestoreText(text);
         if (/429|频繁|额度不足|rate limit/i.test(errText)) chatMaybeGuide(text, 'ratelimit');
       }
@@ -9143,7 +9225,7 @@ async function saveLLMSettings() {
   const isLocalEndpoint = provider === 'local' || (typeof isLoopbackURL === 'function' && isLoopbackURL(customUrl));
   const localNoKey = !apiKey && isLocalEndpoint;
   if (!apiKey && !localNoKey) {
-    document.getElementById('llmStatus').innerHTML = '<span style="color:var(--acc);">! 请先填入 API Key / API key required</span>';
+    document.getElementById('llmStatus').innerHTML = '<span style="color:var(--acc);">' + bi('! 请先填入 API Key', '! API key required') + '</span>';
     return;
   }
 
@@ -9162,21 +9244,23 @@ async function saveLLMSettings() {
       `<span style="color:var(--muted);font-size:12px;">${esc(note)}</span>`;
   } else {
     document.getElementById('llmStatus').innerHTML =
-      `<span style="color:var(--acc);">✕ 保存失败 / Save failed：${esc((result && result.error) || '')}</span>`;
+      `<span style="color:var(--acc);">✕ ${bi('保存失败', 'Save failed')}：${esc(friendlyErr((result && result.error) || '').text)}</span>`;
   }
 }
 
 async function testLLM() {
   const statusEl = document.getElementById('llmStatus');
-  statusEl.innerHTML = '<span style="color:var(--amb);">⏳ Testing connection...</span>';
+  statusEl.innerHTML = '<span style="color:var(--amb);">⏳ ' + bi('正在测试连接…', 'Testing connection…') + '</span>';
   
   const result = await LLMConnector.testConnection();
   
   if (result.error) {
-    statusEl.innerHTML = `<span style="color:var(--acc);">✕ Error: ${esc(result.error)}</span>`;
+    const e = friendlyErr(result.error);
+    statusEl.innerHTML = `<span style="color:var(--acc);">✕ ${esc(e.text)}</span>` +
+      `<span style="color:var(--muted);font-size:12px;display:block;margin-top:4px;" title="${escAttr(e.detail)}">${bi('悬停看技术详情 · 可检查地址/密钥后重试', 'Hover for detail · check URL/key and retry')}</span>`;
   } else {
     // change 审计修复：LLM 返回内容属不可信输入，必须转义后再进 innerHTML
-    statusEl.innerHTML = `<span style="color:var(--grn);">✓ 连接成功！回复：${esc(String(result.content))}</span>`;
+    statusEl.innerHTML = `<span style="color:var(--grn);">✓ ${bi('连接成功', 'Connected')}！${bi('回复', 'Reply')}：${esc(String(result.content))}</span>`;
   }
 }
 
