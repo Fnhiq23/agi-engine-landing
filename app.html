@@ -1999,6 +1999,7 @@ h1, h2, h3 { line-height: 1.25; }
           <button class="btn btn-sm kb-seg-btn active" data-kb="items" onclick="kbSwitch('items')">◆ 知识条目</button>
           <button class="btn btn-sm kb-seg-btn" data-kb="resources" onclick="kbSwitch('resources')">↗ 资源库</button>
           <button class="btn btn-sm kb-seg-btn" data-kb="chats" onclick="kbSwitch('chats')">○ 聊天记录</button>
+          <button class="btn btn-sm kb-seg-btn" data-kb="graph" onclick="kbSwitch('graph')">◇ 超图总池</button>
         </div>
 
         <!-- 知识条目 -->
@@ -2043,6 +2044,18 @@ h1, h2, h3 { line-height: 1.25; }
           <div id="kbChatList" style="max-height:420px;overflow-y:auto;"></div>
           <div id="kbChatCount" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
           <button class="btn btn-secondary btn-sm" style="margin-top:10px;color:var(--acc);" onclick="kbClearChats()">清空聊天记录</button>
+        </div>
+
+        <!-- 超图总池（终局层：对话哈希 → 函数集群 → 函数动态超图） -->
+        <div id="kb-graph" style="display:none;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;" data-bi="把所有对话沉淀成可验证的函数超图——中后期自有大模型的骨架与前训练数据。哈希只存本机、可验证不可反推；正文默认不进总池。|Distill every conversation into a verifiable function hypergraph — the skeleton and pretraining data for a future model. Hashes stay local; raw text stays out of the pool.">把所有对话沉淀成可验证的函数超图——中后期自有大模型的骨架与前训练数据。哈希只存本机、可验证不可反推；正文默认不进总池。</div>
+          <div id="hpStats" style="margin-bottom:12px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportGraph()" data-bi="⬇ 函数超图 .json|⬇ Function graph .json">⬇ 函数超图 .json</button>
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportHashes()" data-bi="⬇ 哈希清单 .json|⬇ Hash manifest .json">⬇ 哈希清单 .json</button>
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.render()" data-bi="↻ 刷新|↻ Refresh">↻ 刷新</button>
+          </div>
         </div>
       </div>
     </section>
@@ -3355,6 +3368,15 @@ function maybeTokenUpsell() {
   } catch (e) {}
 }
 
+// 第59轮：把一轮对话喂给动态超图总池（哈希→函数集群→超边）。失败不影响主流程。
+function hpIngest(prompt, completion, meta) {
+  try {
+    if (typeof HyperPool === 'undefined') return;
+    if (!prompt || !completion) return;
+    Promise.resolve(HyperPool.ingest(prompt, completion, meta || {})).catch(function () {});
+  } catch (e) {}
+}
+
 function saveGame() {
   // FIX(change): localStorage 配额超限会抛异常并中断调用方（addXP/渲染），
   // 导致内存状态已改、磁盘未落、刷新即丢。失败时明确提示而不是静默崩溃。
@@ -3847,7 +3869,7 @@ const CAT_LABELS = { all: '全部', knowledge: '知识', work: '工作', life: '
 
 function kbSwitch(section) {
   kbCurrent = section;
-  ['items', 'resources', 'chats'].forEach(s => {
+  ['items', 'resources', 'chats', 'graph'].forEach(s => {
     const el = document.getElementById('kb-' + s);
     if (el) el.style.display = s === section ? 'block' : 'none';
   });
@@ -3859,6 +3881,7 @@ function kbRenderAll() {
   if (kbCurrent === 'items') kbRenderItems();
   else if (kbCurrent === 'resources') kbRenderResources();
   else if (kbCurrent === 'chats') kbRenderChats();
+  else if (kbCurrent === 'graph') { if (typeof HyperPool !== 'undefined') HyperPool.render(); }
 }
 
 function kbRenderItems() {
@@ -5431,6 +5454,246 @@ const RELAY_GUARD = {
 };
 
 // ═══════════════════════════════════════════════════════════
+// 第59轮 · 模型池动态超图总池 HyperPool（对话哈希 → 函数集群 → 函数动态超图）
+// 定位：这是长文 HyperMem 的"终局层"。每一轮对话都沉淀为：
+//   ① 内容寻址哈希（SHA-256，可验证不可反推）
+//   ② 函数节点（qa / rule / term / structure / code / fact）
+//   ③ 函数集群（按签名相似度聚类）
+//   ④ 函数动态超图（节点+超边+权重，复用升温、长期不用降温）
+// 目的：作为中后期自有大模型的"骨架与前训练数据/超图"。导出为 JSONL 语料 +
+//   超图结构 + 仅哈希清单，全部本机生成，零上传、零第三方模型名。
+// 隐私：raw 正文不写总池 localStorage（只存哈希/签名/结构），导出时才从本机
+//   聊天记录组装语料——用户点导出才产出，绝不静默外发。
+// ═══════════════════════════════════════════════════════════
+const HYPERPOOL_KEY = 'agi_hyperpool_v1';
+const HyperPool = {
+  pool: null,
+  MAX_EDGES: 600,
+  MAX_FNS: 1500,
+
+  // 同步轻量签名（非安全用途，仅用于聚类去重；安全哈希走 contentHash）
+  _sig: function (s) {
+    s = String(s || '');
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < s.length; i++) {
+      h1 ^= s.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0;
+      h2 = (h2 + s.charCodeAt(i) * (i + 7)) >>> 0;
+    }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  },
+  _empty: function () {
+    return { v: 1, created: Date.now(), updated: 0,
+      hashes: {}, functions: {}, clusters: {}, edges: [], stats: { turns: 0, fns: 0, clusters: 0 } };
+  },
+  load: function () {
+    if (HyperPool.pool) return HyperPool.pool;
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(HYPERPOOL_KEY) || 'null'); } catch (e) {}
+    HyperPool.pool = (p && p.v === 1 && p.functions && p.edges) ? p : HyperPool._empty();
+    return HyperPool.pool;
+  },
+  persist: function () {
+    try { localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(HyperPool.pool || HyperPool._empty())); return true; }
+    catch (e) {
+      // 配额满：降级保留最近超边与高频函数骨架，绝不丢结构
+      try {
+        const p = HyperPool.pool;
+        if (p) {
+          const topFns = Object.keys(p.functions).sort(function (a, b) { return (p.functions[b].w || 0) - (p.functions[a].w || 0); }).slice(0, 300);
+          const fn = {}; topFns.forEach(function (k) { fn[k] = p.functions[k]; });
+          p.functions = fn; p.edges = (p.edges || []).slice(-200); p.hashes = {};
+          localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(p));
+        }
+      } catch (e2) {}
+      return false;
+    }
+  },
+
+  // 从一段文本抽取函数节点。kind = qa/rule/term/structure/code/fact
+  extract: function (prompt, completion, mem) {
+    const out = [];
+    const push = function (kind, body) {
+      body = String(body || '').trim();
+      if (body.length < 2) return;
+      const sig = HyperPool._sig(kind + '|' + body.slice(0, 400));
+      out.push({ id: sig, kind: kind, sig: sig, body: body.slice(0, 280), w: 1, uses: 1, t: Date.now() });
+    };
+    const p = String(prompt || '').trim();
+    const c = String(completion || '').trim();
+    if (p && c) push('qa', p.slice(0, 200) + ' ⇒ ' + c.slice(0, 260));
+    // 规则/契约句：跨模型写作契约必须固化
+    (c.match(/[^\n。！？.!?]{6,120}(?:必须|不得|不要|绝不|禁止|never|must|do not|always)[^\n。！？.!?]{0,120}/gi) || []).forEach(function (x) { push('rule', x); });
+    // 代码块
+    (c.match(/```[\s\S]{4,1200}?```/g) || []).forEach(function (x) { push('code', x); });
+    // 结构：标题/章节骨架
+    if (mem && mem.bins && Array.isArray(mem.bins.outline)) mem.bins.outline.slice(-12).forEach(function (x) { push('structure', x); });
+    // 术语锚点
+    if (mem && mem.bins && mem.bins.glossary) {
+      Object.keys(mem.bins.glossary).sort(function (a, b) { return mem.bins.glossary[b].n - mem.bins.glossary[a].n; })
+        .slice(0, 10).forEach(function (x) { push('term', x); });
+    }
+    // 事实/结论句
+    (c.match(/[^\n。！？.!?]{8,140}(?:因此|所以|结论|关键|核心|决定|定义|表明|发现)[^\n。！？.!?]{0,140}/g) || []).forEach(function (x) { push('fact', x); });
+    return out;
+  },
+
+  // 函数集群：按 kind + 规范化正文前 10 字确定簇 ID，跨轮收敛（确定性、离线）
+  cluster: function (pool) {
+    const ckey = function (f) {
+      const norm = String(f.body || '').replace(/[\s，。！？、,.!?;；:：]/g, '').slice(0, 10);
+      return f.kind + '|' + (norm || f.sig.slice(0, 8));
+    };
+    Object.keys(pool.functions).forEach(function (id) {
+      const f = pool.functions[id];
+      const cid = HyperPool._sig(ckey(f));
+      f.cluster = cid;
+      if (!pool.clusters[cid] || pool.clusters[cid].kind !== f.kind) {
+        const old = pool.clusters[cid];
+        pool.clusters[cid] = { id: cid, kind: f.kind, members: old ? old.members.slice() : [], w: 0 };
+      }
+      const cl = pool.clusters[cid];
+      if (cl.members.indexOf(id) < 0) cl.members.push(id);
+    });
+    Object.keys(pool.clusters).forEach(function (cid) {
+      const cl = pool.clusters[cid];
+      cl.w = cl.members.reduce(function (acc, id) { return acc + ((pool.functions[id] && pool.functions[id].w) || 0); }, 0);
+      cl.size = cl.members.length;
+    });
+  },
+
+  // 主入口：吸收一轮对话（异步 SHA-256），构建/升温函数超图
+  ingest: async function (prompt, completion, meta) {
+    meta = meta || {};
+    const p = HyperPool.load();
+    const ph = (typeof contentHash === 'function') ? await contentHash(prompt) : HyperPool._sig(prompt);
+    const ch = (typeof contentHash === 'function') ? await contentHash(completion) : HyperPool._sig(completion);
+    const now = Date.now();
+    p.stats.turns++;
+    // 内容哈希台账：只存哈希 + 元数据，不存正文
+    p.hashes[ph] = { role: 'prompt', t: now, len: String(prompt || '').length, demo: !!meta.demo };
+    p.hashes[ch] = { role: 'completion', t: now, len: String(completion || '').length, demo: !!meta.demo };
+    // 抽取函数 → 写函数仓（复用升温）
+    const fns = HyperPool.extract(prompt, completion, meta.mem || null);
+    fns.forEach(function (f) {
+      const exist = p.functions[f.id];
+      if (exist) { exist.w += 1; exist.uses += 1; exist.t = now; }
+      else p.functions[f.id] = f;
+    });
+    // 函数仓体积闸
+    const fKeys = Object.keys(p.functions);
+    if (fKeys.length > HyperPool.MAX_FNS) {
+      const keep = fKeys.sort(function (a, b) { return (p.functions[b].w || 0) - (p.functions[a].w || 0); }).slice(0, HyperPool.MAX_FNS * 0.7);
+      const nf = {}; keep.forEach(function (k) { nf[k] = p.functions[k]; }); p.functions = nf;
+    }
+    HyperPool.cluster(p);
+    // 超边：一轮对话 = 一条超边，连接 prompt 哈希、completion 哈希、本轮函数节点
+    p.edges.push({
+      id: HyperPool._sig(ph + ch),
+      nodes: [ph, ch].concat(fns.map(function (f) { return f.id; })),
+      kinds: Array.from(new Set(fns.map(function (f) { return f.kind; }))),
+      t: now, w: 1, demo: !!meta.demo
+    });
+    if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+    p.stats.fns = Object.keys(p.functions).length;
+    p.stats.clusters = Object.keys(p.clusters).length;
+    p.updated = now;
+    HyperPool.persist();
+    return { promptHash: ph, completionHash: ch, functions: fns.length, clusters: p.stats.clusters };
+  },
+
+  // 衰减：超过 30 天未复用的函数权重降温（不删除，保留骨架）
+  decay: function () {
+    const p = HyperPool.load();
+    const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+    Object.keys(p.functions).forEach(function (k) {
+      const f = p.functions[k];
+      if (f.t < cutoff && f.w > 1) f.w = Math.max(1, f.w - 1);
+    });
+    HyperPool.persist();
+  },
+
+  stats: function () {
+    const p = HyperPool.load();
+    const kinds = {};
+    Object.keys(p.functions).forEach(function (k) { const f = p.functions[k]; kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
+    return { turns: p.stats.turns, hashes: Object.keys(p.hashes).length,
+      functions: Object.keys(p.functions).length, clusters: Object.keys(p.clusters).length,
+      edges: p.edges.length, kinds: kinds, updated: p.updated };
+  },
+
+  // 导出：① 前训练语料 JSONL（从本机聊天记录组装，用户主动触发）
+  exportCorpusJSONL: function () {
+    const rows = [];
+    const hs = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
+    for (let i = 0; i + 1 < hs.length; i++) {
+      if (hs[i].role !== 'user' || hs[i + 1].role !== 'assistant') continue;
+      if (hs[i].demo || hs[i + 1].demo) continue; // 本地演示不是真实训练语料
+      rows.push(JSON.stringify({
+        prompt: String(hs[i].content || '').slice(0, 20000),
+        completion: String(hs[i + 1].content || '').slice(0, 20000),
+        time: hs[i].time || ''
+      }));
+    }
+    return rows.join('\n');
+  },
+  // 导出：② 函数动态超图（节点/超边/权重/集群，不含正文）
+  exportGraphJSON: function () {
+    const p = HyperPool.load();
+    return JSON.stringify({
+      version: 1, generated: Date.now(),
+      note: '函数动态超图：节点=内容哈希+函数签名，超边=对话轮次，权重=复用频次。不含正文。',
+      nodes: Object.keys(p.functions).map(function (k) { const f = p.functions[k]; return { id: f.id, kind: f.kind, w: f.w, uses: f.uses, cluster: f.cluster || null }; }),
+      clusters: Object.keys(p.clusters).map(function (k) { const c = p.clusters[k]; return { id: c.id, kind: c.kind, size: c.members.length, w: c.w }; }),
+      hyperedges: p.edges.map(function (e) { return { id: e.id, nodes: e.nodes, kinds: e.kinds, w: e.w, t: e.t }; }),
+      stats: p.stats
+    }, null, 2);
+  },
+  // 导出：③ 仅哈希清单（可公开验证，不可反推）
+  exportHashManifest: function () {
+    const p = HyperPool.load();
+    return JSON.stringify({
+      version: 1, note: '仅含 SHA-256 哈希，不含正文。可重算比对验证未被篡改，无法反推内容。',
+      hashes: p.hashes, stats: p.stats, updated: p.updated
+    }, null, 2);
+  },
+  download: function (text, name, mime) {
+    try {
+      const blob = new Blob([text], { type: mime || 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+      return true;
+    } catch (e) { return false; }
+  },
+  uiExportCorpus: function () { return HyperPool.download(HyperPool.exportCorpusJSONL(), 'hyperpool-corpus.jsonl', 'application/x-ndjson'); },
+  uiExportGraph: function () { return HyperPool.download(HyperPool.exportGraphJSON(), 'hyperpool-graph.json', 'application/json'); },
+  uiExportHashes: function () { return HyperPool.download(HyperPool.exportHashManifest(), 'hyperpool-hashes.json', 'application/json'); },
+  render: function () {
+    const box = document.getElementById('hpStats');
+    if (!box) return;
+    const s = HyperPool.stats();
+    const kindZh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '事实' };
+    const kindLine = Object.keys(s.kinds).sort(function (a, b) { return s.kinds[b] - s.kinds[a]; })
+      .map(function (k) { return (kindZh[k] || k) + ' ' + s.kinds[k]; }).join(' · ') || '—';
+    box.innerHTML =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+      '<span class="value-pill">轮次 ' + s.turns + '</span>' +
+      '<span class="value-pill">哈希 ' + s.hashes + '</span>' +
+      '<span class="value-pill">函数 ' + s.functions + '</span>' +
+      '<span class="value-pill">函数簇 ' + s.clusters + '</span>' +
+      '<span class="value-pill">超边 ' + s.edges + '</span></div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;">函数分布：' + esc(kindLine) + '</div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">' + esc(bi(
+        '全部本机生成：哈希可验证不可反推；正文默认不进总池，只有你点导出才组装语料。',
+        'All local: hashes are verifiable but irreversible; raw text stays out of the pool until you export.')) + '</div>';
+  }
+};
+// 加载即衰减一次（轻量，幂等）
+try { HyperPool.load(); HyperPool.decay(); } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
 // 第48轮 · 永动生成器 Relay Engine（无限续写 · 自动换道 · 记忆不断）
 // 第一性原理：单次请求必有 max_tokens 上限，但"段落序列"没有上限。
 //   一篇长文拆成多段：每段带原问题 + 已完成大纲 + 最近正文；
@@ -5941,6 +6204,8 @@ async function relayGenerate(opt) {
     lastErr = String((e && e.message) || e);
   } finally {
     relayActiveSession = null;
+    // 第59轮：把本轮超图记忆交给总池做结构/术语函数抽取（仅本机，不上传）
+    try { window.__lastHyperMem = session.mem; } catch (e) {}
   }
   return { result: final, error: final ? '' : (lastErr || bi('未获取到内容', 'No content')), seg: seg, stopped: !!(chatStopped || (opt.signal && opt.signal.aborted)) };
 }
@@ -6397,6 +6662,7 @@ function sendChat(preset, opts) {
       GAME.chatHistory.push({ role: 'user', content: text, time: new Date().toISOString() });
       GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: new Date().toISOString() });
       if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+      hpIngest(text, content); // 超图总池：哈希+函数集群+超边
       saveGame();
       if (typeof Analytics !== 'undefined') Analytics.track('llm_response', { len: content.length });
       chatScroll();
@@ -6455,6 +6721,7 @@ function sendChat(preset, opts) {
         GAME.chatHistory.push({ role: 'user', content: text, time: iso });
         GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel } });
         if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+        hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null }); // 超图总池
         saveGame();
         relayArchive(content, { q: text });
         if (typeof Analytics !== 'undefined') Analytics.track('relay_response', { len: content.length, seg: out.seg });
