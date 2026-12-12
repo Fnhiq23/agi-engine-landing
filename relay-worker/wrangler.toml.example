@@ -1,0 +1,13 @@
+name = "agi-relay"
+main = "index.js"
+compatibility_date = "2026-12-12"
+
+# 说明：
+# 1. 把本文件复制为 wrangler.toml。
+# 2. 端点表、令牌、白名单全部用 Secret 注入（下面 DEPLOY.md 有命令），
+#    这样本仓库里不出现任何真实端点 —— 即便仓库 public 也不泄露。
+# 3. 免费层：100,000 请求/天、不计 egress 流量费、支持 SSE 流式。超出按 $0.30/百万请求。
+
+[vars]
+# 非敏感的可放这里；敏感的一律放 Secret
+RATE_PER_MIN = "20"
