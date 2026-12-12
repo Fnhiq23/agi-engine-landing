@@ -4418,6 +4418,64 @@ var qrcode = function() {
           <div id="hpMindList" style="max-height:360px;overflow-y:auto;"></div>
           <div id="hpMindCount" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
 
+          <!-- 第67轮 · 认知底座：数学 / 微物理 / 验证 三引擎 -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="card-title" data-bi="∑ 认知底座 · 三引擎|∑ Cognition Base · 3 Engines">∑ 认知底座 · 三引擎</div>
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="大脑的底座：把数据数学化、拟合候选公式（可正反推演、可验证），以真实物理定律为基准检验，再用本机数据与外部数据双交叉验证。三引擎的产出会织入上方超图，在对话中被召回。全部确定性算法、纯本机、零网络。|The brain's base: turn data into math, fit candidate formulas (forward/inverse, verifiable), check against real physical laws, then cross-verify device data with external data. Outputs are woven into the hypergraph above and recalled in chat. All deterministic, on-device, zero network.">大脑的底座：把数据数学化、拟合候选公式（可正反推演、可验证），以真实物理定律为基准检验，再用本机数据与外部数据双交叉验证。三引擎的产出会织入上方超图，在对话中被召回。全部确定性算法、纯本机、零网络。</div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:10px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：拟合公式是经验候选、不是数学定理证明；归纳的幂律是候选关系、不是物理新发现；一致性检验不是权威认证。外部数据由你手动粘贴、绝不自动抓取。|Honest limits: fitted formulas are empirical candidates, not theorem proofs; induced power laws are candidate relations, not physics discoveries; consistency checks are not authoritative certification. External data is pasted by you, never auto-fetched.">诚实边界：拟合公式是经验候选、不是数学定理证明；归纳的幂律是候选关系、不是物理新发现；一致性检验不是权威认证。外部数据由你手动粘贴、绝不自动抓取。</div>
+            <div id="cbStats" style="margin-bottom:10px;"></div>
+
+            <div style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:10px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="① 数学引擎 · 拟合 / 正反 / 验证|① Math engine · fit / forward-inverse / verify">① 数学引擎 · 拟合 / 正反 / 验证</div>
+              <textarea id="cbData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="每行一个 x,y 数据点，例如：&#10;1,2&#10;2,4.1&#10;3,5.9&#10;或 [[1,2],[2,4],[3,6]]" data-bi-ph="每行一个 x,y 数据点 / One x,y point per line"></textarea>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiDiscover()" data-bi="∑ 拟合发现公式|∑ Fit & discover formula">∑ 拟合发现公式</button>
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiVerifyFormula()" data-bi="✓ 验证公式|✓ Verify formula">✓ 验证公式</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input type="number" id="cbScalar" class="demo-memory-input" style="width:130px;" placeholder="x 或 y 值 / x or y" data-bi-ph="x 或 y 值 / x or y">
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiForward()" data-bi="→ 正向 f(x)|→ Forward f(x)">→ 正向 f(x)</button>
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiInverse()" data-bi="← 反解 f⁻¹(y)|← Inverse f⁻¹(y)">← 反解 f⁻¹(y)</button>
+              </div>
+              <div id="cbResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
+            </div>
+
+            <div style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:10px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="② 微物理引擎 · 定律基准 / 候选关系|② Micro-physics · law baseline / candidate relation">② 微物理引擎 · 定律基准 / 候选关系</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <select id="cbLaw" class="demo-memory-input" style="width:auto;min-width:140px;" aria-label="physics law">
+                  <option value="newton2">F = m·a（牛顿第二定律）</option>
+                  <option value="kinetic">Ek = ½·m·v²（动能）</option>
+                  <option value="potential">Ep = m·g·h（重力势能）</option>
+                  <option value="freefall">s = ½·g·t²（自由落体）</option>
+                  <option value="ohm">V = I·R（欧姆定律）</option>
+                  <option value="massEnergy">E = m·c²（质能方程）</option>
+                  <option value="pendulum">T = 2π√(L/g)（单摆）</option>
+                  <option value="idealGas">P = nRT/V（理想气体）</option>
+                  <option value="coulomb">F = k·q₁q₂/r²（库仑力）</option>
+                  <option value="density">ρ = m/V（密度）</option>
+                  <option value="waveSpeed">v = f·λ（波速）</option>
+                  <option value="uniformAccel">v = v₀+a·t（匀加速）</option>
+                </select>
+                <input type="text" id="cbScalarVars" class="demo-memory-input" style="flex:1;min-width:130px;" placeholder='变量 JSON，如 {"m":2,"a":3}' data-bi-ph='变量 JSON / variables JSON'>
+                <input type="number" id="cbObserved" class="demo-memory-input" style="width:110px;" placeholder="观测值（可选）| observed" data-bi-ph="观测值（可选）/ observed">
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiCheckLaw()" data-bi="⚖ 用定律检验|⚖ Check with law">⚖ 用定律检验</button>
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiInduce()" data-bi="◇ 从数据归纳幂律|◇ Induce power law">◇ 从数据归纳幂律</button>
+              </div>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.6;" data-bi="变量示例：牛顿用 {‘m’:2,‘a’:3}；欧姆用 {‘I’:2,‘R’:5}；自由落体用 {‘t’:3}（g 自动取 9.80665）。|Variable examples: Newton {‘m’:2,‘a’:3}; Ohm {‘I’:2,‘R’:5}; free fall {‘t’:3} (g auto = 9.80665).">变量示例：牛顿用 {'m':2,'a':3}；欧姆用 {'I':2,'R':5}；自由落体用 {'t':3}（g 自动取 9.80665）。</div>
+              <div id="cbLawResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
+            </div>
+
+            <div style="background:var(--bg);border-radius:9px;padding:11px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="③ 验证引擎 · 本机 × 外部 双交叉|③ Verify engine · device × external cross-check">③ 验证引擎 · 本机 × 外部 双交叉</div>
+              <textarea id="cbExternal" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="外部数据：粘贴另一组 x,y 数据点（由你提供，绝不自动抓取）… / External x,y points (pasted by you)…" data-bi-ph="外部数据：粘贴另一组 x,y 数据点 / External x,y points"></textarea>
+              <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiCross()" data-bi="⇄ 双交叉验证|⇄ Cross-verify">⇄ 双交叉验证</button>
+              <div id="cbVerifyResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
+            </div>
+          </div>
+
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportGraph()" data-bi="⬇ 函数超图 .json|⬇ Function graph .json">⬇ 函数超图 .json</button>
@@ -8755,7 +8813,7 @@ const HyperPool = {
       const scored = [];
       for (let i = 0; i < ids.length; i++) {
         const f = p.functions[ids[i]];
-        if (!f || !f.body) continue;
+        if (!f || !f.body || f.base) continue; // 第67轮：底座节点由 CognitionBase.recallForChat 专门召回，避免重复
         const fTokens = HyperPool._tokens(f.body);
         let hit = 0;
         for (let j = 0; j < fTokens.length; j++) {
@@ -8837,8 +8895,8 @@ const HyperPool = {
 
   // 第63轮·大脑可视化：直观列出用户在本机真实沉淀的要点，支持搜索与单条删除。纯本机、零网络、零虚构。
   _kindLabel: function (k) {
-    const zh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论' };
-    const en = { qa: 'Q&A', rule: 'Rule', term: 'Term', structure: 'Structure', code: 'Code', fact: 'Fact' };
+    const zh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论', formula: '公式', law: '物理定律', verify: '验证结论' };
+    const en = { qa: 'Q&A', rule: 'Rule', term: 'Term', structure: 'Structure', code: 'Code', fact: 'Fact', formula: 'Formula', law: 'Physics law', verify: 'Verification' };
     return { zh: zh[k] || k, en: en[k] || k };
   },
   renderMindList: function () {
@@ -8938,6 +8996,7 @@ const HyperPool = {
       '<details style="font-size:11px;color:var(--muted);margin-top:6px;"><summary style="cursor:pointer;padding:4px 0;">' + bi('技术细节（哈希 / 超边 / 函数簇）', 'Technical details (hashes / edges / clusters)') + '</summary>' +
       '<div style="line-height:1.6;padding-top:4px;">' + bi('哈希 ' + s.hashes + ' · 超边 ' + s.edges + ' · 函数簇 ' + s.clusters + '。全部本机生成；正文默认不进总池，只有你点导出才组装语料。', 'Hashes ' + s.hashes + ' · edges ' + s.edges + ' · clusters ' + s.clusters + '. All local; raw text stays out until you export.') + '</div></details>';
     HyperPool.renderMindList();
+    try { if (typeof CognitionBase !== 'undefined' && CognitionBase.render) CognitionBase.render(); } catch (e) {} // 第67轮：三引擎底座统计
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -9671,6 +9730,409 @@ const SoulWeave = {
 };
 // 进入 vault 时也刷新灵魂层
 try { SoulWeave.render(); } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
+// 第67轮 · 认知底座 CognitionBase —— 三引擎（数学 / 微物理 / 验证）
+// 愿景：把 AI 大脑从"记忆 + 因子"升级为"推理底座"；数学化/公理化/公式化，
+//   发现候选公式、以物理定律为基准、外部与本机数据双交叉验证；
+//   三引擎产出作为新 kind 节点织入 HyperPool 动态超图，可被对话召回。
+// 宪法 1.1 铁律：确定性算法、纯本机、零网络、零虚构。
+//   拟合是"经验候选公式"非数学定理证明；归纳是"候选经验关系"非物理新发现；
+//   验证是数值一致性检验非权威认证；外部数据由用户主动提供、绝不自动抓取。
+// ═══════════════════════════════════════════════════════════
+const CognitionBase = {
+  G: 9.80665,        // 标准重力加速度 m/s²
+  C: 299792458,      // 光速 m/s
+  R: 8.314462618,    // 理想气体常数 J/(mol·K)
+  K: 8.9875517923e9, // 库仑常量 N·m²/C²
+
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.cognition || typeof GAME.cognition !== 'object' || !Array.isArray(GAME.cognition.formulas)) {
+      GAME.cognition = { v: 1, created: Date.now(), formulas: [], laws: [], verifications: [],
+        externalData: [], lastFormula: null, stats: { discoveries: 0, checks: 0, crosses: 0 } };
+    }
+    return GAME.cognition;
+  },
+  _set: function (id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; },
+  label: function (k) {
+    const zh = { formula: '公式', law: '物理定律', verify: '验证结论' };
+    const en = { formula: 'Formula', law: 'Physics law', verify: 'Verification' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+
+  // ── 引擎一：数学引擎 ──────────────────────────────────────
+  math: {
+    // 文本 → 数值点：支持 [[x,y]] / [{x,y}] / 每行 "x,y" "x y" "x: y"
+    parsePoints: function (text) {
+      const s = String(text || '').trim();
+      if (!s) return [];
+      const pts = [];
+      try {
+        const j = JSON.parse(s);
+        if (Array.isArray(j)) {
+          j.forEach(function (p) {
+            if (Array.isArray(p) && p.length >= 2) { const x = Number(p[0]), y = Number(p[1]); if (isFinite(x) && isFinite(y)) pts.push([x, y]); }
+            else if (p && isFinite(Number(p.x)) && isFinite(Number(p.y))) pts.push([Number(p.x), Number(p.y)]);
+          });
+          if (pts.length) return pts.slice(0, 500);
+        }
+      } catch (e) {}
+      s.split(/\r?\n/).forEach(function (line) {
+        const t = line.trim();
+        if (!t || /^[#/;]/.test(t)) return;
+        const m = t.match(/^\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)[\s,:\t]+(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*$/i);
+        if (m) { const x = Number(m[1]), y = Number(m[2]); if (isFinite(x) && isFinite(y)) pts.push([x, y]); }
+      });
+      return pts.slice(0, 500);
+    },
+    _linreg: function (xs, ys) {
+      const n = xs.length; if (n < 2) return null;
+      let sx = 0, sy = 0;
+      for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+      const mx = sx / n, my = sy / n;
+      let sxx = 0, sxy = 0;
+      for (let i = 0; i < n; i++) { const dx = xs[i] - mx; sxx += dx * dx; sxy += dx * (ys[i] - my); }
+      if (Math.abs(sxx) < 1e-12) return null;
+      const a = sxy / sxx; return { a: a, b: my - a * mx };
+    },
+    _r2: function (points, predict) {
+      if (points.length < 2) return 0;
+      let sy = 0; for (let i = 0; i < points.length; i++) sy += points[i][1];
+      const my = sy / points.length; let sst = 0, sse = 0;
+      for (let i = 0; i < points.length; i++) {
+        const y = points[i][1]; sst += (y - my) * (y - my);
+        const p = predict(points[i][0]);
+        if (!isFinite(p)) return 0;
+        sse += (y - p) * (y - p);
+      }
+      if (sst < 1e-12) return sse < 1e-12 ? 1 : 0;
+      return 1 - sse / sst;
+    },
+    forward: function (f, x) {
+      x = Number(x); if (!isFinite(x)) return NaN;
+      try {
+        if (f.model === 'linear') return f.a * x + f.b;
+        if (f.model === 'power') return (x > 0 || Number.isInteger(f.n)) ? f.a * Math.pow(x, f.n) : NaN;
+        if (f.model === 'exp') return f.a * Math.exp(f.k * x);
+        if (f.model === 'log') return x > 0 ? f.a * Math.log(x) + f.b : NaN;
+      } catch (e) {}
+      return NaN;
+    },
+    inverse: function (f, y) {
+      y = Number(y); if (!isFinite(y)) return NaN;
+      try {
+        if (f.model === 'linear') return Math.abs(f.a) < 1e-12 ? NaN : (y - f.b) / f.a;
+        if (f.model === 'power') { if (Math.abs(f.n) < 1e-12 || Math.abs(f.a) < 1e-12) return NaN; const r = y / f.a; return (r > 0 || Number.isInteger(1 / f.n)) ? Math.pow(r, 1 / f.n) : NaN; }
+        if (f.model === 'exp') { if (Math.abs(f.k) < 1e-12 || Math.abs(f.a) < 1e-12) return NaN; const r = y / f.a; return r > 0 ? Math.log(r) / f.k : NaN; }
+        if (f.model === 'log') { if (Math.abs(f.a) < 1e-12) return NaN; return Math.exp((y - f.b) / f.a); }
+      } catch (e) {}
+      return NaN;
+    },
+    _fmt: function (v) { return Math.round((Number(v) || 0) * 10000) / 10000; },
+    _expr: function (f) {
+      const n = this._fmt;
+      if (f.model === 'linear') return 'y = ' + n(f.a) + '·x + ' + n(f.b);
+      if (f.model === 'power') return 'y = ' + n(f.a) + '·x^' + n(f.n);
+      if (f.model === 'exp') return 'y = ' + n(f.a) + '·e^(' + n(f.k) + '·x)';
+      if (f.model === 'log') return 'y = ' + n(f.a) + '·ln(x) + ' + n(f.b);
+      return '';
+    },
+    _axiom: function (model) {
+      const z = {
+        linear: { zh: '线性公理：自变量等差分 ⇒ 因变量等差分（a 为变化率，b 为基线）。', en: 'Linearity: equal steps in x give equal steps in y (a = rate, b = baseline).' },
+        power: { zh: '幂律公理：尺度不变——x 放大 t 倍，y 放大 t^n 倍（n 为标度指数）。', en: 'Power law: scale invariance — x×t gives y×t^n (n = scaling exponent).' },
+        exp: { zh: '指数公理：自变量等差分 ⇒ 因变量等比例（k 为增长率，a 为初值）。', en: 'Exponential: equal steps in x give equal ratios in y (k = growth rate, a = initial).' },
+        log: { zh: '对数公理：自变量等比例 ⇒ 因变量等差分（压缩大尺度差异）。', en: 'Logarithmic: equal ratios in x give equal steps in y (compresses large scales).' }
+      };
+      return z[model] || { zh: '', en: '' };
+    },
+    // 最小二乘拟合一个模型族；返回公式对象（含 R²、公理、正反解析表达）
+    fit: function (points, model) {
+      if (!points || points.length < 3) return null;
+      const self = this; let r = null;
+      if (model === 'linear') {
+        const lr = self._linreg(points.map(function (p) { return p[0]; }), points.map(function (p) { return p[1]; }));
+        if (lr) r = { model: 'linear', a: lr.a, b: lr.b };
+      } else if (model === 'power' && points.every(function (p) { return p[0] > 0 && p[1] > 0; })) {
+        const lr = self._linreg(points.map(function (p) { return Math.log(p[0]); }), points.map(function (p) { return Math.log(p[1]); }));
+        if (lr) r = { model: 'power', n: lr.a, a: Math.exp(lr.b) };
+      } else if (model === 'exp' && points.every(function (p) { return p[1] > 0; })) {
+        const lr = self._linreg(points.map(function (p) { return p[0]; }), points.map(function (p) { return Math.log(p[1]); }));
+        if (lr) r = { model: 'exp', k: lr.a, a: Math.exp(lr.b) };
+      } else if (model === 'log' && points.every(function (p) { return p[0] > 0; })) {
+        const lr = self._linreg(points.map(function (p) { return Math.log(p[0]); }), points.map(function (p) { return p[1]; }));
+        if (lr) r = { model: 'log', a: lr.a, b: lr.b };
+      }
+      if (!r) return null;
+      if (![r.a, r.b, r.n, r.k].every(function (v) { return v === undefined || isFinite(v); })) return null;
+      r.r2 = self._r2(points, function (x) { return self.forward(r, x); });
+      r.expr = self._expr(r);
+      const ax = self._axiom(model); r.axiom = ax.zh; r.axiomEn = ax.en;
+      r.points = points.length; r.t = Date.now();
+      return r;
+    },
+    // "发明"公式：在候选族里选 R² 最高者（经验拟合，非定理证明）
+    discover: function (points) {
+      const self = this, all = [];
+      ['linear', 'power', 'exp', 'log'].forEach(function (m) { const f = self.fit(points, m); if (f) all.push(f); });
+      all.sort(function (a, b) { return b.r2 - a.r2; });
+      return { best: all[0] || null, candidates: all };
+    },
+    // 验证：代入数据算 R² / MAPE / 残差
+    verify: function (formula, points) {
+      const self = this;
+      if (!formula || !points || points.length < 2) return { ok: false, r2: 0, mape: NaN, n: points ? points.length : 0 };
+      let sse = 0, sape = 0, cnt = 0;
+      points.forEach(function (p) {
+        const pred = self.forward(formula, p[0]);
+        if (!isFinite(pred)) return;
+        sse += (p[1] - pred) * (p[1] - pred);
+        if (Math.abs(p[1]) > 1e-9) { sape += Math.abs((p[1] - pred) / p[1]); cnt++; }
+      });
+      const r2 = self._r2(points, function (x) { return self.forward(formula, x); });
+      return { ok: r2 >= 0.9, r2: r2, mape: cnt ? sape / cnt : NaN, n: points.length, residual: sse };
+    }
+  },
+
+  // ── 引擎二：微物理引擎（以真实物理定律为基准）──────────────
+  physics: {
+    laws: [
+      { id: 'newton2', zh: '牛顿第二定律', en: "Newton's second law", expr: 'F = m·a', solve: 'F', domain: '经典力学', calc: function (v) { return v.m * v.a; } },
+      { id: 'kinetic', zh: '动能', en: 'Kinetic energy', expr: 'Ek = ½·m·v²', solve: 'Ek', domain: '经典力学', calc: function (v) { return 0.5 * v.m * v.v * v.v; } },
+      { id: 'potential', zh: '重力势能', en: 'Gravitational potential', expr: 'Ep = m·g·h', solve: 'Ep', domain: '经典力学', calc: function (v) { return v.m * v.g * v.h; } },
+      { id: 'freefall', zh: '自由落体', en: 'Free fall', expr: 's = ½·g·t²', solve: 's', domain: '经典力学', calc: function (v) { return 0.5 * v.g * v.t * v.t; } },
+      { id: 'ohm', zh: '欧姆定律', en: "Ohm's law", expr: 'V = I·R', solve: 'V', domain: '电路', calc: function (v) { return v.I * v.R; } },
+      { id: 'massEnergy', zh: '质能方程', en: 'Mass–energy equivalence', expr: 'E = m·c²', solve: 'E', domain: '相对论', calc: function (v) { return v.m * v.c * v.c; } },
+      { id: 'pendulum', zh: '单摆周期', en: 'Pendulum period', expr: 'T = 2π·√(L/g)', solve: 'T', domain: '经典力学', calc: function (v) { return 2 * Math.PI * Math.sqrt(v.L / v.g); } },
+      { id: 'idealGas', zh: '理想气体压强', en: 'Ideal gas pressure', expr: 'P = n·R·T / V', solve: 'P', domain: '热力学', calc: function (v) { return v.n * v.R * v.T / v.V; } },
+      { id: 'coulomb', zh: '库仑力', en: "Coulomb's law", expr: 'F = k·q₁·q₂ / r²', solve: 'F', domain: '电磁学', calc: function (v) { return v.k * v.q1 * v.q2 / (v.r * v.r); } },
+      { id: 'density', zh: '密度', en: 'Density', expr: 'ρ = m / V', solve: 'ρ', domain: '物质', calc: function (v) { return v.m / v.V; } },
+      { id: 'waveSpeed', zh: '波速公式', en: 'Wave speed', expr: 'v = f·λ', solve: 'v', domain: '波动', calc: function (v) { return v.f * v.lam; } },
+      { id: 'uniformAccel', zh: '匀加速速度', en: 'Uniform acceleration', expr: 'v = v₀ + a·t', solve: 'v', domain: '经典力学', calc: function (v) { return v.v0 + v.a * v.t; } }
+    ],
+    lawById: function (id) { return this.laws.find(function (l) { return l.id === id; }) || null; },
+    // 用已知变量算目标变量，与观测值比对得相对误差
+    check: function (id, vars, observed) {
+      const self = this, law = this.lawById(id);
+      if (!law) return { ok: false, reason: 'unknown-law' };
+      let src = vars || {};
+      if (typeof src === 'string') { try { src = JSON.parse(src); } catch (e) { src = {}; } }
+      const v = {};
+      Object.keys(src).forEach(function (k) { const num = Number(src[k]); if (isFinite(num)) v[k] = num; });
+      const consts = { g: CognitionBase.G, c: CognitionBase.C, R: CognitionBase.R, k: CognitionBase.K, pi: Math.PI };
+      Object.keys(consts).forEach(function (k) { if (!isFinite(v[k])) v[k] = consts[k]; });
+      let pred = null; try { pred = law.calc(v); } catch (e) {}
+      if (!isFinite(pred)) return { ok: false, reason: 'bad-vars', law: law };
+      const obs = (observed !== null && observed !== undefined && observed !== '' && isFinite(Number(observed))) ? Number(observed) : null;
+      const relErr = (obs !== null && Math.abs(obs) > 1e-9) ? Math.abs((pred - obs) / obs) : null;
+      return { ok: relErr !== null ? relErr <= 0.1 : true, law: law, predict: pred, observed: obs, relErr: relErr };
+    },
+    // "发现新物理"诚实版：从数据拟合幂律指数，与已知定律指数比对；不匹配则标为候选经验关系
+    induce: function (points) {
+      const pf = CognitionBase.math.fit(points, 'power');
+      if (!pf) return { ok: false, reason: 'no-fit' };
+      const n = pf.n;
+      const known = [
+        { id: 'freefall', n: 2, zh: '自由落体 s ∝ t²' }, { id: 'kinetic', n: 2, zh: '动能 Ek ∝ v²' },
+        { id: 'coulomb', n: -2, zh: '库仑力 F ∝ r⁻²' }, { id: 'gravity', n: -2, zh: '万有引力 F ∝ r⁻²' },
+        { id: 'pendulum', n: 0.5, zh: '单摆 T ∝ L^0.5' }
+      ];
+      let best = null, bd = 1e9;
+      known.forEach(function (k) { const d = Math.abs(k.n - n); if (d < bd) { bd = d; best = k; } });
+      const matched = bd <= 0.15;
+      return { ok: true, exponent: n, power: pf, matched: matched, law: matched ? best : null,
+        note: matched ? '数据与已知幂律指数吻合（候选，仍需外部验证）。' : '偏离已知定律的候选经验幂律关系——非物理学新发现，需外部验证。' };
+    }
+  },
+
+  // ── 引擎三：验证引擎（本机数据 × 外部数据 双交叉）──────────
+  verify: {
+    // 公式 × 双源数据 → 一致 / 冲突 / 弱一致 / 数据不足
+    cross: function (formula, internal, external) {
+      const m = CognitionBase.math;
+      const ri = m.verify(formula, internal), re = m.verify(formula, external);
+      let verdict;
+      if (internal.length < 3 || external.length < 3) verdict = 'insufficient';
+      else if (ri.r2 >= 0.9 && re.r2 >= 0.9) verdict = 'consistent';
+      else if ((ri.r2 >= 0.9 && re.r2 < 0.7) || (re.r2 >= 0.9 && ri.r2 < 0.7)) verdict = 'conflict';
+      else verdict = 'weak';
+      return { kind: 'formula', verdict: verdict, internal: ri, external: re,
+        claim: formula && formula.expr, ts: Date.now() };
+    },
+    // 定律 × 双源案例 → 一致 / 冲突 / 弱一致 / 数据不足（案例项 {vars, observed}）
+    crossLaw: function (lawId, internalCases, externalCases) {
+      const ph = CognitionBase.physics;
+      function agg(cases) {
+        const errs = [];
+        cases.forEach(function (c) { const r = ph.check(lawId, c && c.vars, c && c.observed); if (r && isFinite(r.relErr)) errs.push(r.relErr); });
+        if (errs.length < 3) return { n: errs.length, agrees: null, medErr: null };
+        const s = errs.slice().sort(function (a, b) { return a - b; });
+        const med = s[Math.floor(s.length / 2)];
+        return { n: errs.length, agrees: med <= 0.1, medErr: med };
+      }
+      const ri = agg(internalCases || []), re = agg(externalCases || []);
+      let verdict;
+      if (ri.n < 3 || re.n < 3) verdict = 'insufficient';
+      else if (ri.agrees && re.agrees) verdict = 'consistent';
+      else if (ri.agrees !== re.agrees) verdict = 'conflict';
+      else verdict = 'weak';
+      return { kind: 'law', verdict: verdict, internal: ri, external: re,
+        claim: (ph.lawById(lawId) || {}).expr || lawId, ts: Date.now() };
+    }
+  },
+
+  // ── 织入大脑底座：三引擎产出作为新 kind 节点进入 HyperPool 动态超图 ──
+  weld: function (kind, body, ref) {
+    try {
+      const p = HyperPool.load();
+      const id = HyperPool._sig(kind + '|' + String(body).slice(0, 400));
+      const ex = p.functions[id];
+      if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.uses = (Number(ex.uses) || 0) + 1; ex.t = Date.now(); }
+      else p.functions[id] = { id: id, kind: kind, sig: id, body: String(body).slice(0, 280),
+        w: 1, uses: 0, t: Date.now(), base: true, ref: String(ref || '').slice(0, 64) };
+      p.edges.push({ id: HyperPool._sig('base|' + id + '|' + p.edges.length),
+        nodes: [id], kinds: [kind], t: Date.now(), w: 1, base: true });
+      if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+      HyperPool.persist();
+      return id;
+    } catch (e) { return ''; }
+  },
+  weldFormula: function (f) { return this.weld('formula', f.expr + ' ｜ ' + f.axiom, 'formula'); },
+  weldLaw: function (law) { return this.weld('law', (law.zh || '') + ' ' + (law.expr || '') + '（' + (law.domain || '') + '）', 'law:' + (law.id || '')); },
+  weldVerify: function (r) {
+    const v = { consistent: '双源一致', conflict: '冲突需复核', weak: '弱一致/待定', insufficient: '数据不足' };
+    return this.weld('verify', (r.claim || '') + ' ｜ ' + (bi(v[r.verdict] || r.verdict, r.verdict)), 'verify');
+  },
+
+  // 从底座按相关性召回（只召回 base 节点，供对话注入）
+  recallForChat: function (query, limit) {
+    try {
+      const p = HyperPool.load();
+      const q = HyperPool._tokens(query); if (!q.length) return [];
+      const qs = {}; q.forEach(function (t) { qs[t] = (qs[t] || 0) + 1; });
+      const kinds = { formula: 1, law: 1, verify: 1 }, out = [];
+      Object.keys(p.functions).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || !f.base || !kinds[f.kind] || !f.body) return;
+        const toks = HyperPool._tokens(f.body); let hit = 0;
+        toks.forEach(function (t) { if (qs[t]) hit += qs[t]; });
+        if (!hit) return;
+        const w = Math.max(1, Number(f.w) || 1), l = CognitionBase.label(f.kind);
+        out.push({ id: id, kind: f.kind, kindLabel: bi(l.zh, l.en), body: String(f.body).slice(0, 240),
+          score: Number((hit / Math.sqrt(q.length * toks.length + 1) * (1 + Math.log2(w + 1) * 0.15)).toFixed(4)) });
+      });
+      out.sort(function (a, b) { return b.score - a.score; });
+      const picked = out.slice(0, Math.max(1, Math.min(Number(limit) || 3, 5)));
+      picked.forEach(function (x) { const f = p.functions[x.id]; if (f) { f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = Date.now(); } });
+      if (picked.length) HyperPool.persist();
+      return picked;
+    } catch (e) { return []; }
+  },
+
+  stats: function () {
+    const c = this.ensure() || {};
+    let nodes = 0;
+    try { const p = HyperPool.load(); nodes = Object.keys(p.functions).filter(function (id) { return p.functions[id] && p.functions[id].base; }).length; } catch (e) {}
+    return { formulas: (c.formulas || []).length, laws: (c.laws || []).length,
+      verifications: (c.verifications || []).length, nodes: nodes };
+  },
+
+  // ── UI ───────────────────────────────────────────────────
+  _formulaHTML: function (d) {
+    const f = d.best; if (!f) return bi('未能拟合出有效公式。', 'No valid formula fitted.');
+    const fam = (d.candidates || [f]).map(function (x) { return x.model + ' R²=' + Number(x.r2).toFixed(3); }).join(' · ');
+    return '<div style="font-size:12px;line-height:1.7;">' +
+      '<div>' + bi('最佳候选公式', 'Best candidate') + ': <b style="color:var(--acc);">' + esc(f.expr) + '</b> · R²=' + esc(Number(f.r2).toFixed(4)) + '</div>' +
+      '<div style="color:var(--muted);margin-top:4px;">' + esc(bi(f.axiom, f.axiomEn)) + '</div>' +
+      '<div style="color:var(--muted);margin-top:4px;">' + bi('候选族', 'Families') + ': ' + esc(fam) + '</div></div>';
+  },
+  _verdict: function (v) { return { consistent: bi('双源一致', 'consistent'), conflict: bi('冲突·需复核', 'conflict'), weak: bi('弱一致·待定', 'weak'), insufficient: bi('数据不足', 'insufficient') }[v] || v; },
+  uiDiscover: function () {
+    const c = this.ensure(); if (!c) return;
+    const pts = this.math.parsePoints((document.getElementById('cbData') || {}).value || '');
+    if (pts.length < 3) { this._set('cbResult', bi('请填入至少 3 个数据点（每行 x,y）。', 'Enter at least 3 data points (x,y per line).')); return; }
+    const d = this.math.discover(pts);
+    if (!d.best) { this._set('cbResult', bi('未能拟合出有效公式，请检查数据。', 'No valid formula; check the data.')); return; }
+    const f = d.best;
+    const ex = c.formulas.find(function (x) { return x.expr === f.expr; });
+    if (ex) { ex.r2 = f.r2; ex.points = f.points; ex.t = Date.now(); } else c.formulas.unshift(f);
+    if (c.formulas.length > 50) c.formulas = c.formulas.slice(0, 50);
+    c.lastFormula = f; c.stats.discoveries++;
+    this.weldFormula(f); if (typeof saveGame === 'function') saveGame();
+    this._set('cbResult', this._formulaHTML(d)); this.render();
+  },
+  uiForward: function () {
+    const c = this.ensure(), f = c && c.lastFormula;
+    if (!f) { this._set('cbResult', bi('请先拟合一个公式。', 'Fit a formula first.')); return; }
+    const x = Number((document.getElementById('cbScalar') || {}).value), y = this.math.forward(f, x);
+    this._set('cbResult', bi('正向 f(', 'Forward f(') + esc(x) + ') = <b style="color:var(--acc);">' + esc(isFinite(y) ? y : bi('无定义', 'undefined')) + '</b>');
+  },
+  uiInverse: function () {
+    const c = this.ensure(), f = c && c.lastFormula;
+    if (!f) { this._set('cbResult', bi('请先拟合一个公式。', 'Fit a formula first.')); return; }
+    const y = Number((document.getElementById('cbScalar') || {}).value), x = this.math.inverse(f, y);
+    this._set('cbResult', bi('反解 f⁻¹(', 'Inverse f⁻¹(') + esc(y) + ') = <b style="color:var(--acc);">' + esc(isFinite(x) ? x : bi('无定义', 'undefined')) + '</b>');
+  },
+  uiVerifyFormula: function () {
+    const c = this.ensure(), f = c && c.lastFormula;
+    const pts = this.math.parsePoints((document.getElementById('cbData') || {}).value || '');
+    if (!f || pts.length < 2) { this._set('cbResult', bi('需要公式和至少 2 个数据点。', 'Need a formula and 2+ points.')); return; }
+    const r = this.math.verify(f, pts);
+    this._set('cbResult', bi('验证', 'Verify') + ': R²=' + esc(r.r2.toFixed(4)) + ' · MAPE=' + esc(isFinite(r.mape) ? (r.mape * 100).toFixed(1) + '%' : 'n/a') +
+      ' · <b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + '">' + esc(r.ok ? bi('吻合', 'consistent') : bi('不吻合', 'not consistent')) + '</b>');
+  },
+  uiCheckLaw: function () {
+    const c = this.ensure(); if (!c) return;
+    const id = (document.getElementById('cbLaw') || {}).value || 'newton2';
+    const vars = (document.getElementById('cbScalarVars') || {}).value || '{}';
+    const obs = (document.getElementById('cbObserved') || {}).value;
+    const r = this.physics.check(id, vars, obs);
+    if (!r || r.reason || !r.law) { this._set('cbLawResult', bi('定律检验失败：变量不足或不合法。', 'Law check failed: invalid variables.')); return; }
+    c.laws.unshift({ law: id, predict: r.predict, observed: r.observed, relErr: r.relErr, t: Date.now() });
+    if (c.laws.length > 100) c.laws = c.laws.slice(0, 100);
+    c.stats.checks++;
+    this.weldLaw(r.law); if (typeof saveGame === 'function') saveGame();
+    this._set('cbLawResult', esc(bi(r.law.zh, r.law.en)) + ' · ' + esc(r.law.expr) + '<br>' +
+      bi('算得', 'Computed') + ' <b style="color:var(--acc);">' + esc(r.predict) + '</b> ' + esc(r.law.solve) +
+      (r.relErr !== null ? ' · ' + bi('相对误差', 'rel. error') + ' ' + esc((r.relErr * 100).toFixed(2) + '%') + ' · ' + esc(r.ok ? bi('吻合', 'consistent') : bi('偏离', 'deviates')) : ''));
+    this.render();
+  },
+  uiInduce: function () {
+    const pts = this.math.parsePoints((document.getElementById('cbData') || {}).value || '');
+    if (pts.length < 3) { this._set('cbLawResult', bi('请填入至少 3 个数据点。', 'Enter at least 3 data points.')); return; }
+    const r = this.physics.induce(pts);
+    if (!r.ok) { this._set('cbLawResult', bi('数据不足以归纳幂律关系。', 'Insufficient data to induce a power law.')); return; }
+    this._set('cbLawResult', bi('拟合幂指数 n =', 'Fitted exponent n =') + ' <b style="color:var(--acc);">' + esc(Number(r.exponent).toFixed(4)) + '</b><br>' +
+      esc(r.matched ? bi('匹配：', 'Matches: ') + r.law.zh : bi('未匹配任何已知定律。', 'No known law matched.')) +
+      '<br><span style="color:var(--amb);">' + esc(r.note) + '</span>');
+  },
+  uiCross: function () {
+    const c = this.ensure(), f = c && c.lastFormula;
+    const internal = this.math.parsePoints((document.getElementById('cbData') || {}).value || '');
+    const external = this.math.parsePoints((document.getElementById('cbExternal') || {}).value || '');
+    if (!f) { this._set('cbVerifyResult', bi('请先拟合一个公式，再用双源数据验证。', 'Fit a formula first, then cross-verify.')); return; }
+    const r = this.verify.cross(f, internal, external);
+    c.verifications.unshift(r); if (c.verifications.length > 50) c.verifications = c.verifications.slice(0, 50);
+    c.stats.crosses++;
+    this.weldVerify(r); if (typeof saveGame === 'function') saveGame();
+    this._set('cbVerifyResult', esc(r.claim || '') + '<br>' +
+      bi('本机数据', 'Device data') + ' R²=' + esc(r.internal.r2.toFixed(4)) + ' · ' +
+      bi('外部数据', 'External data') + ' R²=' + (isFinite(r.external.r2) ? esc(r.external.r2.toFixed(4)) : 'n/a') +
+      ' → <b style="color:var(--acc);">' + esc(this._verdict(r.verdict)) + '</b>');
+    this.render();
+  },
+  render: function () {
+    const s = this.stats();
+    this._set('cbStats',
+      '<span class="value-pill">' + bi('候选公式', 'Formulas') + ' ' + s.formulas + '</span> ' +
+      '<span class="value-pill">' + bi('定律检验', 'Law checks') + ' ' + s.laws + '</span> ' +
+      '<span class="value-pill">' + bi('双源验证', 'Verifications') + ' ' + s.verifications + '</span> ' +
+      '<span class="value-pill">' + bi('底座节点', 'Base nodes') + ' ' + s.nodes + '</span>');
+  }
+};
+try { CognitionBase.render(); } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -12182,6 +12644,23 @@ function buildPersonalContext(query, opts) {
           : '【思想因子】从本机"产物因子动态超图"里按当前问题召回的要点——只来自你自己铸造过的产出，是确定性结构化重组，不是 AI 的新思想或意识。相关时可作已知背景，但绝不据此编造、也不要说成是模型原创。\n') + flines);
       }
     }
+    // 第67轮·认知底座——三引擎（数学/微物理/验证）产出作为大脑底座，按相关性召回服务对话。
+    // 铁律：只注入用户本机真实拟合/检验/验证出的结构化结论（公式/定律/一致性判定），
+    //   这些是确定性算法产物，不是定理证明/物理发现/权威认证；零命中完全不出现，绝不编造。
+    if (typeof CognitionBase !== 'undefined' && typeof CognitionBase.recallForChat === 'function') {
+      const baseNodes = CognitionBase.recallForChat(query, meta ? 4 : 3);
+      if (baseNodes && baseNodes.length) {
+        if (Array.isArray(chatRecallSources)) {
+          baseNodes.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'reasoning base' : '推理底座') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+          });
+        }
+        const blines = baseNodes.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'REASONING BASE — deterministic results recalled from THIS DEVICE\'s cognition base (empirical formulas fitted from data, known physical laws checked, two-source consistency verdicts). They are algorithmic candidates, NOT theorem proofs / physics discoveries / authoritative certifications. Use as quantitative background only when relevant; never fabricate beyond them and never overstate their certainty.\n'
+          : '【推理底座】从本机认知底座按当前问题召回的确定性结果——数据拟合的经验公式、检验过的已知物理定律、双源一致性判定。它们是算法产物，不是定理证明/物理新发现/权威认证。相关时可作定量背景，但绝不据此编造、也不要夸大其确定性。\n') + blines);
+      }
+    }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -12652,6 +13131,7 @@ function exportMemories(encrypted) {
       assets: Array.isArray(GAME.assets) ? GAME.assets : [],
       contributionPoints: Number(GAME.contributionPoints) || 0,
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
+      cognition: (typeof CognitionBase !== 'undefined' && CognitionBase.ensure) ? CognitionBase.ensure() : (GAME.cognition || null),
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -12870,6 +13350,28 @@ async function importMemories(event) {
         lastCreditSig: '', lastCreditAt: 0 };
       try { if (typeof SoulWeave !== 'undefined') SoulWeave._recount(); } catch (e) {}
       extrasRestored += Object.keys(sf).length;
+    }
+    // 第67轮：恢复认知底座（三引擎）——白名单清洗，只接收确定结构；不覆盖本机已有数据。
+    if (ex.cognition && typeof ex.cognition === 'object') {
+      const cg = ex.cognition;
+      const cleanFormulas = (Array.isArray(cg.formulas) ? cg.formulas : []).slice(0, 50).filter(function (f) {
+        return f && typeof f.expr === 'string' && ['linear', 'power', 'exp', 'log'].indexOf(f.model) >= 0 && isFinite(Number(f.r2));
+      }).map(function (f) {
+        return { model: f.model, a: Number(f.a) || 0, b: Number(f.b) || 0, n: Number(f.n) || 0, k: Number(f.k) || 0,
+          r2: Math.max(0, Math.min(1, Number(f.r2) || 0)), expr: String(f.expr).slice(0, 120),
+          axiom: String(f.axiom || '').slice(0, 200), axiomEn: String(f.axiomEn || '').slice(0, 200),
+          points: Math.max(0, Number(f.points) || 0), t: Math.max(0, Number(f.t) || 0) };
+      });
+      const cleanVer = (Array.isArray(cg.verifications) ? cg.verifications : []).slice(0, 50).filter(function (r) {
+        return r && ['consistent', 'conflict', 'weak', 'insufficient'].indexOf(r.verdict) >= 0;
+      }).map(function (r) {
+        return { kind: r.kind === 'law' ? 'law' : 'formula', verdict: r.verdict,
+          claim: String(r.claim || '').slice(0, 120), ts: Math.max(0, Number(r.ts) || 0) };
+      });
+      GAME.cognition = { v: 1, created: Math.max(0, Number(cg.created) || 0),
+        formulas: cleanFormulas, laws: [], verifications: cleanVer, externalData: [], lastFormula: cleanFormulas[0] || null,
+        stats: { discoveries: cleanFormulas.length, checks: 0, crosses: cleanVer.length } };
+      extrasRestored += cleanFormulas.length + cleanVer.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
@@ -13588,6 +14090,18 @@ Current date: ${new Date().toLocaleDateString()}.`;
         if (sf && sf.length) {
           systemPrompt += '\n\nIDEA FACTORS — deterministic recombinations of deliverables you created on this device (from your local asset-factor hypergraph; not new thoughts or consciousness). Use as background only when relevant; never fabricate beyond them:\n' +
             sf.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
+        }
+      }
+    } catch (e) {}
+
+    // 第67轮·认知底座：BYOK 通道同样享受推理底座召回（自带 key，仅召回不涉平台分润）。
+    try {
+      if (typeof CognitionBase !== 'undefined' && typeof CognitionBase.recallForChat === 'function') {
+        const qForBase = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const bn = CognitionBase.recallForChat(qForBase, 3);
+        if (bn && bn.length) {
+          systemPrompt += '\n\nREASONING BASE — deterministic results from THIS DEVICE\'s cognition base (empirical fitted formulas, checked physical laws, two-source verdicts). Algorithmic candidates only — not theorem proofs / physics discoveries / authoritative certifications. Use as quantitative background when relevant; never fabricate or overstate:\n' +
+            bn.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
         }
       }
     } catch (e) {}
