@@ -4541,6 +4541,25 @@ var qrcode = function() {
                 </select>
               </div>
               <div id="neOrchResult" style="font-size:11.5px;line-height:1.7;color:var(--text);"></div>
+
+              <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:9px;">
+                <div style="font-size:11.5px;font-weight:600;margin-bottom:6px;" data-bi="⛓ 任务依赖编排（前步输出 → 后步输入）|⛓ Task dependency chain (prior output → next input)">⛓ 任务依赖编排（前步输出 → 后步输入）</div>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="把专家神经元串成有向无环图：先拟合出公式，再把该公式喂给反解，再喂给验证——每一步都用上一步的真实输出。拓扑排序执行，检测到循环依赖会拒绝，某步失败则后续跳过（不补全、不虚构）。这是确定性数据流管道，不是思维链、自主规划或 AGI；每步只调用本机已有引擎、零网络。|Chain expert neurons into a directed acyclic graph: fit a formula, feed it to inverse, then to verify — each step uses the prior step's real output. Topological execution; cycles are refused; a failed step halts downstream (no filling in, no fabrication). A deterministic dataflow pipeline — NOT chain-of-thought, autonomous planning or AGI; each step calls an existing local engine, zero network.">把专家神经元串成有向无环图：先拟合出公式，再把该公式喂给反解，再喂给验证——每一步都用上一步的真实输出。拓扑排序执行，检测到循环依赖会拒绝，某步失败则后续跳过（不补全、不虚构）。这是确定性数据流管道，不是思维链、自主规划或 AGI；每步只调用本机已有引擎、零网络。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                  <select id="neChainPreset" class="demo-memory-input" style="width:auto;min-width:180px;" aria-label="chain preset">
+                    <option value="unary">拟合→反解→验证</option>
+                    <option value="multi">多元拟合→反解→验证</option>
+                    <option value="fork">拟合→分支→汇聚</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiRunChain()" data-bi="⛓ 执行任务链|⛓ Run chain">⛓ 执行任务链</button>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiChainDemo()" data-bi="▶ 装载示例数据|▶ Load demo">▶ 装载示例数据</button>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                  <textarea id="neChainData" rows="2" class="demo-memory-input" style="flex:1;min-width:160px;resize:vertical;font-family:monospace;font-size:12px;" placeholder="每行一个数据点：x,y 或 x1,x2,y" data-bi-ph="One point per line: x,y or x1,x2,y"></textarea>
+                  <input type="number" id="neChainY" class="demo-memory-input" style="width:90px;" placeholder="反解 y" data-bi-ph="Inverse target y">
+                </div>
+                <div id="neChainResult" style="font-size:11.5px;line-height:1.7;color:var(--text);"></div>
+              </div>
             </div>
           </div>
 
@@ -10489,13 +10508,15 @@ const NeuralEngine = {
   ensure: function () {
     if (typeof GAME === 'undefined') return null;
     if (!GAME.neural || typeof GAME.neural !== 'object' || !Array.isArray(GAME.neural.nodes)) {
-      GAME.neural = { v: 1, created: Date.now(), nodes: [], synapses: [], external: [], runs: [],
-        stats: { builds: 0, propagations: 0, orchestrations: 0 } };
+      GAME.neural = { v: 1, created: Date.now(), nodes: [], synapses: [], external: [], runs: [], chains: [],
+        stats: { builds: 0, propagations: 0, orchestrations: 0, chains: 0 } };
     }
     if (!Array.isArray(GAME.neural.synapses)) GAME.neural.synapses = [];
     if (!Array.isArray(GAME.neural.external)) GAME.neural.external = [];
     if (!Array.isArray(GAME.neural.runs)) GAME.neural.runs = [];
-    if (!GAME.neural.stats) GAME.neural.stats = { builds: 0, propagations: 0, orchestrations: 0 };
+    if (!Array.isArray(GAME.neural.chains)) GAME.neural.chains = []; // 第70轮：任务依赖编排
+    if (!GAME.neural.stats) GAME.neural.stats = { builds: 0, propagations: 0, orchestrations: 0, chains: 0 };
+    if (typeof GAME.neural.stats.chains !== 'number') GAME.neural.stats.chains = 0;
     return GAME.neural;
   },
 
@@ -10749,6 +10770,284 @@ const NeuralEngine = {
     return { ok: consensus.ok, evidence: evidence, consensus: consensus, run: run };
   },
 
+  // ═══════════════════════════════════════════════════════════
+  // 第70轮：任务依赖编排（Chain）——把专家神经元串成 DAG，
+  // 前一步的真实输出作为后一步输入。确定性数据流管道 + 拓扑排序 +
+  // 环检测 + 失败传播（不虚构）。诚实边界：不是"思维链/自主规划/AGI"。
+  // ═══════════════════════════════════════════════════════════
+
+  // 可用算子：每个 op 真调已有确定性引擎，输入 via refs（上一步输出），返回 { ok, out, detail }
+  OPS: ['fit', 'forward', 'inverse', 'verify', 'fitMulti', 'forwardMulti', 'inverseMulti',
+    'verifyMulti', 'dimCheck', 'recall', 'propagate', 'aggregate'],
+
+  // 预设链：fit→inverse→verify（单变量）；multi→inverse→verify（多元）；分支汇聚（fit 分歧 + verify/dim 汇聚）
+  presets: function () {
+    return {
+      unary: {
+        zh: '拟合 → 反解 → 验证', en: 'Fit → Inverse → Verify',
+        steps: [
+          { id: 'fit', op: 'fit', args: { data: null } },
+          { id: 'inverse', op: 'inverse', deps: ['fit'], map: { formula: 'model' }, args: { y: 11 } },
+          { id: 'verify', op: 'verify', deps: ['fit'], map: { formula: 'model' } }
+        ]
+      },
+      multi: {
+        zh: '多元拟合 → 反解 → 验证', en: 'Multi-fit → Inverse → Verify',
+        steps: [
+          { id: 'fitMulti', op: 'fitMulti', args: { data: null } },
+          { id: 'inverseMulti', op: 'inverseMulti', deps: ['fitMulti'], map: { model: 'model' }, args: { idx: 0, xs: [1, 2], y: 12 } },
+          { id: 'verifyMulti', op: 'verifyMulti', deps: ['fitMulti'], map: { model: 'model' } }
+        ]
+      },
+      fork: {
+        zh: '拟合 → 分支（反解 ∥ 量纲）→ 汇聚', en: 'Fit → Fork (inverse ∥ dimension) → Join',
+        steps: [
+          { id: 'fit', op: 'fit', args: { data: null } },
+          { id: 'inverse', op: 'inverse', deps: ['fit'], map: { formula: 'model' }, args: { y: 11 } },
+          { id: 'dim', op: 'dimCheck', args: { lawId: 'newton2' } },
+          { id: 'join', op: 'aggregate', deps: ['inverse', 'dim'], map: { a: 'value', b: 'ok' } }
+        ]
+      }
+    };
+  },
+
+  _opLabel: function (op) {
+    const z = {
+      fit: ['拟合公式', 'Fit formula'], forward: ['正向求值', 'Forward'], inverse: ['反解自变量', 'Inverse'],
+      verify: ['验证公式', 'Verify formula'], fitMulti: ['多元拟合', 'Multi-fit'],
+      forwardMulti: ['多元正向', 'Multi forward'], inverseMulti: ['多元反解', 'Multi inverse'],
+      verifyMulti: ['多元验证', 'Multi verify'], dimCheck: ['量纲校验', 'Dimension check'],
+      recall: ['知识召回', 'Recall'], propagate: ['信号扩散', 'Diffuse'], aggregate: ['证据汇聚', 'Join evidence']
+    };
+    const p = z[op] || [op, op]; return bi(p[0], p[1]);
+  },
+
+  // 拓扑排序 + 环检测：返回 { order, error }
+  _topo: function (steps) {
+    const byId = {}, ids = [];
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      if (!s || !s.id || ids.indexOf(s.id) >= 0) return { error: 'duplicate-or-missing-id' };
+      ids.push(s.id); byId[s.id] = s;
+    }
+    const indeg = {}, adj = {};
+    ids.forEach(function (id) { indeg[id] = 0; adj[id] = []; });
+    for (let i = 0; i < steps.length; i++) {
+      (steps[i].deps || []).forEach(function (d) {
+        if (!byId[d]) return; // 未知依赖在 run 里判失败，不影响拓扑结构
+        indeg[steps[i].id]++; adj[d].push(steps[i].id);
+      });
+    }
+    const queue = ids.filter(function (id) { return indeg[id] === 0; });
+    const order = [];
+    while (queue.length) {
+      const id = queue.shift(); order.push(id);
+      adj[id].forEach(function (n) { indeg[n]--; if (indeg[n] === 0) queue.push(n); });
+    }
+    if (order.length !== ids.length) return { error: 'cycle' };
+    return { order: order };
+  },
+
+  // 执行单个 op：args 已包含从 deps 映射来的输入（或失败标记）
+  _runOp: function (step, args) {
+    const C = (typeof CognitionBase !== 'undefined') ? CognitionBase : null;
+    const out = {}, op = step.op;
+    let detail = '', ok = false;
+    try {
+      if (op === 'fit') {
+        const pts = C.math.parsePoints(args.data);
+        if (pts.length >= 3) {
+          const d = C.math.discover(pts);
+          if (d && d.best) { out.model = d.best; out.expr = d.best.expr; out.r2 = d.best.r2;
+            detail = d.best.expr + ' · R²=' + Number(d.best.r2).toFixed(4); ok = true; }
+        } else detail = '数据不足（需 ≥3 点）';
+      } else if (op === 'forward' || op === 'inverse') {
+        const f = args.formula;
+        if (f && typeof f === 'object') {
+          const v = (op === 'forward') ? C.math.forward(f, args.x) : C.math.inverse(f, args.y);
+          if (isFinite(v)) { out.value = v; detail = (op === 'forward' ? 'f(' + args.x + ') = ' : 'f⁻¹(' + args.y + ') = ') + Number(v).toFixed(4); ok = true; }
+          else detail = '无解或不可反解';
+        } else detail = '无有效公式输入';
+      } else if (op === 'verify') {
+        const f = args.formula, pts = C.math.parsePoints(args.data);
+        if (f && pts.length >= 2) {
+          const v = C.math.verify(f, pts);
+          out.r2 = v.r2; out.ok = v.ok; out.mape = v.mape;
+          detail = 'R²=' + Number(v.r2).toFixed(4) + ' · ' + (v.ok ? '吻合' : '不吻合'); ok = true;
+        } else detail = '无公式或数据不足';
+      } else if (op === 'fitMulti') {
+        const mr = C.math.parseMulti(args.data);
+        if (mr.rows && mr.rows.length >= 3) {
+          const m = C.math.fitMulti(mr.rows);
+          if (m) { out.model = m; out.expr = m.expr; out.r2 = m.r2; out.k = m.k;
+            detail = m.expr + ' · R²=' + Number(m.r2).toFixed(4); ok = true; }
+          else detail = '共线/奇异，拒绝拟合';
+        } else detail = '数据不足（需 ≥3 行）';
+      } else if (op === 'forwardMulti' || op === 'inverseMulti') {
+        const m = args.model;
+        if (m && typeof m === 'object' && Array.isArray(m.beta)) {
+          const v = (op === 'forwardMulti') ? C.math.forwardMulti(m, args.xs)
+            : C.math.inverseMulti(m, Number(args.idx) || 0, args.xs, args.y);
+          if (isFinite(v)) { out.value = v; detail = '结果 = ' + Number(v).toFixed(4); ok = true; }
+          else detail = '无解或系数为零';
+        } else detail = '无有效多元模型输入';
+      } else if (op === 'verifyMulti') {
+        const m = args.model, mr = C.math.parseMulti(args.data);
+        if (m && mr.rows && mr.rows.length >= 2) {
+          const v = C.math.verifyMulti(m, mr.rows);
+          out.r2 = v.r2; out.ok = v.ok;
+          detail = 'R²=' + Number(v.r2).toFixed(4) + ' · ' + (v.ok ? '吻合' : '不吻合'); ok = true;
+        } else detail = '无模型或数据不足';
+      } else if (op === 'dimCheck') {
+        const law = C.physics.lawById(args.lawId || 'newton2');
+        let r;
+        if (args.lhs && args.rhs) r = C.physics.dimCheckCustom(args.lhs, args.rhs);
+        else r = C.physics.dimCheck(args.lawId || 'newton2');
+        out.ok = !!r.ok; out.lhs = r.lhs || (law && law.expr) || ''; out.rhs = r.rhs || '';
+        detail = out.lhs + ' → ' + (r.ok ? '齐次' : '不齐'); ok = true; // 校验执行成功（ok 字段才是结论）
+      } else if (op === 'recall') {
+        let r = [];
+        if (args.kind === 'factor' && typeof SoulWeave !== 'undefined') r = SoulWeave.recall(args.query, 4, { noCredit: true }) || [];
+        else if (args.kind === 'base') r = C.recallForChat(args.query, 4) || [];
+        else if (typeof HyperPool !== 'undefined') r = HyperPool.recall(args.query, 4) || [];
+        out.hits = r.map(function (x) { return (x.kindLabel || '') + ' ' + String(x.body || '').slice(0, 60); });
+        out.count = r.length; detail = '召回 ' + r.length + ' 条'; ok = true;
+      } else if (op === 'propagate') {
+        const pr = NeuralEngine.propagate(args.query || '', { limit: 4 });
+        out.count = pr.activated.length;
+        out.hits = pr.activated.map(function (x) { return '[' + x.kindLabel + '] ' + x.body.slice(0, 50); });
+        detail = '激活 ' + pr.activated.length + ' 个神经元'; ok = true;
+      } else if (op === 'aggregate') {
+        // 汇聚：只汇总前两步的真实结论，不做新推断
+        out.a = args.a; out.b = args.b;
+        out.ok = !!args.a && !!args.b;
+        detail = '汇聚 a=' + JSON.stringify(args.a) + ' · b=' + JSON.stringify(args.b) + ' → ' + (out.ok ? 'both-true' : 'not-both'); ok = true;
+      } else detail = '未知算子 ' + op;
+    } catch (e) { detail = '执行异常：' + (e && e.message ? e.message : 'error'); }
+    return { ok: ok, out: out, detail: String(detail).slice(0, 220) };
+  },
+
+  // 执行 DAG：steps = [{id, op, deps:[id], map:{argKey: depOutKey}, args:{}}]
+  chain: function (steps, opts) {
+    opts = opts || {};
+    if (!Array.isArray(steps) || !steps.length) return { ok: false, error: 'empty', steps: [], order: [] };
+    if (steps.length > 12) return { ok: false, error: 'too-many-steps', steps: [], order: [] };
+    const topo = NeuralEngine._topo(steps);
+    if (topo.error) {
+      const run = { ok: false, error: topo.error, steps: [], order: [], chains: 0,
+        consensus: { ok: false, claim: NeuralEngine._chainClaim(topo.error) } };
+      return run;
+    }
+    const byId = {}; steps.forEach(function (s) { byId[s.id] = s; });
+    const results = {}, executed = [];
+    for (let i = 0; i < topo.order.length; i++) {
+      const s = byId[topo.order[i]];
+      const rec = { id: s.id, op: s.op, label: NeuralEngine._opLabel(s.op), ok: false, skipped: false, detail: '', out: {} };
+      // 依赖失败传播 + 输出映射（ref 注入）
+      const args = {};
+      Object.keys(s.args || {}).forEach(function (k) { args[k] = s.args[k]; });
+      let upstreamFailed = false, failReason = '';
+      (s.deps || []).forEach(function (d) {
+        const dr = results[d];
+        if (!dr || dr.skipped || !dr.ok) { upstreamFailed = true; failReason = '上游「' + d + '」未产出可用结果'; return; }
+      });
+      if (!upstreamFailed) {
+        Object.keys(s.map || {}).forEach(function (argKey) {
+          const outKey = s.map[argKey];
+          (s.deps || []).forEach(function (d) {
+            const dr = results[d];
+            if (dr && outKey in dr.out) args[argKey] = dr.out[outKey];
+          });
+        });
+        if (NeuralEngine.OPS.indexOf(s.op) < 0) { upstreamFailed = true; failReason = '未知算子'; }
+      }
+      if (upstreamFailed) {
+        rec.skipped = true; rec.ok = false; rec.detail = '跳过：' + failReason + '（不虚构结果）';
+      } else {
+        const r = NeuralEngine._runOp(s, args);
+        rec.ok = r.ok; rec.detail = r.detail; rec.out = r.out;
+      }
+      results[s.id] = rec; executed.push(rec);
+    }
+    const succeeded = executed.filter(function (r) { return r.ok; }).length;
+    const consensus = { ok: succeeded === executed.length && succeeded > 0,
+      total: executed.length, succeeded: succeeded,
+      claim: NeuralEngine._chainClaim(null, succeeded, executed.length) };
+    const run = { ok: consensus.ok, error: null, steps: executed, order: topo.order,
+      outputs: results, final: results[topo.order[topo.order.length - 1]] || null,
+      consensus: consensus, ts: Date.now(), opts: { limit: 12 } };
+    NeuralEngine.weldChain(run);
+    const n = NeuralEngine.ensure();
+    n.chains.unshift({ ts: run.ts, order: run.order, total: consensus.total,
+      succeeded: consensus.succeeded, ok: consensus.ok,
+      summary: executed.map(function (r) { return r.id + ':' + (r.ok ? 'ok' : (r.skipped ? 'skip' : 'fail')); }).join(' → '),
+      final: run.final ? String(run.final.detail || '').slice(0, 120) : '' });
+    if (n.chains.length > 20) n.chains.length = 20;
+    n.stats.chains = (Number(n.stats.chains) || 0) + 1;
+    if (typeof saveGame === 'function') saveGame();
+    return run;
+  },
+
+  _chainClaim: function (error, succ, total) {
+    if (error === 'cycle') return bi('检测到循环依赖，已拒绝执行——有向无环图不允许回环。', 'Cycle detected — refused; a DAG cannot contain loops.');
+    if (error === 'duplicate-or-missing-id') return bi('步骤 id 缺失或重复，已拒绝执行。', 'Missing or duplicate step id — refused.');
+    if (error === 'empty') return bi('无步骤，未执行。', 'No steps — nothing executed.');
+    if (error === 'too-many-steps') return bi('步骤过多，已拒绝。', 'Too many steps — refused.');
+    return bi('确定性数据流：' + succ + '/' + total + ' 步成功。每步只调用本机真实引擎、前步输出作后步输入；失败即停，不补全、不虚构。不是思维链、自主规划或 AGI。',
+      'Deterministic dataflow: ' + succ + '/' + total + ' steps succeeded. Each step calls a real local engine with prior output as input; failure halts — no filling in, no fabrication. Not a chain-of-thought, autonomous planner, or AGI.');
+  },
+
+  // 预设链入口：填充数据后执行
+  runPreset: function (name, opts) {
+    const p = NeuralEngine.presets()[name];
+    if (!p) return { ok: false, error: 'unknown-preset', steps: [], order: [] };
+    opts = opts || {};
+    const steps = JSON.parse(JSON.stringify(p.steps));
+    steps.forEach(function (s) {
+      if (s.args && s.args.data === null) s.args.data = opts.data || '';
+      // 验证步骤复用同一份数据（验证的公式来自上游 ref，数据来自这里）
+      if ((s.op === 'verify' || s.op === 'verifyMulti') && opts.data) { if (!s.args) s.args = {}; s.args.data = opts.data; }
+      if (s.op === 'inverse' && s.args && opts.y != null) s.args.y = Number(opts.y);
+      if (s.op === 'inverseMulti' && s.args) {
+        if (opts.idx != null) s.args.idx = Number(opts.idx);
+        if (opts.y != null) s.args.y = Number(opts.y);
+        if (opts.xs != null) s.args.xs = opts.xs;
+      }
+      if (s.op === 'dimCheck' && s.args) {
+        if (opts.lawId) s.args.lawId = opts.lawId;
+        if (opts.lhs) s.args.lhs = opts.lhs;
+        if (opts.rhs) s.args.rhs = opts.rhs;
+      }
+      if (s.op === 'recall' || s.op === 'propagate') {
+        if (opts.query) s.args.query = opts.query;
+        if (opts.kind) s.args.kind = opts.kind;
+      }
+    });
+    const run = NeuralEngine.chain(steps, opts);
+    run.preset = name; run.presetLabel = bi(p.zh, p.en);
+    return run;
+  },
+
+  weldChain: function (run) {
+    try {
+      if (!run || !run.order || !run.order.length) return '';
+      const body = bi('任务链', 'Task chain') + '「' + run.order.join('→') + '」｜' +
+        run.consensus.succeeded + '/' + run.consensus.total + ' ' + bi('步成功', 'steps ok') +
+        (run.final ? ' · ' + String(run.final.detail || '').slice(0, 80) : '');
+      const p = HyperPool.load();
+      const id = HyperPool._sig('neural|chain|' + body);
+      const ex = p.functions[id];
+      if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.uses = (Number(ex.uses) || 0) + 1; ex.t = Date.now(); }
+      else p.functions[id] = { id: id, kind: 'neural', sig: id, body: body.slice(0, 280),
+        w: 1, uses: 0, t: Date.now(), base: true, ref: 'chain' };
+      p.edges.push({ id: HyperPool._sig('neural|chain|' + id + '|' + p.edges.length),
+        nodes: [id], kinds: ['neural'], t: Date.now(), w: 1, base: true });
+      if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+      HyperPool.persist();
+      return id;
+    } catch (e) { return ''; }
+  },
+
   weldRun: function (run) {
     try {
       const body = bi('神经协同任务', 'Neural task') + '「' + run.task + '」｜' +
@@ -10817,8 +11116,9 @@ const NeuralEngine = {
     const n = NeuralEngine.ensure() || {};
     return { nodes: ((n.nodes || []).length), synapses: ((n.synapses || []).length),
       external: ((n.external || []).length), runs: ((n.runs || []).length),
+      chains: ((n.chains || []).length),
       builds: ((n.stats || {}).builds) || 0, propagations: ((n.stats || {}).propagations) || 0,
-      orchestrations: ((n.stats || {}).orchestrations) || 0 };
+      orchestrations: ((n.stats || {}).orchestrations) || 0, chainRuns: ((n.stats || {}).chains) || 0 };
   },
 
   // ── UI ───────────────────────────────────────────────────
@@ -10860,13 +11160,41 @@ const NeuralEngine = {
     this._set('neOrchResult', '<div style="color:var(--muted);">' + esc(r.consensus.claim) + '</div>' + ev);
     this.render();
   },
+  uiChainDemo: function () {
+    const sel = (document.getElementById('neChainPreset') || {}).value || 'unary';
+    const data = document.getElementById('neChainData'), y = document.getElementById('neChainY');
+    if (data) data.value = (sel === 'multi') ? '1,0,5\n0,1,1\n1,1,4\n2,1,7\n1,2,3\n2,2,6' : '1,3\n2,5\n3,7\n4,9\n5,11';
+    if (y) y.value = (sel === 'multi') ? '12' : '11';
+    this._set('neChainResult', bi('示例数据已装载，点「执行任务链」。', 'Demo loaded — press Run chain.'));
+  },
+  uiRunChain: function () {
+    const sel = (document.getElementById('neChainPreset') || {}).value || 'unary';
+    const data = (document.getElementById('neChainData') || {}).value || '';
+    const yRaw = (document.getElementById('neChainY') || {}).value;
+    const opts = { data: data };
+    if (yRaw !== '' && yRaw != null) opts.y = Number(yRaw);
+    if (sel === 'multi') { opts.idx = 0; opts.xs = [1, 2]; }
+    const r = NeuralEngine.runPreset(sel, opts);
+    if (r.error) { this._set('neChainResult', '<span style="color:var(--muted);">' + esc(r.consensus ? r.consensus.claim : r.error) + '</span>'); this.render(); return; }
+    const head = '<div style="color:var(--muted);margin-bottom:6px;">' + esc(r.consensus.claim) + '</div>';
+    const steps = (r.steps || []).map(function (s, i) {
+      return '<div style="margin:3px 0;padding-left:8px;border-left:2px solid ' + (s.ok ? 'var(--acc)' : 'var(--muted)') + ';">' +
+        '<b>' + (i + 1) + '. ' + esc(s.label || s.id) + '</b> <span style="color:' + (s.ok ? 'var(--acc)' : 'var(--muted)') + ';">' +
+        (s.ok ? bi('✓', '✓') : (s.skipped ? bi('⊘ 跳过', '⊘ skipped') : bi('✗ 失败', '✗ failed'))) + '</span> · ' + esc(s.detail) + '</div>';
+    }).join('');
+    const flow = '<div style="color:var(--muted);font-size:10.5px;margin-top:5px;">' + bi('拓扑序', 'Topological order') + ': ' +
+      esc((r.order || []).join(' → ')) + '</div>';
+    this._set('neChainResult', head + steps + flow);
+    this.render();
+  },
   render: function () {
     const s = NeuralEngine.stats();
     this._set('neStats',
       '<span class="value-pill">' + bi('神经元', 'Neurons') + ' ' + s.nodes + '</span> ' +
       '<span class="value-pill">' + bi('突触', 'Synapses') + ' ' + s.synapses + '</span> ' +
       '<span class="value-pill">' + bi('外部注入', 'External') + ' ' + s.external + '</span> ' +
-      '<span class="value-pill">' + bi('协同执行', 'Orchestrations') + ' ' + s.orchestrations + '</span>');
+      '<span class="value-pill">' + bi('协同执行', 'Orchestrations') + ' ' + s.orchestrations + '</span> ' +
+      '<span class="value-pill">' + bi('任务链', 'Chains') + ' ' + (s.chains || 0) + '</span>');
   }
 };
 try { NeuralEngine.render(); } catch (e) {}
@@ -14159,12 +14487,21 @@ async function importMemories(event) {
               ok: !!e.ok, detail: String(e.detail || '').slice(0, 260), confidence: Math.max(0, Math.min(1, Number(e.confidence) || 0)) };
           }) };
       });
+      // 第70轮：任务链记录（轻量摘要；步骤输出的对象不落盘，避免公式对象膨胀）
+      const cleanChains = (Array.isArray(nt.chains) ? nt.chains : []).slice(0, 20).filter(function (c) {
+        return c && Array.isArray(c.order) && c.order.length > 0;
+      }).map(function (c) {
+        return { ts: Math.max(0, Number(c.ts) || 0),
+          order: (c.order || []).slice(0, 12).map(function (x) { return String(x).slice(0, 24); }),
+          total: Math.max(0, Number(c.total) || 0), succeeded: Math.max(0, Number(c.succeeded) || 0),
+          ok: !!c.ok, summary: String(c.summary || '').slice(0, 160), final: String(c.final || '').slice(0, 120) };
+      });
       const ns = (nt.stats && typeof nt.stats === 'object') ? nt.stats : {};
       GAME.neural = { v: 1, created: Math.max(0, Number(nt.created) || 0), nodes: [], synapses: [],
-        external: cleanExternal, runs: cleanRuns,
+        external: cleanExternal, runs: cleanRuns, chains: cleanChains,
         stats: { builds: Math.max(0, Number(ns.builds) || 0), propagations: Math.max(0, Number(ns.propagations) || 0),
-          orchestrations: Math.max(0, Number(ns.orchestrations) || 0) } };
-      extrasRestored += cleanExternal.length + cleanRuns.length;
+          orchestrations: Math.max(0, Number(ns.orchestrations) || 0), chains: Math.max(0, Number(ns.chains) || 0) } };
+      extrasRestored += cleanExternal.length + cleanRuns.length + cleanChains.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
