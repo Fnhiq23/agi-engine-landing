@@ -3527,6 +3527,8 @@ function sessMigrate() {
 
 // 切到某个会话：先镜像当前，再载入目标，然后重绘对话区
 function sessSwitch(id) {
+  if (id === GAME.activeSessionId) return false;
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); // 切换即放弃当前生成，避免卡死与串台
   sessSyncCurrent();
   const target = GAME.chatSessions.find(function (s) { return s && s.id === id; });
   if (!target) return false;
@@ -3539,6 +3541,7 @@ function sessSwitch(id) {
 
 // 新建会话
 function sessNew() {
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   sessSyncCurrent();
   const id = sessNewId();
   GAME.chatSessions.unshift({
@@ -3569,6 +3572,7 @@ function sessDelete(id) {
   const s = GAME.chatSessions.find(function (x) { return x && x.id === id; });
   if (!s) return;
   if (!window.confirm(bi('删除这段对话？此操作不可撤销。', 'Delete this chat? This cannot be undone.'))) return;
+  if (id === GAME.activeSessionId && typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   GAME.chatSessions = GAME.chatSessions.filter(function (x) { return x && x.id !== id; });
   if (!GAME.chatSessions.length) {
     const nid = sessNewId();
@@ -4348,6 +4352,7 @@ function kbExportChats(format) {
 
 function kbClearChats() {
   if (!confirm(bi('清空当前对话的消息？其它对话会保留，此操作不可撤销。', 'Clear messages in this chat? Other chats are kept. This cannot be undone.'))) return;
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   GAME.chatHistory = [];
   if (typeof saveGame === 'function') saveGame();
   const el = document.getElementById('chatHistory');
@@ -5367,8 +5372,7 @@ function chatMarkTruncated(bubble, receivedText) {
 }
 // 续写：把已收到内容与用户原问题作为上下文，让模型接着写（不重复开头）
 function chatContinue(btn) {
-  if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
-  chatAbort = null; chatSetBusy(false);
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const partial = (btn && btn.dataset.partial) || '';
   const q = (wrap && wrap.dataset.q) || chatLastUserText;
@@ -5381,8 +5385,7 @@ function chatContinue(btn) {
 }
 
 function chatRegen(btn) {
-  if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
-  chatAbort = null; chatSetBusy(false);
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const q = (wrap && wrap.dataset.q) || chatLastUserText;
   if (!q) return;
@@ -5393,13 +5396,31 @@ function chatRegen(btn) {
   }
   sendChat(q, { reuseUser: true });
 }
-function chatStop() {
-  chatStopped = true;
+// 统一中断：幂等复位所有"生成中"状态。供停止生成、切换/新建/删除/清空会话共用。
+// 修复：切换/清空会话时若不清状态，pending 脱离 DOM 导致 finish() 永不执行，
+// 按钮永久卡"发送中"、后续所有消息被 sendChat 的 `if(chatAbort)return` 吞掉——"对话断了"。
+function abortActiveChat(opts) {
+  const o = opts || {};
+  chatStopped = true; // 让在途 relayGenerate 循环/回调识别为停止，不再回写内容
   if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
-  chatAbort = null; chatSetBusy(false);
-  const pending = document.querySelector('.chat-pending .demo-msg');
-  if (pending) { pending.innerHTML = bi('已停止生成', 'Generation stopped'); pending.closest('.chat-pending').classList.remove('chat-pending'); }
+  chatAbort = null;
+  chatSetBusy(false);
+  if (!o.keepPending) {
+    const pend = document.querySelectorAll('.chat-pending');
+    pend.forEach(function (node) {
+      if (!o.silent) {
+        const b = node.querySelector('.demo-msg');
+        if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+      }
+      node.classList.remove('chat-pending');
+    });
+  }
   chatScroll();
+}
+function chatStop() {
+  abortActiveChat();
+  // 停止后把最后的问题放回输入框，用户可直接改词重试，不必重打
+  chatRestoreText(chatLastUserText);
 }
 // ── 第31轮：平台代付免费模型（只读探测 + 真实聊天 + 自适应 UI）──
 // 探测免费模型可用性。第32轮：优先 GET /api/model/providers（含 public 免 Key provider，
@@ -6952,8 +6973,7 @@ function relayBaseInitUI() {
 }
 // "继续写下去"：把当前全文作种子，再起一轮永动
 function chatContinueRelay(btn) {
-  if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
-  chatAbort = null; chatSetBusy(false);
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const bubble = wrap && wrap.querySelector('.demo-msg');
   const seed = bubble ? String(bubble.dataset.raw || '') : '';
@@ -7155,7 +7175,10 @@ function sendChat(preset, opts) {
   if (!input) return;
   const given = (typeof preset === 'string' && preset.trim()) ? preset.trim() : '';
   const text = given || input.value.trim();
-  if (!text || chatAbort) return;
+  if (!text) return;
+  // 正在生成时用户又发新消息：不再静默吞掉。先中断旧生成再发新的——
+  // 否则按钮卡"发送中"、用户输入凭空消失（"对话断了"的体感来源）。
+  if (chatAbort) { if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); }
   chatLastUserText = text;
   // build: 记录本机交互时间，供身份层 Heartbeat 时间连续感（非后台心跳）
   if (typeof idTouchInteraction === 'function') { try { idTouchInteraction(); } catch (e) {} }
@@ -7347,6 +7370,7 @@ function sendChat(preset, opts) {
         } else {
           finish(); const b = bubble();
           if (b) b.innerHTML = relayErrorHtml(lastErr, tries);
+          chatRestoreText(text); // 网络/异常路径同样保留用户问题，避免输入丢失
           chatStopped = false; chatScroll();
         }
       });
