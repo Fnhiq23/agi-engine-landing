@@ -1281,6 +1281,25 @@ input::placeholder, textarea::placeholder { color: #6b7684; opacity: 1; }
 .chat-head { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .chat-mode-badge { font-size: 12px; padding: 5px 12px; }
 
+/* ── 多会话：头部按钮 + 会话目录抽屉 ── */
+.chat-head-left { display:flex; align-items:center; gap:6px; min-width:0; flex:1; }
+.sess-btn { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); font-size:12px; cursor:pointer; white-space:nowrap; }
+.sess-btn:hover { border-color:var(--acc); color:var(--acc); }
+.sess-btn.sess-new { border-color:var(--acc); color:var(--acc); font-weight:600; }
+.sess-cur { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px; }
+.sess-drawer { border:1px solid var(--border); border-radius:12px; background:var(--surface); margin:8px 0; padding:10px; max-height:320px; overflow-y:auto; }
+.sess-drawer-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:13px; }
+.sess-drawer-close { background:none; border:none; color:var(--muted); font-size:20px; line-height:1; cursor:pointer; }
+.sess-list { display:flex; flex-direction:column; gap:6px; }
+.sess-item { display:flex; align-items:center; gap:4px; border:1px solid var(--border); border-radius:10px; padding:2px; }
+.sess-item.active { border-color:var(--acc); background:rgba(0,229,160,.06); }
+.sess-open { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:none; color:var(--text); text-align:left; padding:6px 8px; cursor:pointer; min-width:0; }
+.sess-title { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.sess-meta { font-size:11px; color:var(--muted); }
+.sess-act { background:none; border:none; color:var(--muted); font-size:16px; cursor:pointer; padding:4px 8px; }
+.sess-act:hover { color:var(--acc); }
+@media(max-width:520px){ .sess-cur { max-width:96px; } .sess-btn span:last-child { display:none; } }
+
 /* 聊天区高度：充分利用手机竖屏，横屏也不塌 */
 .demo-chat {
   height: clamp(280px, 50dvh, 620px) !important;
@@ -1721,8 +1740,20 @@ h1, h2, h3 { line-height: 1.25; }
     <section class="tab-panel" id="tab-chat">
       <div class="card chat-card">
         <div class="card-title chat-head">
-          <span>AGI Assistant</span>
+          <div class="chat-head-left">
+            <button type="button" class="sess-btn" onclick="sessToggleList()" aria-label="对话列表" title="对话列表 / Chats" data-bi-title="对话列表|Chats"><span aria-hidden="true">☰</span><span data-bi="对话|Chats">对话</span></button>
+            <button type="button" class="sess-btn sess-new" onclick="sessNew()" aria-label="新对话" title="开启新对话 / New chat" data-bi-title="开启新对话|New chat"><span aria-hidden="true">＋</span><span data-bi="新对话|New">新对话</span></button>
+            <span class="sess-cur" id="sessCurTitle" title="当前对话"></span>
+          </div>
           <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
+        </div>
+        <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
+        <div class="sess-drawer" id="sessDrawer" style="display:none;">
+          <div class="sess-drawer-head">
+            <strong data-bi="我的对话|My chats">我的对话</strong>
+            <button type="button" class="sess-drawer-close" onclick="sessToggleList()" aria-label="关闭" data-bi-title="关闭|Close">×</button>
+          </div>
+          <div class="sess-list" id="sessList"></div>
         </div>
         <div class="chat-shell">
           <!-- 第47轮：移除常驻的免费聊天状态条；数据去向披露迁移到模式徽章 title（悬停可见），对话页不再被提示条占据 -->
@@ -2057,7 +2088,7 @@ h1, h2, h3 { line-height: 1.25; }
           </div>
           <div id="kbChatList" style="max-height:420px;overflow-y:auto;"></div>
           <div id="kbChatCount" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
-          <button class="btn btn-secondary btn-sm" style="margin-top:10px;color:var(--acc);" onclick="kbClearChats()">清空聊天记录</button>
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px;color:var(--acc);" onclick="kbClearChats()" data-bi="清空当前对话|Clear this chat">清空当前对话</button>
         </div>
 
         <!-- 超图总池（终局层：对话哈希 → 函数集群 → 函数动态超图） -->
@@ -3170,6 +3201,10 @@ const GAME = {
   onboardXP: 0,
   subscription: null,
   chatHistory: [],
+  // 多会话：chatHistory 仍是「当前会话」消息数组（兼容全部旧引用），
+  // chatSessions 保存所有会话；切换/存档时在两者间双向同步。
+  chatSessions: [],
+  activeSessionId: '',
   // 第34轮：消息反馈仅存本机，不上传给模型厂商或任何服务器
   chatFeedback: [],
   resources: [], // change: 用户主动添加的资源元数据（链接/文档/图片/视频/音频），不上传正文
@@ -3414,7 +3449,188 @@ function hpIngest(prompt, completion, meta) {
   } catch (e) {}
 }
 
+// ═══════════════════════════════════════════════════════════
+// 多会话管理（镜像同步方案：chatHistory=当前会话视图，chatSessions=全量存档）
+// 设计：不改动 chatHistory 的 57 处旧引用，只在存档/切换时双向同步，降低回退风险。
+// ═══════════════════════════════════════════════════════════
+var CHAT_MSGCAP = 400; // 单会话保留上限（原为 50），长会话不再轻易丢历史
+
+function sessNewId() {
+  return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// 从首条用户消息生成会话标题
+function sessTitle(messages) {
+  const arr = Array.isArray(messages) ? messages : [];
+  const first = arr.find(function (m) { return m && m.role === 'user' && m.content; });
+  if (!first) return bi('新对话', 'New chat');
+  return String(first.content).replace(/\s+/g, ' ').slice(0, 24);
+}
+
+// 确保 chatSessions 是数组，且存在一个当前会话
+function sessEnsure() {
+  if (!Array.isArray(GAME.chatSessions)) GAME.chatSessions = [];
+  let cur = GAME.chatSessions.find(function (s) { return s && s.id === GAME.activeSessionId; });
+  if (!cur) {
+    // 没有任何会话时：把现有 chatHistory 作为第一个会话（兼容全新/旧数据）
+    if (!GAME.chatSessions.length) {
+      cur = {
+        id: GAME.activeSessionId || sessNewId(),
+        title: sessTitle(GAME.chatHistory),
+        createdAt: Date.now(), updatedAt: Date.now(),
+        messages: Array.isArray(GAME.chatHistory) ? GAME.chatHistory.slice() : []
+      };
+      GAME.chatSessions.unshift(cur);
+    } else {
+      cur = GAME.chatSessions[0];
+    }
+    GAME.activeSessionId = cur.id;
+  }
+  return cur;
+}
+
+// 把当前 chatHistory 镜像回当前会话（存档/切换前调用，不触发 saveGame，避免递归）
+function sessSyncCurrent() {
+  const cur = sessEnsure();
+  cur.messages = Array.isArray(GAME.chatHistory) ? GAME.chatHistory.slice() : [];
+  if (!cur.title || cur.title === bi('新对话', 'New chat')) cur.title = sessTitle(cur.messages);
+  cur.updatedAt = Date.now();
+  if (typeof sessUpdateTitle === 'function' && document.getElementById('sessCurTitle')) sessUpdateTitle();
+}
+
+// 迁移：loadGame 后调用，把旧版单一 chatHistory 收进会话，用户无感
+function sessMigrate() {
+  if (!Array.isArray(GAME.chatSessions)) GAME.chatSessions = [];
+  const valid = GAME.chatSessions.find(function (s) { return s && s.id === GAME.activeSessionId; });
+  if (!GAME.chatSessions.length) {
+    // 老用户：历史 chatHistory → 第一个会话
+    const id = sessNewId();
+    GAME.chatSessions = [{
+      id: id,
+      title: sessTitle(GAME.chatHistory),
+      createdAt: Date.now(), updatedAt: Date.now(),
+      messages: Array.isArray(GAME.chatHistory) ? GAME.chatHistory.slice() : []
+    }];
+    GAME.activeSessionId = id;
+  } else if (!valid) {
+    // 有会话但指针失效：指向最近更新的一个
+    GAME.chatSessions.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    GAME.activeSessionId = GAME.chatSessions[0].id;
+    GAME.chatHistory = Array.isArray(GAME.chatSessions[0].messages) ? GAME.chatSessions[0].messages.slice() : [];
+  }
+}
+
+// 切到某个会话：先镜像当前，再载入目标，然后重绘对话区
+function sessSwitch(id) {
+  sessSyncCurrent();
+  const target = GAME.chatSessions.find(function (s) { return s && s.id === id; });
+  if (!target) return false;
+  GAME.activeSessionId = target.id;
+  GAME.chatHistory = Array.isArray(target.messages) ? target.messages.slice() : [];
+  saveGame();
+  sessRedrawChat();
+  return true;
+}
+
+// 新建会话
+function sessNew() {
+  sessSyncCurrent();
+  const id = sessNewId();
+  GAME.chatSessions.unshift({
+    id: id, title: bi('新对话', 'New chat'),
+    createdAt: Date.now(), updatedAt: Date.now(), messages: []
+  });
+  GAME.activeSessionId = id;
+  GAME.chatHistory = [];
+  saveGame();
+  sessRedrawChat();
+  sessRenderList();
+}
+
+// 重命名会话（提示框；用户主动）
+function sessRename(id) {
+  const s = GAME.chatSessions.find(function (x) { return x && x.id === id; });
+  if (!s) return;
+  const name = String(window.prompt(bi('给这段对话起个名字：', 'Name this chat:'), s.title || '') || '').trim().slice(0, 40);
+  if (!name) return;
+  s.title = name;
+  s.updatedAt = Date.now();
+  saveGame();
+  sessRenderList();
+}
+
+// 删除会话（不可撤销，明确二次确认）
+function sessDelete(id) {
+  const s = GAME.chatSessions.find(function (x) { return x && x.id === id; });
+  if (!s) return;
+  if (!window.confirm(bi('删除这段对话？此操作不可撤销。', 'Delete this chat? This cannot be undone.'))) return;
+  GAME.chatSessions = GAME.chatSessions.filter(function (x) { return x && x.id !== id; });
+  if (!GAME.chatSessions.length) {
+    const nid = sessNewId();
+    GAME.chatSessions.push({ id: nid, title: bi('新对话', 'New chat'), createdAt: Date.now(), updatedAt: Date.now(), messages: [] });
+  }
+  if (GAME.activeSessionId === id) {
+    GAME.chatSessions.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    GAME.activeSessionId = GAME.chatSessions[0].id;
+    GAME.chatHistory = Array.isArray(GAME.chatSessions[0].messages) ? GAME.chatSessions[0].messages.slice() : [];
+  }
+  saveGame();
+  sessRedrawChat();
+  sessRenderList();
+}
+
+// 重绘对话区（切换/新建/删除后）：重置 chatRestore 幂等标记并重渲染
+function sessRedrawChat() {
+  const history = document.getElementById('chatHistory');
+  if (history) {
+    if (history.dataset) history.dataset.chatRestored = '0';
+    history.innerHTML = '';
+  }
+  if (typeof chatRestore === 'function') chatRestore();
+  if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
+  if (typeof chatScroll === 'function') chatScroll(true);
+  sessUpdateTitle();
+}
+// 仅更新当前会话标题显示（不重绘对话区）
+function sessUpdateTitle() {
+  const cur = (Array.isArray(GAME.chatSessions) && GAME.chatSessions.find(function (s) { return s && s.id === GAME.activeSessionId; })) || null;
+  const titleEl = document.getElementById('sessCurTitle');
+  if (titleEl) titleEl.textContent = cur ? String(cur.title || bi('新对话', 'New chat')) : '';
+}
+
+// 会话目录开关 / 渲染
+function sessToggleList() {
+  const box = document.getElementById('sessDrawer');
+  if (!box) return;
+  const open = box.style.display !== 'flex';
+  box.style.display = open ? 'flex' : 'none';
+  if (open) sessRenderList();
+}
+function sessRenderList() {
+  const box = document.getElementById('sessList');
+  if (!box) return;
+  if (!Array.isArray(GAME.chatSessions)) GAME.chatSessions = [];
+  const sorted = GAME.chatSessions.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  if (!sorted.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">' + esc(bi('还没有对话。', 'No chats yet.')) + '</div>'; return; }
+  box.innerHTML = sorted.map(function (s) {
+    const active = s.id === GAME.activeSessionId;
+    const when = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '';
+    const cnt = Array.isArray(s.messages) ? Math.ceil(s.messages.length / 2) : 0;
+    const sid = String(s.id).replace(/[^A-Za-z0-9]/g, ''); // 内部 id 为纯字母数字；清洗防属性注入
+    return '<div class="sess-item' + (active ? ' active' : '') + '">' +
+      '<button type="button" class="sess-open" onclick="sessSwitch(\'' + sid + '\')">' +
+        '<span class="sess-title">' + esc(String(s.title || bi('新对话', 'New chat'))) + '</span>' +
+        '<span class="sess-meta">' + esc(when) + ' · ' + cnt + ' ' + esc(bi('轮', 'turns')) + '</span>' +
+      '</button>' +
+      '<button type="button" class="sess-act" onclick="sessRename(\'' + sid + '\')" aria-label="' + escAttr(bi('重命名', 'Rename')) + '" title="' + escAttr(bi('重命名', 'Rename')) + '">✎</button>' +
+      '<button type="button" class="sess-act" onclick="sessDelete(\'' + sid + '\')" aria-label="' + escAttr(bi('删除', 'Delete')) + '" title="' + escAttr(bi('删除', 'Delete')) + '">×</button>' +
+    '</div>';
+  }).join('');
+}
+
 function saveGame() {
+  // 多会话：存档前把「当前会话」消息镜像回 chatSessions，保证各会话完整持久。
+  if (typeof sessSyncCurrent === 'function') { try { sessSyncCurrent(); } catch (e) {} }
   // FIX(change): localStorage 配额超限会抛异常并中断调用方（addXP/渲染），
   // 导致内存状态已改、磁盘未落、刷新即丢。失败时明确提示而不是静默崩溃。
   try {
@@ -3440,6 +3656,9 @@ function loadGame() {
       Object.assign(GAME, data);
     }
   } catch (e) { /* fresh start */ }
+
+  // 多会话迁移：把历史遗留的单一 chatHistory 收进第一个会话，做到用户无感、历史不丢。
+  if (typeof sessMigrate === 'function') { try { sessMigrate(); } catch (e) {} }
 
   // Generate referral code
   if (!GAME.referralCode) {
@@ -3577,6 +3796,7 @@ function switchTab(tab) {
     if (typeof chatRestore === 'function') chatRestore();
     if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
     if (typeof chatRefreshMode === 'function') chatRefreshMode();
+    if (typeof sessUpdateTitle === 'function') sessUpdateTitle(); // 多会话：显示当前会话标题
     // 第31轮：后台异步探测免费模型状态（只探测一次），失败静默降级，不阻塞切换。
     if (typeof checkFreeModelStatus === 'function') { try { checkFreeModelStatus(); } catch (e) {} }
   }
@@ -4119,7 +4339,7 @@ function kbExportChats(format) {
 }
 
 function kbClearChats() {
-  if (!confirm('确定清空全部聊天记录？此操作不可撤销。')) return;
+  if (!confirm(bi('清空当前对话的消息？其它对话会保留，此操作不可撤销。', 'Clear messages in this chat? Other chats are kept. This cannot be undone.'))) return;
   GAME.chatHistory = [];
   if (typeof saveGame === 'function') saveGame();
   const el = document.getElementById('chatHistory');
@@ -6945,7 +7165,7 @@ function sendChat(preset, opts) {
       }
       GAME.chatHistory.push({ role: 'user', content: text, time: new Date().toISOString() });
       GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: new Date().toISOString() });
-      if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+      if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
       hpIngest(text, content); // 超图总池：哈希+函数集群+超边
       saveGame();
       if (typeof Analytics !== 'undefined') Analytics.track('llm_response', { len: content.length });
@@ -7004,7 +7224,7 @@ function sendChat(preset, opts) {
         const iso = new Date().toISOString();
         GAME.chatHistory.push({ role: 'user', content: text, time: iso });
         GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel } });
-        if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+        if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
         hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null }); // 超图总池
         saveGame();
         relayArchive(content, { q: text });
@@ -7034,7 +7254,7 @@ function sendChat(preset, opts) {
     if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
     GAME.chatHistory.push({ role: 'user', content: String(text).slice(0, 4000), time: iso, demo: true });
     GAME.chatHistory.push({ role: 'assistant', content: '本地演示：未配置 Key，这不是真实 AI。', time: iso, demo: true });
-    if (GAME.chatHistory.length > 50) GAME.chatHistory = GAME.chatHistory.slice(-50);
+    if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
     saveGame(); finishTurn();
   }
 } // 第31轮：closes sendChat()（BYOK → 平台免费模型 → 本地演示）
