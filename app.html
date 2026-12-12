@@ -2636,6 +2636,26 @@ h1, h2, h3 { line-height: 1.25; }
         <pre id="catalogResult" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0;">点击"列出"查看目录 / Click "List" to view the catalog</pre>
       </div>
 
+      <!-- 第61轮：算力代理（高级/可选，默认关闭）。启用后真实端点藏于服务端 Worker -->
+      <div class="card">
+        <details id="proxyDetails">
+          <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:13px;">高级：服务端算力代理 / Advanced: server-side relay proxy</summary>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;margin:10px 0;">
+            <span data-bi="可选。部署你自己的免费代理后，免费通道请求经你的服务器转发，浏览器不再暴露上游地址。关闭则恢复直连，功能不受影响。|Optional. With your own free proxy, free-channel requests route through your server so upstream addresses are hidden from the browser. Off = direct connection, no functional change.">可选。部署你自己的免费代理后，免费通道请求经你的服务器转发，浏览器不再暴露上游地址。关闭则恢复直连，功能不受影响。</span>
+          </div>
+          <label for="proxyUrl" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="代理地址（https://）.workers.dev|Proxy URL (https://) .workers.dev">代理地址 / Proxy URL</label>
+          <input id="proxyUrl" type="url" placeholder="https://agi-relay.<you>.workers.dev" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+          <label for="proxyToken" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="访问令牌（仅存本机）|Access token (stored on this device only)">访问令牌 / Access token</label>
+          <input id="proxyToken" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="proxyEnabled" style="width:18px;height:18px;">
+            <span data-bi="启用服务端代理|Enable server-side proxy">启用服务端代理 / Enable proxy</span>
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" style="width:100%;min-height:44px;justify-content:center;margin-bottom:8px;" onclick="relayProxySaveUI()" data-bi="保存代理设置|Save proxy settings">保存代理设置 / Save</button>
+          <div id="proxyStatus" style="font-size:12px;color:var(--muted);"></div>
+        </details>
+      </div>
+
       <!-- 实验 POC：默认关闭，不加载任何模块；不宣称零网络请求或完全离线 -->
       <div class="card">
         <div class="card-title">◌ 实验性：浏览器内模型（POC） / Experimental in-browser model (POC)</div>
@@ -3900,6 +3920,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
+  if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 第61轮：回填代理配置
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
     if (typeof vaultRenderSkillSelect === 'function') vaultRenderSkillSelect();
@@ -5732,10 +5753,12 @@ function chatCallDirectFree(messages, signal) {
   });
   const body = { model: DIRECT_FREE.model, messages: safe, max_tokens: 4096 };
   DIRECT_FREE.lastCall = Date.now(); // 仅作统计，不参与限流判断
-  return fetch(DIRECT_FREE.endpoint, {
+  const _headers = { 'Content-Type': 'application/json' };
+  const proxied = relayProxyWrap({ proxyChannel: 'pollin' }, _headers, body);
+  return fetch(proxied ? proxied.url : DIRECT_FREE.endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    headers: proxied ? proxied.headers : _headers,
+    body: JSON.stringify(proxied ? proxied.body : body),
     signal: signal
   }).then(function (res) {
     return res.text().then(function (raw) {
@@ -5780,10 +5803,12 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
   };
   let res;
   try {
-    res = await fetch(DIRECT_FREE.endpoint, {
+    const _headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' };
+    const proxied = relayProxyWrap({ proxyChannel: 'pollin' }, _headers, body);
+    res = await fetch(proxied ? proxied.url : DIRECT_FREE.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
-      body: JSON.stringify(body),
+      headers: proxied ? proxied.headers : _headers,
+      body: JSON.stringify(proxied ? proxied.body : body),
       signal: signal
     });
   } catch (err) {
@@ -6477,6 +6502,81 @@ const RELAY_CFG = {
     key: '0000000000'     // AI Horde 公开的匿名占位值，非密钥
   }
 };
+// 第61轮·服务端代理（免费算力来源保密）：真实端点藏进 Cloudflare Worker，前端只用代号。
+// 默认关闭——关闭时行为与历史完全一致；用户部署 Worker 并在设置页启用后，免费通道请求
+// 统一改写发往 Worker（URL/令牌仅存本机），浏览器里不再出现任何第三方端点。
+const RELAY_PROXY_KEY = 'agi_relay_proxy_cfg';
+const RELAY_PROXY = { enabled: false, url: '', token: '', loaded: false };
+function relayProxyLoad() {
+  if (RELAY_PROXY.loaded) return;
+  RELAY_PROXY.loaded = true;
+  try {
+    const s = JSON.parse(localStorage.getItem(RELAY_PROXY_KEY) || '{}') || {};
+    RELAY_PROXY.enabled = !!s.enabled;
+    RELAY_PROXY.url = (typeof s.url === 'string' && /^https:\/\//i.test(s.url)) ? s.url.replace(/\/$/, '') : '';
+    RELAY_PROXY.token = typeof s.token === 'string' ? s.token : '';
+  } catch (e) {}
+}
+function relayProxyActive() {
+  relayProxyLoad();
+  return !!(RELAY_PROXY.enabled && RELAY_PROXY.url);
+}
+function relayProxySave(s) {
+  try {
+    localStorage.setItem(RELAY_PROXY_KEY, JSON.stringify({
+      enabled: !!s.enabled,
+      url: /^https:\/\//i.test(String(s.url || '').trim()) ? String(s.url).trim().replace(/\/$/, '') : '',
+      token: String(s.token || '').trim()
+    }));
+    RELAY_PROXY.enabled = !!s.enabled;
+    RELAY_PROXY.url = /^https:\/\//i.test(String(s.url || '').trim()) ? String(s.url).trim().replace(/\/$/, '') : '';
+    RELAY_PROXY.token = String(s.token || '').trim();
+    RELAY_PROXY.loaded = true;
+    return true;
+  } catch (e) { return false; }
+}
+// 设置页 UI：保存代理配置
+function relayProxySaveUI() {
+  const u = (document.getElementById('proxyUrl') || {}).value || '';
+  const t = (document.getElementById('proxyToken') || {}).value || '';
+  const e = !!(document.getElementById('proxyEnabled') || {}).checked;
+  const st = document.getElementById('proxyStatus');
+  if (e && !/^https:\/\//i.test(String(u).trim())) {
+    if (st) st.textContent = (typeof AGI_LANG !== 'undefined' && /^zh/i.test(AGI_LANG))
+      ? '请先填写 https:// 开头的代理地址' : 'Enter an https:// proxy URL first';
+    return;
+  }
+  const ok = relayProxySave({ enabled: e, url: u, token: t });
+  if (st) st.textContent = ok
+    ? ((typeof AGI_LANG !== 'undefined' && /^zh/i.test(AGI_LANG))
+        ? (e ? '已保存并启用 · 免费通道请求将经你的代理转发' : '已保存 · 代理未启用（直连）')
+        : (e ? 'Saved & enabled · free channels route through your proxy' : 'Saved · proxy off (direct)'))
+    : 'Save failed';
+}
+// 设置页打开时回填已存配置（由 switchTab 或渲染流程调用）
+function relayProxyFillUI() {
+  relayProxyLoad();
+  const u = document.getElementById('proxyUrl');
+  const t = document.getElementById('proxyToken');
+  const e = document.getElementById('proxyEnabled');
+  if (u) u.value = RELAY_PROXY.url || '';
+  if (t) t.value = RELAY_PROXY.token || '';
+  if (e) e.checked = RELAY_PROXY.enabled;
+}
+// 把 OpenAI 兼容请求改写成发往代理：真实端点→代号，令牌进 header。
+// cfg.proxyChannel 由各通道提供（ovh/kilo/base/pollin/horde）；未提供的通道不走代理。
+function relayProxyWrap(cfg, headers, body) {
+  const ch = cfg && cfg.proxyChannel;
+  if (!relayProxyActive() || !ch) return null;
+  const h = Object.assign({}, headers || {}, { 'X-Relay-Channel': ch });
+  if (RELAY_PROXY.token) h['Authorization'] = 'Bearer ' + RELAY_PROXY.token;
+  // 上游鉴权头不该出现在浏览器→代理这一段（代理服务端自己注入），移除以免冲突。
+  delete h['X-Relay-Auth'];
+  const b = Object.assign({}, body || {});
+  delete b.endpoint; // 防御：绝不把真实端点放进发往代理的 body
+  return { url: RELAY_PROXY.url + '/v1/chat', headers: h, body: b };
+}
+
 // 底座健康缓存：true=可用 / false=不可用 / 0=未探测；带时间戳
 let relayBaseHealth = { ok: -1, at: 0 }; // -1=未探测, 1=在线, 0=离线
 // 探测自有底座是否在线（GET /health，CORS:*）；超时或失败静默降级，不打扰用户。
@@ -6565,7 +6665,12 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   let res;
   try {
     timer = setTimeout(function () { timedOut = true; relayAbort(); }, TIMEOUT_MS);
-    res = await fetch(cfg.endpoint, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: combinedSignal() });
+    // 第61轮·服务端代理：启用后把请求改写发往自有 Worker（真实端点已藏服务端）。
+    const proxied = relayProxyWrap(cfg, headers, body);
+    res = await fetch(proxied ? proxied.url : cfg.endpoint, {
+      method: 'POST', headers: proxied ? proxied.headers : headers,
+      body: JSON.stringify(proxied ? proxied.body : body), signal: combinedSignal()
+    });
     if (timer) { clearTimeout(timer); timer = null; }
   } catch (err) {
     if (timer) { clearTimeout(timer); timer = null; }
@@ -6666,7 +6771,8 @@ function relayChannels() {
           model: 'DeepSeek-V4.1-Flash-1017',
           apiKey: '',
           noStream: true,
-          maxTokens: RELAY_CFG.segMaxTokens
+          maxTokens: RELAY_CFG.segMaxTokens,
+          proxyChannel: 'ovh'
         }, messages, signal, onChunk);
       }
     });
@@ -6683,7 +6789,8 @@ function relayChannels() {
           model: 'kilo-auto/free',
           apiKey: 'public',
           noStream: true,
-          maxTokens: RELAY_CFG.segMaxTokens
+          maxTokens: RELAY_CFG.segMaxTokens,
+          proxyChannel: 'kilo'
         }, messages, signal, onChunk);
       }
     });
@@ -6700,7 +6807,8 @@ function relayChannels() {
           model: base.model,
           apiKey: base.key || '',
           noStream: false,
-          maxTokens: RELAY_CFG.segMaxTokens
+          maxTokens: RELAY_CFG.segMaxTokens,
+          proxyChannel: 'base'
         }, messages, signal, onChunk);
       }
     });
@@ -6721,7 +6829,8 @@ function relayChannels() {
           apiKey: RELAY_CFG.horde.key,
           authHeader: 'Authorization', // Bearer 0000000000 = 匿名
           noStream: true,
-          maxTokens: 900 // 小模型 + 队列制，限制单次长度，靠续写拼全文
+          maxTokens: 900, // 小模型 + 队列制，限制单次长度，靠续写拼全文
+          proxyChannel: 'horde'
         }, messages, signal, onChunk);
       }
     });
