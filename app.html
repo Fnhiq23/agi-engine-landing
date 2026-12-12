@@ -4474,6 +4474,45 @@ var qrcode = function() {
               <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiCross()" data-bi="⇄ 双交叉验证|⇄ Cross-verify">⇄ 双交叉验证</button>
               <div id="cbVerifyResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
             </div>
+
+            <div style="background:var(--bg);border-radius:9px;padding:11px;margin-top:10px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="④ 多变量拟合 · 正反解|④ Multivariate fit · forward/inverse">④ 多变量拟合 · 正反解</div>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:6px;" data-bi="每行 x1,x2,…,y（最后一项是因变量），≥4 行、≥2 个自变量。用多元最小二乘回归出 y=b+Σai·xi，可正向预测、可反解某个 xi。共线/病态数据会拒绝拟合，不虚构。|Each row x1,x2,…,y (last is outcome), ≥4 rows, ≥2 predictors. Multivariate least squares fits y=b+Σai·xi; predict forward or solve any xi. Collinear/singular data is refused.">每行 x1,x2,…,y（最后一项是因变量），≥4 行、≥2 个自变量。用多元最小二乘回归出 y=b+Σai·xi，可正向预测、可反解某个 xi。共线/病态数据会拒绝拟合，不虚构。</div>
+              <textarea id="cbMultiData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="1,2,5&#10;2,1,5&#10;3,3,9&#10;4,2,10&#10;（示例：y = 1·x1 + 2·x2）" data-bi-ph="每行 x1,x2,y / x1,x2,y per line"></textarea>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiFitMulti()" data-bi="∑ 拟合多元公式|∑ Fit multivariate">∑ 拟合多元公式</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input type="text" id="cbMultiX" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="x 值，如 5,3 / 或用 ? 标未知" data-bi-ph="x 值 / x values">
+                <input type="number" id="cbMultiY" class="demo-memory-input" style="width:100px;" placeholder="目标 y（反解用）" data-bi-ph="目标 y / target y">
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiForwardMulti()" data-bi="→ 正向|→ Forward">→ 正向</button>
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiInverseMulti()" data-bi="← 反解 xi|← Solve xi">← 反解 xi</button>
+              </div>
+              <div id="cbMultiResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
+            </div>
+
+            <div style="background:var(--bg);border-radius:9px;padding:11px;margin-top:10px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="⑤ 量纲校验 · 物理方程的量纲齐次性|⑤ Dimension check · dimensional homogeneity">⑤ 量纲校验 · 物理方程的量纲齐次性</div>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:6px;" data-bi="量纲齐次是物理方程成立的必要条件（非充分）。基本量纲：M质量/L长度/T时间/I电流/Θ温度/N物质的量；支持 ·*/^ 与括号。|Dimensional homogeneity is necessary (not sufficient) for a physical equation. Base dims: M/L/T/I/Θ/N; supports ·*/^ and parentheses.">量纲齐次是物理方程成立的必要条件（非充分）。基本量纲：M质量/L长度/T时间/I电流/Θ温度/N物质的量；支持 ·*/^ 与括号。</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <select id="cbDimLaw" class="demo-memory-input" style="width:auto;min-width:150px;" aria-label="dimension law">
+                  <option value="newton2">F = m·a</option><option value="kinetic">Ek = ½·m·v²</option>
+                  <option value="potential">Ep = m·g·h</option><option value="freefall">s = ½·g·t²</option>
+                  <option value="ohm">V = I·R</option><option value="massEnergy">E = m·c²</option>
+                  <option value="pendulum">T = 2π√(L/g)</option><option value="idealGas">P = nRT/V</option>
+                  <option value="coulomb">F = k·q₁q₂/r²</option><option value="density">ρ = m/V</option>
+                  <option value="waveSpeed">v = f·λ</option><option value="uniformAccel">v = v₀+a·t</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiDimCheck()" data-bi="⚖ 校验定律|⚖ Check law">⚖ 校验定律</button>
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiDimCheckAll()" data-bi="✓ 自检全部|✓ Check all">✓ 自检全部</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <input type="text" id="cbDimLhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="左式量纲，如 M·L·T⁻²" data-bi-ph="左式量纲 / LHS dim">
+                <input type="text" id="cbDimRhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="右式量纲，如 M·L/T²" data-bi-ph="右式量纲 / RHS dim">
+                <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiDimCustom()" data-bi="⇄ 自定义校验|⇄ Custom check">⇄ 自定义校验</button>
+              </div>
+              <div id="cbDimResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
+            </div>
           </div>
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
@@ -9750,9 +9789,12 @@ const CognitionBase = {
   ensure: function () {
     if (typeof GAME === 'undefined') return null;
     if (!GAME.cognition || typeof GAME.cognition !== 'object' || !Array.isArray(GAME.cognition.formulas)) {
-      GAME.cognition = { v: 1, created: Date.now(), formulas: [], laws: [], verifications: [],
-        externalData: [], lastFormula: null, stats: { discoveries: 0, checks: 0, crosses: 0 } };
+      GAME.cognition = { v: 1, created: Date.now(), formulas: [], multi: [], laws: [], verifications: [],
+        externalData: [], lastFormula: null, stats: { discoveries: 0, checks: 0, crosses: 0, multi: 0, dims: 0 } };
     }
+    // 第68轮：兼容旧数据补 multi 字段
+    if (!Array.isArray(GAME.cognition.multi)) GAME.cognition.multi = [];
+    if (!GAME.cognition.stats) GAME.cognition.stats = { discoveries: 0, checks: 0, crosses: 0, multi: 0, dims: 0 };
     return GAME.cognition;
   },
   _set: function (id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; },
@@ -9893,24 +9935,127 @@ const CognitionBase = {
       });
       const r2 = self._r2(points, function (x) { return self.forward(formula, x); });
       return { ok: r2 >= 0.9, r2: r2, mape: cnt ? sape / cnt : NaN, n: points.length, residual: sse };
+    },
+
+    // ── 第68轮：多变量关系拟合 ────────────────────────────────
+    // 文本 → 多行样本：每行 "x1,x2,...,y"，最后一项为因变量 y；也支持 [[x1,x2,y],...]。
+    parseMulti: function (text) {
+      const s = String(text || '').trim();
+      if (!s) return { rows: [], k: 0 };
+      let arr = null;
+      try { const j = JSON.parse(s); if (Array.isArray(j)) arr = j; } catch (e) {}
+      const rows = [];
+      if (arr) arr.forEach(function (p) {
+        if (!Array.isArray(p) || p.length < 3) return;
+        const nums = p.map(Number);
+        if (nums.every(isFinite)) rows.push(nums);
+      });
+      else s.split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        const nums = t.split(/[\s,:\t]+/).map(Number);
+        if (nums.length >= 3 && nums.every(isFinite)) rows.push(nums);
+      });
+      const k = rows.length ? rows[0].length - 1 : 0;
+      return { rows: rows.slice(0, 500).filter(function (r) { return r.length === k + 1; }), k: k };
+    },
+    // 多元线性回归 y = b + Σ ai·xi：正规方程 (XᵀX)β = Xᵀy + 高斯-约旦消元（部分主元）。
+    fitMulti: function (rows) {
+      if (!Array.isArray(rows) || rows.length < 3 || !rows[0] || rows[0].length < 3) return null;
+      const k = rows[0].length - 1, n = rows.length;
+      if (k < 2 || k > 8) return null; // 2–8 个自变量，防病态
+      // 构造增广矩阵 [XᵀX | Xᵀy]
+      const A = [];
+      for (let i = 0; i <= k; i++) { const r = []; for (let j = 0; j <= k; j++) r.push(0); r.push(0); A.push(r); }
+      rows.forEach(function (row) {
+        const x = [1].concat(row.slice(0, k)), y = row[k];
+        for (let i = 0; i <= k; i++) {
+          for (let j = 0; j <= k; j++) A[i][j] += x[i] * x[j];
+          A[i][k + 1] += x[i] * y;
+        }
+      });
+      // 高斯-约旦消元求 β
+      for (let col = 0; col <= k; col++) {
+        let piv = col;
+        for (let r = col + 1; r <= k; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+        if (Math.abs(A[piv][col]) < 1e-10) return null; // 奇异/共线，拒拟合（不虚构）
+        const tmp = A[col]; A[col] = A[piv]; A[piv] = tmp;
+        const d = A[col][col];
+        for (let j = col; j <= k + 1; j++) A[col][j] /= d;
+        for (let r = 0; r <= k; r++) {
+          if (r === col) continue;
+          const f = A[r][col]; if (!f) continue;
+          for (let j = col; j <= k + 1; j++) A[r][j] -= f * A[col][j];
+        }
+      }
+      const beta = A.map(function (r) { return r[k + 1]; });
+      if (!beta.every(isFinite)) return null;
+      const model = { model: 'multi', k: k, beta: beta, n: n, t: Date.now() };
+      const self = this;
+      model.r2 = self.verifyMulti(model, rows).r2;
+      model.expr = self._exprMulti(model);
+      model.axiom = '多元线性公理：各变量贡献可叠加（y = b + Σ ai·xi），偏导 ∂y/∂xi = ai。';
+      model.axiomEn = 'Multivariate linearity: contributions are additive; partial derivative ∂y/∂xi = ai.';
+      return model;
+    },
+    _exprMulti: function (m) {
+      const f = function (v) { return Math.round(v * 10000) / 10000; };
+      const terms = [];
+      for (let i = 0; i < m.k; i++) terms.push(f(m.beta[i + 1]) + '·x' + (i + 1));
+      return 'y = ' + f(m.beta[0]) + (terms.length ? ' + ' + terms.join(' + ') : '');
+    },
+    forwardMulti: function (m, xs) {
+      const arr = Array.isArray(xs) ? xs : [xs];
+      if (!m || arr.length < m.k) return NaN;
+      let y = m.beta[0] || 0;
+      for (let i = 0; i < m.k; i++) { const v = Number(arr[i]); if (!isFinite(v)) return NaN; y += m.beta[i + 1] * v; }
+      return y;
+    },
+    // 反解第 idx 个自变量（0-based）：x_idx = (y - b - Σ_{i≠idx} ai·xi) / a_idx
+    inverseMulti: function (m, idx, xs, y) {
+      if (!m || idx < 0 || idx >= m.k) return NaN;
+      y = Number(y); if (!isFinite(y)) return NaN;
+      const a = m.beta[idx + 1]; if (Math.abs(a) < 1e-12) return NaN; // 系数为 0 不可反解
+      let acc = m.beta[0] || 0;
+      for (let i = 0; i < m.k; i++) {
+        if (i === idx) continue;
+        const v = Number((Array.isArray(xs) ? xs : [xs])[i]); if (!isFinite(v)) return NaN;
+        acc += m.beta[i + 1] * v;
+      }
+      return (y - acc) / a;
+    },
+    verifyMulti: function (m, rows) {
+      if (!m || !Array.isArray(rows) || rows.length < 2) return { ok: false, r2: 0, mape: NaN, n: rows ? rows.length : 0 };
+      const self = this;
+      let sy = 0, sse = 0, sape = 0, cnt = 0;
+      rows.forEach(function (r) { sy += r[r.length - 1]; });
+      const my = sy / rows.length; let sst = 0;
+      rows.forEach(function (r) {
+        const y = r[r.length - 1], pred = self.forwardMulti(m, r.slice(0, m.k));
+        sst += (y - my) * (y - my);
+        if (isFinite(pred)) { sse += (y - pred) * (y - pred); if (Math.abs(y) > 1e-9) { sape += Math.abs((y - pred) / y); cnt++; } }
+      });
+      const r2 = sst < 1e-12 ? (sse < 1e-12 ? 1 : 0) : 1 - sse / sst;
+      return { ok: r2 >= 0.9, r2: r2, mape: cnt ? sape / cnt : NaN, n: rows.length, residual: sse };
     }
   },
 
   // ── 引擎二：微物理引擎（以真实物理定律为基准）──────────────
   physics: {
+    // dims：等式两侧的量纲表达式（6 维基本量纲 M质量/L长度/T时间/I电流/Θ温度/N物质的量）。
+    // 由量纲解析器校验两侧指数向量是否相等——这是物理方程"量纲齐次性"的必要条件。
     laws: [
-      { id: 'newton2', zh: '牛顿第二定律', en: "Newton's second law", expr: 'F = m·a', solve: 'F', domain: '经典力学', calc: function (v) { return v.m * v.a; } },
-      { id: 'kinetic', zh: '动能', en: 'Kinetic energy', expr: 'Ek = ½·m·v²', solve: 'Ek', domain: '经典力学', calc: function (v) { return 0.5 * v.m * v.v * v.v; } },
-      { id: 'potential', zh: '重力势能', en: 'Gravitational potential', expr: 'Ep = m·g·h', solve: 'Ep', domain: '经典力学', calc: function (v) { return v.m * v.g * v.h; } },
-      { id: 'freefall', zh: '自由落体', en: 'Free fall', expr: 's = ½·g·t²', solve: 's', domain: '经典力学', calc: function (v) { return 0.5 * v.g * v.t * v.t; } },
-      { id: 'ohm', zh: '欧姆定律', en: "Ohm's law", expr: 'V = I·R', solve: 'V', domain: '电路', calc: function (v) { return v.I * v.R; } },
-      { id: 'massEnergy', zh: '质能方程', en: 'Mass–energy equivalence', expr: 'E = m·c²', solve: 'E', domain: '相对论', calc: function (v) { return v.m * v.c * v.c; } },
-      { id: 'pendulum', zh: '单摆周期', en: 'Pendulum period', expr: 'T = 2π·√(L/g)', solve: 'T', domain: '经典力学', calc: function (v) { return 2 * Math.PI * Math.sqrt(v.L / v.g); } },
-      { id: 'idealGas', zh: '理想气体压强', en: 'Ideal gas pressure', expr: 'P = n·R·T / V', solve: 'P', domain: '热力学', calc: function (v) { return v.n * v.R * v.T / v.V; } },
-      { id: 'coulomb', zh: '库仑力', en: "Coulomb's law", expr: 'F = k·q₁·q₂ / r²', solve: 'F', domain: '电磁学', calc: function (v) { return v.k * v.q1 * v.q2 / (v.r * v.r); } },
-      { id: 'density', zh: '密度', en: 'Density', expr: 'ρ = m / V', solve: 'ρ', domain: '物质', calc: function (v) { return v.m / v.V; } },
-      { id: 'waveSpeed', zh: '波速公式', en: 'Wave speed', expr: 'v = f·λ', solve: 'v', domain: '波动', calc: function (v) { return v.f * v.lam; } },
-      { id: 'uniformAccel', zh: '匀加速速度', en: 'Uniform acceleration', expr: 'v = v₀ + a·t', solve: 'v', domain: '经典力学', calc: function (v) { return v.v0 + v.a * v.t; } }
+      { id: 'newton2', zh: '牛顿第二定律', en: "Newton's second law", expr: 'F = m·a', solve: 'F', domain: '经典力学', dims: ['M·L·T⁻²', 'M·L·T⁻²'], calc: function (v) { return v.m * v.a; } },
+      { id: 'kinetic', zh: '动能', en: 'Kinetic energy', expr: 'Ek = ½·m·v²', solve: 'Ek', domain: '经典力学', dims: ['M·L²·T⁻²', 'M·(L·T⁻¹)²'], calc: function (v) { return 0.5 * v.m * v.v * v.v; } },
+      { id: 'potential', zh: '重力势能', en: 'Gravitational potential', expr: 'Ep = m·g·h', solve: 'Ep', domain: '经典力学', dims: ['M·L²·T⁻²', 'M·L·T⁻²·L'], calc: function (v) { return v.m * v.g * v.h; } },
+      { id: 'freefall', zh: '自由落体', en: 'Free fall', expr: 's = ½·g·t²', solve: 's', domain: '经典力学', dims: ['L', 'L·T⁻²·T²'], calc: function (v) { return 0.5 * v.g * v.t * v.t; } },
+      { id: 'ohm', zh: '欧姆定律', en: "Ohm's law", expr: 'V = I·R', solve: 'V', domain: '电路', dims: ['M·L²·T⁻³·I⁻¹', 'I·M·L²·T⁻³·I⁻²'], calc: function (v) { return v.I * v.R; } },
+      { id: 'massEnergy', zh: '质能方程', en: 'Mass–energy equivalence', expr: 'E = m·c²', solve: 'E', domain: '相对论', dims: ['M·L²·T⁻²', 'M·(L·T⁻¹)²'], calc: function (v) { return v.m * v.c * v.c; } },
+      { id: 'pendulum', zh: '单摆周期', en: 'Pendulum period', expr: 'T = 2π·√(L/g)', solve: 'T', domain: '经典力学', dims: ['T', '(L·(L·T⁻²)⁻¹)^½'], calc: function (v) { return 2 * Math.PI * Math.sqrt(v.L / v.g); } },
+      { id: 'idealGas', zh: '理想气体压强', en: 'Ideal gas pressure', expr: 'P = n·R·T / V', solve: 'P', domain: '热力学', dims: ['M·L⁻¹·T⁻²', 'N·(M·L²·T⁻²·N⁻¹·Θ⁻¹)·Θ·L⁻³'], calc: function (v) { return v.n * v.R * v.T / v.V; } },
+      { id: 'coulomb', zh: '库仑力', en: "Coulomb's law", expr: 'F = k·q₁·q₂ / r²', solve: 'F', domain: '电磁学', dims: ['M·L·T⁻²', '(M·L³·T⁻⁴·I⁻²)·(I·T)·(I·T)·L⁻²'], calc: function (v) { return v.k * v.q1 * v.q2 / (v.r * v.r); } },
+      { id: 'density', zh: '密度', en: 'Density', expr: 'ρ = m / V', solve: 'ρ', domain: '物质', dims: ['M·L⁻³', 'M·L⁻³'], calc: function (v) { return v.m / v.V; } },
+      { id: 'waveSpeed', zh: '波速公式', en: 'Wave speed', expr: 'v = f·λ', solve: 'v', domain: '波动', dims: ['L·T⁻¹', 'T⁻¹·L'], calc: function (v) { return v.f * v.lam; } },
+      { id: 'uniformAccel', zh: '匀加速速度', en: 'Uniform acceleration', expr: 'v = v₀ + a·t', solve: 'v', domain: '经典力学', dims: ['L·T⁻¹', 'L·T⁻¹'], calc: function (v) { return v.v0 + v.a * v.t; } }
     ],
     lawById: function (id) { return this.laws.find(function (l) { return l.id === id; }) || null; },
     // 用已知变量算目标变量，与观测值比对得相对误差
@@ -9944,6 +10089,92 @@ const CognitionBase = {
       const matched = bd <= 0.15;
       return { ok: true, exponent: n, power: pf, matched: matched, law: matched ? best : null,
         note: matched ? '数据与已知幂律指数吻合（候选，仍需外部验证）。' : '偏离已知定律的候选经验幂律关系——非物理学新发现，需外部验证。' };
+    },
+
+    // ── 第68轮：量纲一致性校验（物理方程的量纲齐次性）─────────
+    // 6 维基本量纲指数向量：M质量 / L长度 / T时间 / I电流 / Θ温度 / N物质的量。
+    // 量纲表达式文法（递归下降）：expr := term (('·'|'*'|'/') term)*
+    //   term := atom ('^' exponent)? ; atom := symbol | '(' expr ')' ; exponent := 整数 | 分数(½/¼) | '⁻'整数
+    DIM_BASE: { M: 0, L: 1, T: 2, I: 3, Θ: 4, 'θ': 4, N: 5 },
+    _dimVec: function () { return [0, 0, 0, 0, 0, 0]; },
+    _dimMul: function (a, b) { return a.map(function (x, i) { return x + b[i]; }); },
+    _dimDiv: function (a, b) { return a.map(function (x, i) { return x - b[i]; }); },
+    _dimPow: function (a, e) { return a.map(function (x) { return x * e; }); },
+    _dimEq: function (a, b) { return a.every(function (x, i) { return Math.abs(x - b[i]) < 1e-9; }); },
+    _dimStr: function (a) {
+      const names = ['M', 'L', 'T', 'I', 'Θ', 'N'];
+      const fmt = function (v) { return Math.round(v * 100) / 100; };
+      const pos = [], neg = [];
+      a.forEach(function (e, i) { if (e > 0) pos.push(names[i] + (e === 1 ? '' : '^' + fmt(e))); else if (e < 0) neg.push(names[i] + (e === -1 ? '' : '^' + fmt(e))); });
+      return (pos.join('·') || '1') + (neg.length ? '/' + neg.join('·') : '');
+    },
+    // 解析量纲表达式 → 指数向量；不适用/无法解析返回 null（绝不猜测）。
+    dimParse: function (expr) {
+      const self = this;
+      let s = String(expr || '').replace(/\s+/g, '').replace(/×/g, '·').replace(/[＊x]/g, '*');
+      if (!s) return null;
+      let i = 0;
+      function exponent() {
+        // 支持 ² ³ 等上标、⁻² 负上标、½ ¼ 分数、普通整数
+        const sup = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
+        if (s[i] === '½') { i++; return 0.5; }
+        if (s[i] === '¼') { i++; return 0.25; }
+        if (s[i] === '⁻') { i++; if (sup[s[i]] !== undefined) { const v = -sup[s[i]]; i++; return v; } return null; }
+        if (sup[s[i]] !== undefined) { const v = sup[s[i]]; i++; return v; }
+        const st = i; if (s[i] === '+' || s[i] === '-') i++;
+        while (i < s.length && /[0-9]/.test(s[i])) i++;
+        if (i === st || (i === st + 1 && (s[st] === '+' || s[st] === '-'))) return null;
+        const v = Number(s.slice(st, i)); return isFinite(v) ? v : null;
+      }
+      function atom() {
+        if (s[i] === '(') { i++; const v = expression(); if (v === null || s[i] !== ')') return null; i++; return v; }
+        const ch = s[i];
+        if (ch && self.DIM_BASE[ch] !== undefined) { i++; return (function () { const v = self._dimVec(); v[self.DIM_BASE[ch]] = 1; return v; })(); }
+        return null; // 不认识的量纲符号 → 拒绝，不猜测
+      }
+      function term() {
+        let v = atom(); if (v === null) return null;
+        // 显式 ^ 幂
+        if (s[i] === '^') { i++; const e = exponent(); if (e === null) return null; v = self._dimPow(v, e); }
+        // 隐式紧跟的上标/分数（T² / T⁻² / x½）——紧跟符号后的幂不再需要写 ^
+        else if (/[⁰¹²³⁴⁵⁻½¼]/.test(s[i] || '')) { const e = exponent(); if (e === null) return null; v = self._dimPow(v, e); }
+        return v;
+      }
+      function expression() {
+        let v = term(); if (v === null) return null;
+        while (s[i] === '·' || s[i] === '*' || s[i] === '/') {
+          const op = s[i++]; const r = term(); if (r === null) return null;
+          v = (op === '/') ? self._dimDiv(v, r) : self._dimMul(v, r);
+        }
+        return v;
+      }
+      const result = expression();
+      return (result !== null && i === s.length) ? result : null;
+    },
+    // 校验某条定律的量纲齐次性：dims[0] 与 dims[1] 解析后向量相等
+    dimCheck: function (id) {
+      const law = this.lawById(id);
+      if (!law || !Array.isArray(law.dims) || law.dims.length < 2) return { ok: false, reason: 'no-dims' };
+      const a = this.dimParse(law.dims[0]), b = this.dimParse(law.dims[1]);
+      if (!a || !b) return { ok: false, reason: 'parse-fail', law: law, lhs: law.dims[0], rhs: law.dims[1] };
+      const ok = this._dimEq(a, b);
+      return { ok: ok, law: law, lhs: this._dimStr(a), rhs: this._dimStr(b),
+        note: ok ? '量纲齐次（必要非充分条件；不证明方程正确）。' : '量纲不齐——该表达式物理上不成立。' };
+    },
+    // 校验全部定律，返回汇总（用于自证基准库一致）
+    dimCheckAll: function () {
+      const self = this, rows = [];
+      this.laws.forEach(function (l) { const r = self.dimCheck(l.id); rows.push({ id: l.id, expr: l.expr, ok: r.ok, lhs: r.lhs, rhs: r.rhs }); });
+      return { total: rows.length, passed: rows.filter(function (r) { return r.ok; }).length, rows: rows };
+    },
+    // 用户自定义量纲校验：校验字符串表达式两侧是否齐次（含 '=' 拆分）
+    dimCheckCustom: function (lhsExpr, rhsExpr) {
+      const a = this.dimParse(lhsExpr), b = this.dimParse(rhsExpr);
+      if (!a || !b) return { ok: false, reason: 'parse-fail', lhs: lhsExpr, rhs: rhsExpr,
+        note: '无法解析的量纲符号——只接受 M/L/T/I/Θ/N 与 ·*/^ 及括号。' };
+      const ok = this._dimEq(a, b);
+      return { ok: ok, lhs: this._dimStr(a), rhs: this._dimStr(b),
+        note: ok ? '两侧量纲齐次（必要非充分条件）。' : '两侧量纲不齐——表达式不成立。' };
     }
   },
 
@@ -9999,7 +10230,15 @@ const CognitionBase = {
       return id;
     } catch (e) { return ''; }
   },
-  weldFormula: function (f) { return this.weld('formula', f.expr + ' ｜ ' + f.axiom, 'formula'); },
+  weldFormula: function (f) {
+    if (f.model === 'multi') return this.weldMulti(f);
+    return this.weld('formula', f.expr + ' ｜ ' + f.axiom, 'formula');
+  },
+  weldMulti: function (m) { return this.weld('formula', m.expr + ' ｜ 多元拟合 R²=' + Number(m.r2).toFixed(3), 'multi'); },
+  weldDim: function (r) {
+    const tag = r.ok ? '量纲齐次' : '量纲不齐';
+    return this.weld('verify', (r.lhs || '') + ' = ' + (r.rhs || '') + ' ｜ ' + tag, 'dim');
+  },
   weldLaw: function (law) { return this.weld('law', (law.zh || '') + ' ' + (law.expr || '') + '（' + (law.domain || '') + '）', 'law:' + (law.id || '')); },
   weldVerify: function (r) {
     const v = { consistent: '双源一致', conflict: '冲突需复核', weak: '弱一致/待定', insufficient: '数据不足' };
@@ -10123,10 +10362,78 @@ const CognitionBase = {
       ' → <b style="color:var(--acc);">' + esc(this._verdict(r.verdict)) + '</b>');
     this.render();
   },
+
+  // ── 第68轮 UI：多变量拟合 ──────────────────────────────────
+  uiFitMulti: function () {
+    const c = this.ensure(); if (!c) return;
+    const parsed = this.math.parseMulti((document.getElementById('cbMultiData') || {}).value || '');
+    if (parsed.rows.length < 4 || parsed.k < 2) {
+      this._set('cbMultiResult', bi('请填入 ≥4 行、每行 ≥2 个自变量 + 1 个因变量（x1,x2,y）。', 'Enter ≥4 rows, each with ≥2 predictors + 1 outcome (x1,x2,y).')); return;
+    }
+    const m = this.math.fitMulti(parsed.rows);
+    if (!m) { this._set('cbMultiResult', bi('拟合失败：变量可能共线或数据病态，已拒绝（不虚构结果）。', 'Fit failed: possibly collinear/singular data — refused (no fabricated result).')); return; }
+    const ex = c.multi.find(function (x) { return x.expr === m.expr; });
+    if (ex) { ex.r2 = m.r2; ex.n = m.n; ex.t = Date.now(); } else c.multi.unshift(m);
+    if (c.multi.length > 40) c.multi = c.multi.slice(0, 40);
+    c.stats.multi = (Number(c.stats.multi) || 0) + 1;
+    this.weldFormula(m); if (typeof saveGame === 'function') saveGame();
+    this._set('cbMultiResult', '<b style="color:var(--acc);">' + esc(m.expr) + '</b><br>' +
+      bi('自变量', 'Predictors') + ' ' + m.k + ' · ' + bi('样本', 'Samples') + ' ' + m.n + ' · R²=' + esc(Number(m.r2).toFixed(4)) +
+      (m.r2 >= 0.9 ? ' · ' + bi('吻合', 'consistent') : ' · ' + bi('拟合弱', 'weak fit')));
+    this.render();
+  },
+  uiForwardMulti: function () {
+    const c = this.ensure(), m = c && c.multi[0];
+    if (!m) { this._set('cbMultiResult', bi('请先拟合多元公式。', 'Fit a multivariate formula first.')); return; }
+    const parsed = this.math.parseMulti((document.getElementById('cbMultiX') || {}).value || '');
+    const xs = parsed.rows.length ? parsed.rows[0] : String((document.getElementById('cbMultiX') || {}).value || '').split(/[\s,]+/).map(Number);
+    const y = this.math.forwardMulti(m, xs);
+    this._set('cbMultiResult', bi('正向预测 =', 'Forward prediction =') + ' <b style="color:var(--acc);">' + esc(isFinite(y) ? y : bi('输入不足/不合法', 'invalid inputs')) + '</b>');
+  },
+  uiInverseMulti: function () {
+    const c = this.ensure(), m = c && c.multi[0];
+    if (!m) { this._set('cbMultiResult', bi('请先拟合多元公式。', 'Fit a multivariate formula first.')); return; }
+    const raw = String((document.getElementById('cbMultiX') || {}).value || '').split(/[\s,]+/);
+    const xs = raw.map(function (t) { return t.trim() === '?' || t.trim() === '？' ? NaN : Number(t); });
+    const idx = xs.findIndex(isNaN), y = Number((document.getElementById('cbMultiY') || {}).value);
+    if (idx < 0 || !isFinite(y)) { this._set('cbMultiResult', bi('用 ? 标出要求解的变量，并填入目标 y。', 'Mark the unknown with ? and enter target y.')); return; }
+    const known = xs.slice(); known[idx] = 0; // 反解时忽略该位
+    const x = this.math.inverseMulti(m, idx, known, y);
+    this._set('cbMultiResult', bi('反解 x' + (idx + 1) + ' =', 'Solve x' + (idx + 1) + ' =') + ' <b style="color:var(--acc);">' + esc(isFinite(x) ? x : bi('该变量系数为 0，不可反解', 'coefficient is 0, cannot invert')) + '</b>');
+  },
+
+  // ── 第68轮 UI：量纲校验 ────────────────────────────────────
+  uiDimCheck: function () {
+    const c = this.ensure(); if (!c) return;
+    const id = (document.getElementById('cbDimLaw') || {}).value || 'newton2';
+    const r = this.physics.dimCheck(id);
+    if (!r.law) { this._set('cbDimResult', bi('未知定律。', 'Unknown law.')); return; }
+    if (r.ok) { c.stats.dims = (Number(c.stats.dims) || 0) + 1; this.weldDim(r); if (typeof saveGame === 'function') saveGame(); }
+    this._set('cbDimResult', esc(r.law.expr) + ' ｜ ' + esc(r.lhs || r.lhsExpr || '') + ' = ' + esc(r.rhs || r.rhsExpr || '') +
+      ' → <b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + '">' + esc(r.ok ? bi('量纲齐次', 'dimensionally consistent') : bi('量纲不齐', 'not consistent')) + '</b>' +
+      '<br><span style="color:var(--muted);">' + esc(r.note || r.reason || '') + '</span>');
+    this.render();
+  },
+  uiDimCheckAll: function () {
+    const r = this.physics.dimCheckAll();
+    const bad = r.rows.filter(function (x) { return !x.ok; });
+    this._set('cbDimResult', bi('基准库自检：', 'Baseline self-check:') + ' <b style="color:var(--acc);">' + r.passed + '/' + r.total + '</b> ' + bi('条量纲齐次。', 'laws dimensionally consistent.') +
+      (bad.length ? '<br><span style="color:var(--amb);">' + bi('不齐：', 'Failed: ') + esc(bad.map(function (x) { return x.id; }).join(', ')) + '</span>' : ''));
+  },
+  uiDimCustom: function () {
+    const lhs = (document.getElementById('cbDimLhs') || {}).value || '';
+    const rhs = (document.getElementById('cbDimRhs') || {}).value || '';
+    const r = this.physics.dimCheckCustom(lhs, rhs);
+    this._set('cbDimResult', esc(lhs) + ' = ' + esc(rhs) + ' → ' +
+      (r.reason ? '<span style="color:var(--amb);">' + esc(r.note) + '</span>' :
+        '<b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + '">' + esc(r.lhs) + (r.ok ? ' = ' : ' ≠ ') + esc(r.rhs) + '</b> · ' + esc(r.note)));
+  },
+
   render: function () {
-    const s = this.stats();
+    const s = this.stats(), c = this.ensure() || {};
     this._set('cbStats',
       '<span class="value-pill">' + bi('候选公式', 'Formulas') + ' ' + s.formulas + '</span> ' +
+      '<span class="value-pill">' + bi('多元拟合', 'Multivariate') + ' ' + ((c.multi || []).length) + '</span> ' +
       '<span class="value-pill">' + bi('定律检验', 'Law checks') + ' ' + s.laws + '</span> ' +
       '<span class="value-pill">' + bi('双源验证', 'Verifications') + ' ' + s.verifications + '</span> ' +
       '<span class="value-pill">' + bi('底座节点', 'Base nodes') + ' ' + s.nodes + '</span>');
@@ -13368,10 +13675,21 @@ async function importMemories(event) {
         return { kind: r.kind === 'law' ? 'law' : 'formula', verdict: r.verdict,
           claim: String(r.claim || '').slice(0, 120), ts: Math.max(0, Number(r.ts) || 0) };
       });
+      // 第68轮：多元拟合模型白名单清洗（beta 长度 2–9，R² 合法）
+      const cleanMulti = (Array.isArray(cg.multi) ? cg.multi : []).slice(0, 40).filter(function (m) {
+        return m && m.model === 'multi' && Array.isArray(m.beta) && m.beta.length >= 3 && m.beta.length <= 9 &&
+          m.beta.every(function (b) { return isFinite(Number(b)); }) && isFinite(Number(m.r2));
+      }).map(function (m) {
+        const beta = m.beta.map(function (b) { return Number(b); });
+        return { model: 'multi', k: beta.length - 1, beta: beta, n: Math.max(0, Number(m.n) || 0),
+          r2: Math.max(0, Math.min(1, Number(m.r2) || 0)), expr: String(m.expr || '').slice(0, 200),
+          axiom: String(m.axiom || '').slice(0, 200), axiomEn: String(m.axiomEn || '').slice(0, 200), t: Math.max(0, Number(m.t) || 0) };
+      });
       GAME.cognition = { v: 1, created: Math.max(0, Number(cg.created) || 0),
-        formulas: cleanFormulas, laws: [], verifications: cleanVer, externalData: [], lastFormula: cleanFormulas[0] || null,
-        stats: { discoveries: cleanFormulas.length, checks: 0, crosses: cleanVer.length } };
-      extrasRestored += cleanFormulas.length + cleanVer.length;
+        formulas: cleanFormulas, multi: cleanMulti, laws: [], verifications: cleanVer, externalData: [],
+        lastFormula: cleanFormulas[0] || null,
+        stats: { discoveries: cleanFormulas.length, checks: 0, crosses: cleanVer.length, multi: cleanMulti.length, dims: 0 } };
+      extrasRestored += cleanFormulas.length + cleanVer.length + cleanMulti.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
