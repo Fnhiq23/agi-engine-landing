@@ -4957,13 +4957,11 @@ function fallbackCopy(text, done) {
   document.body.removeChild(ta);
   done(ok);
 }
-function chatCopy(btn) {
-  const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
-  const bubble = wrap && wrap.querySelector('.demo-msg');
+// 导出正文（复制/分享共用）：合规标识一致——《AI生成合成内容标识办法》要求传播也保留标识。
+// 仅 AI 消息加内容编号前缀；演示消息标"本地演示"；用户自己的话不加。
+function chatExportText(wrap, bubble) {
   let text = bubble ? (bubble.dataset.raw || bubble.textContent || '') : '';
-  if (!text) return;
-  // build 合规：《AI生成合成内容标识办法》——复制传播也须保留标识。
-  // 仅 AI 消息加内容编号前缀；演示消息标"本地演示"；用户自己的话不加。
+  if (!text) return '';
   const isAI = wrap && wrap.classList.contains('chat-msg-ai');
   const isDemo = String(text).startsWith('本地演示') || (bubble && String(bubble.innerHTML).includes('chat-demo-tag'));
   if (isAI && !isDemo && typeof idContentId === 'function') {
@@ -4971,6 +4969,13 @@ function chatCopy(btn) {
   } else if (isDemo) {
     text = '〔本地演示 · 非真实 AI〕\n' + text;
   }
+  return text;
+}
+function chatCopy(btn) {
+  const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+  const bubble = wrap && wrap.querySelector('.demo-msg');
+  const text = chatExportText(wrap, bubble);
+  if (!text) return;
   const done = () => {
     const old = btn.textContent;
     setBi(btn, '已复制', 'Copied');
@@ -5036,7 +5041,7 @@ function chatMaybeGuide(text, trigger) {
     if (history) { history.appendChild(card); chatScroll(); }
   } catch (e) {}
 }
-function appendChatMsg(role, html, timeISO, raw, question, reasoning) {
+function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   const history = document.getElementById('chatHistory');
   if (!history) return null;
   const wrap = document.createElement('div');
@@ -5097,7 +5102,8 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning) {
   }
   wrap.appendChild(bubble); wrap.appendChild(meta);
   history.appendChild(wrap);
-  refreshChatEmpty(); chatScroll();
+  // silent：批量恢复历史时不逐条 refresh/scroll（否则几百条会抖动、拖慢首屏），由调用方统一收尾。
+  if (!silent) { refreshChatEmpty(); chatScroll(); }
   return wrap;
 }
 // 第34轮：赞/踩仅本地统计，绝不上传；重复点同一按钮取消高亮（记录仍保留）。
@@ -5130,7 +5136,8 @@ function chatFeedback(btn, kind) {
 function chatShare(btn) {
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const bubble = wrap && wrap.querySelector('.demo-msg');
-  const text = bubble ? (bubble.dataset.raw || bubble.textContent || '') : '';
+  // 与 chatCopy 共用合规标识：分享传播同样须保留 AI 生成标识（《AI生成合成内容标识办法》）。
+  const text = chatExportText(wrap, bubble);
   if (!text) return;
   const done = () => {
     const old = btn.textContent;
@@ -5138,7 +5145,15 @@ function chatShare(btn) {
     setTimeout(() => { btn.textContent = old; btn.removeAttribute('data-bi'); }, 1400);
   };
   try {
-    if (navigator.share) { navigator.share({ title: 'AGI Engine', text: text }).catch(() => {}); return; }
+    // 系统分享：成功/取消都给个轻反馈，避免点了没反应；失败退回剪贴板。
+    if (navigator.share) {
+      navigator.share({ title: 'AGI Engine', text: text }).then(done).catch(function (e) {
+        if (e && e.name === 'AbortError') return; // 用户主动取消，不打扰
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        else fallbackCopy(text, done);
+      });
+      return;
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
     else fallbackCopy(text, done);
   } catch (e) { fallbackCopy(text, done); }
@@ -5234,7 +5249,14 @@ function chatSpeak(btn) {
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const bubble = wrap && wrap.querySelector('.demo-msg');
   const raw = bubble ? (bubble.dataset.raw || bubble.dataset.content || bubble.textContent || '') : '';
-  const text = String(raw).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 4000);
+  const fullText = String(raw).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const truncated = fullText.length > 4000; // 长文只朗读前 4000 字，须如实告知用户，避免以为读完了全文
+  const text = fullText.slice(0, 4000) + (truncated ? (/^zh/i.test(String(AGI_LANG || '')) ? '。（全文较长，本次仅朗读前四千字）' : '. (Long text: only the first 4000 characters are read aloud.)') : '');
+  if (btn) {
+    btn.title = truncated
+      ? bi('全文较长，仅朗读前 4000 字（避免长时间占用）', 'Long answer: only the first 4000 characters are read aloud')
+      : bi('用浏览器/系统语音朗读，不上传', 'Browser TTS, no upload');
+  }
   if (!text) { if (btn) { setBi(btn, '⚠ 无内容', '⚠ No text'); setTimeout(reset, 1500); } return; }
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
     window.speechSynthesis.cancel(); reset(); return;
@@ -7282,17 +7304,45 @@ function chatRestore() {
   history.dataset.chatRestored = '1';
   history.innerHTML = '';
   let lastQ = '';
-  const items = (Array.isArray(GAME.chatHistory) ? GAME.chatHistory : []).slice(-30);
-  items.forEach(m => {
+  // 修复：产品主打"长年对话/记忆"，但旧逻辑只恢复最近 30 条——聊久的历史"存着却看不见"。
+  // 现在恢复整段会话（上限 CHAT_MSGCAP），批量静默渲染避免逐条抖动，最后统一滚到底部。
+  const all = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
+  const items = all.slice(-CHAT_MSGCAP);
+  // 赞踩反馈索引：按 q+answer 前 120 字匹配，恢复跨刷新的高亮（记录本就存在 GAME.chatFeedback）。
+  const fbMap = {};
+  try {
+    (Array.isArray(GAME.chatFeedback) ? GAME.chatFeedback : []).forEach(function (f) {
+      if (!f || !f.kind) return;
+      const k = String(f.q || '').slice(0, 120) + '||FB||' + String(f.answer || '').slice(0, 120);
+      fbMap[k] = f.kind;
+    });
+  } catch (e) {}
+  items.forEach(function (m) {
     const role = m.role === 'user' ? 'user' : 'ai';
     const raw = String(m.content || '');
     if (role === 'user') lastQ = raw;
     const body = role === 'user' ? esc(raw).replace(/\n/g, '<br>') : renderAi(raw);
     const reasoning = role === 'ai' ? String(m.reasoning || '') : '';
     const prefix = (m.demo && role === 'ai') ? "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span> ' : '';
-    appendChatMsg(role, prefix + body, m.time, raw, lastQ, reasoning);
+    const wrap = appendChatMsg(role, prefix + body, m.time, raw, lastQ, reasoning, true);
+    // 回填赞踩高亮
+    if (wrap && role === 'ai') {
+      const k = String(lastQ || '').slice(0, 120) + '||FB||' + raw.slice(0, 120);
+      const kind = fbMap[k];
+      if (kind) {
+        wrap.dataset.fb = kind;
+        wrap.querySelectorAll('.chat-fb-btn').forEach(function (b) {
+          if (b.dataset.fbIcon === (kind === 'up' ? '\uD83D\uDC4D' : '\uD83D\uDC4E')) {
+            b.classList.add('is-active');
+            setBi(b, kind === 'up' ? '\uD83D\uDC4D 赞' : '\uD83D\uDC4E 差', kind === 'up' ? '\uD83D\uDC4D Good' : '\uD83D\uDC4E Bad');
+          }
+        });
+      }
+    }
   });
   refreshChatEmpty(); chatRefreshMode();
+  // 恢复后定位到底部（用户看到最新）；超过一屏也不逐条滚动，直接跳。
+  try { history.scrollTop = history.scrollHeight; } catch (e) {}
 }
 function chatErrorHtml(msg) {
   const e = friendlyErr(msg);
@@ -7352,7 +7402,7 @@ function sendChat(preset, opts) {
 
   if (useLLM) {
     const messages = [
-      ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-10),
+      ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-CHAT_HISTORY_TURNS * 2),
       { role: 'user', content: ctxPrefix + text },
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
