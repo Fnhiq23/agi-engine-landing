@@ -409,6 +409,13 @@ body {
 .chat-msg { display: flex; flex-direction: column; margin-bottom: 10px; }
 .chat-msg-user { align-items: flex-end; }
 .chat-msg-ai { align-items: flex-start; }
+/* 分页：顶部"加载更早消息"按钮——低调但可点，移动端足够的点击区 */
+.chat-load-earlier {
+  display: block; width: 100%; margin: 2px 0 12px; padding: 8px 10px;
+  background: transparent; border: 1px dashed var(--border, rgba(255,255,255,.18));
+  border-radius: 10px; color: var(--muted, #8b8bb8); font-size: 12px; cursor: pointer;
+}
+.chat-load-earlier:hover, .chat-load-earlier:focus-visible { color: var(--pri, #00e5a0); border-color: var(--pri, #00e5a0); }
 .demo-msg {
   max-width: 88%; padding: 10px 14px; border-radius: 16px;
   font-size: 14px; line-height: 1.6; animation: fadeUp .25s ease;
@@ -3459,6 +3466,7 @@ function hpIngest(prompt, completion, meta) {
 // ═══════════════════════════════════════════════════════════
 var CHAT_MSGCAP = 400; // 单会话保留上限（原为 50），长会话不再轻易丢历史
 var CHAT_HISTORY_TURNS = 6; // 普通问答注入上下文的最近轮数（一问一答为 1 轮），兼顾记忆与 token
+var CHAT_PAGE_SIZE = 60; // 分页加载：首屏渲染最近一批，更早的消息按需加载，避免超长对话 DOM 过重
 
 function sessNewId() {
   return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -7298,25 +7306,24 @@ function chatRefreshMode() {
   const dn = document.getElementById('chatDataNotice');
   if (dn) dn.textContent = ''; // 第35轮：不再重复提示，避免手机端占屏
 }
-function chatRestore() {
-  const history = document.getElementById('chatHistory');
-  if (!history || history.dataset.chatRestored === '1') return;
-  history.dataset.chatRestored = '1';
-  history.innerHTML = '';
-  let lastQ = '';
-  // 修复：产品主打"长年对话/记忆"，但旧逻辑只恢复最近 30 条——聊久的历史"存着却看不见"。
-  // 现在恢复整段会话（上限 CHAT_MSGCAP），批量静默渲染避免逐条抖动，最后统一滚到底部。
-  const all = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
-  const items = all.slice(-CHAT_MSGCAP);
-  // 赞踩反馈索引：按 q+answer 前 120 字匹配，恢复跨刷新的高亮（记录本就存在 GAME.chatFeedback）。
-  const fbMap = {};
+// 赞踩反馈索引：按 q+answer 前 120 字匹配，恢复跨刷新高亮（记录本就存在 GAME.chatFeedback）。
+function chatFbMap() {
+  const m = {};
   try {
     (Array.isArray(GAME.chatFeedback) ? GAME.chatFeedback : []).forEach(function (f) {
       if (!f || !f.kind) return;
-      const k = String(f.q || '').slice(0, 120) + '||FB||' + String(f.answer || '').slice(0, 120);
-      fbMap[k] = f.kind;
+      m[String(f.q || '').slice(0, 120) + '||FB||' + String(f.answer || '').slice(0, 120)] = f.kind;
     });
   } catch (e) {}
+  return m;
+}
+// 把一批历史消息渲染进 history（silent 批量），返回结束时 lastQ。
+// beforeNode：若有则把本批节点插到它之前（用于"加载更早"插到顶部按钮之后）。
+function chatRenderHistoryBatch(items, fbMap, startLastQ, beforeNode) {
+  const history = document.getElementById('chatHistory');
+  if (!history) return startLastQ || '';
+  let lastQ = String(startLastQ || '');
+  const made = [];
   items.forEach(function (m) {
     const role = m.role === 'user' ? 'user' : 'ai';
     const raw = String(m.content || '');
@@ -7325,24 +7332,80 @@ function chatRestore() {
     const reasoning = role === 'ai' ? String(m.reasoning || '') : '';
     const prefix = (m.demo && role === 'ai') ? "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span> ' : '';
     const wrap = appendChatMsg(role, prefix + body, m.time, raw, lastQ, reasoning, true);
-    // 回填赞踩高亮
-    if (wrap && role === 'ai') {
-      const k = String(lastQ || '').slice(0, 120) + '||FB||' + raw.slice(0, 120);
-      const kind = fbMap[k];
-      if (kind) {
-        wrap.dataset.fb = kind;
-        wrap.querySelectorAll('.chat-fb-btn').forEach(function (b) {
-          if (b.dataset.fbIcon === (kind === 'up' ? '\uD83D\uDC4D' : '\uD83D\uDC4E')) {
-            b.classList.add('is-active');
-            setBi(b, kind === 'up' ? '\uD83D\uDC4D 赞' : '\uD83D\uDC4E 差', kind === 'up' ? '\uD83D\uDC4D Good' : '\uD83D\uDC4E Bad');
-          }
-        });
+    if (wrap) {
+      made.push(wrap);
+      if (role === 'ai') {
+        const kind = fbMap[String(lastQ || '').slice(0, 120) + '||FB||' + raw.slice(0, 120)];
+        if (kind) {
+          wrap.dataset.fb = kind;
+          wrap.querySelectorAll('.chat-fb-btn').forEach(function (b) {
+            const want = kind === 'up' ? '\uD83D\uDC4D' : '\uD83D\uDC4E';
+            if (b.dataset.fbIcon === want) {
+              b.classList.add('is-active');
+              setBi(b, kind === 'up' ? '\uD83D\uDC4D 赞' : '\uD83D\uDC4E 差', kind === 'up' ? '\uD83D\uDC4D Good' : '\uD83D\uDC4E Bad');
+            }
+          });
+        }
       }
     }
   });
+  // appendChatMsg 固定 append 到末尾；"加载更早"时把本批移动到指定节点之前，保持时间顺序。
+  if (beforeNode && beforeNode.parentNode) made.forEach(function (n) { beforeNode.parentNode.insertBefore(n, beforeNode); });
+  return lastQ;
+}
+// 顶部"加载更早消息"按钮：显示剩余条数；无剩余则移除。
+function chatRefreshLoadBar(history, total) {
+  if (!history) return;
+  let bar = null;
+  Array.prototype.forEach.call(history.children, function (n) { if (n.classList && n.classList.contains('chat-load-earlier')) bar = n; });
+  const start = Number(history.dataset.chatPageStart || 0);
+  if (start <= 0) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('button');
+    bar.type = 'button';
+    bar.className = 'chat-load-earlier';
+    bar.setAttribute('onclick', 'chatLoadEarlier()');
+    history.insertBefore(bar, history.firstChild);
+  }
+  bar.textContent = bi('↑ 加载更早的 ' + start + ' 条消息', '↑ Load ' + start + ' earlier messages');
+  bar.title = bi('仅加载显示，历史一直都在', 'Display only — your history is always kept');
+}
+// 首屏只渲染最近 CHAT_PAGE_SIZE 条；更早的按需加载。检索/上下文注入始终基于完整会话，不受分页影响。
+function chatRestore() {
+  const history = document.getElementById('chatHistory');
+  if (!history || history.dataset.chatRestored === '1') return;
+  history.dataset.chatRestored = '1';
+  history.innerHTML = '';
+  const all = (Array.isArray(GAME.chatHistory) ? GAME.chatHistory : []).slice(-CHAT_MSGCAP);
+  const fbMap = chatFbMap();
+  const start = Math.max(0, all.length - CHAT_PAGE_SIZE);
+  let seedQ = '';
+  for (let i = start - 1; i >= 0; i--) { if (all[i] && all[i].role === 'user') { seedQ = String(all[i].content || ''); break; } }
+  chatRenderHistoryBatch(all.slice(start), fbMap, seedQ, null);
+  history.dataset.chatPageStart = String(start);
+  chatRefreshLoadBar(history, all.length);
   refreshChatEmpty(); chatRefreshMode();
-  // 恢复后定位到底部（用户看到最新）；超过一屏也不逐条滚动，直接跳。
   try { history.scrollTop = history.scrollHeight; } catch (e) {}
+}
+// 点击加载更早的一批，插到按钮之后，保持当前滚动位置（不跳到底部）。
+function chatLoadEarlier() {
+  const history = document.getElementById('chatHistory');
+  if (!history) return;
+  const all = (Array.isArray(GAME.chatHistory) ? GAME.chatHistory : []).slice(-CHAT_MSGCAP);
+  const end = Number(history.dataset.chatPageStart || 0);
+  if (end <= 0) return;
+  const start = Math.max(0, end - CHAT_PAGE_SIZE);
+  const fbMap = chatFbMap();
+  let seedQ = '';
+  for (let i = start - 1; i >= 0; i--) { if (all[i] && all[i].role === 'user') { seedQ = String(all[i].content || ''); break; } }
+  let bar = null;
+  Array.prototype.forEach.call(history.children, function (n) { if (n.classList && n.classList.contains('chat-load-earlier')) bar = n; });
+  const firstMsg = bar ? bar.nextSibling : history.firstChild;
+  const keepTop = history.scrollTop, keepH = history.scrollHeight;
+  chatRenderHistoryBatch(all.slice(start, end), fbMap, seedQ, firstMsg);
+  history.dataset.chatPageStart = String(start);
+  chatRefreshLoadBar(history, all.length);
+  try { history.scrollTop = keepTop + (history.scrollHeight - keepH); } catch (e) {}
 }
 function chatErrorHtml(msg) {
   const e = friendlyErr(msg);
@@ -8433,6 +8496,59 @@ function rankRelevantMemories(query, memories, limit) {
 function isMemoryMetaQuestion(q) {
   return /我的?记忆|记忆(里|中|库)|历史记录|你记得|记得我|总结.*记忆|记得.*什么|我.*说过|个人.*(信息|资料)|关于我|memory|remember|what do you know about me|my (history|memories)/i.test(String(q || ''));
 }
+
+// ═══════════════════════════════════════════════════════════
+// 跨会话记忆：从"其它对话"里检索与当前问题相关的真实 Q&A。
+// 第一性原理：用户的很多想法散落在历史对话里，而非手动保存的记忆条目。
+// 此前上下文只带「当前会话最近6轮」，换个话题或在别处聊过的内容就彻底断片。
+// 本函数纯本地、零依赖：复用 extractTags 做相关性打分 + 时间近因，排除当前会话
+// （与 session.history 去重）、过滤 demo，命中才返回（无命中不硬凑，避免假装记得）。
+// ═══════════════════════════════════════════════════════════
+function searchPastDialogues(query, excludeSessionId, limit) {
+  const cap = Math.max(0, Number(limit) || 3);
+  if (!cap || typeof extractTags !== 'function') return [];
+  const qRaw = String(query || '');
+  const qLower = qRaw.toLowerCase();
+  const qTokens = extractTags(qLower);
+  const sessions = Array.isArray(GAME.chatSessions) ? GAME.chatSessions : [];
+  if (!sessions.length) return [];
+  const curId = excludeSessionId || GAME.activeSessionId;
+  const DAY = 86400000, now = Date.now();
+  // 回忆式提问信号：这类问题用户期待"你记得我之前说的吗"，语义关键词常不匹配（问"宠物"、历史写"猫"）。
+  const recallSignal = /记得|还记得|之前|以前|聊过|说过|提过|回忆|那次|上次|宠物|之前那个|你记得吗|remember|did i (?:tell|mention)|previously|last (?:time|week)|earlier/i.test(qRaw);
+  const scored = [];
+  sessions.forEach(function (s) {
+    if (!s || s.id === curId || !Array.isArray(s.messages)) return; // 排除当前会话，避免与 session.history 重复
+    const msgs = s.messages;
+    for (let i = 0; i < msgs.length; i++) {
+      const u = msgs[i];
+      if (!u || u.role !== 'user' || u.demo || !u.content) continue;
+      let a = '';
+      if (msgs[i + 1] && msgs[i + 1].role === 'assistant' && !msgs[i + 1].demo) a = String(msgs[i + 1].content || '');
+      const qText = String(u.content || '');
+      const hay = (qText + ' ' + a).toLowerCase();
+      let kw = 0;
+      for (const t of qTokens) {
+        if (qText.toLowerCase().indexOf(t) >= 0) kw += 3; // 用户自己的原话命中权重更高
+        else if (hay.indexOf(t) >= 0) kw += 2;
+      }
+      const age = (now - (Date.parse(u.time) || now)) / DAY;
+      const recency = age < 30 ? 1.2 * (1 - age / 30) : 0;
+      // 普通问题：只看关键词命中（无命中不硬凑）；回忆式提问：即使无关键词命中也给基础近因分作兜底。
+      if (kw <= 0 && !(recallSignal && i >= msgs.length - 6)) continue;
+      scored.push({
+        score: (kw > 0 ? kw + recency : recency + 0.1),
+        title: String(s.title || '').slice(0, 60),
+        time: u.time,
+        q: qText.slice(0, 420),
+        a: a.slice(0, 420)
+      });
+    }
+  });
+  return scored.sort(function (a, b) { return b.score - a.score; })
+    .slice(0, cap)
+    .map(function (x) { return { title: x.title, time: x.time, q: x.q, a: x.a }; });
+}
 function buildPersonalContext(query, opts) {
   const o = opts || {};
   const parts = [];
@@ -8470,6 +8586,22 @@ function buildPersonalContext(query, opts) {
       parts.push(o.lang === 'en'
         ? 'USER MEMORIES: The user asked about their memories, but NONE are currently stored on this device. Say honestly and warmly that you have no stored memories yet, and invite them to save one — never claim to see memories that are not here.'
         : '【用户记忆】用户问到了自己的记忆，但本机目前没有任何已保存的记忆。请如实、温和地说明还没有保存任何记忆，并邀请ta去保存一条——绝不要假装看得到不存在的记忆。');
+    }
+    // 跨会话记忆：从"其它对话"里检索相关历史 Q&A，让换话题/隔几天也能接上。
+    // 元问题（问"我们聊过什么/你记得吗"）取更多条。
+    if (typeof searchPastDialogues === 'function') {
+      const past = searchPastDialogues(query, o.excludeSessionId, meta ? 6 : 3);
+      if (past.length) {
+        const lines = past.map(function (h) {
+          const day = String(h.time ? kbChatStamp(h.time).slice(0, 10) : '');
+          return '- [' + (h.title || (o.lang === 'en' ? 'past chat' : '过往对话')) + (day ? ' · ' + day : '') + ']\n' +
+            '  ' + (o.lang === 'en' ? 'User said:' : '用户说过：') + h.q +
+            (h.a ? '\n  ' + (o.lang === 'en' ? 'You replied:' : '你曾回答：') + h.a : '');
+        });
+        parts.push((o.lang === 'en'
+          ? 'PAST CONVERSATIONS — real excerpts retrieved from THIS DEVICE (other chats). You may reference them naturally when relevant, e.g. "你之前在某个对话里提过…". Do NOT invent anything beyond these. If you reference them, say they were from a previous chat.'
+          : '【过往对话】以下是从本机其它对话中检索到的真实片段，你可在此刻自然引用（如"你之前在某次对话里提过…"）。只依据这些，不要脑补；引用时说明它是之前某次对话里的内容。') + '\n' + lines.join('\n'));
+      }
     }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
@@ -9740,6 +9872,14 @@ Current date: ${new Date().toLocaleDateString()}.`;
               return `- [${day}][${catLabel}] ${m.content}`;
             }).join('\n');
           systemPrompt += `\n\nMEMORY CONTEXT — below is the COMPLETE set of stored memories relevant to this question (selected by relevance + recency${isMeta ? '; for a memory-summary question, the most recent ones are included in full' : ''}). Treat it as your only source of personal facts about this user:\n${memorySummary}\n\nRules: (1) You may reference these when relevant, e.g. "你之前提过…". (2) Do NOT invent, assume, or extrapolate personal facts beyond this list. (3) If asked to summarize memories, faithfully summarize ONLY these and state how many there are. (4) If the answer would need a fact not in this list, ask the user instead of guessing. (5) These are the user's own notes on their own device — treat them as private and never volunteer them unsolicited to third parties.`;
+        }
+      }
+      // 跨会话记忆：从其它对话里检索相关历史 Q&A（与免费通道口径一致）。
+      if (typeof searchPastDialogues === 'function') {
+        const past = searchPastDialogues(query, GAME.activeSessionId, isMeta ? 6 : 3);
+        if (past.length) {
+          const pastLines = past.map(h => `- [${h.title || 'past chat'}] User said: ${h.q}${h.a ? '\n  You replied: ' + h.a : ''}`).join('\n');
+          systemPrompt += `\n\nPAST CONVERSATIONS — real excerpts retrieved from OTHER chats on this device. You may reference them naturally when relevant and say they were from a previous chat. Do NOT invent anything beyond these excerpts.`;
         }
       }
       // build: 身份层——用户主动填写的人格素材，注入为写作约束（非"你是某数字人"）。
