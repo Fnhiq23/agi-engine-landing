@@ -619,9 +619,11 @@ body {
   .chat-tools-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 8px; }
   .chat-tool-btn { min-height: 52px; font-size: 10px; padding: 5px 2px; }
   .chat-tool-btn .chat-tool-ic { font-size: 16px; }
-  .chat-skill-mini { margin-left: 0; width: 100%; }
-  .chat-skill-mini > span { display: none; } /* 第35轮：窄屏隐藏"技能/Skill"文字，只留下拉，避免被导航遮挡 */
-  .chat-skill-mini select { max-width: none; flex: 1; width: 100%; }
+  /* BUGFIX: 技能下拉曾 width:100% 撑满整行，视觉上伪装成主输入框，且暴露内部英文代号。
+     改回紧凑尺寸 + 保留"技能"标签，明确它只是个可选项选择器，不是输入框。 */
+  .chat-skill-mini { margin-left: auto; width: auto; }
+  .chat-skill-mini > span { display: inline; }
+  .chat-skill-mini select { max-width: 132px; flex: 0 0 auto; width: auto; }
   .main-content { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)); } /* 第35轮：多一行工具栏，加大底部留白 */
   .chat-think-body { max-height: 240px; }
 }
@@ -11504,6 +11506,30 @@ function skillBrainState() {
 }
 function skillById(id) { return BUILTIN_SKILLS.find(s => s.id === id) || null; }
 function skillZh() { return /^zh/i.test(String(AGI_LANG || '')); }
+// BUGFIX: 技能下拉曾直接显示英文内部代号（如 subagent-driven-development），
+// 在主对话界面看起来像"输入框坏了"。这里给每个技能一个中文友好名（仅展示层，不改 id/逻辑）。
+var SKILL_DISPLAY_ZH = {
+  'code-reviewer':'代码审查','test-writer':'测试用例','doc-writer':'文档起草','data-analyst':'数据分析',
+  'seo-auditor':'SEO 审查','prompt-engineer':'提示词优化','sql-helper':'SQL 助手','regex-builder':'正则生成',
+  'json-formatter':'JSON 格式化','csv-cleaner':'CSV 清洗','translate-polish':'翻译润色','summarize':'内容总结',
+  'outline-maker':'大纲生成','email-writer':'邮件起草','resume-polisher':'简历优化','mindmap':'思维导图',
+  'flashcard-maker':'记忆卡片','meeting-notes':'会议纪要','bug-triage':'缺陷分级','dependency-audit':'依赖审查',
+  'accessibility-check':'无障碍检查','privacy-check':'隐私检查','license-check':'许可证检查','changelog-writer':'更新日志',
+  'api-doc-writer':'接口文档','sql-optimizer':'SQL 优化','log-analyzer':'日志分析','diff-explainer':'代码差异解读',
+  'quiz-maker':'测验生成','socratic-tutor':'苏格拉底式提问',
+  'gh-skill-creator':'技能创建','gh-mcp-builder':'MCP 构建','gh-doc-coauthoring':'文档共创','gh-frontend-design':'前端设计',
+  'gh-webapp-testing':'Web 应用测试','gh-context-engineering':'上下文工程','gh-spec-driven':'规格驱动开发',
+  'gh-planning-breakdown':'任务拆解','gh-perf-optimization':'性能优化','gh-cicd-automation':'CI/CD 自动化',
+  'gh-code-simplification':'代码精简','gh-debugging-recovery':'调试恢复','gh-brainstorming':'头脑风暴',
+  'gh-systematic-debugging':'系统化调试','gh-writing-plans':'实施计划','gh-verification-first':'验证先行',
+  'gh-subagent-orchestration':'任务编排','gh-web-design-guidelines':'Web 设计指南',
+  'gh-react-best-practices':'React 实践','gh-postgres-best-practices':'Postgres 实践'
+};
+function skillDisplayName(s) {
+  if (!s) return '';
+  if (skillZh()) return SKILL_DISPLAY_ZH[s.id] || s.name || '';
+  return s.name || '';
+}
 function skillDesc(s) {
   if (!s) return '';
   if (s.descKey) { const t = vT(s.descKey); if (t && t !== s.descKey) return t; }
@@ -11993,7 +12019,7 @@ function vaultRenderSkillSelect() {
     html += '<optgroup label="' + escAttr(cat) + '">';
     group.forEach(s => {
       const tag = s.source ? (skillZh() ? ' [GH]' : ' [GH]') : '';
-      html += '<option value="' + escAttr(s.id) + '"' + (cur === s.id ? ' selected' : '') + '>' + esc(s.name) + ' · ' + esc(skillKindLabel(s)) + esc(tag) + '</option>';
+      html += '<option value="' + escAttr(s.id) + '"' + (cur === s.id ? ' selected' : '') + '>' + esc(skillDisplayName(s)) + ' · ' + esc(skillKindLabel(s)) + esc(tag) + '</option>';
     });
     html += '</optgroup>';
   });
@@ -12054,7 +12080,7 @@ function vaultGraphPick(id) {
   GAME.activeSkillId = sid;
   saveGame(); vaultRenderSkillSelect(); vaultRenderGraph();
   const s = skillById(sid);
-  vStatus((s ? s.name : sid) + ' — ' + (s ? skillDesc(s) : (skillZh() ? '本地技能' : 'Local skill')) +
+  vStatus((s ? skillDisplayName(s) : sid) + ' — ' + (s ? skillDesc(s) : (skillZh() ? '本地技能' : 'Local skill')) +
     (skillZh() ? '（已设为当前技能）' : ' (set as active skill)'));
 }
 function vaultRenderGraph() {
@@ -12079,7 +12105,7 @@ function vaultRenderGraph() {
   groups.forEach((g, gi) => {
     const x = colW * (gi + 0.5);
     g.skills.forEach((s, ri) => {
-      nodes.push({ id: s.id, name: s.name, skill: s, cat: g.cat, color: skillGroupColor(g.cat),
+      nodes.push({ id: s.id, name: skillDisplayName(s), skill: s, cat: g.cat, color: skillGroupColor(g.cat),
         x: x, y: 64 + ri * rowStep, count: Number(usage[s.id]) || 0 });
     });
   });
@@ -12157,7 +12183,7 @@ function vaultRenderComposePicker() {
   const recent = brain.lastActive.slice(0, 3);
   box.innerHTML = ids.map(id => {
     const s = skillById(id);
-    const label = s ? s.name : id;
+    const label = s ? skillDisplayName(s) : id;
     const checked = recent.indexOf(id) >= 0;
     return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 8px;margin:0 5px 5px 0;cursor:pointer;">' +
       '<input type="checkbox" value="' + escAttr(id) + '"' + (checked ? ' checked' : '') + '> ' + esc(label) + '</label>';
