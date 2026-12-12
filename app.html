@@ -2217,6 +2217,26 @@ h1, h2, h3 { line-height: 1.25; }
           <div id="vaultGraph"></div>
           <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;" data-i18n="vault_graph_note">技能图谱与归因可视化，不是自我意识/AGI。节点大小按调用次数变化。</div>
         </div>
+
+        <!-- 第64轮 · 产出资产工坊 AssetFoundry -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title" data-bi="◇ 产出资产工坊|◇ Asset Foundry">◇ 产出资产工坊</div>
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:10px;" data-bi="把你的对话与产出变成可确权的本机资产：AI 大脑自动脱敏 → 确定性技术量化 → SHA-256 内容凭证 → 唯一标签 → 类技能包 → 授权计价 → 调用分成。|Turn your chats and deliverables into locally provable assets: on-device desensitization → deterministic scoring → SHA-256 content receipt → unique tags → skill-like package → license & pricing → call revenue split.">把你的对话与产出变成可确权的本机资产：AI 大脑自动脱敏 → 确定性技术量化 → SHA-256 内容凭证 → 唯一标签 → 类技能包 → 授权计价 → 调用分成。</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:10px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：SHA-256 只是内容凭证（可验不可看），不是法律确权、不是链上存证、不证明首创；量化是启发式打分、非 AI 真懂价值；授权/计价/调用/分成全部是本机演示记账——没有服务端账本、没有真实支付、没有跨用户结算。明文不落盘，零网络请求。|Honest limits: SHA-256 is a content receipt (verifiable, not viewable) — not legal title, not on-chain, not proof of first authorship. Scoring is heuristic, not real AI valuation. License/price/calls/split are all local demo bookkeeping — no server ledger, no real payment, no cross-user settlement. No plaintext at rest, zero network requests.">诚实边界：SHA-256 只是内容凭证（可验不可看），不是法律确权、不是链上存证、不证明首创；量化是启发式打分、非 AI 真懂价值；授权/计价/调用/分成全部是本机演示记账——没有服务端账本、没有真实支付、没有跨用户结算。明文不落盘，零网络请求。</div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input type="text" id="assetTitle" class="demo-memory-input" style="flex:1;min-width:140px;" placeholder="资产标题（可选）/ Asset title" data-bi-ph="资产标题（可选）/ Asset title" >
+            <button class="btn btn-primary btn-sm" onclick="AssetFoundry.mintFromChat()" data-bi="◈ 从最近对话铸造|◈ Mint from recent chat">◈ 从最近对话铸造</button>
+          </div>
+          <textarea id="assetSource" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;margin-bottom:8px;" placeholder="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）… / Or paste a deliverable (redacted before minting, no plaintext at rest)…" data-bi-ph="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）… / Or paste a deliverable (redacted before minting, no plaintext at rest)…"></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn btn-secondary btn-sm" onclick="AssetFoundry.mintFromText()" data-bi="＋ 从文本铸造|＋ Mint from text">＋ 从文本铸造</button>
+          </div>
+
+          <div id="assetStats" style="margin-bottom:10px;"></div>
+          <div id="assetList"></div>
+          <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:8px;" data-bi="平台技术服务费演示比例 20%（作者 80%），可在资产卡片逐条设置授权与建议价。真实经济体需后端账本 + 身份 + 支付 + 争议解决，本项目当前不提供，示例均为本机模拟。|Demo fee split: platform 20% (author 80%); set license & suggested price per asset. A real economy needs backend ledger + identity + payment + dispute resolution — not provided here; examples are local simulations.">平台技术服务费演示比例 20%（作者 80%），可在资产卡片逐条设置授权与建议价。真实经济体需后端账本 + 身份 + 支付 + 争议解决，本项目当前不提供，示例均为本机模拟。</div>
+        </div>
       </div>
     </section>
 
@@ -3268,6 +3288,10 @@ const GAME = {
   // ── 产出物保险库 ──
   // 只存密文 + SHA-256 承诺 + 元数据；明文仅存在于内存表单，绝不落盘。
   vault: [],            // {id,title,type,cipherB64,ivB64,saltB64,hashHex,createdAt,updatedAt,acl:[]}
+  // 第64轮·产出资产账本：把用户产出脱敏+量化+确权后铸成"本机资产"。
+  // 全部本机凭证与演示记账：SHA-256 内容寻址(可验不可看)、确定性技术量化、唯一标签、
+  // 类技能包、授权模式、建议计价、第三方调用/平台分成均为本机模拟——非链上、非真实支付。
+  assets: [],           // {id,title,type,redacted,hashHex,quant,tags,skillPkg,license,price,calls,revenue,createdAt,updatedAt}
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -3930,6 +3954,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
+  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} } // 第64轮：资产工坊
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 第61轮：回填代理配置
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
@@ -6603,6 +6628,327 @@ const HyperPool = {
 };
 // 加载即衰减一次（轻量，幂等）
 try { HyperPool.load(); HyperPool.decay(); } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
+// 第64轮 · 产出资产工坊 AssetFoundry
+// 愿景：用户的任务输出与产出 = 财富资产。AI 大脑(本机)自动脱敏 → 技术量化 →
+//   内容寻址确权 → 唯一性标签 → 类技能包 → 授权计价 → 第三方调用分成。
+// 宪法 1.1 诚实铁律（不可越界）：
+//   · SHA-256 是"内容凭证"，可验不可看；它不是法律确权、不是链上存证、不证明首创。
+//   · 量化是确定性启发式打分，不是 AI 真的理解了价值；分数仅供参考。
+//   · 授权/计价/调用/分成全部是本机演示记账——没有服务端账本、没有真实支付、
+//     没有跨用户结算。真实经济体需要后端+身份+支付+争议解决，当前不具备，绝不假装。
+//   · 一切只在本机，零网络请求，明文不落盘（资产只存脱敏后正文）。
+// ═══════════════════════════════════════════════════════════
+const AssetFoundry = {
+  // 平台分成演示比例：作者 80% / 平台 20%（平台提供技术/产品/标注/智能调动）。
+  // 仅为演示参数，用户可调；非真实结算规则，不构成任何合同或承诺。
+  PLATFORM_FEE: 0.2,
+
+  _id: function () { return 'asset_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); },
+
+  // 技术量化：确定性启发式（同输入必同分，绝不调用模型、不虚构）。
+  // quality 结构完整度 / scarcity 信息稀缺度 / structure 可复用结构 / reuse 被大脑召回次数。
+  quantify: function (redacted) {
+    const s = String(redacted || '');
+    const len = s.length;
+    const has = function (re) { return re.test(s); };
+    // 结构：代码块、步骤、标题/编号、列表、问答箭头
+    const code = (s.match(/```/g) || []).length;
+    const steps = (s.match(/(?:^|\n)\s*(?:\d+[.、)]|步骤|step)\s/gi) || []).length;
+    const heads = (s.match(/(?:^|\n)\s*#{1,6}\s|(?:^|\n)\s*第[一二三四五六七八九十\d]+[章节]/g) || []).length;
+    const lists = (s.match(/(?:^|\n)\s*[-*•·]\s/g) || []).length;
+    const structure = Math.min(100, Math.round(code * 6 + steps * 8 + heads * 5 + lists * 3 + (has(/⇒|=>|→|因此|所以|结论/) ? 12 : 0)));
+    // 质量：长度适中 + 句式完整 + 术语/规则信号（来自 HyperPool 抽取逻辑的精神）
+    const sentences = (s.match(/[。.!?！？\n]/g) || []).length;
+    const quality = Math.min(100, Math.round(
+      (len >= 80 ? 20 : len >= 30 ? 12 : 5) +
+      Math.min(20, sentences * 3) +
+      (has(/必须|不得|规则|原则|never|must|rule/i) ? 15 : 0) +
+      (has(/定义|结论|关键|核心|因为|由于|therefore|because/i) ? 12 : 0) +
+      (len > 6000 ? -10 : 0)
+    ));
+    // 稀缺度：专有名词/英文术语/数字参数/公式符号密度（确定性代理指标）
+    const terms = (s.match(/[A-Za-z][A-Za-z0-9_-]{3,}/g) || []).length;
+    const nums = (s.match(/\b\d+(?:\.\d+)?\s*(?:%|元|ms|GB|MB|KB|条|次|个|年|月|日)\b/gi) || []).length;
+    const symbols = (s.match(/[=<>{}[\]()/\\|∈→⇒≤≥]/g) || []).length;
+    const scarcity = Math.min(100, Math.round(terms * 1.2 + nums * 3 + symbols * 1.5));
+    // 复用：从总池大脑里真实召回命中次数（本机真实数据，非编造）
+    let reuse = 0;
+    try { reuse = (typeof HyperPool !== 'undefined') ? HyperPool.recall(s.slice(0, 120), 8).length : 0; } catch (e) {}
+    // 综合：四维加权（质量/结构/稀缺/复用）
+    const composite = Math.max(0, Math.min(100, Math.round(
+      quality * 0.35 + structure * 0.25 + scarcity * 0.25 + Math.min(20, reuse * 5) * 0.15
+    )));
+    return {
+      quality: Math.max(0, quality), scarcity: Math.max(0, scarcity),
+      structure: Math.max(0, structure), reuse: reuse, composite: composite,
+      length: len
+    };
+  },
+
+  // 唯一性标签：类型 + 质量档 + 稀缺档 + 确权哈希短码（确定性，来自真实内容）
+  uniqueTags: function (redacted, hashHex, quant) {
+    const grade = function (n) { return n >= 80 ? 'A+' : n >= 60 ? 'A' : n >= 40 ? 'B' : 'C'; };
+    const cat = (typeof inferCategory === 'function') ? inferCategory(redacted) : 'knowledge';
+    const catZh = { work: '工作', life: '生活', social: '社交', knowledge: '知识', general: '通用' };
+    return [
+      (catZh[cat] || cat) + '类',
+      '质量' + grade(quant.quality),
+      '稀缺' + grade(quant.scarcity),
+      '可复用' + grade(quant.structure),
+      '#' + String(hashHex || '').slice(0, 8)
+    ];
+  },
+
+  // 建议计价（权益分，非真实货币）：由综合分与稀缺度确定性推导，标注为"建议"
+  suggestPrice: function (quant) {
+    const base = Math.round(quant.composite * quant.scarcity / 100);
+    return Math.max(0, Math.min(100000, base));
+  },
+
+  // 类技能包封装：把脱敏要点组装成可被引用的 SKILL 风格结构（本机、非执行外部技能）
+  buildSkillPkg: function (title, redacted, quant, tags) {
+    const s = String(redacted || '');
+    const first = s.replace(/\s+/g, ' ').slice(0, 160);
+    const lines = s.split(/\n|。|！？|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean).slice(0, 8);
+    const steps = lines.length ? lines.map((x, i) => (i + 1) + '. ' + x.slice(0, 200)) : ['1. ' + (first || '（无正文）')];
+    return [
+      '---',
+      'asset-title: ' + String(title || '').replace(/[\r\n]/g, ' ').slice(0, 80),
+      'tags: ' + tags.join(' / '),
+      'composite: ' + quant.composite,
+      'notice: 本机资产凭证封装；非可执行技能、非外部代码、无网络调用',
+      '---', '',
+      '# ' + String(title || '未命名产出'), '',
+      '## 用途 / When to use', first || '—', '',
+      '## 要点 / Steps', steps.join('\n'), '',
+      '> ' + bi('由用户本机产出脱敏后封装；这是可引用的结构化描述，不是 AI 原创模型或可执行程序。',
+                'Wrapped from your local, redacted deliverable. A referenceable description — not an AI-authored model or executable.')
+    ].join('\n');
+  },
+
+  // 核心：铸造资产。sourceText 为原始产出（仅内存），先脱敏再确权，明文绝不落盘。
+  mint: async function (title, sourceText, source) {
+    try {
+      title = String(title || '').trim().slice(0, 120) || bi('未命名产出', 'Untitled deliverable');
+      const redacted = (typeof redactText === 'function') ? redactText(sourceText) : String(sourceText || '').slice(0, 20000);
+      const hashHex = (typeof contentHash === 'function') ? await contentHash(redacted) : '';
+      if (!hashHex) return { ok: false, error: 'hash-unavailable' };
+      const quant = AssetFoundry.quantify(redacted);
+      const tags = AssetFoundry.uniqueTags(redacted, hashHex, quant);
+      const now = Date.now();
+      const a = {
+        id: AssetFoundry._id(), title: title,
+        type: /^```|function |class |def |<script/.test(String(sourceText || '')) ? 'code' : 'deliverable',
+        source: source === 'vault' ? 'vault' : 'chat',
+        redacted: String(redacted).slice(0, 20000), hashHex: hashHex,
+        quant: quant, tags: tags,
+        skillPkg: AssetFoundry.buildSkillPkg(title, redacted, quant, tags),
+        license: 'personal', price: AssetFoundry.suggestPrice(quant),
+        calls: 0, revenue: 0, createdAt: now, updatedAt: now
+      };
+      if (!Array.isArray(GAME.assets)) GAME.assets = [];
+      // 去重：同一内容哈希已铸造过则不再新增（返回既有）
+      const dup = GAME.assets.find(function (x) { return x.hashHex === hashHex && x.title === title; });
+      if (dup) return { ok: true, dup: true, asset: dup };
+      GAME.assets.unshift(a);
+      if (typeof saveGame === 'function') saveGame();
+      try { vaultAudit && vaultAudit('asset_mint', title.slice(0, 60)); } catch (e) {}
+      return { ok: true, asset: a };
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  },
+
+  // 从最近对话铸造：取最近若干轮 user+assistant 拼成产出（诚实：源头是你自己的对话）
+  mintFromChat: function () {
+    const hs = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
+    const recent = hs.slice(-8);
+    const text = recent.map(function (m) { return (m.role === 'user' ? '问：' : '答：') + String(m.content || '').slice(0, 4000); }).join('\n');
+    if (text.trim().length < 12) { vStatus(bi('对话太短，先聊几轮再铸造', 'Chat too short — chat a few turns first')); return; }
+    const inp = document.getElementById('assetTitle');
+    const title = (inp && inp.value.trim()) || (recent.find(function (m) { return m.role === 'user'; }) || {}).content || '对话产出';
+    AssetFoundry.mint(String(title).replace(/\s+/g, ' ').slice(0, 60), text, 'chat').then(function (r) {
+      if (r.ok) { if (inp) inp.value = ''; AssetFoundry.render(); vStatus(r.dup ? bi('该产出已铸造过', 'Already minted') : bi('已铸造为本机资产', 'Minted as a local asset')); }
+      else vStatus('! ' + r.error);
+    });
+  },
+
+  // 从文本框粘贴的产出铸造
+  mintFromText: function () {
+    const ta = document.getElementById('assetSource');
+    const inp = document.getElementById('assetTitle');
+    const text = String((ta || {}).value || '');
+    if (text.trim().length < 12) { vStatus(bi('请先粘贴一段产出内容（≥12 字）', 'Paste a deliverable first (≥12 chars)')); return; }
+    AssetFoundry.mint((inp && inp.value.trim()) || '', text, 'chat').then(function (r) {
+      if (r.ok) { if (ta) ta.value = ''; if (inp) inp.value = ''; AssetFoundry.render(); vStatus(r.dup ? bi('该产出已铸造过', 'Already minted') : bi('已铸造为本机资产', 'Minted as a local asset')); }
+      else vStatus('! ' + r.error);
+    });
+  },
+
+  // 设置授权模式：personal(仅自己) / cc(署名可分享) / royalty(商用需付建议价)
+  setLicense: function (id, mode) {
+    const a = (GAME.assets || []).find(function (x) { return x.id === id; });
+    if (!a || !['personal', 'cc', 'royalty'].includes(mode)) return false;
+    a.license = mode; a.updatedAt = Date.now();
+    if (typeof saveGame === 'function') saveGame();
+    AssetFoundry.render();
+    return true;
+  },
+  setPrice: function (id, price) {
+    const a = (GAME.assets || []).find(function (x) { return x.id === id; });
+    if (!a) return false;
+    a.price = Math.max(0, Math.min(100000, Math.round(Number(price) || 0))); a.updatedAt = Date.now();
+    if (typeof saveGame === 'function') saveGame();
+    return true;
+  },
+
+  // 第三方调用演示：本机记账。作者得 80%，平台技术服务费 20%（可调），全程模拟、无真实支付。
+  recordCall: function (id) {
+    const a = (GAME.assets || []).find(function (x) { return x.id === id; });
+    if (!a) return null;
+    if (a.license === 'personal') { vStatus(bi('该资产设为"仅自己"，未授权第三方调用', 'This asset is personal — no third-party calls')); return null; }
+    a.calls = (Number(a.calls) || 0) + 1;
+    const fee = Math.round((Number(a.price) || 0) * AssetFoundry.PLATFORM_FEE);
+    const author = Math.max(0, (Number(a.price) || 0) - fee);
+    a.revenue = (Number(a.revenue) || 0) + author;
+    a.platformShare = (Number(a.platformShare) || 0) + fee;
+    a.updatedAt = Date.now();
+    if (typeof saveGame === 'function') saveGame();
+    AssetFoundry.render();
+    vStatus(bi('演示记账：+' + author + ' 作者 / +' + fee + ' 平台（模拟，非真实收益）', 'Simulated: +' + author + ' author / +' + fee + ' platform (not real revenue)'));
+    return { author: author, platform: fee, calls: a.calls };
+  },
+
+  // 验真：重算哈希比对（可验不可看）
+  verify: async function (id, text) {
+    const a = (GAME.assets || []).find(function (x) { return x.id === id; });
+    if (!a) return false;
+    const red = (typeof redactText === 'function') ? redactText(text) : String(text || '');
+    const h = (typeof contentHash === 'function') ? await contentHash(red) : '';
+    return !!h && h === a.hashHex;
+  },
+  uiVerify: function (id) {
+    const box = document.getElementById('assetVerify_' + id);
+    const text = String((box || {}).value || '');
+    AssetFoundry.verify(id, text).then(function (ok) {
+      const r = document.getElementById('assetVerifyResult_' + id);
+      if (r) { r.textContent = ok ? bi('✓ 哈希匹配：内容凭证验证通过', '✓ Hash match — content receipt verified') : bi('✗ 不匹配：内容已改变或非原件', '✗ No match — content changed or not original'); r.style.color = ok ? 'var(--acc)' : '#e05252'; }
+    });
+  },
+
+  // 导出资产包（JSON：只含脱敏内容+凭证+量化+授权，绝无明文原件）
+  exportPackage: function (id) {
+    const a = (GAME.assets || []).find(function (x) { return x.id === id; });
+    if (!a) return false;
+    const payload = {
+      format: 'agi-asset-v1', exportedAt: new Date().toISOString(),
+      notice: bi('本机资产凭证包：SHA-256 可验不可看；非链上确权、非真实支付；授权与计价为声明/演示。', 'Local asset receipt: SHA-256 verifiable-not-viewable; not on-chain, not real payment; license/price are declarative/demo.'),
+      asset: {
+        id: a.id, title: a.title, type: a.type,
+        redacted: a.redacted, hashHex: a.hashHex, tags: a.tags,
+        quant: a.quant, skillPkg: a.skillPkg, license: a.license,
+        suggestedPrice: a.price, calls: a.calls, createdAt: a.createdAt
+      }
+    };
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const el = document.createElement('a');
+      el.href = url; el.download = 'agi-asset-' + String(a.hashHex).slice(0, 12) + '.json';
+      document.body.appendChild(el); el.click();
+      setTimeout(function () { URL.revokeObjectURL(url); el.remove(); }, 1000);
+      try { vaultAudit && vaultAudit('asset_export', a.id); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  },
+
+  remove: function (id) {
+    if (!window.confirm(bi('删除这条本机资产凭证？不可撤销（已导出的包不受影响）。', 'Delete this local asset receipt? Irreversible (exported packages unaffected).'))) return false;
+    GAME.assets = (GAME.assets || []).filter(function (x) { return x.id !== id; });
+    if (typeof saveGame === 'function') saveGame();
+    AssetFoundry.render();
+    return true;
+  },
+
+  stats: function () {
+    const as = Array.isArray(GAME.assets) ? GAME.assets : [];
+    return {
+      count: as.length,
+      calls: as.reduce(function (s, a) { return s + (Number(a.calls) || 0); }, 0),
+      revenue: as.reduce(function (s, a) { return s + (Number(a.revenue) || 0); }, 0),
+      platform: as.reduce(function (s, a) { return s + (Number(a.platformShare) || 0); }, 0)
+    };
+  },
+
+  // 渲染资产工坊列表
+  render: function () {
+    const box = document.getElementById('assetList');
+    if (!box) return;
+    const as = Array.isArray(GAME.assets) ? GAME.assets : [];
+    const st = AssetFoundry.stats();
+    const sb = document.getElementById('assetStats');
+    if (sb) sb.innerHTML =
+      '<span class="value-pill">' + bi('资产', 'Assets') + ' ' + st.count + '</span> ' +
+      '<span class="value-pill">' + bi('调用(演示)', 'Calls(demo)') + ' ' + st.calls + '</span> ' +
+      '<span class="value-pill">' + bi('作者收益(模拟)', 'Author(sim)') + ' ' + st.revenue + '</span> ' +
+      '<span class="value-pill">' + bi('平台分成(模拟)', 'Platform(sim)') + ' ' + st.platform + '</span>';
+    if (!as.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.7;padding:10px 0;">' +
+        bi('还没有资产。把一段对话或粘贴的产出脱敏确权后铸造，就会出现在这里——全部只在本机。', 'No assets yet. Mint a chat or pasted deliverable (redacted + hashed) — everything stays local.') + '</div>';
+      return;
+    }
+    const bar = function (label, v) {
+      return '<div style="display:flex;align-items:center;gap:6px;margin:2px 0;"><span style="font-size:10.5px;color:var(--muted);min-width:52px;">' + esc(label) + '</span>' +
+        '<div style="flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="width:' + Math.max(0, Math.min(100, v)) + '%;height:100%;background:var(--acc);"></div></div>' +
+        '<span style="font-size:10.5px;min-width:22px;text-align:right;">' + Math.max(0, Math.min(100, v)) + '</span></div>';
+    };
+    const licZh = { personal: '仅自己', cc: '署名可分享', royalty: '商用需付费' };
+    const licEn = { personal: 'Personal', cc: 'CC / share', royalty: 'Commercial' };
+    box.innerHTML = as.map(function (a) {
+      const q = a.quant || {};
+      const tags = (a.tags || []).map(function (t) { return '<span class="value-pill" style="margin:1px 3px 1px 0;font-size:10px;">' + esc(t) + '</span>'; }).join('');
+      const sel = function (m) { return a.license === m ? ' selected' : ''; };
+      return '<div style="border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:10px;background:var(--bg);">' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<strong style="font-size:13px;">' + esc(a.title) + '</strong>' +
+          '<span style="font-size:10px;color:var(--muted);">' + esc((a.hashHex || '').slice(0, 16)) + '…</span>' +
+          '<button class="btn btn-secondary btn-sm" style="margin-left:auto;font-size:11px;padding:2px 8px;" onclick="AssetFoundry.remove(\'' + escAttr(a.id) + '\')">✕ ' + bi('删除', 'Del') + '</button>' +
+        '</div>' +
+        '<div style="margin-bottom:6px;">' + tags + '</div>' +
+        '<div style="margin:8px 0;padding:8px;background:var(--card,#var(--bg));border-radius:8px;">' +
+          bar(bi('质量', 'Quality'), q.quality) + bar(bi('稀缺', 'Scarcity'), q.scarcity) +
+          bar(bi('结构', 'Structure'), q.structure) + bar(bi('复用', 'Reuse'), Math.min(100, (q.reuse || 0) * 12)) +
+          '<div style="font-size:11px;color:var(--muted);margin-top:5px;">' + bi('综合', 'Composite') + ' <b style="color:var(--text);">' + (q.composite || 0) + '</b> / 100 · ' + bi('大脑真实召回', 'real brain recalls') + ' ' + (q.reuse || 0) + '</div>' +
+        '</div>' +
+        '<div style="font-size:11px;line-height:1.6;color:var(--muted);max-height:52px;overflow:hidden;margin-bottom:8px;">' + esc(String(a.redacted || '').replace(/\s+/g, ' ').slice(0, 180)) + '…</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;">' +
+          '<select class="demo-memory-input" style="width:auto;min-width:96px;font-size:11px;padding:4px;" onchange="AssetFoundry.setLicense(\'' + escAttr(a.id) + '\',this.value)">' +
+            '<option value="personal"' + sel('personal') + '>' + bi(licZh.personal, licEn.personal) + '</option>' +
+            '<option value="cc"' + sel('cc') + '>' + bi(licZh.cc, licEn.cc) + '</option>' +
+            '<option value="royalty"' + sel('royalty') + '>' + bi(licZh.royalty, licEn.royalty) + '</option>' +
+          '</select>' +
+          '<span>' + bi('建议价', 'Price') + ' <input type="number" min="0" max="100000" value="' + (Number(a.price) || 0) + '" onchange="AssetFoundry.setPrice(\'' + escAttr(a.id) + '\',this.value)" class="demo-memory-input" style="width:70px;font-size:11px;padding:4px;"></span>' +
+          '<button class="btn btn-secondary btn-sm" style="font-size:11px;padding:3px 8px;" onclick="AssetFoundry.recordCall(\'' + escAttr(a.id) + '\')">▶ ' + bi('模拟第三方调用', 'Simulate call') + '</button>' +
+          '<button class="btn btn-secondary btn-sm" style="font-size:11px;padding:3px 8px;" onclick="AssetFoundry.exportPackage(\'' + escAttr(a.id) + '\')">⬇ ' + bi('导出凭证包', 'Export') + '</button>' +
+        '</div>' +
+        '<div style="font-size:10.5px;color:var(--muted);margin-top:6px;">' +
+          bi('调用 ' + (a.calls || 0) + ' 次 · 作者 +' + (a.revenue || 0) + ' / 平台 +' + (a.platformShare || 0) + '（模拟，非真实收益）',
+             'Calls ' + (a.calls || 0) + ' · author +' + (a.revenue || 0) + ' / platform +' + (a.platformShare || 0) + ' (simulated, not real)') +
+        '</div>' +
+        '<details style="font-size:11px;color:var(--muted);margin-top:7px;"><summary style="cursor:pointer;padding:3px 0;">' + bi('类技能包 / 验真凭证', 'Skill package / verify') + '</summary>' +
+          '<pre style="white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:10.5px;line-height:1.6;margin:5px 0;">' + esc(a.skillPkg || '') + '</pre>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            '<input type="text" id="assetVerify_' + escAttr(a.id) + '" class="demo-memory-input" style="flex:1;min-width:140px;font-size:11px;" placeholder="' + bi('粘贴原文验证哈希…', 'Paste original text to verify hash…') + '">' +
+            '<button class="btn btn-secondary btn-sm" style="font-size:11px;padding:3px 8px;" onclick="AssetFoundry.uiVerify(\'' + escAttr(a.id) + '\')">' + bi('验真', 'Verify') + '</button>' +
+          '</div><div id="assetVerifyResult_' + escAttr(a.id) + '" style="font-size:11px;margin-top:5px;"></div>' +
+        '</details>' +
+      '</div>';
+    }).join('');
+  }
+};
+// 切换/进入 vault 时渲染资产工坊
+try { if (typeof GAME !== 'undefined' && !Array.isArray(GAME.assets)) GAME.assets = []; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -9549,6 +9895,7 @@ function exportMemories(encrypted) {
     const extras = {
       identityLayer: (GAME.identityLayer && typeof GAME.identityLayer === 'object') ? GAME.identityLayer : null,
       vault: Array.isArray(GAME.vault) ? GAME.vault : [],
+      assets: Array.isArray(GAME.assets) ? GAME.assets : [],
       contributionPoints: Number(GAME.contributionPoints) || 0,
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
@@ -9698,6 +10045,34 @@ async function importMemories(event) {
           acl: Array.isArray(v.acl) ? v.acl.slice(0, 50) : [],
         })).filter(v => v.id && v.cipherB64 && v.hashHex);
       if (cleanVault.length) { GAME.vault = cleanVault; extrasRestored += cleanVault.length; }
+    }
+    // 第64轮：恢复产出资产账本（白名单清洗；凭证/量化/授权字段逐项校验，不接收任意对象）
+    if (Array.isArray(ex.assets) && ex.assets.length && !(Array.isArray(GAME.assets) && GAME.assets.length)) {
+      const cleanAssets = ex.assets.filter(a => a && typeof a.id === 'string' && typeof a.hashHex === 'string' && a.quant && a.tags)
+        .slice(0, 500).map(a => ({
+          id: String(a.id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+          title: String(a.title || '').slice(0, 120),
+          type: ['deliverable', 'skill', 'code', 'doc', 'knowledge'].includes(a.type) ? a.type : 'deliverable',
+          source: a.source === 'vault' ? 'vault' : 'chat',
+          redacted: String(a.redacted || '').slice(0, 20000),
+          hashHex: String(a.hashHex).replace(/[^a-fA-F0-9]/g, '').slice(0, 64),
+          quant: {
+            quality: Math.max(0, Math.min(100, Number(a.quant.quality) || 0)),
+            scarcity: Math.max(0, Math.min(100, Number(a.quant.scarcity) || 0)),
+            structure: Math.max(0, Math.min(100, Number(a.quant.structure) || 0)),
+            reuse: Math.max(0, Number(a.quant.reuse) || 0),
+            composite: Math.max(0, Math.min(100, Number(a.quant.composite) || 0))
+          },
+          tags: Array.isArray(a.tags) ? a.tags.slice(0, 12).map(t => String(t).slice(0, 40)) : [],
+          skillPkg: String(a.skillPkg || '').slice(0, 12000),
+          license: ['personal', 'cc', 'royalty'].includes(a.license) ? a.license : 'personal',
+          price: Math.max(0, Math.min(100000, Number(a.price) || 0)),
+          calls: Math.max(0, Number(a.calls) || 0),
+          revenue: Math.max(0, Number(a.revenue) || 0),
+          createdAt: String(a.createdAt || '').slice(0, 40),
+          updatedAt: String(a.updatedAt || '').slice(0, 40),
+        })).filter(a => a.id && a.hashHex && a.redacted);
+      if (cleanAssets.length) { GAME.assets = cleanAssets; extrasRestored += cleanAssets.length; }
     }
     if (Number.isFinite(ex.contributionPoints) && ex.contributionPoints >= 0) {
       GAME.contributionPoints = Math.max(Number(GAME.contributionPoints) || 0, Math.floor(ex.contributionPoints));
