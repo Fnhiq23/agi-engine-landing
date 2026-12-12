@@ -3652,6 +3652,10 @@ function renderOnboardStage() {
           <input type="text" id="demoChatInput" placeholder="${escAttr(t('ob_ph_chat'))}" onkeydown="if(event.key==='Enter')sendDemoChat()">
           <button class="btn btn-primary btn-sm" onclick="sendDemoChat()">${esc(t('ob_send'))}</button>
         </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);text-align:center;">
+          <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:8px;">${esc(bi('上面是本地演示。想直接和真实 AI 对话？已内置节点，无需配置。', 'The above is a local demo. Want the real AI? Built-in node ready, no setup needed.'))}</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="startRealChatNow()">${esc(bi('直接开始真实对话 →', 'Start real chat now →'))}</button>
+        </div>
       </div>`;
   } else if (stage.action === 'privacy') {
     content += `
@@ -3712,6 +3716,15 @@ function onboardNext() {
   }
 }
 
+// 创始人修复：引导里的"直接开始真实对话"——一键跳过演示进入真实对话，不让免费能力被演示掩盖。
+function startRealChatNow() {
+  try { addXP(XP.subscribe); addXP(20); } catch (e) {}
+  GAME.isPro = false;
+  saveGame();
+  if (typeof Analytics !== 'undefined') { try { Analytics.track('onboard_complete', { via: 'real_chat' }); } catch (e) {} }
+  showApp();
+  try { switchTab('chat'); const ci = document.getElementById('chatInput'); if (ci) setTimeout(function () { ci.focus(); }, 120); } catch (e) {}
+}
 function onboardBack() {
   if (GAME.onboardStage > 0) {
     GAME.onboardStage--;
@@ -6176,8 +6189,9 @@ function relayFamily(ch) {
 }
 // 选通道：粘性优先——上一段成功的通道没冷却就继续用，避免段间跳模型导致文风断裂；
 //   只有撞限流/报错（被冷却）才换，且尽量同族优先；全部冷却时排队等待最早恢复者。
-async function relayPickChannel(channels, signal, preferId, preferFamily) {
-  const deadline = Date.now() + 5 * 60 * 1000;
+async function relayPickChannel(channels, signal, preferId, preferFamily, deadlineMs) {
+  // 创始人修复：长文仍容忍 5 分钟换道窗口；普通问答首段最多等 20 秒，避免首次对话干等数分钟流失。
+  const deadline = Date.now() + (Number(deadlineMs) > 0 ? Number(deadlineMs) : 5 * 60 * 1000);
   while (Date.now() < deadline) {
     if (chatStopped || (signal && signal.aborted)) return null;
     const now = Date.now();
@@ -6209,16 +6223,31 @@ function relayBuildMessages(session, seg) {
   const outline = session.outline.length
     ? bi('【已完成内容大纲】', '[OUTLINE SO FAR]') + '\n' + session.outline.join('\n') + '\n'
     : '';
-  const sys = bi(
-    '你正在为用户撰写一部长篇作品。严格遵守：\n1. 从下方"已写内容结尾"之后继续写，绝不重复已写内容。\n2. 不要写"总结 / 小结 / 全文完 / 以上"等收尾语，除非用户明确要求结束。\n3. 本次只写一段（约 1500-2500 字），写到一个自然段落边界就停，剩下的交给后续。\n4. 延续已有大纲与编号，不要跳号、不要重开新头。\n5. 用用户的语言写作，只输出正文，不要任何解释。\n\n',
-    'You are writing one continuous long-form work. HARD RULES:\n1. Continue AFTER the "ending so far" below. Never repeat anything already written.\n2. Do NOT write closing lines like "The End / In summary / 完". The work is ongoing.\n3. Write only the NEXT segment (~500-800 words), stop at a natural paragraph boundary.\n4. Follow the existing outline and numbering — no skipping, no restarting.\n5. Write in the user\'s language. Output ONLY the continuation.\n\n'
-  ) + outline;
+  // 创始人修复：普通问答走通用助手提示词；只有长文续写任务才用"写长篇"提示词。
+  // 此前所有问题都被喂写作指令，导致「写封邮件/解释概念」等首次真实对话跑题——产品力命门。
+  const endlessMode = !!(session && session.endless);
+  const sys = endlessMode
+    ? bi(
+        '你正在为用户撰写一部长篇作品。严格遵守：\n1. 从下方"已写内容结尾"之后继续写，绝不重复已写内容。\n2. 不要写"总结 / 小结 / 全文完 / 以上"等收尾语，除非用户明确要求结束。\n3. 本次只写一段（约 1500-2500 字），写到一个自然段落边界就停，剩下的交给后续。\n4. 延续已有大纲与编号，不要跳号、不要重开新头。\n5. 用用户的语言写作，只输出正文，不要任何解释。\n\n',
+        'You are writing one continuous long-form work. HARD RULES:\n1. Continue AFTER the "ending so far" below. Never repeat anything already written.\n2. Do NOT write closing lines like "The End / In summary / 完". The work is ongoing.\n3. Write only the NEXT segment (~500-800 words), stop at a natural paragraph boundary.\n4. Follow the existing outline and numbering — no skipping, no restarting.\n5. Write in the user\'s language. Output ONLY the continuation.\n\n'
+      ) + outline
+    : bi(
+        '你是一位 helpful、准确、简洁的 AI 助手。直接回答用户的问题：\n1. 用与用户相同的语言作答。\n2. 先给结论，再按需补充要点；善用短段落、列表和 Markdown 让答案易读。\n3. 遇到代码请用代码块；不确定就如实说明，不要编造。\n4. 不要复述用户的问题，不要输出"以下是回答"之类的开场白。\n\n',
+        'You are a helpful, accurate and concise AI assistant. Answer the user directly:\n1. Reply in the same language as the user.\n2. Lead with the answer, then add key points; use short paragraphs, lists and Markdown for readability.\n3. Use code blocks for code; be honest when unsure — never fabricate.\n4. Do not restate the question or open with "Here is the answer".\n\n'
+      );
   const msgs = [{ role: 'system', content: sys }];
   // 第58轮：动态超图记忆卡——骨架/术语/实体/语言指纹跨模型恒定，根治"换模型即断裂"
   if (session.mem && typeof HyperMem !== 'undefined') {
     const card = HyperMem.memoryCard(session.mem, Math.max(0, session.mem.stats.segs - 1));
     if (card) msgs.push({ role: 'system', content: card });
   }
+  if (!endlessMode) {
+    // 普通问答：只发送背景资料 + 用户的原始问题本身，不注入任何"续写/结尾"上下文。
+    if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
+    msgs.push({ role: 'user', content: String(session.origin).slice(0, 20000) });
+    return msgs;
+  }
+  // 长文续写：原问题作方向 + 已写结尾片段 + "接着写"指令。
   if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
   msgs.push({ role: 'user', content: bi('用户的原始要求（只作为写作方向，不要重新回答）：\n', 'Original request (direction only — do not re-answer):\n') + session.origin.slice(0, 2000) });
   if (session.fullContent || (session.mem && session.mem.recent)) {
@@ -6239,6 +6268,8 @@ function relayStatusBar(session, seg, channels, live) {
   return '<div class="relay-status"><span class="relay-dot"></span><span>' + esc(parts) + '</span>' + run + '</div>';
 }
 function relayDoneBar(out) {
+  // 普通问答不显示"继续写下去"，也不显示字数条——那是长文续写专属控件。
+  if (!out || !out.endless) return '';
   const chars = String(out.result.content.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   // 不对外展示通道名（内部仍记录于 chatHistory / 归档供审计）。
   const info = bi('已生成 ' + chars + ' 字', 'Generated ' + chars + ' chars');
@@ -6330,6 +6361,7 @@ async function relayGenerate(opt) {
     fullContent: seed,
     fullReasoning: '',
     outline: relayOutline(seed),
+    endless: endless, // 创始人修复：区分「长文续写」与「普通问答」，避免所有问题都被喂写小说提示词
     longContext: channels.some(function (c) { return c.tier === 'byok' || c.tier === 'custom'; }),
     segments: 0,
     // 第58轮：动态超图记忆仓——分仓骨架/术语/实体 + 超边，跨模型续写不丢记忆、不重复
@@ -6370,8 +6402,10 @@ async function relayGenerate(opt) {
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
       const prefId = session.mem ? (session.mem.prefId || '') : '';
       const prefFamily = session.mem ? (session.mem.prefFamily || '') : '';
-      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily);
-      if (!ch) break;
+      // 普通问答的第一段：最多等 20 秒选通道；长文续写仍用完整换道窗口。
+      const pickDeadline = (!endless && seg === 0) ? 20000 : undefined;
+      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline);
+      if (!ch) { if (!endless && seg === 0) lastErr = bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly'); break; }
       const segMessages = relayBuildMessages(session, seg);
       let r;
       try { r = await ch.call(segMessages, opt.signal, onChunk); }
@@ -6436,7 +6470,7 @@ async function relayGenerate(opt) {
     // 第59轮：把本轮超图记忆交给总池做结构/术语函数抽取（仅本机，不上传）
     try { window.__lastHyperMem = session.mem; } catch (e) {}
   }
-  return { result: final, error: final ? '' : (lastErr || bi('未获取到内容', 'No content')), seg: seg, stopped: !!(chatStopped || (opt.signal && opt.signal.aborted)) };
+  return { result: final, error: final ? '' : (lastErr || bi('未获取到内容', 'No content')), seg: seg, endless: endless, stopped: !!(chatStopped || (opt.signal && opt.signal.aborted)) };
 }
 // 设置页：自定义通道管理（真端点、真模型；Key 只存本机）
 function relayRenderChannels() {
