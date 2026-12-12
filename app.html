@@ -1784,6 +1784,8 @@ h1, h2, h3 { line-height: 1.25; }
           </div>
           <div class="demo-chat-input-row">
             <textarea id="chatInput" rows="1" maxlength="8000" aria-label="Message"
+              onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
+              onblur="if(typeof chatScroll==='function')chatScroll()"
               placeholder="问我任何问题…"></textarea>
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="sendChat()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
@@ -4826,7 +4828,15 @@ function chatScroll(force) {
   if (force) chatFollowBottom = true;
   else chatFollowBottom = gap <= 80;
   const btn = document.getElementById('chatJumpBottom');
-  if (btn) btn.classList.toggle('show', !chatFollowBottom && gap > 160);
+  // BUGFIX: 「回到底部」按钮只在【真实消息超出一屏 + 用户确实上滑 + 未输入中】时才显示。
+  // 空对话无需回到底部；iOS Safari 键盘弹起会平移视口，绝对定位的按钮会错位露在左侧，
+  // 故正在输入(键盘弹起)时强制隐藏，blur 后再按条件显示。
+  const emptyEl = document.getElementById('chatEmpty');
+  const isEmpty = emptyEl && getComputedStyle(emptyEl).display !== 'none';
+  const hasOverflow = history.scrollHeight > history.clientHeight + 240;
+  const typing = document.activeElement === document.getElementById('chatInput');
+  const canJump = !isEmpty && hasOverflow && !typing;
+  if (btn) btn.classList.toggle('show', canJump && !chatFollowBottom && gap > 160);
   if (chatFollowBottom) history.scrollTop = history.scrollHeight;
 }
 function chatJumpToBottom() {
@@ -4905,7 +4915,11 @@ function chatFitViewport() {
   if (!box || !row || !window.visualViewport) return;
   const vv = window.visualViewport;
   const navH = chatNavHeight();
-  if ((window.innerHeight - vv.height) < 120) { box.style.height = ''; return; }
+  // BUGFIX: 键盘弹起(视口收缩)时隐藏「回到底部」按钮——它在绝对定位下会随视口平移错乱露到左侧。
+  const jb = document.getElementById('chatJumpBottom');
+  const kbOpen = (window.innerHeight - vv.height) >= 120;
+  if (kbOpen && jb) jb.classList.remove('show');
+  if (!kbOpen) { box.style.height = ''; return; }
   const bottom = row.getBoundingClientRect().bottom;
   const limit = vv.height - navH;
   if (bottom > limit) { try { window.scrollBy(0, bottom - limit + 6); } catch (e) {} }
