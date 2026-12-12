@@ -9146,7 +9146,7 @@ const AssetFoundry = {
       format: 'agi-asset-v1', exportedAt: new Date().toISOString(),
       notice: bi('本机资产凭证包：SHA-256 可验不可看；非链上确权、非真实支付；授权与计价为声明/演示。', 'Local asset receipt: SHA-256 verifiable-not-viewable; not on-chain, not real payment; license/price are declarative/demo.'),
       asset: {
-        id: a.id, title: a.title, type: a.type,
+        id: a.id, title: a.title, type: a.type, rv: Number(a.rv) || 1,
         redacted: a.redacted, hashHex: a.hashHex, tags: a.tags,
         quant: a.quant, skillPkg: a.skillPkg, license: a.license,
         suggestedPrice: a.price, calls: a.calls, createdAt: a.createdAt

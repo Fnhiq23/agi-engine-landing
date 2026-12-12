@@ -53,6 +53,14 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:30px 0 10px
 a{color:var(--blu)}
 .seal{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 11px;margin-bottom:14px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 10px var(--grn)}
+.dropzone{border:1.5px dashed var(--border);border-radius:14px;padding:28px 18px;text-align:center;background:var(--surface2);cursor:pointer;transition:.15s}
+.dropzone:hover,.dropzone.drag{border-color:var(--blu);background:rgba(56,189,248,.05)}
+.dropzone .dz-ic{font-size:34px;margin-bottom:8px;opacity:.8}
+.dropzone .dz-main{font-size:14px;font-weight:700}
+.dropzone .dz-sub{font-size:11.5px;color:var(--muted);margin-top:5px}
+.pkg-info{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+.pkg-info b{color:var(--text)}
+input[type=file]{display:none}
 </style>
 </head>
 <body>
@@ -104,6 +112,30 @@ a{color:var(--blu)}
         <button class="btn-s" id="clearBtn" onclick="document.getElementById('origInput').value='';document.getElementById('vres').className='result';">清空</button>
       </div>
       <div class="result" id="vres"></div>
+    </div>
+  </div>
+
+  <div class="card" id="importCard">
+    <h2 id="hImport">📁 导入凭证包验真（拖入 .json）</h2>
+    <p class="lede" id="importHint" style="margin-bottom:12px;">手里有从「产出资产工坊」导出的 <b>.json</b> 凭证包？直接拖进下方或点选。本页在浏览器本地校验包内的脱敏正文与哈希是否自洽（包未被篡改），无需粘贴原文。文件只在内存里读取，不上传、不保存。</p>
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <div class="dz-ic">📂</div>
+      <div class="dz-main" id="dzMain">拖入 agi-asset .json 凭证包</div>
+      <div class="dz-sub" id="dzSub">或点击选择文件 · 仅本地读取</div>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" onchange="onFilePick(event)">
+    <div class="pkg-info" id="pkgInfo"></div>
+    <div class="result" id="pres"></div>
+    <div class="btnrow" id="pkgVerifyRow" hidden>
+      <button class="btn-p" id="pkgVerifyBtn" onclick="verifyImportedAgainstOriginal()">验真：用原文比对这张凭证</button>
+      <button class="btn-s" id="pkgClearBtn" onclick="clearImported()">清除导入</button>
+    </div>
+    <div id="pkgOrigWrap" hidden style="margin-top:12px;">
+      <textarea id="pkgOrigInput" placeholder="在此粘贴原始产出全文…"></textarea>
+      <div class="btnrow">
+        <button class="btn-p" id="pkgDoVerifyBtn" onclick="doVerifyImported()">验真比对</button>
+      </div>
+      <div class="result" id="pvres"></div>
     </div>
   </div>
 
@@ -237,6 +269,21 @@ function applyLang(){
   document.getElementById('footNote').textContent = L('验真不依赖任何服务器 · 无账号 · 无追踪','Verification needs no server · no account · no tracking');
   var vres = document.getElementById('vres');
   if (vres && vres._msg && vres._ok !== undefined) showResult(vres._msg, vres._ok);
+  // 导入凭证区
+  document.getElementById('hImport').textContent = L('📁 导入凭证包验真（拖入 .json）','📁 Verify a receipt package (drop .json)');
+  document.getElementById('importHint').innerHTML = LANG === 'zh'
+    ? '手里有从「产出资产工坊」导出的 <b>.json</b> 凭证包？直接拖进下方或点选。本页在浏览器本地校验包内的脱敏正文与哈希是否自洽（<b>包未被篡改</b>），无需粘贴原文。文件只在内存里读取，不上传、不保存。'
+    : 'Have a <b>.json</b> receipt package exported from the Asset Foundry? Drop it below or pick a file. This page checks locally whether the redacted text and hash are consistent (<b>the package was not altered</b>) — no original text needed. The file is read in memory only: never uploaded, never stored.';
+  document.getElementById('dzMain').textContent = L('拖入 agi-asset .json 凭证包','Drop an agi-asset .json receipt package');
+  document.getElementById('dzSub').textContent = L('或点击选择文件 · 仅本地读取','or click to choose a file · read locally only');
+  document.getElementById('pkgVerifyBtn').textContent = L('验真：用原文比对这张凭证','Verify with original text');
+  document.getElementById('pkgClearBtn').textContent = L('清除导入','Clear import');
+  document.getElementById('pkgOrigInput').placeholder = L('在此粘贴原始产出全文…','Paste the full original deliverable here…');
+  document.getElementById('pkgDoVerifyBtn').textContent = L('验真比对','Verify');
+  var pres = document.getElementById('pres');
+  if (pres && pres._msg && pres._ok !== undefined) showPkgResult(pres._msg, pres._ok);
+  var pvres = document.getElementById('pvres');
+  if (pvres && pvres._msg && pvres._ok !== undefined) showImpResult(pvres._msg, pvres._ok);
 }
 
 function renderCard(){
@@ -291,9 +338,156 @@ async function doVerify(){
   }
 }
 
+// ── 凭证包导入验真（拖入 .json，零网络）──────────────────────────
+// 两条证明，强度不同，务必区分：
+//   ① 包自洽校验：sha256(包内脱敏正文) == 包内 hashHex → 证明"包未被篡改"
+//   ② 原文验真：对原文用同款规则脱敏后哈希 == hashHex → 证明"原文对应凭证"
+// 两者都只证明内容一致，都不证明首创/所有权/来源真实性。
+var IMP = null; // 导入的包 {pkg, asset}
+
+function redactForRv(text, rv){
+  return Number(rv) === 2 ? redactText(text) : redactTextV1(text);
+}
+
+// 拖放绑定（在卡片内，阻止浏览器默认打开文件）
+function bindDropzone(){
+  var dz = document.getElementById('dropzone');
+  if (!dz) return;
+  ['dragenter','dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.remove('drag'); });
+  });
+  dz.addEventListener('drop', function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readPackageFile(f);
+  });
+}
+// 全局兜底：阻止拖到页面其它位置打开/跳转
+['dragover','drop'].forEach(function(ev){
+  window.addEventListener(ev, function(e){ e.preventDefault(); });
+});
+
+function onFilePick(e){
+  var f = e.target.files && e.target.files[0];
+  if (f) readPackageFile(f);
+  e.target.value = '';
+}
+
+function readPackageFile(file){
+  if (file.size > 5 * 1024 * 1024){
+    showPkgResult(L('文件过大（上限 5 MB）。', 'File too large (5 MB limit).'), null);
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function(ev){ importPackageText(String(ev.target.result || '')); };
+  reader.onerror = function(){ showPkgResult(L('读取文件失败。', 'Could not read the file.'), null); };
+  reader.readAsText(file, 'utf-8');
+}
+
+function showPkgResult(msg, ok){
+  var r = document.getElementById('pres');
+  r._msg = msg; r._ok = ok;
+  r.className = 'result ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn');
+  r.innerHTML = msg;
+}
+
+function showImpResult(msg, ok){
+  var r = document.getElementById('pvres');
+  r._msg = msg; r._ok = ok;
+  r.className = 'result ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn');
+  r.innerHTML = msg;
+}
+
+async function importPackageText(text){
+  var pkg;
+  try { pkg = JSON.parse(text); }
+  catch(e){ showPkgResult(L('✗ 不是有效的 JSON 文件。', '✗ Not a valid JSON file.'), null); return; }
+  if (!pkg || pkg.format !== 'agi-asset-v1' || !pkg.asset){
+    showPkgResult(L('✗ 格式不符：需要 agi-asset-v1 凭证包（含 asset 字段）。', '✗ Wrong format: expected an agi-asset-v1 package (with an asset field).'), null);
+    return;
+  }
+  var a = pkg.asset;
+  if (typeof a.redacted !== 'string' || typeof a.hashHex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(a.hashHex)){
+    showPkgResult(L('✗ 包结构不完整：缺少脱敏正文或有效 SHA-256 哈希。', '✗ Incomplete package: missing redacted text or a valid SHA-256 hash.'), null);
+    return;
+  }
+  IMP = { pkg: pkg, asset: a };
+  // ① 包自洽校验
+  var computed = await sha256(a.redacted);
+  if (!computed){
+    showPkgResult(L('当前浏览器不支持 Web Crypto，无法校验。', 'This browser lacks Web Crypto; cannot verify.'), null);
+    return;
+  }
+  var selfOK = (computed === a.hashHex.toLowerCase());
+  var info = document.getElementById('pkgInfo');
+  info.innerHTML =
+    '<div>'+L('凭证','Receipt')+'：<b>'+esc(a.title || L('未命名产出','Untitled'))+'</b></div>'+
+    '<div>SHA-256：<span class="hash">'+esc(a.hashHex)+'</span></div>'+
+    '<div>'+L('声明','Declarations')+'：'+esc(a.license || 'personal')+' · '+L('建议价','Asking')+' '+esc(Number(a.suggestedPrice)||0)+' · '+(a.type==='code'?L('代码','Code'):L('产出物','Deliverable'))+'</div>'+
+    '<div>'+L('量化','Metrics')+'：'+L('质量','Quality')+' '+esc((a.quant||{}).quality||0)+' · '+L('稀缺','Scarcity')+' '+esc((a.quant||{}).scarcity||0)+' · '+L('综合','Composite')+' '+esc((a.quant||{}).composite||0)+'</div>'+
+    '<div style="margin-top:6px;color:var(--muted);">'+L('脱敏摘要','Redacted summary')+'：'+esc(String(a.redacted).replace(/\s+/g,' ').slice(0,160))+'…</div>';
+  if (selfOK){
+    showPkgResult('<b>'+L('✓ 包自洽校验通过：包内脱敏正文与哈希一致，文件未被篡改。','✓ Package integrity OK: the redacted text matches the hash; the file was not altered.')+'</b>'+
+      '<div class="sub">sha256(redacted) = '+esc(computed)+'</div>'+
+      '<div class="sub">'+L('注意：这只证明包内部一致，任何人都能造一个自洽的包；它不证明首创、来源真实性或所有权。若要证明你手里的原文对应它，请用下方原文验真。','Note: this only shows internal consistency — anyone can craft a self-consistent package. It proves no priority, origin or ownership. Use original-text verification below to bind your original.', '')+'</div>', true);
+  } else {
+    showPkgResult('<b>'+L('✗ 包自洽校验失败：脱敏正文与哈希不符，文件可能被篡改。','✗ Package integrity FAILED: redacted text does not match the hash; the file may be altered.')+'</b>'+
+      '<div class="sub">'+L('计算得','computed')+' '+esc(computed)+'</div>'+
+      '<div class="sub">'+L('包内记','in package')+' '+esc(a.hashHex)+'</div>', false);
+  }
+  document.getElementById('pkgVerifyRow').hidden = false;
+  document.getElementById('pkgOrigWrap').hidden = true;
+  var pv = document.getElementById('pvres'); pv.className='result'; pv.innerHTML='';
+}
+
+function verifyImportedAgainstOriginal(){
+  if (!IMP) return;
+  var w = document.getElementById('pkgOrigWrap');
+  w.hidden = !w.hidden;
+  if (!w.hidden) document.getElementById('pkgOrigInput').focus();
+}
+
+async function doVerifyImported(){
+  if (!IMP) return;
+  var orig = document.getElementById('pkgOrigInput').value || '';
+  if (orig.trim().length < 8){
+    showImpResult(L('请先粘贴原文（至少 8 个字）。','Paste the original text first (at least 8 characters).'), null);
+    return;
+  }
+  showImpResult(L('正在本地脱敏并计算 SHA-256…','Redacting locally and computing SHA-256…'), null);
+  var red = redactForRv(orig, IMP.asset.rv);
+  var h = await sha256(red);
+  if (!h){
+    showImpResult(L('当前浏览器不支持 Web Crypto，无法验真。','This browser lacks Web Crypto; cannot verify.'), null);
+    return;
+  }
+  if (h === String(IMP.asset.hashHex).toLowerCase()){
+    showImpResult('<b>'+L('✓ 原文验真通过：这段原文对应导入的凭证。','✓ Original verified: this text matches the imported receipt.')+'</b>'+
+      '<div class="sub">SHA-256(redacted) = '+esc(h)+'</div>'+
+      '<div class="sub">'+L('这只证明内容一致，不证明首创或所有权。','Only proves content consistency — not priority or ownership.')+'</div>', true);
+  } else {
+    showImpResult('<b>'+L('✗ 不匹配：这段原文不是该凭证对应的内容。','✗ No match: this text is not the content behind the receipt.')+'</b>'+
+      '<div class="sub">'+L('计算得','computed')+' '+esc(h)+'</div>'+
+      '<div class="sub">'+L('凭证记','receipt')+' '+esc(IMP.asset.hashHex)+'</div>', false);
+  }
+}
+
+function clearImported(){
+  IMP = null;
+  document.getElementById('pkgInfo').innerHTML = '';
+  var pr = document.getElementById('pres'); pr.className='result'; pr.innerHTML='';
+  var vr = document.getElementById('pvres'); vr.className='result'; vr.innerHTML='';
+  document.getElementById('pkgVerifyRow').hidden = true;
+  document.getElementById('pkgOrigWrap').hidden = true;
+  document.getElementById('pkgOrigInput').value = '';
+}
+
 function init(){
   try { LANG = localStorage.getItem('verifyLang') || 'zh'; } catch(e){}
   applyLang();
+  bindDropzone();
   CARD = readHash();
   if (!CARD){
     document.getElementById('emptyView').hidden = false;
