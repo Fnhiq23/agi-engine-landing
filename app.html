@@ -4541,7 +4541,7 @@ var qrcode = function() {
           <!-- 第66轮 · 灵魂层（产物因子动态超图）正循环 -->
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
             <div class="card-title" data-bi="⚡ 灵魂层 · 产物因子动态超图|⚡ Soul Layer · Asset-Factor Hypergraph">⚡ 灵魂层 · 产物因子动态超图</div>
-            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润（演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。|Every deliverable auto-distills "idea factors" into the brain; factors from different deliverables collide into new ones. Each chat recalls relevant factors to serve the answer — every use books a permanent royalty (demo) to its source. You are both supplier and consumer: the more you use, the richer it gets.">每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润（演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。</div>
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。|Every deliverable auto-distills "idea factors" into the brain; factors collide across deliverables and even within one. Each chat recalls relevant factors to serve the answer — every use books a permanent royalty (demo) to its source, and the unit price rises with reuse heat (grows more valuable with use). You are both supplier and consumer, forming a positive loop.">每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。</div>
             <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。|Honest limits: factors are deterministic token-overlap recombinations — not new thoughts or consciousness. "Royalty" is local demo bookkeeping into platform points (redeemable for local Pro); not real money, not withdrawable, not cross-user settlement. Zero network, zero fabrication.">诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。</div>
             <div id="soulStats" style="margin-bottom:9px;"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -9363,8 +9363,10 @@ const AssetFoundry = {
              'Calls ' + (a.calls || 0) + ' · author +' + (a.revenue || 0) + ' / platform +' + (a.platformShare || 0) + ' (simulated, not real)') +
         '</div>' +
         '<div style="font-size:10.5px;color:var(--acc);margin-top:4px;">' +
-          bi('⚡ 被大脑召回 ' + (Number(a.soulHits) || 0) + ' 次 · 永久分润 +' + (Number(a.soulCredits) || 0) + ' 权益分（越用越多）',
-             '⚡ Recalled by brain ' + (Number(a.soulHits) || 0) + 'x · permanent royalty +' + (Number(a.soulCredits) || 0) + ' pts (grows with use)') +
+          bi('⚡ 被大脑召回 ' + (Number(a.soulHits) || 0) + ' 次 · 永久分润 +' + (Number(a.soulCredits) || 0) + ' 权益分 · 本次单价 ' +
+             (Number(((typeof SoulWeave!=='undefined' && SoulWeave.ensure().ledger[a.id])||{}).unit) || 0) + '（越用越值钱）',
+             '⚡ Recalled ' + (Number(a.soulHits) || 0) + 'x · permanent royalty +' + (Number(a.soulCredits) || 0) + ' pts · unit ' +
+             (Number(((typeof SoulWeave!=='undefined' && SoulWeave.ensure().ledger[a.id])||{}).unit) || 0) + ' (grows with use)') +
         '</div>' +
         '<details style="font-size:11px;color:var(--muted);margin-top:7px;"><summary style="cursor:pointer;padding:3px 0;">' + bi('类技能包 / 验真凭证', 'Skill package / verify') + '</summary>' +
           '<pre style="white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:10.5px;line-height:1.6;margin:5px 0;">' + esc(a.skillPkg || '') + '</pre>' +
@@ -9479,21 +9481,26 @@ const SoulWeave = {
     return { factors: added, fusions: col.created };
   },
 
-  // 思想碰撞：不同产出的因子按 token 共现组合出新因子（fusion），带双来源。确定性、幂等。
+  // 思想碰撞：因子按 token 共现组合出新因子（fusion），带来源。确定性、幂等。
+  // 调优（第66轮）：放宽共现阈值 + 允许同产出内"自我激荡"，让思想碰撞更充分；
+  //   但排除 fusion 与其直接父因子的无意义自指，防止超图退化为自循环。
   collide: function (limit) {
     const soul = SoulWeave.ensure();
     if (!soul) return { created: 0 };
     const ids = Object.keys(soul.factors);
     if (ids.length < 2) return { created: 0 };
-    limit = Math.max(1, Math.min(30, Number(limit) || 12));
+    limit = Math.max(1, Math.min(40, Number(limit) || 12));
     const pairs = [];
-    const scan = ids.slice(-Math.min(ids.length, 160)); // 防 O(n²) 爆炸，只扫最近因子
+    const scan = ids.slice(-Math.min(ids.length, 240)); // 窗口放宽 160→240，仍防 O(n²)
     for (let i = 0; i < scan.length; i++) {
       for (let j = i + 1; j < scan.length; j++) {
         const A = soul.factors[scan[i]], B = soul.factors[scan[j]];
-        if (!A || !B || A.assetId === B.assetId) continue; // 只在不同产出之间碰撞
+        if (!A || !B) continue; // 跨产出 + 同产出内自我激荡都允许
+        // 排除 fusion 与其直接父因子的重复碰撞（A/B 的 sources 里若含对方 id 即父子关系）
+        if ((A.origin === 'fusion' && (A.sources || []).indexOf(B.id) >= 0) ||
+            (B.origin === 'fusion' && (B.sources || []).indexOf(A.id) >= 0)) continue;
         const sim = SoulWeave._jaccard(A.tokens || [], B.tokens || []);
-        if (sim >= 0.12 && sim <= 0.85) pairs.push({ A: A, B: B, sim: sim });
+        if (sim >= 0.06 && sim <= 0.95) pairs.push({ A: A, B: B, sim: sim }); // 阈值放宽 0.12-0.85 → 0.06-0.95
       }
     }
     pairs.sort(function (a, b) { return b.sim - a.sim; });
@@ -9502,8 +9509,9 @@ const SoulWeave = {
       const fid = SoulWeave._sig('fusion|' + p.A.id + '|' + p.B.id);
       if (soul.factors[fid]) return;
       const body = p.A.body.slice(0, 110) + ' ⟷ ' + p.B.body.slice(0, 110);
+      const srcs = Array.from(new Set([p.A.assetId, p.B.assetId].filter(Boolean))); // 同产出碰撞时来源去重
       soul.factors[fid] = { id: fid, assetId: p.A.assetId,
-        sources: [p.A.assetId, p.B.assetId], kind: 'fusion', body: body, origin: 'fusion',
+        sources: srcs, kind: 'fusion', body: body, origin: 'fusion',
         w: 1 + Math.round(p.sim * 10), uses: 0, t: Date.now(), tokens: SoulWeave._tokens(body), sim: p.sim };
       soul.edges.push({ id: SoulWeave._sig('e|' + fid), nodes: [p.A.id, p.B.id, fid], kind: 'fusion', t: Date.now(), w: 1 });
       made++;
@@ -9550,18 +9558,19 @@ const SoulWeave = {
         body: String(f.body).slice(0, 240), score: Number(x.score.toFixed(4)),
         sources: Array.isArray(f.sources) ? f.sources.slice() : [f.assetId] };
     });
-    if (!opt.noCredit) SoulWeave._creditFrom(picked);
+    if (!opt.noCredit) SoulWeave._creditFrom(picked, SoulWeave._sig(String(query || '').trim().toLowerCase().slice(0, 300)));
     SoulWeave._recount();
     if (typeof saveGame === 'function') saveGame();
     return picked;
   },
 
   // 永久分润（本机演示记账）：命中的来源资产各记一次，汇入贡献分，平台同步分成。
-  _creditFrom: function (picked) {
+  // querySig 基于归一化 query 本身——同一问题在防抖窗口内只计一次，不受命中集合漂移影响。
+  _creditFrom: function (picked, querySig) {
     const soul = SoulWeave.ensure();
     if (!soul) return;
     const now = Date.now();
-    const sig = SoulWeave._sig(picked.map(function (x) { return x.id; }).join('|'));
+    const sig = querySig || SoulWeave._sig(picked.map(function (x) { return x.id; }).join('|'));
     if (soul.lastCreditSig === sig && (now - (Number(soul.lastCreditAt) || 0)) < SoulWeave.DEDUP_MS) return;
     soul.lastCreditSig = sig; soul.lastCreditAt = now;
     const assets = Array.isArray(GAME.assets) ? GAME.assets : [];
@@ -9570,15 +9579,27 @@ const SoulWeave = {
     Object.keys(touched).forEach(function (sid) {
       const a = assets.find(function (z) { return z.id === sid; });
       const q = (a && a.quant && Number(a.quant.composite)) || 50;
-      const author = Math.max(1, Math.round(q / 50));        // 演示点数：综合分越高每次略多
-      const platform = Math.max(1, Math.round(author * 0.25)); // 平台技术服务分成（演示比例）
+      // "越用越值钱"：单价 = 质量基线 × (1 + log2(1+复用热度)×系数)。
+      // 复用热度 = 该资产所有因子累计被想起次数之和（recall 里已 uses+1，含本轮）。
+      // 对数增长有边际递减但无上限——越常被召回，单次分润越高，真实体现正循环。
+      let heat = 0;
+      Object.keys(soul.factors).forEach(function (fk) {
+        const f = soul.factors[fk];
+        if (f && (f.assetId === sid || (Array.isArray(f.sources) && f.sources.indexOf(sid) >= 0))) {
+          heat += Math.max(0, Number(f.uses) || 0);
+        }
+      });
+      const base = Math.max(1, Math.round(q / 50));                  // 质量基线（同旧口径）
+      const unit = Math.max(1, Math.round(base * (1 + Math.log2(1 + heat) * 0.6))); // 升温后单价
+      const platform = Math.max(1, Math.round(unit * 0.25));          // 平台技术服务分成（演示比例）
       const led = soul.ledger[sid] || { hits: 0, credits: 0, platform: 0, lastHit: 0 };
-      led.hits++; led.credits += author; led.platform += platform; led.lastHit = now;
+      led.hits++; led.credits += unit; led.platform += platform; led.lastHit = now;
+      led.unit = unit; led.heat = heat;                               // 记录本次单价与热度（可展示/可验）
       soul.ledger[sid] = led;
-      soul.stats.hits++; soul.stats.credits += author; soul.stats.platform += platform;
-      if (a) { a.soulHits = (Number(a.soulHits) || 0) + 1; a.soulCredits = (Number(a.soulCredits) || 0) + author; }
-      // 汇入平台内权益分（贡献分）——"永久分润"的本机承载；非真实货币。
-      GAME.contributionPoints = (Number(GAME.contributionPoints) || 0) + author;
+      soul.stats.hits++; soul.stats.credits += unit; soul.stats.platform += platform;
+      if (a) { a.soulHits = (Number(a.soulHits) || 0) + 1; a.soulCredits = (Number(a.soulCredits) || 0) + unit; }
+      // 汇入平台内权益分（贡献分）——"永久分润"的本机承载；非真实货币、不可提现。
+      GAME.contributionPoints = (Number(GAME.contributionPoints) || 0) + unit;
     });
   },
   _recount: function () {
@@ -12835,7 +12856,8 @@ async function importMemories(event) {
           if (!l) return;
           led[String(kv[0]).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)] = {
             hits: Math.max(0, Number(l.hits) || 0), credits: Math.max(0, Number(l.credits) || 0),
-            platform: Math.max(0, Number(l.platform) || 0), lastHit: Math.max(0, Number(l.lastHit) || 0)
+            platform: Math.max(0, Number(l.platform) || 0), lastHit: Math.max(0, Number(l.lastHit) || 0),
+            unit: Math.max(0, Number(l.unit) || 0), heat: Math.max(0, Number(l.heat) || 0)
           };
         });
       }
