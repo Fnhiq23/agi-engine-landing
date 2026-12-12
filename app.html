@@ -3458,6 +3458,7 @@ function hpIngest(prompt, completion, meta) {
 // 设计：不改动 chatHistory 的 57 处旧引用，只在存档/切换时双向同步，降低回退风险。
 // ═══════════════════════════════════════════════════════════
 var CHAT_MSGCAP = 400; // 单会话保留上限（原为 50），长会话不再轻易丢历史
+var CHAT_HISTORY_TURNS = 6; // 普通问答注入上下文的最近轮数（一问一答为 1 轮），兼顾记忆与 token
 
 function sessNewId() {
   return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -6507,7 +6508,14 @@ function relayBuildMessages(session, seg) {
     if (card) msgs.push({ role: 'system', content: card });
   }
   if (!endlessMode) {
-    // 普通问答：只发送背景资料 + 用户的原始问题本身，不注入任何"续写/结尾"上下文。
+    // 多轮记忆：把本会话最近真实 Q&A 作为交替消息注入，让模型"记得"前文追问。
+    // 此前只发当前一句，默认免费通道每轮失忆——这是"上下文没有记忆"的根因。
+    const hist = Array.isArray(session.history) ? session.history : [];
+    hist.forEach(function (m) {
+      if (!m || (m.role !== 'user' && m.role !== 'assistant')) return;
+      const c = String(m.content || '').slice(0, 3000);
+      if (c) msgs.push({ role: m.role, content: c });
+    });
     if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
     msgs.push({ role: 'user', content: String(session.origin).slice(0, 20000) });
     return msgs;
@@ -6650,6 +6658,10 @@ async function relayGenerate(opt) {
   const session = {
     origin: String((opt && opt.origin) || ''),
     ctxPrefix: String((opt && opt.ctxPrefix) || ''),
+    // 多轮记忆：当前会话最近的真实 Q&A（不含本轮未发出的问题），仅取文本角色。
+    history: (Array.isArray(opt.history) ? opt.history : []).filter(function (m) {
+      return m && (m.role === 'user' || m.role === 'assistant') && !m.demo && m.content;
+    }).slice(-CHAT_HISTORY_TURNS * 2),
     fullContent: seed,
     fullReasoning: '',
     outline: relayOutline(seed),
@@ -7280,6 +7292,7 @@ function sendChat(preset, opts) {
         pending: pending,
         origin: text,
         ctxPrefix: ctxPrefix,
+        history: GAME.chatHistory,
         seed: (opts && opts.relaySeed) || '',
         endless: /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text),
         signal: callOpts.signal
