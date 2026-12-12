@@ -6380,6 +6380,63 @@ const HyperPool = {
       edges: p.edges.length, kinds: kinds, updated: p.updated };
   },
 
+  // 第62轮·总池成为"大脑"：从已沉淀的知识脉络里按当前问题召回相关要点，注入生成上下文。
+  // 设计铁律（宪法 1.1）：只返回真实命中、绝不编造；纯本机零网络；命中即升温(uses/w/t)。
+  // 相关性 = 字面重合度（中文 bigram + 英文词元）× 节点权重 × 近因；不调用模型、不产生虚构。
+  _tokens: function (s) {
+    s = String(s || '').toLowerCase();
+    const out = [];
+    const words = s.match(/[a-z0-9_]{2,}/g) || [];
+    words.forEach(function (w) { out.push(w); });
+    // 中文按 bigram 切分（无空格也能匹配），英文 bigram 作为补充
+    const clean = s.replace(/[a-z0-9_\s]+/g, ' ').replace(/[^\u4e00-\u9fa5]/g, '');
+    for (let i = 0; i + 1 < clean.length; i++) out.push(clean.slice(i, i + 2));
+    return out;
+  },
+  recall: function (query, limit) {
+    try {
+      const p = HyperPool.load();
+      const ids = Object.keys(p.functions || {});
+      if (!ids.length) return [];
+      const qTokens = HyperPool._tokens(query);
+      const qSet = {};
+      qTokens.forEach(function (t) { qSet[t] = (qSet[t] || 0) + 1; });
+      if (!Object.keys(qSet).length) return [];
+      const now = Date.now();
+      const scored = [];
+      for (let i = 0; i < ids.length; i++) {
+        const f = p.functions[ids[i]];
+        if (!f || !f.body) continue;
+        const fTokens = HyperPool._tokens(f.body);
+        let hit = 0;
+        for (let j = 0; j < fTokens.length; j++) {
+          if (qSet[fTokens[j]]) hit += qSet[fTokens[j]];
+        }
+        if (hit <= 0) continue; // 零重合 = 不相关，绝不返回（不虚构）
+        const overlap = hit / Math.sqrt(qTokens.length * fTokens.length + 1);
+        const w = Math.max(1, Number(f.w) || 1);
+        const ageDays = Math.max(0, (now - (Number(f.t) || now)) / 86400000);
+        const recency = 1 / (1 + ageDays / 14); // 14 天半衰
+        const score = overlap * (1 + Math.log2(w + 1) * 0.15) * (0.6 + 0.4 * recency);
+        scored.push({ f: f, score: score });
+      }
+      if (!scored.length) return [];
+      scored.sort(function (a, b) { return b.score - a.score; });
+      const n = Math.max(1, Math.min(Number(limit) || 5, 8));
+      const kindZh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论' };
+      const picked = scored.slice(0, n).map(function (x) {
+        const f = x.f;
+        // 命中即升温：复用越强、越新，未来越容易被召回（动态超图的"升温"语义）
+        f.uses = (Number(f.uses) || 0) + 1;
+        f.w = (Number(f.w) || 1) + 1;
+        f.t = now;
+        return { kind: f.kind, kindLabel: kindZh[f.kind] || f.kind, body: String(f.body).slice(0, 280), score: Number(x.score.toFixed(4)) };
+      });
+      try { HyperPool.persist(); } catch (e) {}
+      return picked;
+    } catch (e) { return []; }
+  },
+
   // 导出：① 前训练语料 JSONL（从本机聊天记录组装，用户主动触发）
   exportCorpusJSONL: function () {
     const rows = [];
@@ -8918,6 +8975,25 @@ function buildPersonalContext(query, opts) {
         parts.push((o.lang === 'en'
           ? 'PAST CONVERSATIONS — real excerpts retrieved from THIS DEVICE (other chats). You may reference them naturally when relevant, e.g. "你之前在某个对话里提过…". Do NOT invent anything beyond these. If you reference them, say they were from a previous chat.'
           : '【过往对话】以下是从本机其它对话中检索到的真实片段，你可在此刻自然引用（如"你之前在某次对话里提过…"）。只依据这些，不要脑补；引用时说明它是之前某次对话里的内容。') + '\n' + lines.join('\n'));
+      }
+    }
+    // 第62轮·总池作为"知识大脑"：从本机超图总池召回与当前问题相关的长期知识脉络
+    // （qa/rule/term/fact/code/structure）。只注入真实命中的要点，零命中则完全不出现这一段。
+    // 铁律：这些都是用户本机沉淀、非本次对话的自己说过的内容；只依据它们、绝不据此编造。
+    if (typeof HyperPool !== 'undefined' && typeof HyperPool.recall === 'function') {
+      const known = HyperPool.recall(query, meta ? 6 : 4);
+      if (known && known.length) {
+        if (Array.isArray(chatRecallSources)) {
+          known.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'knowledge pool' : '知识沉淀') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+          });
+        }
+        const lines = known.map(function (k) {
+          return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || '');
+        }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'LONG-TERM KNOWLEDGE — real points recalled from THIS DEVICE\'s knowledge pool (things you yourself accumulated in earlier sessions). Treat them as background you genuinely know: you may use them when relevant, but do NOT fabricate beyond them and do NOT claim they came from this chat.\n'
+          : '【长期知识沉淀】从本机知识总池里按当前问题召回的真实要点（都是你自己在此前对话中沉淀的）。可作已知背景：相关时可自然使用，但绝不据此编造、也不要说成是本次对话里的内容。\n') + lines);
       }
     }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
