@@ -4513,6 +4513,35 @@ var qrcode = function() {
               </div>
               <div id="cbDimResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
             </div>
+
+            <div style="background:linear-gradient(135deg,rgba(99,102,241,.10),rgba(168,85,247,.08));border:1px solid var(--border);border-radius:9px;padding:11px;margin-top:10px;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="◈ 类神经元网络 · 协同执行|◈ Neural-Like Network · Coordination">◈ 类神经元网络 · 协同执行</div>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="把你自己的知识、思想因子、推理底座节点当神经元，用 token 共现连成带权突触；一个任务会被路由给多个专家神经元，各自给出本机真实结果再汇总。确定性图算法 + 规则调度，不是深度学习/反向传播/神经网络训练，不是意识或自主智能体；外部文本只能你手动注入，零自动抓取、零网络、零虚构。|Your own knowledge, idea factors and reasoning-base nodes act as neurons, linked by token-overlap weighted synapses. A task is routed to several expert neurons, each giving a real local result, then aggregated. Deterministic graph algorithm + rule routing — NOT deep learning / backprop / neural training, NOT consciousness or an autonomous agent. External text is only what you paste — zero auto-fetch, zero network, zero fabrication.">把你自己的知识、思想因子、推理底座节点当神经元，用 token 共现连成带权突触；一个任务会被路由给多个专家神经元，各自给出本机真实结果再汇总。确定性图算法 + 规则调度，不是深度学习/反向传播/神经网络训练，不是意识或自主智能体；外部文本只能你手动注入，零自动抓取、零网络、零虚构。</div>
+              <div id="neStats" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <input type="text" id="neExternal" class="demo-memory-input" style="flex:1;min-width:160px;" placeholder="注入外部神经元文本（手动）" data-bi-ph="Paste external neuron text (manual)">
+                <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiAddExternal()" data-bi="＋ 注入|＋ Inject">＋ 注入</button>
+                <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiBuild()" data-bi="⟡ 构建网络|⟡ Build network">⟡ 构建网络</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <input type="text" id="neQuery" class="demo-memory-input" style="flex:1;min-width:160px;" placeholder="输入刺激词，看信号如何扩散" data-bi-ph="Stimulus term for signal diffusion">
+                <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiPropagate()" data-bi="∿ 信号扩散|∿ Diffuse">∿ 信号扩散</button>
+              </div>
+              <div id="neNetResult" style="font-size:11.5px;line-height:1.7;color:var(--text);margin-bottom:8px;"></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;border-top:1px solid var(--border);padding-top:8px;">
+                <input type="text" id="neTask" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="任务描述，如：拟合 y=2x+1 并验证能量公式" data-bi-ph="Task, e.g. fit y=2x+1 and check energy formula">
+                <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiOrchestrate()" data-bi="⚡ 协同执行|⚡ Orchestrate">⚡ 协同执行</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                <input type="text" id="neData" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="可选：数据点 1,3↵2,5（数学神经元拟合用）" data-bi-ph="Optional: data points 1,3 / 2,5 (for math neuron)">
+                <select id="neLaw" class="demo-memory-input" style="width:auto;min-width:110px;" aria-label="law for physics neuron">
+                  <option value="">— 物理定律 —</option><option value="newton2">F = m·a</option>
+                  <option value="kinetic">Ek = ½·m·v²</option><option value="ohm">V = I·R</option>
+                  <option value="massEnergy">E = m·c²</option><option value="coulomb">F = k·q₁q₂/r²</option>
+                </select>
+              </div>
+              <div id="neOrchResult" style="font-size:11.5px;line-height:1.7;color:var(--text);"></div>
+            </div>
           </div>
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
@@ -9036,6 +9065,7 @@ const HyperPool = {
       '<div style="line-height:1.6;padding-top:4px;">' + bi('哈希 ' + s.hashes + ' · 超边 ' + s.edges + ' · 函数簇 ' + s.clusters + '。全部本机生成；正文默认不进总池，只有你点导出才组装语料。', 'Hashes ' + s.hashes + ' · edges ' + s.edges + ' · clusters ' + s.clusters + '. All local; raw text stays out until you export.') + '</div></details>';
     HyperPool.renderMindList();
     try { if (typeof CognitionBase !== 'undefined' && CognitionBase.render) CognitionBase.render(); } catch (e) {} // 第67轮：三引擎底座统计
+    try { if (typeof NeuralEngine !== 'undefined' && NeuralEngine.render) NeuralEngine.render(); } catch (e) {} // 第69轮：类神经元网络统计
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -10440,6 +10470,406 @@ const CognitionBase = {
   }
 };
 try { CognitionBase.render(); } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
+// 第69轮 · 类神经元网络引擎 NeuralEngine（大脑第四引擎 · 内外协同）
+// 第一性原理：把大脑已有的三类真实节点（知识超图 / 思想因子 / 推理底座）与外部用户
+//   手动注入的文本，统一抽象为"神经元"；用 token 共现建立带权突触；以确定性信号扩散
+//   （简化 PPR / 标签传播）模拟神经元协同放电；再把任务规则式路由给各功能神经元，
+//   汇总其本机真实产出形成"协同执行"结论。
+// 铁律（宪法 1.1）：这是确定性图算法 + 规则调度，不是深度学习/反向传播/神经网络训练、
+//   不是意识/AGI、不是自主智能体；外部数据由用户手动提供，零自动抓取、零网络；
+//   零命中不返回、绝不编造；覆盖度只表示"多少专家给到真实证据"，不是正确性证明。
+// ═══════════════════════════════════════════════════════════
+const NeuralEngine = {
+  MAX_NEURONS: 240,
+  MAX_SYNAPSES: 1800,
+
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.neural || typeof GAME.neural !== 'object' || !Array.isArray(GAME.neural.nodes)) {
+      GAME.neural = { v: 1, created: Date.now(), nodes: [], synapses: [], external: [], runs: [],
+        stats: { builds: 0, propagations: 0, orchestrations: 0 } };
+    }
+    if (!Array.isArray(GAME.neural.synapses)) GAME.neural.synapses = [];
+    if (!Array.isArray(GAME.neural.external)) GAME.neural.external = [];
+    if (!Array.isArray(GAME.neural.runs)) GAME.neural.runs = [];
+    if (!GAME.neural.stats) GAME.neural.stats = { builds: 0, propagations: 0, orchestrations: 0 };
+    return GAME.neural;
+  },
+
+  _sig: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool._sig) return HyperPool._sig(s);
+    s = String(s || ''); let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+  _tokens: function (s) {
+    return (typeof HyperPool !== 'undefined' && HyperPool._tokens) ? HyperPool._tokens(s) : [];
+  },
+  _jaccard: function (a, b) {
+    if (!a.length || !b.length) return 0;
+    const A = {}, B = {};
+    a.forEach(function (t) { A[t] = 1; }); b.forEach(function (t) { B[t] = 1; });
+    let inter = 0; Object.keys(A).forEach(function (t) { if (B[t]) inter++; });
+    const uni = Object.keys(A).length + Object.keys(B).length - inter;
+    return uni > 0 ? inter / uni : 0;
+  },
+  _label: function (k) {
+    const zh = { knowledge: '知识', formula: '公式', law: '物理定律', verify: '验证', factor: '思想因子',
+      neural: '神经协同', external: '外部注入' };
+    const en = { knowledge: 'Knowledge', formula: 'Formula', law: 'Physics law', verify: 'Verification',
+      factor: 'Idea factor', neural: 'Neural sync', external: 'External' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+
+  // 收集神经元：内部（知识 / 因子 / 推理底座）+ 外部（用户手动注入，零自动抓取）
+  collect: function () {
+    const out = [], seen = {};
+    const push = function (source, kind, body, w) {
+      body = String(body || '').trim();
+      if (body.length < 3) return;
+      const id = source + '|' + NeuralEngine._sig(body);
+      if (seen[id]) return;
+      const tokens = NeuralEngine._tokens(body);
+      if (!tokens.length) return;
+      seen[id] = 1;
+      out.push({ id: id, source: source, kind: kind, body: body.slice(0, 240),
+        tokens: tokens, w: Math.max(1, Number(w) || 1), uses: 0 });
+    };
+    try {
+      const n = NeuralEngine.ensure();
+      (n.external || []).forEach(function (x) { push('external', 'external', (x && x.body) || '', 1); });
+    } catch (e) {}
+    try {
+      const p = HyperPool.load();
+      Object.keys(p.functions || {}).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || !f.base || !f.body) return;
+        push('base', f.kind || 'knowledge', f.body, f.w);
+      });
+    } catch (e) {}
+    try {
+      const s = (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : null;
+      if (s && s.factors) Object.keys(s.factors).forEach(function (id) {
+        const f = s.factors[id];
+        if (!f || !f.body) return;
+        push('factor', 'factor', f.body, f.w);
+      });
+    } catch (e) {}
+    try {
+      const p = HyperPool.load();
+      Object.keys(p.functions || {}).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || f.base || !f.body) return;
+        push('knowledge', 'knowledge', f.body, f.w);
+      });
+    } catch (e) {}
+    return out.slice(-Math.min(out.length, NeuralEngine.MAX_NEURONS));
+  },
+
+  // 建立带权突触：token 共现 Jaccard 达阈值即连边（确定性，带上限防 O(n²) 爆炸）
+  build: function (opts) {
+    opts = opts || {};
+    const neurons = NeuralEngine.collect();
+    const thr = Math.max(0.05, Math.min(0.9, Number(opts.threshold) || 0.12));
+    const syn = [];
+    for (let i = 0; i < neurons.length; i++) {
+      for (let j = i + 1; j < neurons.length; j++) {
+        const sim = NeuralEngine._jaccard(neurons[i].tokens, neurons[j].tokens);
+        if (sim >= thr) {
+          syn.push({ a: neurons[i].id, b: neurons[j].id, w: +sim.toFixed(4) });
+          if (syn.length >= NeuralEngine.MAX_SYNAPSES) break;
+        }
+      }
+      if (syn.length >= NeuralEngine.MAX_SYNAPSES) break;
+    }
+    const n = NeuralEngine.ensure();
+    // 只存轻量索引，不存 tokens，避免 localStorage 膨胀
+    n.nodes = neurons.map(function (x) {
+      return { id: x.id, kind: x.kind, source: x.source, body: x.body, w: x.w, uses: x.uses };
+    });
+    n.synapses = syn;
+    n.stats.builds = (Number(n.stats.builds) || 0) + 1;
+    if (typeof saveGame === 'function') saveGame();
+    return { neurons: neurons, synapses: syn, threshold: thr };
+  },
+
+  // 类神经元信号扩散：query 作为外部刺激，沿突触按权重迭代传播（确定性简化 PPR）
+  propagate: function (query, opts) {
+    opts = opts || {};
+    const net = NeuralEngine.build(opts);
+    const neurons = net.neurons, syn = net.synapses;
+    const q = NeuralEngine._tokens(query);
+    if (!q.length || !neurons.length) return { activated: [], rounds: 0, synapses: syn.length, nodes: neurons.length, seed: 0 };
+    const idx = {}; neurons.forEach(function (x, i) { idx[x.id] = i; });
+    const deg = neurons.map(function () { return 0; });
+    const adj = neurons.map(function () { return []; });
+    syn.forEach(function (e) {
+      const i = idx[e.a], j = idx[e.b];
+      if (i == null || j == null) return;
+      adj[i].push({ j: j, w: e.w }); adj[j].push({ j: i, w: e.w });
+      deg[i] += e.w; deg[j] += e.w;
+    });
+    let act = neurons.map(function (x) {
+      let hit = 0; x.tokens.forEach(function (t) { if (q.indexOf(t) >= 0) hit++; });
+      return hit ? Math.min(1, hit / Math.sqrt(q.length * x.tokens.length + 1) * (1 + Math.log2((x.w || 1) + 1) * 0.1)) : 0;
+    });
+    const seed = act.filter(function (a) { return a > 0; }).length;
+    if (!seed) return { activated: [], rounds: 0, synapses: syn.length, nodes: neurons.length, seed: 0 };
+    const rounds = Math.max(1, Math.min(6, Number(opts.rounds) || 3));
+    const decay = Math.max(0.1, Math.min(0.95, Number(opts.decay) || 0.55));
+    for (let r = 0; r < rounds; r++) {
+      const next = act.slice();
+      for (let i = 0; i < neurons.length; i++) {
+        if (!adj[i].length) continue;
+        let s = 0; adj[i].forEach(function (e) { s += act[e.j] * e.w; });
+        const incoming = deg[i] > 0 ? s / deg[i] : 0;
+        next[i] = decay * act[i] + (1 - decay) * incoming;
+      }
+      act = next;
+    }
+    const out = neurons.map(function (x, i) {
+      const l = NeuralEngine._label(x.kind);
+      return { id: x.id, kind: x.kind, source: x.source, kindLabel: bi(l.zh, l.en),
+        body: x.body, act: +act[i].toFixed(4) };
+    }).filter(function (x) { return x.act > 0; }).sort(function (a, b) { return b.act - a.act; });
+    const n = NeuralEngine.ensure();
+    n.stats.propagations = (Number(n.stats.propagations) || 0) + 1;
+    const limit = Math.max(1, Math.min(20, Number(opts.limit) || 8));
+    return { activated: out.slice(0, limit), rounds: rounds, synapses: syn.length,
+      nodes: neurons.length, seed: seed, decay: decay };
+  },
+
+  // 协同执行任务：规则路由 → 各功能神经元真实产出 → 证据聚合（不是自主推理）
+  orchestrate: function (task, opts) {
+    opts = opts || {};
+    task = String(task || '').trim();
+    if (task.length < 2) return { ok: false, evidence: [], consensus: { ok: false, engines: 0, participating: 0, coverage: 0, claim: '' }, run: null };
+    const has = function (re) { return re.test(task); };
+    const wantMath = opts.math === true || (opts.math !== false && has(/公式|拟合|计算|预测|回归|反解|函数|数值|math|formula|fit|predict|regress/i));
+    const wantPhys = opts.physics === true || (opts.physics !== false && has(/定律|物理|量纲|力|能量|速度|law|physic|dimension/i));
+    const wantVerify = opts.verify === true || (opts.verify !== false && has(/验证|交叉|一致|核对|verify|cross|consistent/i));
+    const wantKnowledge = opts.knowledge !== false;
+    const wantFactor = opts.factor !== false;
+    const evidence = [];
+    const add = function (engine, label, ok, detail, conf) {
+      evidence.push({ engine: engine, label: bi(label.zh, label.en), ok: !!ok,
+        detail: String(detail || '').slice(0, 260), confidence: Math.max(0, Math.min(1, Number(conf) || 0)) });
+    };
+    // 专家神经元：知识召回（HyperPool，跳过 base 避免与底座重复）
+    if (wantKnowledge) {
+      let k = [];
+      try { if (typeof HyperPool !== 'undefined') k = HyperPool.recall(task, 4) || []; } catch (e) {}
+      add('knowledge', { zh: '知识神经元', en: 'Knowledge neuron' }, k.length > 0,
+        k.length ? k.map(function (x) { return '[' + (x.kindLabel || '·') + '] ' + (x.body || '').slice(0, 90); }).join(' · ') : '未命中',
+        k.length ? Math.min(1, 0.4 + k.length * 0.12) : 0);
+    }
+    // 专家神经元：思想因子（SoulWeave，noCredit 不计平台分润）
+    if (wantFactor) {
+      let f = [];
+      try { if (typeof SoulWeave !== 'undefined') f = SoulWeave.recall(task, 4, { noCredit: true }) || []; } catch (e) {}
+      add('factor', { zh: '因子神经元', en: 'Factor neuron' }, f.length > 0,
+        f.length ? f.map(function (x) { return '[' + (x.kindLabel || '·') + '] ' + (x.body || '').slice(0, 90); }).join(' · ') : '未命中',
+        f.length ? Math.min(1, 0.4 + f.length * 0.12) : 0);
+    }
+    // 专家神经元：数学（仅当用户提供数据或底座已有公式，才输出真实结果）
+    if (wantMath) {
+      let detail = '', ok = false, conf = 0;
+      try {
+        if (opts.data) {
+          const pts = CognitionBase.math.parsePoints(opts.data);
+          if (pts.length >= 3) {
+            const d = CognitionBase.math.discover(pts);
+            if (d && d.best) {
+              detail = d.best.expr + ' · R²=' + Number(d.best.r2).toFixed(4) + ' · ' + bi(d.best.axiom, d.best.axiomEn);
+              ok = true; conf = Math.min(1, Math.max(0, d.best.r2));
+            }
+          }
+        }
+        if (!ok) {
+          const bf = CognitionBase.recallForChat(task, 3).filter(function (x) { return x.kind === 'formula'; });
+          if (bf.length) { detail = bf.map(function (x) { return x.body; }).join(' · '); ok = true; conf = 0.5; }
+        }
+      } catch (e) {}
+      if (!detail) detail = opts.data ? '数据不足或拟合失败' : '底座无相关公式';
+      add('math', { zh: '数学神经元', en: 'Math neuron' }, ok, detail, conf);
+    }
+    // 专家神经元：微物理（仅当给出定律 id 或底座已有定律，才输出真实结果）
+    if (wantPhys) {
+      let detail = '', ok = false, conf = 0;
+      try {
+        if (opts.lawId) {
+          const r = CognitionBase.physics.dimCheck(opts.lawId);
+          if (r.law) { detail = r.law.expr + ' → ' + (r.ok ? bi('量纲齐次', 'consistent') : bi('量纲不齐', 'inconsistent')); ok = !!r.ok; conf = r.ok ? 0.9 : 0.2; }
+        }
+        if (!detail) {
+          const bl = CognitionBase.recallForChat(task, 3).filter(function (x) { return x.kind === 'law'; });
+          if (bl.length) { detail = bl.map(function (x) { return x.body; }).join(' · '); ok = true; conf = 0.5; }
+        }
+      } catch (e) {}
+      if (!detail) detail = '底座无相关定律';
+      add('physics', { zh: '物理神经元', en: 'Physics neuron' }, ok, detail, conf);
+    }
+    // 专家神经元：验证（底座已有的验证结论）
+    if (wantVerify) {
+      let detail = '', ok = false;
+      try {
+        const bv = CognitionBase.recallForChat(task, 3).filter(function (x) { return x.kind === 'verify'; });
+        if (bv.length) { detail = bv.map(function (x) { return x.body; }).join(' · '); ok = true; }
+      } catch (e) {}
+      if (!detail) detail = '底座无相关验证结论';
+      add('verify', { zh: '验证神经元', en: 'Verify neuron' }, ok, detail, ok ? 0.5 : 0);
+    }
+    // 协调神经元：信号扩散给出全局激活背景
+    const pr = NeuralEngine.propagate(task, { limit: 4 });
+    add('network', { zh: '协调神经元', en: 'Coordinator neuron' }, pr.activated.length > 0,
+      pr.activated.length ? pr.activated.map(function (x) { return '[' + x.kindLabel + '] ' + x.body.slice(0, 70) + ' (' + x.act + ')'; }).join(' · ') : '无激活',
+      pr.activated.length ? Math.min(1, 0.3 + pr.activated.length * 0.1) : 0);
+
+    const participating = evidence.filter(function (e) { return e.ok; });
+    const coverage = evidence.length ? Math.round(participating.length / evidence.length * 100) : 0;
+    const consensus = {
+      ok: participating.length > 0,
+      engines: evidence.length,
+      participating: participating.length,
+      coverage: coverage,
+      // 诚实：覆盖度只表示"多少专家给到了真实证据"，不是结论正确性的证明
+      claim: bi('协同覆盖 ' + participating.length + '/' + evidence.length + ' 个专家神经元；以下仅为各引擎本机真实产出的汇总，不代表结论正确或已获权威验证。',
+        'Coordinated ' + participating.length + '/' + evidence.length + ' expert neurons; the following only aggregates real local outputs — not proof of correctness or authority.')
+    };
+    const run = { task: task.slice(0, 200), ts: Date.now(), evidence: evidence, consensus: consensus };
+    NeuralEngine.weldRun(run);
+    const n = NeuralEngine.ensure();
+    n.runs.unshift(run);
+    if (n.runs.length > 30) n.runs.length = 30;
+    n.stats.orchestrations = (Number(n.stats.orchestrations) || 0) + 1;
+    if (typeof saveGame === 'function') saveGame();
+    return { ok: consensus.ok, evidence: evidence, consensus: consensus, run: run };
+  },
+
+  weldRun: function (run) {
+    try {
+      const body = bi('神经协同任务', 'Neural task') + '「' + run.task + '」｜' +
+        run.consensus.participating + '/' + run.consensus.engines + ' ' + bi('专家参与', 'experts') +
+        ' · ' + bi('覆盖', 'coverage') + ' ' + run.consensus.coverage + '%';
+      const p = HyperPool.load();
+      const id = HyperPool._sig('neural|' + body);
+      const ex = p.functions[id];
+      if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.uses = (Number(ex.uses) || 0) + 1; ex.t = Date.now(); }
+      else p.functions[id] = { id: id, kind: 'neural', sig: id, body: body.slice(0, 280),
+        w: 1, uses: 0, t: Date.now(), base: true, ref: 'neural' };
+      p.edges.push({ id: HyperPool._sig('neural|' + id + '|' + p.edges.length),
+        nodes: [id], kinds: ['neural'], t: Date.now(), w: 1, base: true });
+      if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+      HyperPool.persist();
+      return id;
+    } catch (e) { return ''; }
+  },
+
+  addExternal: function (text) {
+    text = String(text || '').trim();
+    const n = NeuralEngine.ensure();
+    if (text.length < 3) return { ok: false };
+    if (!Array.isArray(n.external)) n.external = [];
+    const sig = NeuralEngine._sig(text);
+    if (!n.external.some(function (x) { return x.id === sig; })) {
+      n.external.unshift({ id: sig, body: text.slice(0, 400), t: Date.now() });
+      if (n.external.length > 40) n.external.length = 40;
+    }
+    if (typeof saveGame === 'function') saveGame();
+    return { ok: true, count: n.external.length };
+  },
+  clearExternal: function () {
+    const n = NeuralEngine.ensure(); n.external = [];
+    if (typeof saveGame === 'function') saveGame();
+    return { ok: true };
+  },
+
+  recallForChat: function (query, limit) {
+    try {
+      const p = HyperPool.load();
+      const q = NeuralEngine._tokens(query);
+      if (!q.length) return [];
+      const qs = {}; q.forEach(function (t) { qs[t] = (qs[t] || 0) + 1; });
+      const out = [];
+      Object.keys(p.functions).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || !f.base || f.kind !== 'neural' || !f.body) return;
+        const toks = NeuralEngine._tokens(f.body); let hit = 0;
+        toks.forEach(function (t) { if (qs[t]) hit += qs[t]; });
+        if (!hit) return;
+        const w = Math.max(1, Number(f.w) || 1);
+        out.push({ id: id, kind: 'neural', kindLabel: bi('神经协同', 'Neural sync'),
+          body: String(f.body).slice(0, 220),
+          score: Number((hit / Math.sqrt(q.length * toks.length + 1) * (1 + Math.log2(w + 1) * 0.15)).toFixed(4)) });
+      });
+      out.sort(function (a, b) { return b.score - a.score; });
+      const picked = out.slice(0, Math.max(1, Math.min(Number(limit) || 2, 4)));
+      picked.forEach(function (x) { const f = p.functions[x.id]; if (f) { f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = Date.now(); } });
+      if (picked.length) HyperPool.persist();
+      return picked;
+    } catch (e) { return []; }
+  },
+
+  stats: function () {
+    const n = NeuralEngine.ensure() || {};
+    return { nodes: ((n.nodes || []).length), synapses: ((n.synapses || []).length),
+      external: ((n.external || []).length), runs: ((n.runs || []).length),
+      builds: ((n.stats || {}).builds) || 0, propagations: ((n.stats || {}).propagations) || 0,
+      orchestrations: ((n.stats || {}).orchestrations) || 0 };
+  },
+
+  // ── UI ───────────────────────────────────────────────────
+  _set: function (id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; },
+  uiAddExternal: function () {
+    const v = (document.getElementById('neExternal') || {}).value || '';
+    const r = NeuralEngine.addExternal(v);
+    this._set('neNetResult', r.ok ? bi('已注入外部神经元（', 'External neuron added (') + r.count + bi(' 条）。', ' total).') : bi('文本至少 3 个字符。', 'At least 3 characters.'));
+    const el = document.getElementById('neExternal'); if (el && r.ok) el.value = '';
+    this.render();
+  },
+  uiBuild: function () {
+    const net = NeuralEngine.build();
+    this._set('neNetResult', bi('网络已构建：', 'Network built: ') + net.neurons.length + bi(' 个神经元 · ', ' neurons · ') +
+      net.synapses.length + bi(' 条突触（阈值 ', ' synapses (threshold ') + net.threshold + ').');
+    this.render();
+  },
+  uiPropagate: function () {
+    const q = (document.getElementById('neQuery') || {}).value || '';
+    const r = NeuralEngine.propagate(q, { limit: 8 });
+    if (!r.activated.length) { this._set('neNetResult', bi('零命中——不返回任何内容，绝不编造。', 'No match — nothing returned, never fabricated.')); return; }
+    this._set('neNetResult', bi('刺激', 'Stimulus') + '「' + esc(q.slice(0, 60)) + '」· ' + r.seed + bi(' 个种子神经元，', ' seed neurons, ') +
+      r.rounds + bi(' 轮扩散：', ' rounds:') + '<br>' + r.activated.map(function (x) {
+        return '- [' + x.kindLabel + '] ' + esc(x.body) + ' <b style="color:var(--acc);">' + x.act + '</b>';
+      }).join('<br>'));
+    this.render();
+  },
+  uiOrchestrate: function () {
+    const task = (document.getElementById('neTask') || {}).value || '';
+    const data = (document.getElementById('neData') || {}).value || '';
+    const lawId = (document.getElementById('neLaw') || {}).value || '';
+    const r = NeuralEngine.orchestrate(task, { data: data, lawId: lawId });
+    if (!r.evidence.length) { this._set('neOrchResult', bi('请输入任务描述。', 'Enter a task description.')); return; }
+    const ev = r.evidence.map(function (e) {
+      return '<div style="margin:4px 0;">· <b>' + esc(e.label) + '</b> <span style="color:' +
+        (e.ok ? 'var(--acc)' : 'var(--muted)') + ';">' + (e.ok ? bi('参与', 'active') : bi('未参与', 'idle')) +
+        '</span> · ' + esc(e.detail) + '</div>';
+    }).join('');
+    this._set('neOrchResult', '<div style="color:var(--muted);">' + esc(r.consensus.claim) + '</div>' + ev);
+    this.render();
+  },
+  render: function () {
+    const s = NeuralEngine.stats();
+    this._set('neStats',
+      '<span class="value-pill">' + bi('神经元', 'Neurons') + ' ' + s.nodes + '</span> ' +
+      '<span class="value-pill">' + bi('突触', 'Synapses') + ' ' + s.synapses + '</span> ' +
+      '<span class="value-pill">' + bi('外部注入', 'External') + ' ' + s.external + '</span> ' +
+      '<span class="value-pill">' + bi('协同执行', 'Orchestrations') + ' ' + s.orchestrations + '</span>');
+  }
+};
+try { NeuralEngine.render(); } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -12968,6 +13398,22 @@ function buildPersonalContext(query, opts) {
           : '【推理底座】从本机认知底座按当前问题召回的确定性结果——数据拟合的经验公式、检验过的已知物理定律、双源一致性判定。它们是算法产物，不是定理证明/物理新发现/权威认证。相关时可作定量背景，但绝不据此编造、也不要夸大其确定性。\n') + blines);
       }
     }
+    // 第69轮·类神经元网络：从神经协同历史里按相关性召回（确定性图节点），服务对话。
+    // 铁律：只召回真实织入的协同节点，不是深度学习/意识/自主智能体；零命中不出现、绝不编造。
+    if (typeof NeuralEngine !== 'undefined' && typeof NeuralEngine.recallForChat === 'function') {
+      const nn = NeuralEngine.recallForChat(query, meta ? 4 : 2);
+      if (nn && nn.length) {
+        if (Array.isArray(chatRecallSources)) {
+          nn.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'neural sync' : '神经协同') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+          });
+        }
+        const nlines = nn.map(function (k) { return '- ' + String(k.body || ''); }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'NEURAL SYNC — deterministic coordination records from THIS DEVICE\'s neural-like network (a weighted graph of your own knowledge, factors and reasoning-base nodes, activated by signal diffusion). This is a rule-based graph algorithm, NOT deep learning / consciousness / an autonomous agent. Use as background only when relevant; never fabricate beyond them.\n'
+          : '【神经协同】从本机类神经元网络里召回的确定性协同记录——由你自己的知识、思想因子、推理底座节点构成的加权图，经信号扩散激活。这是规则式图算法，不是深度学习/意识/自主智能体。相关时可作背景，但绝不据此编造。\n') + nlines);
+      }
+    }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -13439,6 +13885,7 @@ function exportMemories(encrypted) {
       contributionPoints: Number(GAME.contributionPoints) || 0,
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
       cognition: (typeof CognitionBase !== 'undefined' && CognitionBase.ensure) ? CognitionBase.ensure() : (GAME.cognition || null),
+      neural: (typeof NeuralEngine !== 'undefined' && NeuralEngine.ensure) ? NeuralEngine.ensure() : (GAME.neural || null),
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -13690,6 +14137,34 @@ async function importMemories(event) {
         lastFormula: cleanFormulas[0] || null,
         stats: { discoveries: cleanFormulas.length, checks: 0, crosses: cleanVer.length, multi: cleanMulti.length, dims: 0 } };
       extrasRestored += cleanFormulas.length + cleanVer.length + cleanMulti.length;
+    }
+    // 第69轮：恢复类神经元网络（外部神经元 + 协同记录）——白名单清洗；nodes/synapses 由 build 确定性重建。
+    if (ex.neural && typeof ex.neural === 'object') {
+      const nt = ex.neural;
+      const cleanExternal = (Array.isArray(nt.external) ? nt.external : []).slice(0, 40).filter(function (x) {
+        return x && typeof x.body === 'string';
+      }).map(function (x) {
+        return { id: String(x.id || '').slice(0, 32), body: String(x.body).slice(0, 400), t: Math.max(0, Number(x.t) || 0) };
+      });
+      const cleanRuns = (Array.isArray(nt.runs) ? nt.runs : []).slice(0, 30).filter(function (r) {
+        return r && typeof r.task === 'string' && r.consensus && typeof r.consensus === 'object';
+      }).map(function (r) {
+        const cs = r.consensus;
+        return { task: String(r.task).slice(0, 200), ts: Math.max(0, Number(r.ts) || 0),
+          consensus: { ok: !!cs.ok, engines: Math.max(0, Number(cs.engines) || 0),
+            participating: Math.max(0, Number(cs.participating) || 0), coverage: Math.max(0, Number(cs.coverage) || 0),
+            claim: String(cs.claim || '').slice(0, 300) },
+          evidence: (Array.isArray(r.evidence) ? r.evidence : []).slice(0, 8).map(function (e) {
+            return { engine: String(e.engine || '').slice(0, 24), label: String(e.label || '').slice(0, 40),
+              ok: !!e.ok, detail: String(e.detail || '').slice(0, 260), confidence: Math.max(0, Math.min(1, Number(e.confidence) || 0)) };
+          }) };
+      });
+      const ns = (nt.stats && typeof nt.stats === 'object') ? nt.stats : {};
+      GAME.neural = { v: 1, created: Math.max(0, Number(nt.created) || 0), nodes: [], synapses: [],
+        external: cleanExternal, runs: cleanRuns,
+        stats: { builds: Math.max(0, Number(ns.builds) || 0), propagations: Math.max(0, Number(ns.propagations) || 0),
+          orchestrations: Math.max(0, Number(ns.orchestrations) || 0) } };
+      extrasRestored += cleanExternal.length + cleanRuns.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
@@ -14420,6 +14895,18 @@ Current date: ${new Date().toLocaleDateString()}.`;
         if (bn && bn.length) {
           systemPrompt += '\n\nREASONING BASE — deterministic results from THIS DEVICE\'s cognition base (empirical fitted formulas, checked physical laws, two-source verdicts). Algorithmic candidates only — not theorem proofs / physics discoveries / authoritative certifications. Use as quantitative background when relevant; never fabricate or overstate:\n' +
             bn.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
+        }
+      }
+    } catch (e) {}
+
+    // 第69轮·类神经元网络：BYOK 通道同样召回神经协同节点（规则式图算法，非深度学习/意识）。
+    try {
+      if (typeof NeuralEngine !== 'undefined' && typeof NeuralEngine.recallForChat === 'function') {
+        const qForNet = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const nn = NeuralEngine.recallForChat(qForNet, 2);
+        if (nn && nn.length) {
+          systemPrompt += '\n\nNEURAL SYNC — deterministic coordination records from THIS DEVICE\'s neural-like network (a weighted graph of your own knowledge/factors/reasoning nodes activated by signal diffusion). Rule-based graph algorithm, NOT deep learning / consciousness / autonomous agent. Use as background only when relevant; never fabricate:\n' +
+            nn.map(function (k) { return '- ' + String(k.body || ''); }).join('\n');
         }
       }
     } catch (e) {}
