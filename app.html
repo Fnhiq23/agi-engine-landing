@@ -6586,12 +6586,39 @@ function friendlyErr(raw) {
     text = bi('这次没能完成，重试一次试试。你的问题已经保留。', 'Could not finish this time — tap Retry. Your question is kept.');
   return { text, detail };
 }
-function relayErrorHtml(msg) {
+function relayErrorHtml(msg, autoTried) {
   const e = friendlyErr(msg);
-  return '<div>' + esc(e.text) + '</div>' +
+  const tries = Number(autoTried) || 0;
+  const s = String(msg == null ? '' : msg);
+  // 只有真正需要用户配置（授权/密钥）时才把「设置通道」摆出来；繁忙/网络失败只留一键重试。
+  const needSetup = /未被授权|unauthor|invalid.*key|鉴权|401|403|检查.*密钥|config/i.test(s);
+  // 已自动重连过：如实告知，让客户知道系统努力过，而不是甩手让他自己弄。
+  const lead = tries > 0
+    ? '<div style="color:var(--muted);font-size:11px;margin-bottom:4px;">' + esc(bi('已自动为你换线重连 ' + tries + ' 次仍未连上。', 'Auto-reconnected ' + tries + ' times but still offline.')) + '</div>'
+    : '';
+  return '<div>' + lead + esc(e.text) + '</div>' +
     '<div style="color:var(--muted);font-size:11px;margin-top:3px;" title="' + escAttr(e.detail) + '">' + bi('（悬停可看技术详情）', '(hover for technical detail)') + '</div>' +
-    "<div><button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
-    "<button type='button' class='chat-icon-btn' style='margin-top:6px;' data-action='goto-settings' data-bi='设置通道 →|Channels →'>" + esc(bi('设置通道 →', 'Channels →')) + '</button></div>';
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;'>" +
+      "<button type='button' class='chat-icon-btn' onclick='chatRegen(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
+      (needSetup ? "<button type='button' class='chat-icon-btn' data-action='goto-settings' data-bi='设置通道 →|Channels →'>" + esc(bi('设置通道 →', 'Channels →')) + '</button>' : '') +
+    '</div>';
+}
+// ── 对话韧性：自动重连（创始人第61轮）────────────────────────────
+// 第一性原理：公共节点限流是常态，不该让客户为基础设施波动买单。
+// 失败后系统自己换线重连，客户看到的只是"正在重连"的进度，而不是"请重试/去设置"。
+const RELAY_RETRY = {
+  firstMax: 3,   // 首问多给一次机会——第一印象决定去留
+  nextMax: 2,    // 后续正常 2 次
+  delayMs: [650, 1100, 1600] // 退避阶梯，越往后等越久，给上游限流恢复时间
+};
+// 判断某次 relay 失败是否值得自动重连。授权失败/用户停止/无通道则放弃，其余（限流/网络/超时/空内容）都重连。
+function relayShouldRetry(out, lastErr) {
+  if (chatStopped) return false;
+  const s = String((out && out.stopped) ? 'stopped' : (lastErr || (out && out.error) || ''));
+  if (/stopped|已停止|abort/i.test(s)) return false;
+  // 授权/配置类：重连无用，直接让用户去配置
+  if (/未被授权|unauthor|invalid.*key|鉴权|401|403|检查.*密钥/i.test(s)) return false;
+  return true;
 }
 // 本地归档：完整长文单独存档，不受 chatHistory 50 条轮次上限影响
 function relayArchive(content, meta) {
@@ -7230,49 +7257,88 @@ function sendChat(preset, opts) {
       pending.classList.remove('chat-pending');
       chatScroll();
     };
-    Promise.resolve(relayGenerate({
-      pending: pending,
-      origin: text,
-      ctxPrefix: ctxPrefix,
-      seed: (opts && opts.relaySeed) || '',
-      endless: /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text),
-      signal: callOpts.signal
-    })).then(function (out) {
+    // 自动重连：公共节点限流是常态，失败后系统自己换线重来，客户无需手动点重试。
+    // 每次 relayGenerate() 都会新建通道数组（冷却归零），天然等价于"全新一轮换线"。
+    const isFirstTurn = !(Array.isArray(GAME.chatHistory) && GAME.chatHistory.some(function (m) { return m && m.role === 'user'; }));
+    const retryMax = isFirstTurn ? RELAY_RETRY.firstMax : RELAY_RETRY.nextMax;
+    let tries = 0, lastErr = '';
+    const bubble = function () { return pending.querySelector('.demo-msg'); };
+    const setProgress = function (n) {
+      const b = bubble();
+      if (b) b.innerHTML = '<div class="relay-status relay-running"><span class="relay-dot"></span>' +
+        esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
+      chatScroll();
+    };
+    const attemptRelay = function () {
       if (!pending.isConnected) return;
-      finish();
-      const b = pending.querySelector('.demo-msg');
-      if (chatStopped) {
+      if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+        finish(); const b = bubble();
         if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
         chatStopped = false; chatScroll(); return;
       }
-      if (out && out.result && out.result.content) {
-        const content = out.result.content;
-        const reasoning = String(out.result.reasoning || '');
-        if (b) {
-          b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out);
-          b.dataset.raw = content; b.dataset.reasoning = reasoning;
+      Promise.resolve(relayGenerate({
+        pending: pending,
+        origin: text,
+        ctxPrefix: ctxPrefix,
+        seed: (opts && opts.relaySeed) || '',
+        endless: /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text),
+        signal: callOpts.signal
+      })).then(function (out) {
+        if (!pending.isConnected) return;
+        if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+          finish(); const b = bubble();
+          if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+          chatStopped = false; chatScroll(); return;
         }
-        addFreeTokens(content); // 真实累计免费额度（assistant 输出）
-        const iso = new Date().toISOString();
-        GAME.chatHistory.push({ role: 'user', content: text, time: iso });
-        GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel } });
-        if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
-        hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null }); // 超图总池
-        saveGame();
-        relayArchive(content, { q: text });
-        if (typeof Analytics !== 'undefined') Analytics.track('relay_response', { len: content.length, seg: out.seg });
-      } else {
-        if (b) b.innerHTML = relayErrorHtml((out && out.error) || bi('未获取到内容', 'No content'));
-        chatRestoreText(text);
-      }
-      chatScroll();
-    }).catch(function (err) {
-      if (!pending.isConnected) return;
-      finish();
-      const b = pending.querySelector('.demo-msg');
-      if (b) b.innerHTML = relayErrorHtml(String((err && err.message) || err));
-      chatStopped = false; chatScroll();
-    });
+        if (out && out.result && out.result.content) {
+          finish();
+          const b = bubble();
+          const content = out.result.content;
+          const reasoning = String(out.result.reasoning || '');
+          if (b) {
+            b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out);
+            b.dataset.raw = content; b.dataset.reasoning = reasoning;
+          }
+          addFreeTokens(content);
+          const iso = new Date().toISOString();
+          GAME.chatHistory.push({ role: 'user', content: text, time: iso });
+          GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel, autoRetries: tries } });
+          if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
+          hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null });
+          saveGame();
+          relayArchive(content, { q: text });
+          if (typeof Analytics !== 'undefined') Analytics.track('relay_response', { len: content.length, seg: out.seg, autoRetries: tries });
+          chatScroll();
+          return;
+        }
+        // 失败：判断能否自动重连
+        lastErr = String((out && out.error) || bi('未获取到内容', 'No content'));
+        if (tries < retryMax && relayShouldRetry(out, lastErr)) {
+          tries++;
+          setProgress(tries);
+          const delay = RELAY_RETRY.delayMs[Math.min(tries - 1, RELAY_RETRY.delayMs.length - 1)];
+          setTimeout(attemptRelay, delay);
+        } else {
+          finish(); const b = bubble();
+          if (b) b.innerHTML = relayErrorHtml(lastErr, tries);
+          chatRestoreText(text);
+          chatScroll();
+        }
+      }).catch(function (err) {
+        if (!pending.isConnected) return;
+        lastErr = String((err && err.message) || err);
+        if (tries < retryMax && relayShouldRetry(null, lastErr)) {
+          tries++; setProgress(tries);
+          const delay = RELAY_RETRY.delayMs[Math.min(tries - 1, RELAY_RETRY.delayMs.length - 1)];
+          setTimeout(attemptRelay, delay);
+        } else {
+          finish(); const b = bubble();
+          if (b) b.innerHTML = relayErrorHtml(lastErr, tries);
+          chatStopped = false; chatScroll();
+        }
+      });
+    };
+    attemptRelay();
     finishTurn();
   } else {
     // 本地演示：明确不是真 AI；不堆技术术语、不劝退。
