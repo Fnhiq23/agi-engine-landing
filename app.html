@@ -3,6 +3,10 @@
 <head>
 <!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
 <meta charset="UTF-8">
+<!-- 第61轮·CSP 非破坏性加固：仅限制"内联脚本之外"的攻击面。
+     单文件含大量内联 <script> 与 onclick，故不设 script-src（设了会全站失效）。
+     object-src/base-uri/form-action 不影响现有功能，可安全收紧。-->
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><!-- change: 移除 user-scalable=no，允许缩放（WCAG 无障碍） -->
 <meta name="theme-color" content="#06060C">
 <link rel="manifest" href="manifest.webmanifest"><!-- change: 补 PWA manifest，兑现可安装承诺 -->
@@ -5409,11 +5413,10 @@ const HyperMem = {
     return L.join('\n\n');
   },
   persist: function (S) {
-    try {
-      // 只存轻量骨架，正文由 relayArchive 单独存，避免双份大文本
-      const slim = { v: 1, bins: S.bins, edges: S.edges.slice(-120), stats: S.stats, origin: S.origin };
-      localStorage.setItem(HYPERMEM_KEY, JSON.stringify(slim));
-    } catch (e) {}
+    // 只存轻量骨架，正文由 relayArchive 单独存，避免双份大文本
+    const slim = { v: 1, bins: S.bins, edges: S.edges.slice(-120), stats: S.stats, origin: S.origin };
+    try { StoreX.save(HYPERMEM_KEY, slim).catch(function () {}); } catch (e) {}
+    try { localStorage.setItem(HYPERMEM_KEY, JSON.stringify(slim)); } catch (e) {}
   }
 };
 
@@ -5471,6 +5474,85 @@ const RELAY_GUARD = {
 // 隐私：raw 正文不写总池 localStorage（只存哈希/签名/结构），导出时才从本机
 //   聊天记录组装语料——用户点导出才产出，绝不静默外发。
 // ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// 第61轮 · StoreX：IndexedDB 大对象溢出层
+// 目的：超图总池/HyperMem 骨架体积增长会撑爆 localStorage(~10MB)。
+// 策略：localStorage 仍为快速主路径；IndexedDB 作为完整快照备份层。
+//   - 写入：persist 时同步写一份完整对象到 IDB（异步、不阻塞）
+//   - 恢复：load 时若 localStorage 缺失/被裁剪，从 IDB 取完整快照
+//   - 配额满：不再原地裁剪内存态（历史 bug 会永久丢 hashes/functions）
+// 全程本机、零上传；IDB 不可用（隐私模式/iOS 驱逐）时静默降级，不影响主流程。
+const StoreX = {
+  DB: 'agi_engine_storex',
+  VER: 1,
+  STORE: 'snapshots',
+  _db: null,
+  _open: function () {
+    if (this._db) return Promise.resolve(this._db);
+    if (typeof indexedDB === 'undefined') return Promise.reject(new Error('no-idb'));
+    return new Promise(function (resolve, reject) {
+      let req;
+      try { req = indexedDB.open(StoreX.DB, StoreX.VER); }
+      catch (e) { reject(e); return; }
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(StoreX.STORE)) db.createObjectStore(StoreX.STORE);
+      };
+      req.onsuccess = function () { StoreX._db = req.result; resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('idb-open-failed')); };
+      req.onblocked = function () { reject(new Error('idb-blocked')); };
+    });
+  },
+  // 写完整快照（key -> 任意可结构化克隆对象）
+  save: function (key, obj) {
+    return this._open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const tx = db.transaction(StoreX.STORE, 'readwrite');
+          tx.objectStore(StoreX.STORE).put(JSON.parse(JSON.stringify(obj)), key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error || new Error('idb-put-failed')); };
+        } catch (e) { reject(e); }
+      });
+    });
+  },
+  // 读快照
+  load: function (key) {
+    return this._open().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const tx = db.transaction(StoreX.STORE, 'readonly');
+          const r = tx.objectStore(StoreX.STORE).get(key);
+          r.onsuccess = function () { resolve(r.result || null); };
+          r.onerror = function () { reject(r.error || new Error('idb-get-failed')); };
+        } catch (e) { reject(e); }
+      });
+    });
+  },
+  // 清除（隐私/退出时可选）
+  drop: function (key) {
+    return this._open().then(function (db) {
+      return new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(StoreX.STORE, 'readwrite');
+          tx.objectStore(StoreX.STORE).delete(key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    }).catch(function () { return false; });
+  },
+  // 估算存储用量（支持 navigator.storage.estimate 的浏览器）
+  usage: function () {
+    if (navigator.storage && navigator.storage.estimate) {
+      return navigator.storage.estimate().then(function (e) {
+        return { usage: e.usage || 0, quota: e.quota || 0 };
+      }).catch(function () { return null; });
+    }
+    return Promise.resolve(null);
+  }
+};
+
 const HYPERPOOL_KEY = 'agi_hyperpool_v1';
 const HyperPool = {
   pool: null,
@@ -5495,24 +5577,37 @@ const HyperPool = {
     if (HyperPool.pool) return HyperPool.pool;
     let p = null;
     try { p = JSON.parse(localStorage.getItem(HYPERPOOL_KEY) || 'null'); } catch (e) {}
-    HyperPool.pool = (p && p.v === 1 && p.functions && p.edges) ? p : HyperPool._empty();
+    if (p && p.v === 1 && p.functions && p.edges) { HyperPool.pool = p; }
+    else {
+      HyperPool.pool = HyperPool._empty();
+      // 第61轮：localStorage 无有效数据 → 异步从 IndexedDB 捞完整快照，找回被裁剪/清缓存的数据
+      HyperPool.restoreFromIDB().catch(function () {});
+    }
     return HyperPool.pool;
   },
   persist: function () {
-    try { localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(HyperPool.pool || HyperPool._empty())); return true; }
+    const full = HyperPool.pool || HyperPool._empty();
+    // 第61轮：完整快照先写 IndexedDB（容量大），localStorage 仍写但配额满时不再破坏内存态。
+    try { StoreX.save(HYPERPOOL_KEY, full).catch(function () {}); } catch (e) {}
+    try { localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(full)); return true; }
     catch (e) {
-      // 配额满：降级保留最近超边与高频函数骨架，绝不丢结构
+      // 配额满：只裁剪"序列化副本"写入 localStorage，绝不再改 HyperPool.pool 内存对象（历史 bug 会永久丢 hashes/functions）。
       try {
-        const p = HyperPool.pool;
-        if (p) {
-          const topFns = Object.keys(p.functions).sort(function (a, b) { return (p.functions[b].w || 0) - (p.functions[a].w || 0); }).slice(0, 300);
-          const fn = {}; topFns.forEach(function (k) { fn[k] = p.functions[k]; });
-          p.functions = fn; p.edges = (p.edges || []).slice(-200); p.hashes = {};
-          localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(p));
-        }
+        const snap = JSON.parse(JSON.stringify(full));
+        const topFns = Object.keys(snap.functions).sort(function (a, b) { return (snap.functions[b].w || 0) - (snap.functions[a].w || 0); }).slice(0, 300);
+        const fn = {}; topFns.forEach(function (k) { fn[k] = snap.functions[k]; });
+        snap.functions = fn; snap.edges = (snap.edges || []).slice(-200);
+        localStorage.setItem(HYPERPOOL_KEY, JSON.stringify(snap));
       } catch (e2) {}
-      return false;
+      return false; // localStorage 未存全量，但 IDB 已有完整快照
     }
+  },
+  // 第61轮：从 IndexedDB 恢复完整快照（localStorage 缺失或被裁剪时调用）
+  restoreFromIDB: function () {
+    return StoreX.load(HYPERPOOL_KEY).then(function (p) {
+      if (p && p.v === 1 && p.functions && p.edges) { HyperPool.pool = p; return true; }
+      return false;
+    }).catch(function () { return false; });
   },
 
   // 从一段文本抽取函数节点。kind = qa/rule/term/structure/code/fact
