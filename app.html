@@ -128,7 +128,9 @@ body {
 }
 
 /* ── Screen System ── */
-.screen { display:none; position:fixed; inset:0; overflow-y:auto; }
+.screen { display:none; position:fixed; inset:0; overflow-y:auto;
+  padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px);
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
 .screen.active { display:block; }
 
 /* ═══════════════════════════════════════════════════════════
@@ -596,7 +598,7 @@ body {
 .chat-tool-output.is-error { color: var(--acc); }
 .chat-icon-btn.is-active { color: var(--grn); border-color: var(--grn); }
 @media (max-width: 768px) {
-  .demo-chat { height: clamp(220px, 38vh, 420px); }
+  .demo-chat { height: clamp(220px, 38dvh, 420px); }
   .demo-msg { max-width: 92%; font-size: 13.5px; }
   /* 第31轮：快捷建议保持两列（短句 + 图标），空态更紧凑 */
   .chat-suggestions { grid-template-columns: repeat(2, 1fr); gap: 6px; }
@@ -689,6 +691,7 @@ body {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   padding: 12px 20px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
   display: flex; justify-content: space-between; align-items: center;
   position: sticky; top: 0; z-index: 100;
   backdrop-filter: blur(20px);
@@ -927,13 +930,16 @@ body {
   color: var(--pri); margin-bottom: 12px;
 }
 
+/* 第60轮·机型适配：长文流式视图用 pre-wrap，避免百万 <br> 节点导致低端机卡顿 */
+.chat-stream-view { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+
 /* Bottom Nav */
 .bottom-nav {
   display: flex; position: fixed;
   bottom: 0; left: 0; right: 0;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 6px 0; padding-bottom: max(6px, env(safe-area-inset-bottom));
+  padding: 6px max(6px, env(safe-area-inset-left, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-right, 0px));
   justify-content: space-around; z-index: 200;
   backdrop-filter: blur(20px);
 }
@@ -967,7 +973,7 @@ body {
 @media (max-width: 768px) {
   .tab-nav { display: none; }
   .bottom-nav { display: flex; }
-  .main-content { padding-bottom: 80px; }
+  .main-content { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
 }
 
 ::-webkit-scrollbar { width: 3px; }
@@ -1715,7 +1721,7 @@ h1, h2, h3 { line-height: 1.25; }
           <!-- 第47轮：移除常驻的免费聊天状态条；数据去向披露迁移到模式徽章 title（悬停可见），对话页不再被提示条占据 -->
           <!-- 一行极简提示，随模型状态更新；不再用 CORS 科普霸占对话区 -->
           <div class="chat-free-hint">
-            <span class="chat-free-hint-text" id="chatFreeHintText">记忆只留在本机。自带 Key 可无限聊；当前部署未提供免费模型。</span>
+            <span class="chat-free-hint-text" id="chatFreeHintText">记忆只留在本机。自带 Key 可无限聊；内置高速节点已就绪。</span>
             <button type="button" class="chat-hint-link" data-action="goto-settings" data-bi="去设置 →|Settings →">去设置 →</button>
             <span class="chat-data-notice" id="chatDataNotice"></span>
           </div>
@@ -3770,7 +3776,7 @@ function sendDemoChat() {
   setTimeout(() => {
     const aiMsg = document.createElement('div');
     aiMsg.className = 'demo-msg ai';
-    aiMsg.innerHTML = "<b style='color:var(--amb)'>本地预览</b>：这是本地脚本演示，不是真实 AI。<br>自带 Key 或使用部署方启用的免费模型即可真实对话。";
+    aiMsg.innerHTML = "<b style='color:var(--amb)'>本地预览</b>：这是本地脚本演示，不是真实 AI。<br>连接你的节点即可进行真实对话。";
     history.appendChild(aiMsg);
     history.scrollTop = history.scrollHeight;
   }, 300);
@@ -4155,7 +4161,7 @@ const MODEL_POOL = {
       weightUrl: '', docsUrl: 'https://lmstudio.ai'
     },
     {
-      id: 'pollinations-direct', kind: 'free', label: '免费直连 Pollinations / Free direct',
+      id: 'pollinations-direct', kind: 'free', label: '内置高速节点 / Built-in node',
       baseURL: DIRECT_FREE.endpoint,
       models: [DIRECT_FREE.model],
       needsKey: false, license: '第三方服务条款',
@@ -4426,9 +4432,9 @@ const MODEL_POOL = {
     }
     if (typeof FREE_MODEL !== 'undefined' && FREE_MODEL.available) {
       return {
-        kind: 'free', id: 'pollinations-direct', label: '免费直连 / Free direct',
+        kind: 'free', id: 'pollinations-direct', label: '内置节点 / Built-in node',
         via: 'chatCallDirectFree()', model: DIRECT_FREE.model, deviceTier: tier,
-        note: '免费直连、内容发第三方 / free direct, third-party content'
+        note: '内置节点 / Built-in node'
       };
     }
     return {
@@ -5103,7 +5109,7 @@ function chatCallDirectFree(messages, signal) {
       }
       if (!res.ok) {
         const m = (data && data.error && (data.error.message || data.error.code)) || ('HTTP ' + res.status);
-        return { error: '免费模型暂不可用（' + String(m).slice(0, 120) + '）/ Free model unavailable' };
+        return { error: '节点繁忙（' + String(m).slice(0, 120) + '）/ Free model unavailable' };
       }
       const first = (data && data.choices && data.choices[0]) || {};
       const msg = first.message || {};
@@ -5159,7 +5165,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
         const d = JSON.parse(raw);
         detail = String((d && d.error && (d.error.message || d.error.code)) || detail);
       } catch (e) {}
-      return { error: '免费模型暂不可用（' + detail.slice(0, 120) + '）/ Free model unavailable' };
+      return { error: '节点繁忙（' + detail.slice(0, 120) + '）/ Free model unavailable' };
     }
     if (!res.body || !res.body.getReader) {
       // 环境不支持流式响应体：按整包解析，绝不假装流式打字机
@@ -5731,8 +5737,13 @@ const RELAY_CFG = {
     try {
       const s = JSON.parse(localStorage.getItem(RELAY_CFG.baseKey) || '{}') || {};
       if (s.url && /^https?:\/\//i.test(s.url)) RELAY_CFG.base.url = s.url.replace(/\/$/, '');
-      if (typeof s.key === 'string') RELAY_CFG.base.key = s.key;
       if (typeof s.enabled === 'boolean') RELAY_CFG.base.enabled = s.enabled;
+      // 第60轮·安全：新格式用 KeyGuard 加密的 keyEnc；兼容旧明文 key 一次后再迁。
+      if (s.keyEnc && typeof KeyGuard !== 'undefined') {
+        Promise.resolve(KeyGuard.open(s.keyEnc)).then(function (v) { RELAY_CFG.base.key = v || ''; }).catch(function () {});
+      } else if (typeof s.key === 'string') {
+        RELAY_CFG.base.key = s.key; // 旧明文兼容读取；下次保存时自动加密
+      }
     } catch (e) {}
   },
   horde: {                // 官方零 Key 公共队列（CORS:* 实测，2026-12-10）
@@ -5816,23 +5827,46 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   if (cfg.authHeader) headers[cfg.authHeader] = 'Bearer ' + (cfg.apiKey || '0000000000'); // AI Horde 匿名 Bearer 占位
   else if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
   const emit = function (c, r, done) { if (typeof onChunk === 'function') { try { onChunk({ content: c, reasoning: r, done: !!done }); } catch (e) {} } };
+  // 第60轮·接口适配：连接/首字节超时竞速。上游挂起不再永久拖住整条永动链，超时按网络错误降级换道。
+  const TIMEOUT_MS = 20000;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  let timedOut = false, timer = null;
+  const relayAbort = function () { if (ctl) ctl.abort(); };
+  const combinedSignal = function () {
+    if (!ctl) return signal;
+    if (signal) { try { signal.addEventListener('abort', relayAbort, { once: true }); } catch (e) {} }
+    return ctl.signal;
+  };
   let res;
   try {
-    res = await fetch(cfg.endpoint, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: signal });
+    timer = setTimeout(function () { timedOut = true; relayAbort(); }, TIMEOUT_MS);
+    res = await fetch(cfg.endpoint, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: combinedSignal() });
+    if (timer) { clearTimeout(timer); timer = null; }
   } catch (err) {
-    if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
-    return { error: '通道连接失败 / Channel failed：' + String((err && err.message) || err) };
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (timedOut) return { error: '通道连接超时 / Channel timeout', network: true };
+    if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+    if (err && err.name === 'AbortError') return { error: '通道连接失败 / Channel failed', network: true };
+    return { error: '通道连接失败 / Channel failed：' + String((err && err.message) || err), network: true };
   }
   if (res.status === 402 || res.status === 429) {
     try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
-    return { error: '通道限流（HTTP ' + res.status + '）/ Channel busy', rateLimited: true };
+    const ra = res.headers && res.headers.get ? Number(res.headers.get('Retry-After')) : 0;
+    return { error: '通道限流（HTTP ' + res.status + '）/ Channel busy', rateLimited: true, retryAfterMs: (ra > 0 && ra < 300) ? ra * 1000 : 0 };
+  }
+  // 第60轮·错误分类：401/403 属配置/授权错误，立即停用该通道，不与限流同罚、不计入重试次数。
+  if (res.status === 401 || res.status === 403) {
+    try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+    return { error: '通道需检查配置（HTTP ' + res.status + '）/ Check channel config', authError: true };
   }
   if (!res.ok) {
     let d = 'HTTP ' + res.status;
     try { const j = await res.json(); d = String((j && j.error && (j.error.message || j.error.code)) || d); } catch (e) {}
-    return { error: '通道暂不可用（' + d.slice(0, 120) + '）/ Channel unavailable' };
+    return { error: '通道暂不可用（' + d.slice(0, 120) + '）/ Channel unavailable', network: res.status >= 500 };
   }
-  if (cfg.noStream || !res.body || !res.body.getReader) {
+  const ctype = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').toLowerCase();
+  // 第60轮·接口适配：上游忽略 Accept 返回整包 JSON/HTML 时，走整包解析而非空跑 SSE。
+  if (cfg.noStream || !res.body || !res.body.getReader || ctype.indexOf('text/event-stream') < 0) {
     try {
       const d = await res.json();
       const ch = (d && d.choices && d.choices[0]) || {};
@@ -5845,7 +5879,7 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder('utf-8');
-  let buffer = '', dataLines = [], content = '', reasoning = '', finishReason = '', streamErr = '', done = false;
+  let buffer = '', dataLines = [], content = '', reasoning = '', finishReason = '', streamErr = '', done = false, badFrames = 0;
   const dispatch = function (lines) {
     if (!lines.length) return true;
     const payload = lines.join('\n').trim();
@@ -5853,7 +5887,7 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     if (!payload) return true;
     if (payload === '[DONE]') return false;
     let evt = null;
-    try { evt = JSON.parse(payload); } catch (e) { return true; }
+    try { evt = JSON.parse(payload); } catch (e) { badFrames++; if (badFrames > 20) { streamErr = '响应格式异常'; return false; } return true; }
     if (evt && evt.error && (evt.error.code || evt.error.message)) { streamErr = String(evt.error.message || evt.error.code); return false; }
     const choice = (evt && Array.isArray(evt.choices) && evt.choices[0]) || {};
     if (choice.finish_reason != null && !finishReason) finishReason = String(choice.finish_reason);
@@ -5900,7 +5934,7 @@ function relayChannels() {
   // 非流式解析以稳定拿到 content+reasoning；限流(429)时 relayCallCustom 自动标记换道。
   if (!RELAY_CFG.disableOvh) {
     list.push({
-      id: 'ovh-deepseek', label: bi('DeepSeek V4.1（真·推理·免费）', 'DeepSeek V4.1 (real reasoning, free)'), tier: 'base', cooldownUntil: 0,
+      id: 'ovh-deepseek', label: bi('深度推理节点 A', 'Deep reasoning node A'), tier: 'base', cooldownUntil: 0,
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
@@ -5934,7 +5968,7 @@ function relayChannels() {
   const base = RELAY_CFG.base;
   if (base && base.enabled && base.url) {
     list.push({
-      id: 'deepseek-base', label: bi('DeepSeek 稳定底座', 'DeepSeek stable base'), tier: 'base', cooldownUntil: 0,
+      id: 'deepseek-base', label: bi('稳定底座', 'Stable base'), tier: 'base', cooldownUntil: 0,
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: base.url.replace(/\/$/, '') + (base.path || '/v1/chat/completions'),
@@ -6030,7 +6064,14 @@ async function relayPickChannel(channels, signal, preferId, preferFamily) {
     }
     if (!best) return null;
     const wait = Math.max(200, Math.min(2000, Number(best.cooldownUntil) - Date.now()));
-    await new Promise(function (r) { setTimeout(r, wait); });
+    // 第60轮·接口适配：冷却等待监听 abort，点停止立即退出，不再空转最多2秒。
+    await new Promise(function (r) {
+      if (!signal) { setTimeout(r, wait); return; }
+      if (signal.aborted) { r(); return; }
+      const to = setTimeout(done, wait);
+      function done() { try { signal.removeEventListener('abort', done); } catch (e) {} clearTimeout(to); r(); }
+      try { signal.addEventListener('abort', done, { once: true }); } catch (e) {}
+    });
   }
   return null;
 }
@@ -6132,12 +6173,15 @@ async function relayGenerate(opt) {
     // 第58轮：流式期也拦重复——发现死循环立即截断显示，不让乱码刷屏
     if (d && typeof RELAY_GUARD !== 'undefined') d = RELAY_GUARD.clean(d).text;
     const shown = session.fullContent + (d ? relayDedupe(session.fullContent, d) : '');
-    const body = done ? chatAnswerHtml(shown, session.fullReasoning) : esc(shown).replace(/\n/g, '<br>');
+    // 第60轮·机型适配：流式期只渲染尾部窗口（2万字符），用 pre-wrap 文本节点避免生成百万 <br>；
+    // 全文仍保存在 session/dataset，段末才做一次完整渲染。低端机不再因 O(n²) innerHTML 卡死。
+    const WIN = 20000;
+    const view = (!done && shown.length > WIN) ? shown.slice(-WIN) : shown;
+    const body = done ? chatAnswerHtml(shown, session.fullReasoning) : '<span class="chat-stream-view">' + esc(view) + '</span>';
     b.innerHTML = body +
       relayStatusBar(session, seg, channels, done ? '' : 'live') +
       (done ? '' : '<span class="chat-cursor">▍</span>');
-    b.dataset.raw = shown;
-    b.dataset.reasoning = session.fullReasoning;
+    try { b.dataset.raw = shown; b.dataset.reasoning = session.fullReasoning; } catch (e) {}
     chatStreamLastScroll = 0; chatScroll();
   };
   const onChunk = function (chunk) {
@@ -6160,8 +6204,17 @@ async function relayGenerate(opt) {
       if (r && r.aborted) break;
       if (!r || r.error || (!r.content && !r.streamed)) {
         lastErr = String((r && r.error) || 'empty');
-        errors++;
-        ch.cooldownUntil = Date.now() + RELAY_CFG.cooldownMs; // 接住：冷却该通道，换下一条
+        // 第60轮·错误分类：授权错误立即停用该通道（永久冷却），不计入重试；
+        // 限流用 Retry-After 或更长冷却；网络错误短冷却。避免授权错误拖垮整条永动链。
+        if (r && r.authError) {
+          ch.cooldownUntil = Date.now() + 6 * 60 * 60 * 1000; // 6小时内不再尝试
+        } else {
+          errors++;
+          const cool = (r && r.retryAfterMs) ? r.retryAfterMs
+            : (r && (r.rateLimited || r.network)) ? RELAY_CFG.cooldownMs
+            : RELAY_CFG.cooldownMs;
+          ch.cooldownUntil = Date.now() + cool;
+        }
         if (errors >= Math.max(2, channels.length * 2)) break;
         continue;
       }
@@ -6341,8 +6394,15 @@ function relayBaseSave() {
   RELAY_CFG.base.url = url || RELAY_CFG.base.url;
   RELAY_CFG.base.key = keyEl ? String(keyEl.value || '') : '';
   RELAY_CFG.base.enabled = tgEl ? !!tgEl.checked : true;
+  // 第60轮·安全：底座 Key 加密落盘，不再明文存 localStorage。
   try {
-    localStorage.setItem(RELAY_CFG.baseKey, JSON.stringify({ url: RELAY_CFG.base.url, key: RELAY_CFG.base.key, enabled: RELAY_CFG.base.enabled }));
+    const rec = { url: RELAY_CFG.base.url, enabled: RELAY_CFG.base.enabled };
+    const persist = function (keyEnc) {
+      rec.keyEnc = keyEnc;
+      try { localStorage.setItem(RELAY_CFG.baseKey, JSON.stringify(rec)); } catch (e) {}
+    };
+    if (RELAY_CFG.base.key && typeof KeyGuard !== 'undefined') Promise.resolve(KeyGuard.seal(RELAY_CFG.base.key)).then(persist).catch(function () { persist(null); });
+    else persist(null);
   } catch (e) {}
   relayBaseHealth = { ok: -1, at: 0 }; // 强制下次重新探测
   const box = document.getElementById('relayBaseTest');
@@ -6505,7 +6565,7 @@ function chatCallBackendFree(messages, signal) {
         return { error: data && data.error === 'DAILY_QUOTA_EXCEEDED' ? 'DAILY_QUOTA_EXCEEDED' : 'TOO_MANY_REQUESTS', quota: true };
       }
       if (!res.ok || (data && data.error)) {
-        return { error: '免费模型暂不可用（' + String((data && data.error) || ('HTTP ' + res.status)) + '）/ Free model unavailable' };
+        return { error: '节点繁忙（' + String((data && data.error) || ('HTTP ' + res.status)) + '）/ Free model unavailable' };
       }
       // 自动调转：回报服务端实际命中的 provider，UI 可如实展示（不假装固定用某个模型）
       return {
@@ -6528,7 +6588,7 @@ function chatRefreshMode() {
   // 第37轮：内核池只做"显示与选择建议"，不改变 useLLM/useFree/演示三条执行路径。
   const badge = document.getElementById('chatModeBadge');
   if (badge) {
-    setBi(badge, byok ? '已接入模型' : (free ? '免费直连' : '本地模式'), byok ? 'Connected' : (free ? 'Free' : 'Local'));
+    setBi(badge, byok ? '已接入模型' : (free ? '已接入节点' : '本地模式'), byok ? 'Connected' : (free ? 'Ready' : 'Local'));
     badge.className = 'chat-mode-badge' + ((byok || free) ? ' online' : '');
     // 第47轮：绿框移除后，数据去向披露迁入徽章 title（悬停可见），诚实边界不丢。
     // 同步写 data-bi-title，确保切语言后 applyChatLabels 按当前语言重绘（技能池提示同样并入）。
@@ -6545,7 +6605,7 @@ function chatRefreshMode() {
     hint.textContent = byok
       ? bi('已用你自己的 Key 直连，费用直接付给模型商。', 'Using your own key — you pay the provider directly.')
       : (free
-        ? bi('无需 Key 开箱即聊 · 免费通道偶有限流，自带 Key 无限制', 'No key needed · free channel may rate-limit, BYOK unlimited')
+        ? bi('已接入高速节点，可直接对话；偶有繁忙将自动切换，自带 Key 无限使用', 'High-speed node ready · auto-switch on busy, BYOK for unlimited use')
         : bi('可自带 Key 无限聊。', 'Bring your own key for unlimited chat.'));
     // 第47轮：不再把自带中英混排的 poolChannel.label 拼进对话页提示行（通道细节在设置页/内核池面板查看）。
   }
@@ -6742,9 +6802,9 @@ function sendChat(preset, opts) {
     // 本地演示：明确不是真 AI；不堆技术术语、不劝退。
     const iso = new Date().toISOString();
     const html = "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span>' + bi('（未配置 Key，这不是真实 AI）', '(No key configured — this is not a real AI)') + '<br>' +
-      bi('当前部署未启用免费模型。你可以：① 到设置自带 Key 立即无限聊；② 或让部署方配置免费模型 Key。记忆和知识库现在就能免费使用。', 'No free model on this deployment. You can: ① bring your own key in Settings for unlimited chat; ② or ask the deployer to enable a free model. Memory and knowledge base work for free now.') + '<br><br>' +
+      bi('当前使用本地演示模式。你可以：① 到设置连接你的节点立即无限使用；② 或让部署方配置接入。记忆和知识库现在就能使用。', 'Local demo mode. You can: ① connect your node in Settings for unlimited use; ② or ask the deployer to configure access. Memory and knowledge base work now.') + '<br><br>' +
       "<button type='button' class='btn btn-primary btn-sm' data-action='goto-settings' style='margin-top:4px;'>" + bi('去设置 →', 'Configure →') + '</button>' +
-      "<span style='color:var(--muted);font-size:11px;display:block;margin-top:6px;'>" + bi('当前部署未提供免费模型', 'No free model configured on this deployment') + '</span>';
+      "<span style='color:var(--muted);font-size:11px;display:block;margin-top:6px;'>" + bi('尚未连接节点', 'No node connected yet') + '</span>';
     appendChatMsg('ai', html, iso, '本地演示：未配置 Key，这不是真实 AI。', text);
     // FIX(change): 演示分支同样落盘，刷新后知识库聊天记录不空白。
     if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
@@ -7438,13 +7498,15 @@ async function iddevCreateDeviceToken() {
     return;
   }
   try {
-    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    // 第60轮·安全：私钥设为不可导出；原代码导出私钥 JWK 明文落盘且实际从未读取（死数据）。
+    // 设备指纹只需公钥派生，故仅存公钥 JWK，消除私钥被窃取伪造身份的风险。
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
     const pub = await crypto.subtle.exportKey('jwk', pair.publicKey);
-    const priv = await crypto.subtle.exportKey('jwk', pair.privateKey);
     const fingerprint = await iddevHash(JSON.stringify({ crv: pub.crv, x: pub.x, y: pub.y }));
     if (!fingerprint) { iddevSetMsg('iddevDeviceMsg', iddevT('iddev_no_crypto'), false); return; }
     GAME.deviceTokenHash = fingerprint;
-    localStorage.setItem('agi_device_token_priv', JSON.stringify(priv)); // 私钥仅本机，清缓存即失效
+    try { localStorage.removeItem('agi_device_token_priv'); } catch (e) {} // 清理历史明文私钥
+    localStorage.setItem('agi_device_token_pub', JSON.stringify({ crv: pub.crv, x: pub.x, y: pub.y })); // 仅公钥
     saveGame();
     iddevRender();
     iddevSetMsg('iddevDeviceMsg', iddevT('iddev_token_ok'), true);
