@@ -4599,6 +4599,118 @@ var qrcode = function() {
             </div>
           </div>
 
+            <!-- 第72轮 · 推理引擎组：六大确定性解题引擎 -->
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+              <div class="card-title" data-bi="◈ 推理引擎组 · 六大解题引擎|◈ Reasoning Engines · 6 Solvers">◈ 推理引擎组 · 六大解题引擎</div>
+              <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="把「怎么解题」拆成六个可独立验证的确定性步骤：链路 → 第一性原理 → 递进 → 归因 → 因果 → 迭代。每步只用你手动提供的本机真实数据推进，产出会织入超图、在对话中被召回。纯确定性算法、零网络。|Split 'how to solve' into six independently verifiable deterministic steps: link → first principles → progressive → attribution → causal → iteration. Each step advances only on real on-device data you provide; outputs weave into the hypergraph and are recalled in chat. Pure deterministic algorithms, zero network.">把「怎么解题」拆成六个可独立验证的确定性步骤：链路 → 第一性原理 → 递进 → 归因 → 因果 → 迭代。每步只用你手动提供的本机真实数据推进，产出会织入超图、在对话中被召回。纯确定性算法、零网络。</div>
+              <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:10px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：这是规则式图/数值算法，不是定理证明器、不是统计因果发现、不是自主推理、不是意识或 AGI。Shapley 贡献是确定性近似、非因果；观察≠干预，相关≠因果；事实/计数/真值表全部由你手动提供，引擎不验证其真伪、绝不编造。|Honest limits: rule-based graph/numeric algorithms — NOT theorem provers, NOT statistical causal discovery, NOT autonomous reasoning, NOT consciousness or AGI. Shapley contributions are deterministic approximations, not causal; observation≠intervention, correlation≠causation; all facts/counts/truth tables are provided by you, never verified or fabricated by the engine.">诚实边界：这是规则式图/数值算法，不是定理证明器、不是统计因果发现、不是自主推理、不是意识或 AGI。Shapley 贡献是确定性近似、非因果；观察≠干预，相关≠因果；事实/计数/真值表全部由你手动提供，引擎不验证其真伪、绝不编造。</div>
+              <div id="rsStats" style="margin-bottom:10px;"></div>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="① 链路引擎 · 前提→支撑/反驳→结论|① Link engine · premise→support/refute→conclusion">① 链路引擎 · 前提→支撑/反驳→结论</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行节点「id | kind | truth | 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to | rel | w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。|Node per line 'id | kind | truth | text' (kind=fact/claim/conclusion, truth=0~1); edge per line 'from > to | rel | w' (rel=supports/refutes/derives, w=0~1). Detects circular reasoning & dangling premises, propagates support.">每行节点「id | kind | truth | 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to | rel | w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。</div>
+                <textarea id="rsLinkNodes" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A | fact | 1 | 观察数据&#10;B | claim | 0 | 结论候选" data-bi-ph="节点：id | kind | truth | 文本 / Nodes"></textarea>
+                <textarea id="rsLinkEdges" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A > B | supports | 0.9" data-bi-ph="边：from > to | rel | w / Edges"></textarea>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiLink()" data-bi="▶ 运行链路|▶ Run link">▶ 运行链路</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiLinkDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsLinkResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="② 第一性原理引擎 · 递归拆解到原子事实|② First principles · recursive decomposition to atoms">② 第一性原理引擎 · 递归拆解到原子事实</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行「父 >> 子1 | 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。|Line 'parent >> child1 | child2'; prefix * marks your declared indivisible atom (e.g. *scope confirmed). Checks tree depth, grounding rate, suspended leaves (ungrounded) and cyclic definitions.">每行「父 >> 子1 | 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。</div>
+                <input type="text" id="rsFirstRoot" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="根节点（留空取第一条规则的父）" data-bi-ph="根节点 / Root node">
+                <textarea id="rsFirstRules" rows="5" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="目标 >> 子A | 子B&#10;子A >> *原子1 | *原子2" data-bi-ph="拆解规则 / Rules"></textarea>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiFirst()" data-bi="▶ 运行拆解|▶ Run decomposition">▶ 运行拆解</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiFirstDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsFirstResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="③ 递进引擎 · 逐级逼近与收敛检查|③ Progressive · stepwise refinement & convergence">③ 递进引擎 · 逐级逼近与收敛检查</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="输入一串递增值（逗号/空格分隔）与目标，检查误差是否单调下降、是否停滞、是否收益递减。≥3 个值。|Enter a comma/space-separated series and a target; checks monotone error decrease, stagnation and diminishing returns. ≥3 values.">输入一串递增值（逗号/空格分隔）与目标，检查误差是否单调下降、是否停滞、是否收益递减。≥3 个值。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="rsProgSeries" class="demo-memory-input" style="flex:1;min-width:160px;" placeholder="100, 60, 40, 30, 25, 22" data-bi-ph="递增值序列 / Series">
+                  <input type="number" id="rsProgTarget" class="demo-memory-input" style="width:100px;" placeholder="目标值" data-bi-ph="目标 / Target">
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiProgressive()" data-bi="▶ 运行递进|▶ Run progressive">▶ 运行递进</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiProgressiveDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsProgResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="④ 归因引擎 · 真值表 + Shapley 贡献分解|④ Attribution · truth table + Shapley decomposition">④ 归因引擎 · 真值表 + Shapley 贡献分解</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="因素列表（逗号分隔，≤6）；每行「因素子集 => 结果」，空集表示基线。穷举 Shapley 边际贡献（≤6 因素），给出各因素贡献占比。是确定性近似，非因果。|Factors (comma-separated, ≤6); each line 'subset => outcome', empty subset = baseline. Exhaustive Shapley marginal contributions (≤6 factors) with each factor's share. Deterministic approximation, NOT causal.">因素列表（逗号分隔，≤6）；每行「因素子集 => 结果」，空集表示基线。穷举 Shapley 边际贡献（≤6 因素），给出各因素贡献占比。是确定性近似，非因果。</div>
+                <input type="text" id="rsAttrFactors" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="A, B" data-bi-ph="因素列表 / Factors">
+                <textarea id="rsAttrTable" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="=> 2&#10;A => 6&#10;B => 4&#10;A,B => 8" data-bi-ph="真值表 / Truth table"></textarea>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiAttribution()" data-bi="▶ 运行归因|▶ Run attribution">▶ 运行归因</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiAttributionDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsAttrResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="⑤ 因果引擎 · 观察 vs 干预对照|⑤ Causal · observational vs interventional contrast">⑤ 因果引擎 · 观察 vs 干预对照</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行「X Y 次数」（X/Y 取 0 或 1）。分别填观察数据与干预(do X)数据，对比效应差（提示混杂），并算必要性/充分性。只做确定性对照，相关≠因果，不声称发现因果。|Line 'X Y count' (X/Y ∈ {0,1}). Fill observational and interventional(do X) data separately; contrast effects (flags confounding), compute necessity/sufficiency. Deterministic contrast only — correlation≠causation, no causal discovery claim.">每行「X Y 次数」（X/Y 取 0 或 1）。分别填观察数据与干预(do X)数据，对比效应差（提示混杂），并算必要性/充分性。只做确定性对照，相关≠因果，不声称发现因果。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="rsCausalX" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="原因 X 名称" data-bi-ph="原因 X / Cause X">
+                  <input type="text" id="rsCausalY" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="结果 Y 名称" data-bi-ph="结果 Y / Outcome Y">
+                </div>
+                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">观察数据 / observational：</div>
+                <textarea id="rsCausalObs" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 40&#10;1 0 60&#10;0 1 10&#10;0 0 90" data-bi-ph="X Y 次数 / X Y count"></textarea>
+                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">干预数据 / interventional（可留空）：</div>
+                <textarea id="rsCausalInter" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 25&#10;1 0 75&#10;0 1 15&#10;0 0 85" data-bi-ph="X Y 次数 / X Y count"></textarea>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiCausal()" data-bi="▶ 运行因果|▶ Run causal">▶ 运行因果</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiCausalDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsCausalResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="⑥ 迭代引擎 · 不动点收敛/振荡/发散|⑥ Iteration · fixed-point convergence/oscillation/divergence">⑥ 迭代引擎 · 不动点收敛/振荡/发散</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="映射 mode：linear(x→a·x+b)、sqrt(巴比伦法求√a)、cos(求 Dottie 数)、power；给定初值与容差，迭代到收敛/发散/振荡/上限。确定性数值迭代，非全局最优保证。|Map mode: linear(x→a·x+b), sqrt(Babylonian √a), cos(Dottie number), power; given seed & tolerance, iterate to convergence/divergence/oscillation/limit. Deterministic numeric iteration, no global-optimum guarantee.">映射 mode：linear(x→a·x+b)、sqrt(巴比伦法求√a)、cos(求 Dottie 数)、power；给定初值与容差，迭代到收敛/发散/振荡/上限。确定性数值迭代，非全局最优保证。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <select id="rsIterMode" class="demo-memory-input" style="width:auto;min-width:110px;" aria-label="iteration mode">
+                    <option value="sqrt">sqrt · 求 √a</option><option value="linear">linear · a·x+b</option>
+                    <option value="cos">cos · Dottie</option><option value="power">power · |x|^a+b</option>
+                  </select>
+                  <input type="number" id="rsIterA" class="demo-memory-input" style="width:78px;" placeholder="a" data-bi-ph="a">
+                  <input type="number" id="rsIterB" class="demo-memory-input" style="width:78px;" placeholder="b" data-bi-ph="b">
+                  <input type="number" id="rsIterX0" class="demo-memory-input" style="width:78px;" placeholder="x0" data-bi-ph="x0">
+                  <input type="text" id="rsIterTol" class="demo-memory-input" style="width:90px;" placeholder="tol=1e-10" data-bi-ph="tol">
+                  <input type="number" id="rsIterMax" class="demo-memory-input" style="width:80px;" placeholder="maxIter" data-bi-ph="maxIter">
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiIterate()" data-bi="▶ 运行迭代|▶ Run iteration">▶ 运行迭代</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiIterateDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsIterResult" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <div style="background:linear-gradient(135deg,rgba(99,102,241,.10),rgba(168,85,247,.08));border:1px solid var(--border);border-radius:9px;padding:11px;">
+                <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="⛓ 整合推理 · 规则式串联|⛓ Integrated reasoning · rule-based chaining">⛓ 整合推理 · 规则式串联</div>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="按任务关键词选择相关引擎，只调用你在上面各引擎里已填入数据的引擎做串联。这是确定性规则路由，不是自主推理、思维链或规划智能体；没有数据的引擎不会被调用，绝不编造结果。|Selects relevant engines by task keywords, chaining only those with data you filled in above. Deterministic rule routing — NOT autonomous reasoning, chain-of-thought or planning agent; engines without data are never called, no fabrication.">按任务关键词选择相关引擎，只调用你在上面各引擎里已填入数据的引擎做串联。这是确定性规则路由，不是自主推理、思维链或规划智能体；没有数据的引擎不会被调用，绝不编造结果。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="rsSolveTask" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="任务描述，如：因果分析并归因，最后迭代求解" data-bi-ph="任务描述 / Task">
+                  <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiSolve()" data-bi="⚡ 整合推理|⚡ Integrate">⚡ 整合推理</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiSolveDemo()" data-bi="装载示例|Load demo">装载示例</button>
+                </div>
+                <div id="rsSolveResult" style="font-size:11.5px;line-height:1.7;"></div>
+                <div style="border-top:1px solid var(--border);margin-top:9px;padding-top:8px;">
+                  <div style="font-size:11px;font-weight:600;margin-bottom:5px;" data-bi="最近的推理产出（织入超图，供对话召回）|Recent reasoning outputs (woven into hypergraph for chat recall)">最近的推理产出（织入超图，供对话召回）</div>
+                  <div id="rsRuns" style="font-size:11px;line-height:1.6;"></div>
+                </div>
+              </div>
+            </div>
+
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportGraph()" data-bi="⬇ 函数超图 .json|⬇ Function graph .json">⬇ 函数超图 .json</button>
@@ -5787,6 +5899,9 @@ const GAME = {
   // 全部本机凭证与演示记账：SHA-256 内容寻址(可验不可看)、确定性技术量化、唯一标签、
   // 类技能包、授权模式、建议计价、第三方调用/平台分成均为本机模拟——非链上、非真实支付。
   assets: [],           // {id,title,type,redacted,hashHex,quant,tags,skillPkg,license,price,calls,revenue,createdAt,updatedAt}
+  // 第72轮·推理引擎组：六引擎（链路/第一性/递进/归因/因果/迭代）运行摘要，惰性创建。
+  // 全部确定性图/数值算法、纯本机、零网络；只消费用户手动提供的数据，绝非定理证明/因果发现/自主推理/意识。
+  reasoning: null,      // {v,created,runs:[{ts,engine,ok,summary,detail}],stats:{...}}（由 ReasoningEngine.ensure 惰性创建）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -9121,6 +9236,7 @@ const HyperPool = {
     HyperPool.renderMindList();
     try { if (typeof CognitionBase !== 'undefined' && CognitionBase.render) CognitionBase.render(); } catch (e) {} // 第67轮：三引擎底座统计
     try { if (typeof NeuralEngine !== 'undefined' && NeuralEngine.render) NeuralEngine.render(); } catch (e) {} // 第69轮：类神经元网络统计
+    try { if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.render) ReasoningEngine.render(); } catch (e) {} // 第72轮：六大推理引擎统计
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -11597,6 +11713,626 @@ const NeuralEngine = {
 };
 try { NeuralEngine.render(); } catch (e) {}
 try { NeuralEngine._dagRefresh(); } catch (e) {} // 第71轮：DAG 编辑器初始化
+
+// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// 第72轮 · 推理引擎组 ReasoningEngine —— 六大确定性解题引擎
+//   链路引擎(link) / 第一性原理(first) / 递进(progressive) /
+//   归因(attribution) / 因果(causal) / 迭代(iterate)。
+// 第一性原理：复杂任务 = 前提 → 拆解 → 逐级逼近 → 归因 → 因果判别 → 迭代收敛。
+//   把"怎么解题"拆成六个可独立验证的确定性步骤，逐步用本机真实数据推进，
+//   每步只做它能证明的那部分，绝不越界声称"证明了/发现了/产生了意识"。
+// 诚实边界：规则式图/数值算法，不是定理证明器、不是统计因果发现、不是自主推理、
+//   不是意识或 AGI；所有事实/计数/真值表由你手动提供，零自动抓取、零网络、零虚构。
+// ═══════════════════════════════════════════════════════════
+const ReasoningEngine = {
+  MAX_RUNS: 60,
+  MAX_NODES: 24,
+  MAX_EDGES: 60,
+  MAX_FACTORS: 6,
+  MAX_SERIES: 60,
+
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.reasoning || typeof GAME.reasoning !== 'object' || !Array.isArray(GAME.reasoning.runs)) {
+      GAME.reasoning = { v: 1, created: Date.now(), runs: [],
+        stats: { link: 0, first: 0, progressive: 0, attribution: 0, causal: 0, iterate: 0, solves: 0 } };
+    }
+    const st = GAME.reasoning.stats;
+    if (!st || typeof st !== 'object') GAME.reasoning.stats = {};
+    ['link','first','progressive','attribution','causal','iterate','solves'].forEach(function (k) {
+      if (typeof GAME.reasoning.stats[k] !== 'number') GAME.reasoning.stats[k] = 0;
+    });
+    return GAME.reasoning;
+  },
+  _set: function (id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; },
+  _sig: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool._sig) return HyperPool._sig(s);
+    s = String(s || ''); let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+  _tokens: function (s) {
+    return (typeof HyperPool !== 'undefined' && HyperPool._tokens) ? HyperPool._tokens(s) : [];
+  },
+  label: function (k) {
+    const zh = { link:'链路', first:'第一性原理', progressive:'递进', attribution:'归因', causal:'因果', iterate:'迭代', solve:'整合推理' };
+    const en = { link:'Link', first:'First principles', progressive:'Progressive', attribution:'Attribution', causal:'Causal', iterate:'Iteration', solve:'Integrated' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+  _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
+  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); },
+
+  // 记录一次运行（只存结构化摘要，不存大对象），并织入超图
+  record: function (engine, ok, summary, detail) {
+    try {
+      const r = this.ensure(); if (!r) return '';
+      r.runs.push({ ts: Date.now(), engine: engine, ok: !!ok,
+        summary: String(summary || '').slice(0, 160), detail: String(detail || '').slice(0, 260) });
+      if (r.runs.length > this.MAX_RUNS) r.runs = r.runs.slice(-this.MAX_RUNS);
+      if (ok && typeof r.stats[engine] === 'number') r.stats[engine] += 1;
+      const id = this.weld(engine, String(summary || ''), detail);
+      return id;
+    } catch (e) { return ''; }
+  },
+  weld: function (engine, body, ref) {
+    try {
+      const p = HyperPool.load();
+      const id = this._sig('reasoning|' + engine + '|' + String(body).slice(0, 400));
+      const ex = p.functions[id];
+      if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.uses = (Number(ex.uses) || 0) + 1; ex.t = Date.now(); }
+      else p.functions[id] = { id: id, kind: 'reasoning', sig: id, body: String(body).slice(0, 280),
+        w: 1, uses: 0, t: Date.now(), base: true, ref: String(engine || '').slice(0, 24) };
+      p.edges.push({ id: this._sig('reasoning|' + id + '|' + p.edges.length),
+        nodes: [id], kinds: ['reasoning'], t: Date.now(), w: 1, base: true });
+      if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+      HyperPool.persist();
+      return id;
+    } catch (e) { return ''; }
+  },
+  recallForChat: function (query, limit) {
+    try {
+      const p = HyperPool.load();
+      const q = this._tokens(query); if (!q.length) return [];
+      const qs = {}; q.forEach(function (t) { qs[t] = (qs[t] || 0) + 1; });
+      const out = [];
+      Object.keys(p.functions).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || !f.base || f.kind !== 'reasoning' || !f.body) return;
+        const toks = ReasoningEngine._tokens(f.body); let hit = 0;
+        toks.forEach(function (t) { if (qs[t]) hit += qs[t]; });
+        if (!hit) return;
+        const w = Math.max(1, Number(f.w) || 1), l = ReasoningEngine.label(f.ref);
+        out.push({ id: id, kind: 'reasoning', kindLabel: bi(l.zh, l.en), body: String(f.body).slice(0, 240),
+          score: Number((hit / Math.sqrt(q.length * toks.length + 1) * (1 + Math.log2(w + 1) * 0.15)).toFixed(4)) });
+      });
+      out.sort(function (a, b) { return b.score - a.score; });
+      const picked = out.slice(0, Math.max(1, Math.min(Number(limit) || 3, 5)));
+      picked.forEach(function (x) { const f = p.functions[x.id]; if (f) { f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = Date.now(); } });
+      if (picked.length) HyperPool.persist();
+      return picked;
+    } catch (e) { return []; }
+  },
+
+  // ── 引擎一：链路引擎（论证链：前提 → 支撑/反驳 → 结论）────────────
+  // 输入 nodes:[{id,text,kind:'fact'|'claim'|'conclusion',truth:0..1}]
+  //      edges:[{from,to,rel:'supports'|'refutes'|'derives',w:0..1}]
+  link: {
+    parseNodes: function (text) {
+      const out = [], seen = {};
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        // 格式：id | kind | truth | text   （text 可省略，默认用 id）
+        const p = t.split('|').map(function (x) { return x.trim(); });
+        const id = p[0]; if (!id || seen[id]) return;
+        const kind = ['fact','claim','conclusion'].indexOf(p[1]) >= 0 ? p[1] : 'claim';
+        const truth = ReasoningEngine._clamp(ReasoningEngine._num(p[2], 1), 0, 1);
+        const body = p[3] || id;
+        seen[id] = 1; out.push({ id: id.slice(0, 24), kind: kind, truth: truth, text: body.slice(0, 120) });
+        if (out.length >= ReasoningEngine.MAX_NODES) return;
+      });
+      return out;
+    },
+    parseEdges: function (text) {
+      const out = [];
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        // 格式：from > to | rel | w
+        const m = t.match(/^\s*([^\s|>]+)\s*>\s*([^\s|>]+)\s*(?:\|\s*(\w+)\s*)?(?:\|\s*([\d.]+)\s*)?/);
+        if (!m) return;
+        const rel = ['supports','refutes','derives'].indexOf(m[3]) >= 0 ? m[3] : 'supports';
+        out.push({ from: m[1].slice(0, 24), to: m[2].slice(0, 24), rel: rel,
+          w: ReasoningEngine._clamp(ReasoningEngine._num(m[4], 1), 0, 1) });
+        if (out.length >= ReasoningEngine.MAX_EDGES) return;
+      });
+      return out;
+    },
+    run: function (nodeText, edgeText) {
+      const self = this;
+      const nodes = self.parseNodes(nodeText);
+      if (nodes.length < 2) return { ok: false, error: 'need-2-nodes', summary: '链路引擎：至少需要 2 个节点' };
+      const edges = self.parseEdges(edgeText);
+      const byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
+      const good = edges.filter(function (e) { return byId[e.from] && byId[e.to] && e.from !== e.to; });
+      // 环检测（DFS 三色）
+      const adj = {}; nodes.forEach(function (n) { adj[n.id] = []; });
+      good.forEach(function (e) { adj[e.from].push(e.to); });
+      const color = {}, stack = []; let cyc = false;
+      const dfs = function (u) {
+        color[u] = 1; stack.push(u);
+        (adj[u] || []).forEach(function (v) {
+          if (cyc) return;
+          if (!color[v]) dfs(v); else if (color[v] === 1) cyc = true;
+        });
+        stack.pop(); color[u] = 2;
+      };
+      nodes.forEach(function (n) { if (!color[n.id] && !cyc) dfs(n.id); });
+      // 支撑传播：迭代 4 轮，supports/derives 正向、refutes 负向，按入度衰减
+      const score = {}; nodes.forEach(function (n) { score[n.id] = (n.kind === 'fact' ? n.truth : 0); });
+      for (let it = 0; it < 4; it++) {
+        const next = {};
+        nodes.forEach(function (n) {
+          const inc = good.filter(function (e) { return e.to === n.id; });
+          let s = (n.kind === 'fact' ? n.truth : 0);
+          if (inc.length) {
+            let sum = 0;
+            inc.forEach(function (e) {
+              const sign = e.rel === 'refutes' ? -1 : 1;
+              sum += sign * score[e.from] * e.w * (n.kind === 'fact' ? 0 : 1) / inc.length;
+            });
+            s = ReasoningEngine._clamp(s + sum, -1, 1);
+          }
+          next[n.id] = s;
+        });
+        nodes.forEach(function (n) { score[n.id] = next[n.id]; });
+      }
+      // 悬空前提：非 fact 且无任何入边
+      const dangling = nodes.filter(function (n) {
+        return n.kind !== 'fact' && !good.some(function (e) { return e.to === n.id; });
+      }).map(function (n) { return n.id; });
+      const conclusions = nodes.filter(function (n) { return n.kind === 'conclusion'; });
+      const target = conclusions.length ? conclusions : nodes.filter(function (n) { return n.kind === 'claim'; });
+      const avg = target.length ? target.reduce(function (a, n) { return a + score[n.id]; }, 0) / target.length : 0;
+      const supported = target.filter(function (n) { return score[n.id] > 0; }).length;
+      const verdict = cyc ? 'circular' : (target.length && supported === target.length ? 'supported' : (supported ? 'partial' : 'unsupported'));
+      const summary = bi('链路', 'Link') + '：' + nodes.length + bi('节点/', ' nodes/') + good.length + bi('边 → ', ' edges → ') +
+        verdict + '，结论支撑度 ' + avg.toFixed(2);
+      const detail = bi('悬空前提 ', 'Dangling ') + (dangling.join(',') || '—') + (cyc ? ' · ' + bi('检测到循环论证', 'circular reasoning detected') : '');
+      ReasoningEngine.record('link', true, summary, detail);
+      return { ok: true, verdict: verdict, score: Number(avg.toFixed(4)), nodes: nodes.length,
+        edges: good.length, dangling: dangling, cyclic: cyc,
+        scores: score, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 引擎二：第一性原理引擎（递归拆解到原子事实，检查触底）────────────
+  // 文本每行：父 >> 子1 | 子2 | 子3   ；原子用前缀 * 标记（不可再分、由用户声明为事实）
+  first: {
+    parse: function (text) {
+      const rules = [], roots = {}, childOf = {};
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        const m = t.match(/^(.+?)\s*>>\s*(.+)$/); if (!m) return;
+        let parent = m[1].trim(), rhs = m[2].trim();
+        const isAtom = parent.charAt(0) === '*';
+        parent = parent.replace(/^\*/, '').trim().slice(0, 40);
+        if (!parent) return;
+        const kids = rhs.split('|').map(function (x) { return x.trim().replace(/^\*/, '').slice(0, 40); }).filter(Boolean);
+        rules.push({ parent: parent, kids: kids, atomDeclared: isAtom });
+        // 同一父可有多条规则：合并其所有子节点并去重，避免后者覆盖前者导致漏检环。
+        const merged = (childOf[parent] || []).concat(kids);
+        childOf[parent] = merged.filter(function (x, i) { return merged.indexOf(x) === i; }).slice(0, ReasoningEngine.MAX_NODES);
+        roots[parent] = (roots[parent] || 0);
+        kids.forEach(function (k) { roots[k] = (roots[k] || 0); });
+      });
+      return { rules: rules, childOf: childOf, roots: roots };
+    },
+    run: function (text, rootName) {
+      const self = this;
+      const parsed = self.parse(text);
+      if (!parsed.rules.length) return { ok: false, error: 'no-rules', summary: '第一性原理：无有效拆解规则' };
+      const root = String(rootName || '').trim() || parsed.rules[0].parent;
+      // 找根：作为 parent 出现但从不作为 child 出现的节点
+      const childSet = {}; parsed.rules.forEach(function (r) { r.kids.forEach(function (k) { childSet[k] = 1; }); });
+      const parents = parsed.rules.map(function (r) { return r.parent; });
+      const rootCandidates = parents.filter(function (p) { return !childSet[p]; });
+      const start = rootCandidates.indexOf(root) >= 0 ? root : (rootCandidates[0] || root);
+      // DFS 展开，检测循环，收集叶子
+      const visited = {}, inPath = {}, leaves = []; let cyc = false, maxDepth = 0;
+      const walk = function (node, depth) {
+        maxDepth = Math.max(maxDepth, depth);
+        if (inPath[node]) { cyc = true; return; }
+        if (visited[node]) return;
+        visited[node] = 1; inPath[node] = 1;
+        const kids = parsed.childOf[node];
+        if (!kids || !kids.length) leaves.push(node);
+        else kids.forEach(function (k) { walk(k, depth + 1); });
+        inPath[node] = 0;
+      };
+      walk(start, 1);
+      // 触底：凡在文本任意位置以 * 前缀声明的节点都视为用户声明的原子事实。
+      const atomSet = {}; parsed.rules.forEach(function (r) { if (r.atomDeclared) atomSet[r.parent] = 1; });
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        (line.match(/\*([^\s|>]+)/g) || []).forEach(function (m) { atomSet[m.slice(1).trim().slice(0, 40)] = 1; });
+      });
+      const grounded = leaves.filter(function (l) { return atomSet[l]; });
+      const suspended = leaves.filter(function (l) { return !atomSet[l]; });
+      const rate = leaves.length ? grounded.length / leaves.length : 0;
+      const verdict = cyc ? 'circular' : (suspended.length === 0 ? 'grounded' : 'partial');
+      const summary = bi('第一性原理', 'First principles') + '「' + start.slice(0, 20) + '」：' +
+        bi('深度', 'depth') + ' ' + maxDepth + ' · ' + bi('触底率', 'grounded') + ' ' + Math.round(rate * 100) + '% · ' + verdict;
+      const detail = bi('悬空（未触底）', 'Suspended') + '：' + (suspended.slice(0, 8).join(',') || '—') + (cyc ? ' · ' + bi('循环定义', 'cyclic definition') : '');
+      ReasoningEngine.record('first', true, summary, detail);
+      return { ok: true, verdict: verdict, root: start, depth: maxDepth, groundedRate: Number(rate.toFixed(4)),
+        leaves: leaves.length, grounded: grounded, suspended: suspended, cyclic: cyc, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 引擎三：递进引擎（逐级逼近，检查单调收敛与停滞）────────────────────
+  progressive: {
+    parse: function (text) {
+      return String(text || '').split(/[\r\n,，\s]+/).map(function (x) { return x.trim(); })
+        .filter(Boolean).map(function (x) { return ReasoningEngine._num(x, NaN); })
+        .filter(function (x) { return isFinite(x); }).slice(0, ReasoningEngine.MAX_SERIES);
+    },
+    run: function (seriesText, targetVal) {
+      const self = this;
+      const seq = self.parse(seriesText);
+      if (seq.length < 3) return { ok: false, error: 'need-3-values', summary: '递进引擎：至少需要 3 个递增值' };
+      const target = Number(targetVal); const hasTarget = isFinite(target);
+      const err = seq.map(function (v) { return hasTarget ? Math.abs(v - target) : v; });
+      const deltas = [], rel = [];
+      for (let i = 1; i < err.length; i++) {
+        const d = err[i - 1] - err[i]; deltas.push(d);
+        rel.push(err[i - 1] !== 0 ? d / Math.abs(err[i - 1]) : 0);
+      }
+      const tol = 1e-9;
+      const monotone = deltas.every(function (d) { return d >= -tol; });
+      // 停滞：连续 2 次改善接近 0
+      let stallAt = -1;
+      for (let i = 1; i < deltas.length; i++) {
+        if (Math.abs(deltas[i]) < tol && Math.abs(deltas[i - 1]) < tol) { stallAt = i + 1; break; }
+      }
+      // 收益递减：相对改善连续下降
+      let diminishing = false;
+      for (let i = 2; i < rel.length; i++) { if (rel[i] <= rel[i - 1] && rel[i - 1] <= rel[i - 2]) { diminishing = true; break; } }
+      const totalImprove = err[0] - err[err.length - 1];
+      const verdict = !monotone ? 'non-monotone' : (stallAt >= 0 ? 'stalled' : (diminishing ? 'diminishing-returns' : 'advancing'));
+      const summary = bi('递进', 'Progressive') + '：' + seq.length + bi('级/', ' steps/') +
+        bi('总改善', 'total gain') + ' ' + Number(totalImprove.toFixed(4)) + ' · ' + verdict;
+      const detail = bi('单调', 'monotone') + '=' + monotone + ' · ' + bi('停滞于', 'stalled at') + ' ' + (stallAt >= 0 ? 'L' + stallAt : '—') +
+        ' · ' + bi('收益递减', 'diminishing') + '=' + diminishing;
+      ReasoningEngine.record('progressive', true, summary, detail);
+      return { ok: true, verdict: verdict, steps: seq.length, monotone: monotone, stallAt: stallAt,
+        diminishing: diminishing, totalImprove: Number(totalImprove.toFixed(6)), deltas: deltas, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 引擎四：归因引擎（真值表 + Shapley 值穷举，确定性贡献分解）──────────
+  // 文本每行：因素子集 → 结果   例："A,C => 9"；全集由 factors 指定。n≤6。
+  attribution: {
+    parse: function (text, factors) {
+      const table = {};
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        const m = t.match(/^(.*?)(?:=>|->|:)\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) return;
+        const on = m[1].split(/[,，\s|]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, ReasoningEngine.MAX_FACTORS);
+        const key = on.slice().sort().join(',');
+        table[key] = ReasoningEngine._num(m[2], 0);
+      });
+      return table;
+    },
+    run: function (factorsText, tableText) {
+      const self = this;
+      const factors = String(factorsText || '').split(/[,，\s]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, ReasoningEngine.MAX_FACTORS);
+      if (factors.length < 2) return { ok: false, error: 'need-2-factors', summary: '归因引擎：至少需要 2 个因素' };
+      const table = self.parse(tableText, factors);
+      const keys = Object.keys(table);
+      if (keys.length < 2) return { ok: false, error: 'need-2-rows', summary: '归因引擎：真值表至少需要 2 行' };
+      const n = factors.length, idx = {}; factors.forEach(function (f, i) { idx[f] = i; });
+      const v = function (S) { return table[S.slice().sort().join(',')]; };
+      const have = function (S) { return typeof v(S) === 'number'; };
+      // 阶乘
+      const fact = [1]; for (let i = 1; i <= n; i++) fact[i] = fact[i - 1] * i;
+      const phi = {}; factors.forEach(function (f) { phi[f] = 0; });
+      let missing = 0, total = 0;
+      for (let i = 0; i < n; i++) {
+        const f = factors[i];
+        const others = factors.filter(function (_, j) { return j !== i; });
+        const m = others.length;
+        for (let mask = 0; mask < (1 << m); mask++) {
+          const S = []; for (let j = 0; j < m; j++) if (mask & (1 << j)) S.push(others[j]);
+          const wS = fact[S.length] * fact[n - S.length - 1] / fact[n];
+          if (!have(S) || !have(S.concat([f]))) { missing++; continue; }
+          phi[f] += wS * (v(S.concat([f])) - v(S)); total++;
+        }
+      }
+      if (!total) return { ok: false, error: 'insufficient-table', summary: '归因引擎：真值表覆盖不足，无法分解（缺组合 ' + missing + '）' };
+      const absSum = factors.reduce(function (a, f) { return a + Math.abs(phi[f]); }, 0);
+      const share = {}; factors.forEach(function (f) { share[f] = absSum ? phi[f] / absSum : 0; });
+      const ranked = factors.slice().sort(function (a, b) { return Math.abs(phi[b]) - Math.abs(phi[a]); });
+      const summary = bi('归因', 'Attribution') + '：' + n + bi('因素/', ' factors/') + total +
+        bi('次边际计算，主导', ' marginals, dominant') + ' ' + ranked[0] + ' (' + Math.round(Math.abs(share[ranked[0]]) * 100) + '%)';
+      const detail = bi('缺失组合', 'Missing combos') + ' ' + missing + ' · ' + bi('贡献为确定性 Shapley 近似，非因果', 'deterministic Shapley approximation, not causal');
+      ReasoningEngine.record('attribution', true, summary, detail);
+      return { ok: true, phi: phi, share: share, ranked: ranked, missing: missing, evaluated: total, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 引擎五：因果引擎（观测 vs 干预对照 + 必要性/充分性，不改称发现因果）──
+  causal: {
+    // 计数文本每行：X Y n   例："1 1 30"  表示 X=1,Y=1 出现 30 次
+    parse: function (text) {
+      const c = { '00':0, '01':0, '10':0, '11':0 };
+      String(text || '').split(/\r?\n/).forEach(function (line) {
+        const t = line.trim(); if (!t || /^[#/;]/.test(t)) return;
+        const m = t.match(/^\s*([01])\s+([01])\s+(\d+)\s*$/); if (!m) return;
+        c[m[1] + m[2]] += Math.max(0, Math.min(1e6, Number(m[3]) || 0));
+      });
+      return c;
+    },
+    effect: function (c) {
+      const y1x1 = c['11'], x1 = c['10'] + c['11'];
+      const y1x0 = c['01'], x0 = c['00'] + c['01'];
+      const p1 = x1 ? y1x1 / x1 : NaN, p0 = x0 ? y1x0 / x0 : NaN;
+      return isFinite(p1) && isFinite(p0) ? p1 - p0 : NaN;
+    },
+    run: function (obsText, interText, xName, yName) {
+      const self = this;
+      const obs = self.parse(obsText), inter = self.parse(interText);
+      const hasObs = Object.keys(obs).some(function (k) { return obs[k] > 0; });
+      const hasInter = Object.keys(inter).some(function (k) { return inter[k] > 0; });
+      if (!hasObs && !hasInter) return { ok: false, error: 'no-data', summary: '因果引擎：观测与干预数据均为空' };
+      const obsEff = hasObs ? self.effect(obs) : NaN;
+      const interEff = hasInter ? self.effect(inter) : NaN;
+      // 混淆差：观察效应与干预效应不一致 → 提示可能存在混杂（不声称证明）
+      let confound = NaN;
+      if (isFinite(obsEff) && isFinite(interEff)) confound = Math.abs(obsEff - interEff);
+      // 必要性：结果发生(Y=1)时原因(X=1)是否总发生；充分性：X=1 时 Y=1 是否总发生
+      const y1total = obs['01'] + obs['11'], x1total = obs['10'] + obs['11'];
+      const necessity = y1total > 0 ? obs['11'] / y1total : NaN; // 越高越支持 X 是 Y 的必要条件
+      const sufficiency = x1total > 0 ? obs['11'] / x1total : NaN; // 越高越支持 X 充分
+      let grade = 'insufficient';
+      if (hasInter && isFinite(interEff) && Math.abs(interEff) >= 0.3) grade = 'with-intervention';
+      else if (hasObs && isFinite(obsEff) && Math.abs(obsEff) >= 0.3) grade = 'observational-only';
+      const X = String(xName || 'X').slice(0, 16), Y = String(yName || 'Y').slice(0, 16);
+      const summary = bi('因果', 'Causal') + ' ' + X + '→' + Y + '：' +
+        bi('观察效应', 'observational') + ' ' + (isFinite(obsEff) ? obsEff.toFixed(2) : '—') + ' · ' +
+        bi('干预效应', 'interventional') + ' ' + (isFinite(interEff) ? interEff.toFixed(2) : '—') + ' · ' + grade;
+      const detail = bi('混淆差', 'confounding gap') + ' ' + (isFinite(confound) ? confound.toFixed(2) : '—') +
+        ' · ' + bi('必要性', 'necessity') + ' ' + (isFinite(necessity) ? necessity.toFixed(2) : '—') +
+        ' · ' + bi('充分性', 'sufficiency') + ' ' + (isFinite(sufficiency) ? sufficiency.toFixed(2) : '—') +
+        ' · ' + bi('相关不等于因果', 'correlation is not causation');
+      ReasoningEngine.record('causal', true, summary, detail);
+      return { ok: true, grade: grade, obsEffect: obsEff, interEffect: interEff, confound: confound,
+        necessity: necessity, sufficiency: sufficiency, hasIntervention: hasInter, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 引擎六：迭代引擎（不动点迭代，收敛/发散/振荡/周期分类）─────────────
+  iterate: {
+    f: function (mode, x, a, b) {
+      if (mode === 'linear') return a * x + b;
+      if (mode === 'sqrt') return x > 0 ? 0.5 * (x + a / x) : NaN; // 巴比伦法求 sqrt(a)
+      if (mode === 'cos') return Math.cos(x); // Dottie 数
+      if (mode === 'power') return Math.pow(Math.abs(x), a) * (x < 0 ? -1 : 1) + b;
+      return NaN;
+    },
+    run: function (cfg) {
+      const self = this;
+      cfg = cfg || {};
+      const mode = ['linear','sqrt','cos','power'].indexOf(cfg.mode) >= 0 ? cfg.mode : 'linear';
+      const a = ReasoningEngine._num(cfg.a, 0.5), b = ReasoningEngine._num(cfg.b, 1);
+      let x = ReasoningEngine._num(cfg.x0, 1);
+      const tol = Math.max(1e-12, ReasoningEngine._num(cfg.tol, 1e-8));
+      const maxIter = ReasoningEngine._clamp(Math.floor(ReasoningEngine._num(cfg.maxIter, 80)), 5, 300);
+      const traj = [x], sig = {}; let status = 'maxed', iter = 0, delta = NaN;
+      let prevDelta = NaN, flatCount = 0;
+      for (let i = 1; i <= maxIter; i++) {
+        const nx = self.f(mode, x, a, b); iter = i;
+        if (!isFinite(nx)) { status = 'diverged'; traj.push(nx); break; }
+        delta = Math.abs(nx - x);
+        traj.push(nx);
+        if (delta < tol) { x = nx; status = 'converged'; break; }
+        if (Math.abs(nx) > 1e9) { x = nx; status = 'diverged'; break; }
+        // 振荡 = 周期轨道：量化值重复 且 相邻位移"相对变化率"极小（位移恒定）。
+        // 慢收敛（如 cos）位移按固定比例递减，相对变化率显著，不会被误判。
+        const key = nx.toFixed(6);
+        const relChange = isFinite(prevDelta) && prevDelta > 0 ? Math.abs(delta - prevDelta) / prevDelta : 1;
+        if (sig[key] && relChange < 1e-6 && delta > tol * 10) {
+          flatCount++;
+          if (flatCount >= 2) { status = 'oscillated'; x = nx; break; }
+        } else flatCount = 0;
+        sig[key] = (sig[key] || 0) + 1;
+        prevDelta = delta; x = nx;
+      }
+      // 展示：前 6 + 后 3
+      const head = traj.slice(0, 6).map(function (v) { return isFinite(v) ? v.toFixed(5) : String(v); });
+      const tail = traj.length > 9 ? traj.slice(-3).map(function (v) { return isFinite(v) ? v.toFixed(5) : String(v); }) : [];
+      const summary = bi('迭代', 'Iteration') + ' ' + mode + '：' + iter + bi('次 → ', ' iters → ') + status +
+        ' · ' + bi('收敛值', 'value') + ' ' + (isFinite(x) ? x.toFixed(6) : '—');
+      const detail = head.join(' → ') + (tail.length ? ' → … → ' + tail.join(' → ') : '') + ' · Δ=' + (isFinite(delta) ? delta.toExponential(2) : '—');
+      ReasoningEngine.record('iterate', status === 'converged' || status === 'oscillated' || status === 'diverged', summary, detail);
+      return { ok: true, status: status, iter: iter, value: x, delta: isFinite(delta) ? delta : null,
+        mode: mode, traj: traj, head: head, tail: tail, summary: summary, detail: detail };
+    }
+  },
+
+  // ── 整合推理：按任务关键词选择相关引擎，做确定性规则式串联（非自主推理）──
+  solve: function (task, opts) {
+    opts = opts || {};
+    const t = String(task || '');
+    const used = [];
+    const res = {};
+    try {
+      if (/归因|贡献|因素|原因占比|attribut/i.test(t) && opts.attribution)
+        res.attribution = this.attribution.run(opts.attribution.factors, opts.attribution.table), used.push('attribution');
+      if (/因果|干预|混淆|必要|充分|causal/i.test(t) && opts.causal)
+        res.causal = this.causal.run(opts.causal.obs, opts.causal.inter, opts.causal.x, opts.causal.y), used.push('causal');
+      if (/收敛|不动点|迭代|求解|iterate/i.test(t) && opts.iterate)
+        res.iterate = this.iterate.run(opts.iterate), used.push('iterate');
+      if (/递进|逐步|逼近|单调|progress/i.test(t) && opts.progressive)
+        res.progressive = this.progressive.run(opts.progressive.series, opts.progressive.target), used.push('progressive');
+      if (/拆解|第一性|公理|分解|first/i.test(t) && opts.first)
+        res.first = this.first.run(opts.first.rules, opts.first.root), used.push('first');
+      if (/链路|论证|支撑|反驳|link/i.test(t) && opts.link)
+        res.link = this.link.run(opts.link.nodes, opts.link.edges), used.push('link');
+    } catch (e) {}
+    const okCount = used.filter(function (k) { return res[k] && res[k].ok; }).length;
+    const r = this.ensure(); if (r && typeof r.stats.solves === 'number') r.stats.solves += 1;
+    const summary = bi('整合推理', 'Integrated') + '「' + t.slice(0, 24) + '」：' + okCount + '/' + used.length + bi(' 引擎产出', ' engines produced');
+    const detail = used.length ? used.join(' → ') : bi('未匹配到带数据的引擎（需手动提供对应数据）', 'no engine matched with data');
+    this.weld('solve', summary, detail);
+    return { ok: okCount > 0, used: used, result: res, summary: summary, detail: detail };
+  },
+
+  stats: function () {
+    const r = this.ensure() || {};
+    const s = r.stats || {};
+    let nodes = 0;
+    try {
+      const p = (typeof HyperPool !== 'undefined') ? HyperPool.load() : null;
+      if (p && p.functions) Object.keys(p.functions).forEach(function (id) {
+        const f = p.functions[id]; if (f && f.base && f.kind === 'reasoning') nodes++;
+      });
+    } catch (e) {}
+    return { link: s.link || 0, first: s.first || 0, progressive: s.progressive || 0,
+      attribution: s.attribution || 0, causal: s.causal || 0, iterate: s.iterate || 0,
+      solves: s.solves || 0, nodes: nodes, runs: (r.runs || []).length };
+  },
+
+  render: function () {
+    const s = this.stats();
+    this._set('rsStats',
+      '<span class="value-pill">' + bi('链路', 'Link') + ' ' + s.link + '</span> ' +
+      '<span class="value-pill">' + bi('第一性', 'First') + ' ' + s.first + '</span> ' +
+      '<span class="value-pill">' + bi('递进', 'Progressive') + ' ' + s.progressive + '</span> ' +
+      '<span class="value-pill">' + bi('归因', 'Attribution') + ' ' + s.attribution + '</span> ' +
+      '<span class="value-pill">' + bi('因果', 'Causal') + ' ' + s.causal + '</span> ' +
+      '<span class="value-pill">' + bi('迭代', 'Iteration') + ' ' + s.iterate + '</span> ' +
+      '<span class="value-pill">' + bi('底座节点', 'Nodes') + ' ' + s.nodes + '</span>');
+    this._set('rsRuns', (function (r) {
+      if (!r || !r.runs || !r.runs.length) return '<span style="color:var(--muted);">' + bi('尚未运行任何推理引擎。', 'No reasoning engine has run yet.') + '</span>';
+      return r.runs.slice(-6).reverse().map(function (x) {
+        const l = ReasoningEngine.label(x.engine);
+        return '<div style="padding:3px 0;border-bottom:1px solid var(--border);">' +
+          '<span style="color:' + (x.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(bi(l.zh, l.en)) + '</span> · ' + esc(x.summary) +
+          (x.detail ? '<div style="color:var(--muted);font-size:10.5px;">' + esc(x.detail) + '</div>' : '') + '</div>';
+      }).join('');
+    })(this.ensure()));
+  }
+};
+try { ReasoningEngine.render(); } catch (e) {}
+
+// 第72轮：推理引擎 UI 方法（以 Object.assign 追加，保持核心对象整洁）
+Object.assign(ReasoningEngine, {
+  _v: function (id) { const el = document.getElementById(id); return el ? el.value : ''; },
+  _fmt: function (r) {
+    if (!r) return '';
+    if (!r.ok) return '<span style="color:var(--amb);">' + esc(r.error || 'invalid input') + ' · ' + esc(r.summary || '') + '</span>';
+    return '<b style="color:var(--acc);">' + esc(r.summary) + '</b>' +
+      (r.detail ? '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(r.detail) + '</div>' : '');
+  },
+  uiLink: function () {
+    const r = this.link.run(this._v('rsLinkNodes'), this._v('rsLinkEdges'));
+    this._set('rsLinkResult', this._fmt(r)); this.render();
+  },
+  uiLinkDemo: function () {
+    this._set('rsLinkNodes',
+      'A | fact | 1 | 观察到的实验数据\n' +
+      'B | claim | 0 | 数据支持方案X\n' +
+      'C | claim | 0 | 方案X可落地\n' +
+      'D | conclusion | 0 | 应当采用方案X');
+    this._set('rsLinkEdges',
+      'A > B | supports | 0.9\n' +
+      'B > C | derives | 0.8\n' +
+      'C > D | supports | 0.7');
+    this._set('rsLinkResult', '<span style="color:var(--muted);">' + bi('示例已装载，点「运行链路」。', 'Demo loaded. Click Run link.') + '</span>');
+  },
+  uiFirst: function () {
+    const r = this.first.run(this._v('rsFirstRules'), this._v('rsFirstRoot'));
+    this._set('rsFirstResult', this._fmt(r)); this.render();
+  },
+  uiFirstDemo: function () {
+    this._set('rsFirstRoot', '按时交付项目');
+    this._set('rsFirstRules',
+      '按时交付项目 >> 需求明确 | 资源到位 | 风险可控\n' +
+      '需求明确 >> *用户确认范围 | *验收标准清晰\n' +
+      '资源到位 >> *人力配置足够 | *工具就绪\n' +
+      '风险可控 >> 依赖识别 | 缓冲时间\n' +
+      '依赖识别 >> *关键依赖清单\n' +
+      '缓冲时间 >> *预留20%工期');
+    this._set('rsFirstResult', '<span style="color:var(--muted);">' + bi('示例已装载（* 表示用户声明的原子事实），点「运行拆解」。', 'Demo loaded (* = user-declared atom). Click Run decomposition.') + '</span>');
+  },
+  uiProgressive: function () {
+    const r = this.progressive.run(this._v('rsProgSeries'), this._v('rsProgTarget'));
+    this._set('rsProgResult', this._fmt(r)); this.render();
+  },
+  uiProgressiveDemo: function () {
+    this._set('rsProgSeries', '100, 60, 40, 30, 25, 22, 21');
+    this._set('rsProgTarget', '20');
+    this._set('rsProgResult', '<span style="color:var(--muted);">' + bi('示例已装载（误差逐级逼近 20），点「运行递进」。', 'Demo loaded (error approaching 20). Click Run progressive.') + '</span>');
+  },
+  uiAttribution: function () {
+    const r = this.attribution.run(this._v('rsAttrFactors'), this._v('rsAttrTable'));
+    this._set('rsAttrResult', this._fmt(r)); this.render();
+  },
+  uiAttributionDemo: function () {
+    this._set('rsAttrFactors', 'A, B');
+    this._set('rsAttrTable',
+      '=> 2\n' +
+      'A => 6\n' +
+      'B => 4\n' +
+      'A,B => 8');
+    this._set('rsAttrResult', '<span style="color:var(--muted);">' + bi('示例已装载（A 贡献约 4，B 贡献约 2），点「运行归因」。', 'Demo loaded (A≈4, B≈2). Click Run attribution.') + '</span>');
+  },
+  uiCausal: function () {
+    const r = this.causal.run(this._v('rsCausalObs'), this._v('rsCausalInter'), this._v('rsCausalX'), this._v('rsCausalY'));
+    this._set('rsCausalResult', this._fmt(r)); this.render();
+  },
+  uiCausalDemo: function () {
+    this._set('rsCausalX', '广告X'); this._set('rsCausalY', '购买Y');
+    this._set('rsCausalObs', '1 1 40\n1 0 60\n0 1 10\n0 0 90');   // 观察：效应 0.4-0.1=0.3
+    this._set('rsCausalInter', '1 1 25\n1 0 75\n0 1 15\n0 0 85');  // 干预：0.25-0.15=0.10 → 提示混杂
+    this._set('rsCausalResult', '<span style="color:var(--muted);">' + bi('示例已装载（观察效应 > 干预效应，提示可能混杂），点「运行因果」。', 'Demo loaded. Click Run causal.') + '</span>');
+  },
+  uiIterate: function () {
+    const r = this.iterate.run({ mode: this._v('rsIterMode'), a: this._v('rsIterA'), b: this._v('rsIterB'),
+      x0: this._v('rsIterX0'), tol: this._v('rsIterTol'), maxIter: this._v('rsIterMax') });
+    this._set('rsIterResult', this._fmt(r)); this.render();
+  },
+  uiIterateDemo: function () {
+    this._set('rsIterMode', 'sqrt'); this._set('rsIterA', '2'); this._set('rsIterB', '0');
+    this._set('rsIterX0', '1'); this._set('rsIterTol', '1e-10'); this._set('rsIterMax', '80');
+    this._set('rsIterResult', '<span style="color:var(--muted);">' + bi('示例已装载（巴比伦法求 √2），点「运行迭代」。', 'Demo loaded (Babylonian sqrt of 2). Click Run iteration.') + '</span>');
+  },
+  uiSolveDemo: function () {
+    this._set('rsSolveTask', '因果分析并归因，最后迭代求解');
+    this._set('rsSolveResult', '<span style="color:var(--muted);">' + bi('已填入任务描述。整合推理只调用你在下方各引擎里已提供数据的引擎；请先在对应引擎运行过示例。', 'Task filled. Integrated reasoning only calls engines with data you provided below.') + '</span>');
+  },
+  uiSolve: function () {
+    const task = this._v('rsSolveTask');
+    // 从各引擎当前输入构造 opts；只传有内容的
+    const opts = {
+      link: { nodes: this._v('rsLinkNodes'), edges: this._v('rsLinkEdges') },
+      first: { rules: this._v('rsFirstRules'), root: this._v('rsFirstRoot') },
+      progressive: { series: this._v('rsProgSeries'), target: this._v('rsProgTarget') },
+      attribution: { factors: this._v('rsAttrFactors'), table: this._v('rsAttrTable') },
+      causal: { obs: this._v('rsCausalObs'), inter: this._v('rsCausalInter'), x: this._v('rsCausalX'), y: this._v('rsCausalY') },
+      iterate: { mode: this._v('rsIterMode'), a: this._v('rsIterA'), b: this._v('rsIterB'), x0: this._v('rsIterX0'), tol: this._v('rsIterTol'), maxIter: this._v('rsIterMax') }
+    };
+    const r = this.solve(task, opts);
+    this._set('rsSolveResult', '<b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(r.summary) + '</b>' +
+      '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(r.detail) + '</div>' +
+      '<div style="margin-top:5px;">' + Object.keys(r.result).map(function (k) {
+        const sub = r.result[k]; const l = ReasoningEngine.label(k);
+        return '<div style="padding:3px 0;">· ' + esc(bi(l.zh, l.en)) + ' — ' + esc(sub.summary || '') + '</div>';
+      }).join('') + '</div>');
+    this.render();
+  }
+});
+try { ReasoningEngine.render(); } catch (e) {}
+
 
 
 // ═══════════════════════════════════════════════════════════
@@ -14141,6 +14877,22 @@ function buildPersonalContext(query, opts) {
           : '【神经协同】从本机类神经元网络里召回的确定性协同记录——由你自己的知识、思想因子、推理底座节点构成的加权图，经信号扩散激活。这是规则式图算法，不是深度学习/意识/自主智能体。相关时可作背景，但绝不据此编造。\n') + nlines);
       }
     }
+    // 第72轮·推理引擎组：从六引擎（链路/第一性/递进/归因/因果/迭代）的真实产出里按相关性召回。
+    // 铁律：只召回用户本机真实运行过的确定性结果，不是定理证明/因果发现/自主推理/意识；零命中不出现、绝不编造。
+    if (typeof ReasoningEngine !== 'undefined' && typeof ReasoningEngine.recallForChat === 'function') {
+      const rln = ReasoningEngine.recallForChat(query, meta ? 4 : 2);
+      if (rln && rln.length) {
+        if (Array.isArray(chatRecallSources)) {
+          rln.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'reasoning engine' : '推理引擎') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+          });
+        }
+        const rlines = rln.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'REASONING ENGINES — deterministic outputs from THIS DEVICE\'s six solvers (link / first-principles / progressive / attribution / causal / iteration), run only on data you supplied. Rule-based graph & numeric algorithms — NOT theorem provers / causal discovery / autonomous reasoning / consciousness. Use as background only when relevant; never fabricate or overstate.\n'
+          : '【推理引擎】从本机六大解题引擎（链路/第一性原理/递进/归因/因果/迭代）按当前问题召回的确定性产出，只来自你手动提供数据后真实运行的结果。规则式图与数值算法，不是定理证明/因果发现/自主推理/意识。相关时可作背景，但绝不编造、不要夸大。\n') + rlines);
+      }
+    }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -14613,6 +15365,7 @@ function exportMemories(encrypted) {
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
       cognition: (typeof CognitionBase !== 'undefined' && CognitionBase.ensure) ? CognitionBase.ensure() : (GAME.cognition || null),
       neural: (typeof NeuralEngine !== 'undefined' && NeuralEngine.ensure) ? NeuralEngine.ensure() : (GAME.neural || null),
+      reasoning: (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.ensure) ? ReasoningEngine.ensure() : (GAME.reasoning || null),
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -14935,6 +15688,22 @@ async function importMemories(event) {
         stats: { builds: Math.max(0, Number(ns.builds) || 0), propagations: Math.max(0, Number(ns.propagations) || 0),
           orchestrations: Math.max(0, Number(ns.orchestrations) || 0), chains: Math.max(0, Number(ns.chains) || 0) } };
       extrasRestored += cleanExternal.length + cleanRuns.length + cleanChains.length + cleanTemplates.length;
+    }
+    // 第72轮：恢复推理引擎组（六引擎运行摘要 + 统计）——白名单清洗；weld 的底座节点由 HyperPool 携带。
+    if (ex.reasoning && typeof ex.reasoning === 'object' && !Array.isArray(ex.reasoning)) {
+      const re = ex.reasoning;
+      const ENGINE_KEYS = ['link','first','progressive','attribution','causal','iterate','solves'];
+      const cleanRRuns = (Array.isArray(re.runs) ? re.runs : []).slice(-60).filter(function (x) {
+        return x && ENGINE_KEYS.indexOf(x.engine) >= 0 && typeof x.summary === 'string';
+      }).map(function (x) {
+        return { ts: Math.max(0, Number(x.ts) || 0), engine: x.engine, ok: !!x.ok,
+          summary: String(x.summary).slice(0, 160), detail: String(x.detail || '').slice(0, 260) };
+      });
+      const rs = (re.stats && typeof re.stats === 'object') ? re.stats : {};
+      const cleanStats = {};
+      ENGINE_KEYS.forEach(function (k) { cleanStats[k] = Math.max(0, Number(rs[k]) || 0); });
+      GAME.reasoning = { v: 1, created: Math.max(0, Number(re.created) || 0), runs: cleanRRuns, stats: cleanStats };
+      extrasRestored += cleanRRuns.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
@@ -15677,6 +16446,18 @@ Current date: ${new Date().toLocaleDateString()}.`;
         if (nn && nn.length) {
           systemPrompt += '\n\nNEURAL SYNC — deterministic coordination records from THIS DEVICE\'s neural-like network (a weighted graph of your own knowledge/factors/reasoning nodes activated by signal diffusion). Rule-based graph algorithm, NOT deep learning / consciousness / autonomous agent. Use as background only when relevant; never fabricate:\n' +
             nn.map(function (k) { return '- ' + String(k.body || ''); }).join('\n');
+        }
+      }
+    } catch (e) {}
+
+    // 第72轮·推理引擎组：BYOK 通道同样召回六引擎产出（自带 key，仅召回不涉平台分润）。
+    try {
+      if (typeof ReasoningEngine !== 'undefined' && typeof ReasoningEngine.recallForChat === 'function') {
+        const qForRE = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const rln = ReasoningEngine.recallForChat(qForRE, 2);
+        if (rln && rln.length) {
+          systemPrompt += '\n\nREASONING ENGINES — deterministic outputs from THIS DEVICE\'s six solvers (link / first-principles / progressive / attribution / causal / iteration), run only on data you supplied. Rule-based graph & numeric algorithms, NOT theorem provers / causal discovery / autonomous reasoning / consciousness. Use as background only when relevant; never fabricate:\n' +
+            rln.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
         }
       }
     } catch (e) {}
