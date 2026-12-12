@@ -1778,14 +1778,14 @@ h1, h2, h3 { line-height: 1.25; }
             <div class="chat-empty" id="chatEmpty">
               <div class="chat-empty-icon" aria-hidden="true">◈</div>
               <div class="chat-empty-title" data-bi="开始一段私密对话|Start a private chat">开始一段私密对话</div>
-              <div class="chat-empty-sub">记忆只在本机 · 试试这样问</div>
+              <div class="chat-empty-sub" data-bi="记忆只在本机 · 试试这样问|Memory stays on this device · try asking">记忆只在本机 · 试试这样问</div>
               <div class="chat-suggestions">
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(0)"><span class="chat-suggest-ic" aria-hidden="true">◇</span>总结我最近的记忆</button>
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(1)"><span class="chat-suggest-ic" aria-hidden="true">✎</span>制定本周学习计划</button>
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(2)"><span class="chat-suggest-ic" aria-hidden="true">◉</span>通俗解释端到端加密</button>
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(3)"><span class="chat-suggest-ic" aria-hidden="true">▤</span>给文章列一个大纲</button>
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(4)"><span class="chat-suggest-ic" aria-hidden="true">✉</span>帮我写一封邮件</button>
-                <button type="button" class="chat-suggest" onclick="chatUseSuggest(5)"><span class="chat-suggest-ic" aria-hidden="true">✦</span>拆解一个学习目标</button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(0)"><span class="chat-suggest-ic" aria-hidden="true">◇</span><span data-bi="总结我最近的记忆|Summarize my recent memories">总结我最近的记忆</span></button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(1)"><span class="chat-suggest-ic" aria-hidden="true">✎</span><span data-bi="制定本周学习计划|Make this week's study plan">制定本周学习计划</span></button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(2)"><span class="chat-suggest-ic" aria-hidden="true">◉</span><span data-bi="通俗解释端到端加密|Explain end-to-end encryption simply">通俗解释端到端加密</span></button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(3)"><span class="chat-suggest-ic" aria-hidden="true">▤</span><span data-bi="给文章列一个大纲|Outline an article for me">给文章列一个大纲</span></button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(4)"><span class="chat-suggest-ic" aria-hidden="true">✉</span><span data-bi="帮我写一封邮件|Help me write an email">帮我写一封邮件</span></button>
+                <button type="button" class="chat-suggest" onclick="chatUseSuggest(5)"><span class="chat-suggest-ic" aria-hidden="true">✦</span><span data-bi="拆解一个学习目标|Break down a learning goal">拆解一个学习目标</span></button>
               </div>
             </div>
           </div>
@@ -1793,7 +1793,7 @@ h1, h2, h3 { line-height: 1.25; }
             <textarea id="chatInput" rows="1" maxlength="8000" aria-label="Message"
               onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
               onblur="if(typeof chatScroll==='function')chatScroll()"
-              placeholder="问我任何问题…"></textarea>
+              placeholder="问我任何问题…" data-bi-ph="问我任何问题…|Ask me anything…"></textarea>
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="sendChat()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
@@ -4374,13 +4374,18 @@ function kbClearChats() {
 // 纪律：全部函数声明（提升）；新增可见文案用中英双语静态文本，不扩 14 语言字典。
 // ═══════════════════════════════════════════════════════════
 const CHAT_SUGGESTIONS = [
-  '总结我最近的记忆，列出关键要点',
-  '制定一个本周的学习计划',
-  '用通俗的话解释端到端加密',
-  '我要写一篇文章，帮我列一个大纲',
-  '帮我写一封得体的邮件',
-  '拆解一个学习目标'
+  { zh: '总结我最近的记忆，列出关键要点', en: 'Summarize my recent memories into key points' },
+  { zh: '制定一个本周的学习计划', en: 'Make me a study plan for this week' },
+  { zh: '用通俗的话解释端到端加密', en: 'Explain end-to-end encryption in plain language' },
+  { zh: '我要写一篇文章，帮我列一个大纲', en: 'Help me outline an article I want to write' },
+  { zh: '帮我写一封得体的邮件', en: 'Help me write a polite email' },
+  { zh: '拆解一个学习目标', en: 'Break down a learning goal for me' }
 ];
+function chatSuggestText(i) {
+  const s = CHAT_SUGGESTIONS[Number(i)];
+  if (!s) return '';
+  return (/^en/i.test(String(AGI_LANG || '')) ? s.en : s.zh) || s.zh;
+}
 // 第31轮：平台代付免费模型状态。默认离线；status 探测成功才启用。BYOK 始终优先。
 const FREE_MODEL = {
   checked: false,
@@ -4739,6 +4744,9 @@ const MODEL_POOL = {
 let chatComposing = false;
 let chatAbort = null;
 let chatStopped = false;
+// 请求代号：每次真正发起新请求递增。异步回调捕获自己的 gen，旧回调 gen 不匹配即作废，
+// 绝不复位新一轮的 chatAbort/busy、也不把旧结果当新回答落盘（根治快速连发/停止后重发的竞态）。
+let chatGen = 0;
 let chatLastUserText = '';
 let chatGuideShown = false; // 第30轮：价值时刻软引导每次会话最多一次
 let chatStreamLastScroll = 0; // 第38轮：流式滚动节流时间戳（100ms）
@@ -4909,7 +4917,7 @@ function refreshChatEmpty() {
 }
 function chatUseSuggest(i) {
   const el = document.getElementById('chatInput');
-  const q = CHAT_SUGGESTIONS[Number(i)];
+  const q = chatSuggestText(i);
   if (!el || !q) return;
   el.value = q; chatAutoGrow(el);
   // 点建议即视为"开始输入"：立刻收起空状态，避免建议区霸屏、输入框被键盘挤走
@@ -5077,7 +5085,7 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
     const aiBadge = document.createElement('span');
     aiBadge.className = 'provenance-badge';
     aiBadge.style.cssText = 'font-size:9.5px;padding:1px 6px;';
-    aiBadge.textContent = isDemoMsg ? '◇ 本地演示' : '◇ AI 生成';
+    aiBadge.textContent = isDemoMsg ? bi('◇ 本地演示', '◇ Local demo') : bi('◇ AI 生成', '◇ AI generated');
     aiBadge.title = isDemoMsg
       ? bi('本地规则生成的演示文本，不是真实 AI 回复', 'Local demo, not a real AI reply')
       : bi('本内容由 AI 生成，请核对', 'AI-generated, please verify');
@@ -5170,7 +5178,7 @@ function chatShare(btn) {
 // 诚实边界：语音识别/合成均由浏览器/系统语音服务提供，可能联网到系统服务；
 // 不上传语音到我方服务器、不宣称自研语音模型、不支持时如实提示、可随时停止。
 const CHAT_SITE_URL = 'https://fnhiq23.github.io/agi-engine-landing/';
-const chatSpeech = { rec: null, recognizing: false, supported: false, voices: [] };
+const chatSpeech = { rec: null, recognizing: false, supported: false, voices: [], speakingBtn: null };
 
 function chatVoiceSupported() {
   try {
@@ -5252,7 +5260,11 @@ function chatStopVoice() {
 // 朗读：只朗读回答正文（data-raw），不含思考链与隐藏元数据；再点一次停止。
 function chatSpeak(btn) {
   // CHAT UX FIX: 朗读加可见反馈 + 修复 iOS/锁定模式静默失败
-  const reset = () => { if (btn) { setBi(btn, '🔊 朗读', '🔊 Read'); btn.classList.remove('speaking'); } };
+  const reset = (target) => {
+    const t = target || btn;
+    if (t) { setBi(t, '🔊 朗读', '🔊 Read'); t.classList.remove('speaking'); }
+    if (chatSpeech.speakingBtn === t) chatSpeech.speakingBtn = null;
+  };
   if (!chatSpeakSupported()) { if (btn) { setBi(btn, '🔇 不支持', '🔇 Unsupported'); btn.title = bi('此浏览器不支持朗读，请换 Chrome/Edge 或关闭锁定模式', 'TTS unsupported, try Chrome/Edge or disable Lockdown Mode'); } return; }
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   const bubble = wrap && wrap.querySelector('.demo-msg');
@@ -5265,11 +5277,17 @@ function chatSpeak(btn) {
       ? bi('全文较长，仅朗读前 4000 字（避免长时间占用）', 'Long answer: only the first 4000 characters are read aloud')
       : bi('用浏览器/系统语音朗读，不上传', 'Browser TTS, no upload');
   }
-  if (!text) { if (btn) { setBi(btn, '⚠ 无内容', '⚠ No text'); setTimeout(reset, 1500); } return; }
+  if (!text) { if (btn) { setBi(btn, '⚠ 无内容', '⚠ No text'); setTimeout(function () { reset(btn); }, 1500); } return; }
+  // 正在朗读时点「同一条」→停止；点「另一条」→取消旧的并直接朗读新的（无需点两次）。
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-    window.speechSynthesis.cancel(); reset(); return;
+    const prev = chatSpeech.speakingBtn;
+    window.speechSynthesis.cancel();
+    if (prev) reset(prev);
+    if (prev === btn) return; // 同一按钮：本次即"停止"
+    // 不同按钮：继续向下为新消息朗读
   }
   try {
+    chatSpeech.speakingBtn = btn;
     const u = new SpeechSynthesisUtterance(text);
     const zh = /^zh/i.test(String(AGI_LANG || ''));
     u.lang = zh ? 'zh-CN' : 'en-US';
@@ -5278,9 +5296,9 @@ function chatSpeak(btn) {
     const match = vs.find(v => v && v.lang && v.lang.toLowerCase().replace('_','-').indexOf(u.lang.slice(0,2)) === 0);
     if (match) { u.voice = match; u.lang = match.lang; }
     u.onstart = () => { if (btn) { setBi(btn, '⏹ 停止', '⏹ Stop'); btn.classList.add('speaking'); } };
-    u.onend = reset;
+    u.onend = () => reset(btn);
     u.onerror = (ev) => {
-      reset();
+      reset(btn);
       // iOS 锁定模式 / 无语音包会走到这里，给出明确原因而非静默
       const err = ev && ev.error;
       if (btn) {
@@ -5424,6 +5442,19 @@ function chatRegen(btn) {
     while (node && node.nextElementSibling) node.nextElementSibling.remove();
     wrap.remove();
   }
+  // 同步截断历史：此前只删 DOM 不删 chatHistory，刷新/切会话后被删的旧问答全部复活并多出一条重复。
+  // 定位最后一个同问题的 user 条目，连同它之后的所有条目一起删除（sendChat 会重新 push user+assistant）。
+  if (Array.isArray(GAME.chatHistory)) {
+    let idx = -1;
+    for (let i = GAME.chatHistory.length - 1; i >= 0; i--) {
+      const m = GAME.chatHistory[i];
+      if (m && m.role === 'user' && String(m.content) === String(q)) { idx = i; break; }
+    }
+    if (idx >= 0) {
+      GAME.chatHistory = GAME.chatHistory.slice(0, idx);
+      if (typeof saveGame === 'function') saveGame();
+    }
+  }
   sendChat(q, { reuseUser: true });
 }
 // ═══════════════════════════════════════════════════════════
@@ -5474,11 +5505,20 @@ function settleStoppedChat(pending, out) {
     const q = String((pending.dataset && pending.dataset.q) || chatLastUserText || '');
     if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
     if (already) {
-      // 升级：更新本次已落盘的最后一条 assistant（停止场景中间不会有其它写入）
-      const last = GAME.chatHistory[GAME.chatHistory.length - 1];
-      if (last && last.role === 'assistant' && last.relay && last.relay.stopped) {
-        last.content = content; last.reasoning = reasoning;
-        last.relay.seg = (out && out.seg) || last.relay.seg || 0;
+      // 升级：定位本次已落盘的 stopped assistant。优先从末尾按 q+stopped 精确匹配，
+      // 避免"停止后已有新消息落盘"时误改到别人的消息；找不到再回退旧的末条判断。
+      let target = null;
+      for (let i = GAME.chatHistory.length - 1; i >= Math.max(0, GAME.chatHistory.length - 4); i--) {
+        const m = GAME.chatHistory[i];
+        if (m && m.role === 'assistant' && m.relay && m.relay.stopped && String(m.content || '') === streaming) { target = m; break; }
+      }
+      if (!target) {
+        const last = GAME.chatHistory[GAME.chatHistory.length - 1];
+        if (last && last.role === 'assistant' && last.relay && last.relay.stopped) target = last;
+      }
+      if (target) {
+        target.content = content; target.reasoning = reasoning;
+        target.relay.seg = (out && out.seg) || target.relay.seg || 0;
       }
     } else {
       GAME.chatHistory.push({ role: 'user', content: q, time: iso });
@@ -6745,13 +6785,13 @@ function togglePw(id, btn) {
 }
 function friendlyErr(raw) {
   const s = String(raw == null ? '' : raw);
-  let detail = s.replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|llama|r1|v3/gi, '节点')
+  let detail = s.replace(/deepseek|openai|gpt[-\s]?\d*|claude|anthropic|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|orcarouter|unorouter|doubao|豆包|kimi|文心|\br1\b|\bv3\b/gi, '节点')
                 .replace(/https?:\/\/[^\s)"']+/g, '节点地址').slice(0, 300);
   let text;
   if (/401|403|unauthor|invalid.*key|authentication|鉴权|密钥/i.test(s))
     text = bi('连接未被授权，请在「设置」里检查密钥后重试。', 'Not authorized — check your key in Settings and retry.');
   else if (/429|rate.?limit|频繁|额度|quota|too many/i.test(s))
-    text = bi('请求太密集，已自动放慢并换了线路，稍等一下再重试就好。', 'Requests were too frequent — we slowed down and switched routes. Retry shortly.');
+    text = bi('请求太密集，系统正在自动放慢、尝试其它线路，稍等一下再点重试就好。', 'Requests were too frequent — we are slowing down and trying other routes. Tap Retry shortly.');
   else if (/402|billing|payment|欠费/i.test(s))
     text = bi('账户额度或用量有问题，请到服务商后台确认后重试。', 'Billing or quota issue — check your provider account, then retry.');
   else if (/timeout|超时|timed?\s?out|abort|deadline/i.test(s))
@@ -6759,7 +6799,7 @@ function friendlyErr(raw) {
   else if (/cors|failed to fetch|network|网络|econn|enotfound|无法连接|load failed/i.test(s))
     text = bi('网络好像断开了。检查一下网络或节点地址，再点「重试」。', 'Network seems offline. Check your connection or node address, then tap Retry.');
   else if (/5\d\d|server|internal|繁忙|no content|未获取到/i.test(s))
-    text = bi('服务暂时有点忙，已经自动换线，请稍等再点「重试」。', 'The service is busy — we switched routes automatically. Retry in a moment.');
+    text = bi('服务暂时有点忙，请稍等再点「重试」。', 'The service is busy — please tap Retry in a moment.');
   else
     text = bi('这次没能完成，重试一次试试。你的问题已经保留。', 'Could not finish this time — tap Retry. Your question is kept.');
   return { text, detail };
@@ -6769,7 +6809,8 @@ function relayErrorHtml(msg, autoTried) {
   const tries = Number(autoTried) || 0;
   const s = String(msg == null ? '' : msg);
   // 只有真正需要用户配置（授权/密钥）时才把「设置通道」摆出来；繁忙/网络失败只留一键重试。
-  const needSetup = /未被授权|unauthor|invalid.*key|鉴权|401|403|检查.*密钥|config/i.test(s);
+  // 不用裸 config 匹配——自定义端点报错含 /v1/config 等字样时会误判；要求与 key/auth 同现。
+  const needSetup = /未被授权|unauthor|invalid.*key|鉴权|401|403|检查.*密钥|(?:api.?key|token).{0,20}config|config.{0,20}(?:api.?key|token)/i.test(s);
   // 已自动重连过：如实告知，让客户知道系统努力过，而不是甩手让他自己弄。
   const lead = tries > 0
     ? '<div style="color:var(--muted);font-size:11px;margin-bottom:4px;">' + esc(bi('已自动为你换线重连 ' + tries + ' 次仍未连上。', 'Auto-reconnected ' + tries + ' times but still offline.')) + '</div>'
@@ -7473,12 +7514,14 @@ function sendChat(preset, opts) {
     pending.classList.add('chat-pending');
     chatSetBusy(true);
     chatStopped = false;
+    const myGen = ++chatGen; // 本请求代号——回调只认自己的代号，旧请求不得污染新一轮状态
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
     // change/N4: 内联错误并回滚，不静默失败；"停止生成"真正中断 fetch。
     Promise.resolve(LLMConnector.chat(messages, callOpts)).then(result => {
-      if (!pending.isConnected) return;
-      chatAbort = null; chatSetBusy(false);
+      if (!pending.isConnected || myGen !== chatGen) return; // 已被新一轮接管：旧回调彻底作废
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
       const bubble = pending.querySelector('.demo-msg');
       // 用户点"停止生成"后，即便底层 Promise 仍 resolve，也固化已生成内容，不再覆盖丢失。
@@ -7508,8 +7551,8 @@ function sendChat(preset, opts) {
       if (typeof Analytics !== 'undefined') Analytics.track('llm_response', { len: content.length });
       chatScroll();
     }).catch(err => {
-      if (!pending.isConnected) return;
-      chatAbort = null; chatSetBusy(false);
+      if (!pending.isConnected || myGen !== chatGen) return; // 旧请求异常不得复位新一轮
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
       const bubble = pending.querySelector('.demo-msg');
       const errText = esc(err && err.message ? err.message : String(err));
@@ -7528,10 +7571,13 @@ function sendChat(preset, opts) {
     if (!pending) return;
     pending.classList.add('chat-pending');
     chatSetBusy(true); chatStopped = false;
+    const myGen = ++chatGen; // 本请求代号——回调只认自己的代号，旧请求不得污染新一轮状态
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
     const finish = function () {
-      chatAbort = null; chatSetBusy(false);
+      // 只有当前请求才能复位全局状态；旧请求回调（已被新一轮接管）到此直接跳过。
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
       chatScroll();
     };
@@ -7554,7 +7600,7 @@ function sendChat(preset, opts) {
       chatScroll();
     };
     const attemptRelay = function () {
-      if (!pending.isConnected) return;
+      if (!pending.isConnected || myGen !== chatGen) return; // 旧请求回调作废，不碰新一轮状态
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
         finish();
         settleStoppedChat(pending, null); // 停止即固化已生成成果（此前无条件覆盖成"已停止生成"导致产物丢失）
@@ -7573,7 +7619,7 @@ function sendChat(preset, opts) {
         lengthTarget: lengthTarget,
         signal: callOpts.signal
       })).then(function (out) {
-        if (!pending.isConnected) return;
+        if (!pending.isConnected || myGen !== chatGen) return; // 旧请求结果作废，绝不落盘成新回答
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
           finish();
           // 关键：out.result.content 是本轮已生成的完整内容，停止时绝不丢弃——固化并升级。
@@ -7615,7 +7661,7 @@ function sendChat(preset, opts) {
           chatScroll();
         }
       }).catch(function (err) {
-        if (!pending.isConnected) return;
+        if (!pending.isConnected || myGen !== chatGen) return; // 旧请求异常作废
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
           finish();
           settleStoppedChat(pending, null); // abort 通常在此落地：保住已生成内容
@@ -9850,17 +9896,24 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // change: 记忆连续性——按"与当前问题的相关性 + 时间近因"检索，而非简单最近15条。
     // 这样三天前的一条高相关记忆不会被一堆无关新记忆挤掉（根治 conversational braindeadness）。
     try {
-      const gameData = JSON.parse(localStorage.getItem('agi_game_v3') || '{}');
-      if (gameData.memories && gameData.memories.length > 0) {
-        const lastUser = [...messages].reverse().find(x => x && x.role === 'user');
-        const query = (lastUser && lastUser.content) || '';
-        // 元问题（"总结我的记忆"）用最近全量，避免相关性检索为空导致模型说"看不到记忆"。
-        const isMeta = (typeof isMemoryMetaQuestion === 'function') && isMemoryMetaQuestion(query);
+      const lastUser = [...messages].reverse().find(x => x && x.role === 'user');
+      const query = (lastUser && lastUser.content) || '';
+      // 元问题（"总结我的记忆"）用最近全量，避免相关性检索为空导致模型说"看不到记忆"。
+      const isMeta = (typeof isMemoryMetaQuestion === 'function') && isMemoryMetaQuestion(query);
+      // 与免费通道 buildPersonalContext 口径一致：优先用内存 GAME.memories（同会话刚存也能读到），
+      // 回退 localStorage；并过滤软删除/空条目——否则用户删掉的隐私记忆会被照样发给第三方模型。
+      let mems = (typeof GAME !== 'undefined' && GAME && Array.isArray(GAME.memories)) ? GAME.memories : null;
+      if (!mems) {
+        const gameData = JSON.parse(localStorage.getItem('agi_game_v3') || '{}');
+        mems = (gameData && Array.isArray(gameData.memories)) ? gameData.memories : [];
+      }
+      mems = mems.filter(m => m && !m.deleted && String(m.content || '').trim());
+      if (mems.length) {
         const relevant = isMeta
-          ? gameData.memories.slice(-20)
+          ? mems.slice(-20)
           : ((typeof rankRelevantMemories === 'function')
-              ? rankRelevantMemories(query, gameData.memories, 8)
-              : gameData.memories.slice(-8));
+              ? rankRelevantMemories(query, mems, 8)
+              : mems.slice(-8));
         if (relevant.length) {
           const memorySummary = relevant
             .map(m => {
@@ -9869,17 +9922,20 @@ Current date: ${new Date().toLocaleDateString()}.`;
               const catLabel = (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记';
               // change: time 兼容数字毫秒（旧演示记忆/对话），避免 .slice() 抛错吞掉整段记忆上下文
               const day = (typeof kbChatDay === 'function') ? kbChatDay(m.time) : String(m.time || 'earlier').slice(0, 10);
-              return `- [${day}][${catLabel}] ${m.content}`;
+              return `- [${day}][${catLabel}] ${String(m.content).slice(0, 500)}`;
             }).join('\n');
           systemPrompt += `\n\nMEMORY CONTEXT — below is the COMPLETE set of stored memories relevant to this question (selected by relevance + recency${isMeta ? '; for a memory-summary question, the most recent ones are included in full' : ''}). Treat it as your only source of personal facts about this user:\n${memorySummary}\n\nRules: (1) You may reference these when relevant, e.g. "你之前提过…". (2) Do NOT invent, assume, or extrapolate personal facts beyond this list. (3) If asked to summarize memories, faithfully summarize ONLY these and state how many there are. (4) If the answer would need a fact not in this list, ask the user instead of guessing. (5) These are the user's own notes on their own device — treat them as private and never volunteer them unsolicited to third parties.`;
         }
+      } else if (isMeta) {
+        systemPrompt += `\n\nUSER MEMORIES: The user asked about their memories, but NONE are currently stored on this device. Say honestly that you have no stored memories yet and invite them to save one — never pretend to see memories that are not here.`;
       }
       // 跨会话记忆：从其它对话里检索相关历史 Q&A（与免费通道口径一致）。
+      // 修复：pastLines 此前算了却没拼进 systemPrompt，等于告诉模型"有片段"却不给它看——BYOK 跨会话记忆完全失效。
       if (typeof searchPastDialogues === 'function') {
         const past = searchPastDialogues(query, GAME.activeSessionId, isMeta ? 6 : 3);
         if (past.length) {
           const pastLines = past.map(h => `- [${h.title || 'past chat'}] User said: ${h.q}${h.a ? '\n  You replied: ' + h.a : ''}`).join('\n');
-          systemPrompt += `\n\nPAST CONVERSATIONS — real excerpts retrieved from OTHER chats on this device. You may reference them naturally when relevant and say they were from a previous chat. Do NOT invent anything beyond these excerpts.`;
+          systemPrompt += `\n\nPAST CONVERSATIONS — real excerpts retrieved from OTHER chats on this device. You may reference them naturally when relevant and say they were from a previous chat. Do NOT invent anything beyond these excerpts:\n${pastLines}\n\nRules: reference only these excerpts; if you use one, say it came from a previous chat; never fabricate past conversations.`;
         }
       }
       // build: 身份层——用户主动填写的人格素材，注入为写作约束（非"你是某数字人"）。
@@ -10383,6 +10439,8 @@ function setLang(code) {
   document.querySelectorAll('.lang-menu').forEach(menu => menu.classList.remove('open'));
   // 第46轮：聊天区单语按钮/状态文案随语言切换统一刷新（技能包名称不在 data-bi 之列，保持原文）。
   if (typeof applyChatLabels === 'function') applyChatLabels();
+  // hint 文案由 chatRefreshMode 用 bi() 动态写入、不带 data-bi——切语言时须主动重刷，否则残留旧语言。
+  if (typeof chatRefreshMode === 'function') chatRefreshMode();
 }
 
 function buildLangMenu() {
