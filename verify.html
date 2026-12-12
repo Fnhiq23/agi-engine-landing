@@ -61,6 +61,22 @@ a{color:var(--blu)}
 .pkg-info{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
 .pkg-info b{color:var(--text)}
 input[type=file]{display:none}
+.batch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.batch-count{font-size:12px;color:var(--muted)}
+.batch-count b{color:var(--text)}
+.batch-row{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface2);margin-bottom:8px}
+.batch-row .br-ic{font-size:18px;line-height:1.4;flex:0 0 auto}
+.batch-row .br-body{flex:1;min-width:0}
+.batch-row .br-title{font-size:13px;font-weight:700;word-break:break-word}
+.batch-row .br-hash{font-family:ui-monospace,monospace;font-size:11px;color:var(--blu);word-break:break-all;margin-top:2px}
+.batch-row .br-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.batch-row .br-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.batch-row .br-act button{font-size:11px;padding:5px 10px}
+.st{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;white-space:nowrap}
+.st-ok{color:var(--grn);border:1px solid rgba(0,229,160,.35);background:rgba(0,229,160,.08)}
+.st-bad{color:var(--red);border:1px solid rgba(255,92,122,.35);background:rgba(255,92,122,.08)}
+.st-warn{color:var(--amb);border:1px solid rgba(255,184,0,.35);background:rgba(255,184,0,.08)}
+.batch-verify{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
 </style>
 </head>
 <body>
@@ -136,6 +152,31 @@ input[type=file]{display:none}
         <button class="btn-p" id="pkgDoVerifyBtn" onclick="doVerifyImported()">验真比对</button>
       </div>
       <div class="result" id="pvres"></div>
+    </div>
+  </div>
+
+  <div class="card" id="batchCard">
+    <h2 id="hBatch">📚 批量验真（多包列表）</h2>
+    <p class="lede" id="batchHint" style="margin-bottom:12px;">一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（未被篡改 / 被篡改 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。</p>
+    <div class="dropzone" id="batchDropzone" onclick="document.getElementById('batchFileInput').click()">
+      <div class="dz-ic">📚</div>
+      <div class="dz-main" id="batchDzMain">拖入多个 agi-asset .json 凭证包</div>
+      <div class="dz-sub" id="batchDzSub">或点击多选文件 · 最多 50 个 · 仅本地读取</div>
+    </div>
+    <input type="file" id="batchFileInput" accept=".json,application/json" multiple onchange="onBatchPick(event)">
+    <div class="batch-head" id="batchHead" hidden>
+      <div class="batch-count" id="batchCount"></div>
+      <button class="btn-s" id="batchClearBtn" onclick="clearBatch()" style="font-size:11px;padding:5px 11px;">清空列表</button>
+    </div>
+    <div id="batchList"></div>
+    <div class="batch-verify" id="batchVerifyWrap" hidden>
+      <div class="pkg-info" id="batchSelInfo" style="margin-top:0;"></div>
+      <textarea id="batchOrigInput" placeholder="在此粘贴这条凭证对应的原始产出全文…" style="margin-top:8px;"></textarea>
+      <div class="btnrow">
+        <button class="btn-p" id="batchDoBtn" onclick="doBatchVerify()">验真比对</button>
+        <button class="btn-s" id="batchCancelBtn" onclick="cancelBatchVerify()">取消</button>
+      </div>
+      <div class="result" id="bvres"></div>
     </div>
   </div>
 
@@ -284,6 +325,20 @@ function applyLang(){
   if (pres && pres._msg && pres._ok !== undefined) showPkgResult(pres._msg, pres._ok);
   var pvres = document.getElementById('pvres');
   if (pvres && pvres._msg && pvres._ok !== undefined) showImpResult(pvres._msg, pvres._ok);
+  // 批量凭证区
+  document.getElementById('hBatch').textContent = L('📚 批量验真（多包列表）','📚 Batch verification (multiple packages)');
+  document.getElementById('batchHint').innerHTML = LANG === 'zh'
+    ? '一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（未被篡改 / 被篡改 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。'
+    : 'Drop or pick <b>multiple</b> .json receipt packages at once; each is listed with its integrity status (altered-free / altered / invalid). Tap "Verify original" on a row for the stronger binding proof. All local in your browser, zero network.';
+  document.getElementById('batchDzMain').textContent = L('拖入多个 agi-asset .json 凭证包','Drop multiple agi-asset .json packages');
+  document.getElementById('batchDzSub').textContent = L('或点击多选文件 · 最多 50 个 · 仅本地读取','or click to pick multiple files · up to 50 · read locally only');
+  document.getElementById('batchClearBtn').textContent = L('清空列表','Clear list');
+  document.getElementById('batchOrigInput').placeholder = L('在此粘贴这条凭证对应的原始产出全文…','Paste the original text for this receipt here…');
+  document.getElementById('batchDoBtn').textContent = L('验真比对','Verify');
+  document.getElementById('batchCancelBtn').textContent = L('取消','Cancel');
+  if (BATCH.length) renderBatch();
+  var bvres = document.getElementById('bvres');
+  if (bvres && bvres._msg && bvres._ok !== undefined) showBvResult(bvres._msg, bvres._ok);
 }
 
 function renderCard(){
@@ -400,27 +455,40 @@ function showImpResult(msg, ok){
   r.innerHTML = msg;
 }
 
-async function importPackageText(text){
+// 纯分析函数：解析+结构校验+自洽校验，返回统一结果对象；不碰 DOM。
+// 单包与批量两条路径共用，保证判定逻辑完全一致。
+// 返回 { ok, stage, error, pkg, asset, computed, selfOK }
+//   stage: json | format | struct | crypto | done
+async function analyzePackage(text){
   var pkg;
   try { pkg = JSON.parse(text); }
-  catch(e){ showPkgResult(L('✗ 不是有效的 JSON 文件。', '✗ Not a valid JSON file.'), null); return; }
-  if (!pkg || pkg.format !== 'agi-asset-v1' || !pkg.asset){
-    showPkgResult(L('✗ 格式不符：需要 agi-asset-v1 凭证包（含 asset 字段）。', '✗ Wrong format: expected an agi-asset-v1 package (with an asset field).'), null);
-    return;
-  }
+  catch(e){ return { ok:false, stage:'json' }; }
+  if (!pkg || pkg.format !== 'agi-asset-v1' || !pkg.asset)
+    return { ok:false, stage:'format', pkg:pkg };
   var a = pkg.asset;
-  if (typeof a.redacted !== 'string' || typeof a.hashHex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(a.hashHex)){
-    showPkgResult(L('✗ 包结构不完整：缺少脱敏正文或有效 SHA-256 哈希。', '✗ Incomplete package: missing redacted text or a valid SHA-256 hash.'), null);
-    return;
-  }
-  IMP = { pkg: pkg, asset: a };
-  // ① 包自洽校验
+  if (!a || typeof a.redacted !== 'string' || typeof a.hashHex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(a.hashHex))
+    return { ok:false, stage:'struct', pkg:pkg, asset:a };
   var computed = await sha256(a.redacted);
-  if (!computed){
-    showPkgResult(L('当前浏览器不支持 Web Crypto，无法校验。', 'This browser lacks Web Crypto; cannot verify.'), null);
-    return;
+  if (!computed) return { ok:false, stage:'crypto', pkg:pkg, asset:a };
+  return { ok:true, stage:'done', pkg:pkg, asset:a, computed:computed, selfOK:(computed === a.hashHex.toLowerCase()) };
+}
+
+async function importPackageText(text){
+  var r = await analyzePackage(text);
+  if (r.stage === 'json'){
+    showPkgResult(L('✗ 不是有效的 JSON 文件。', '✗ Not a valid JSON file.'), null); return;
   }
-  var selfOK = (computed === a.hashHex.toLowerCase());
+  if (r.stage === 'format'){
+    showPkgResult(L('✗ 格式不符：需要 agi-asset-v1 凭证包（含 asset 字段）。', '✗ Wrong format: expected an agi-asset-v1 package (with an asset field).'), null); return;
+  }
+  if (r.stage === 'struct'){
+    showPkgResult(L('✗ 包结构不完整：缺少脱敏正文或有效 SHA-256 哈希。', '✗ Incomplete package: missing redacted text or a valid SHA-256 hash.'), null); return;
+  }
+  if (r.stage === 'crypto'){
+    showPkgResult(L('当前浏览器不支持 Web Crypto，无法校验。', 'This browser lacks Web Crypto; cannot verify.'), null); return;
+  }
+  var pkg = r.pkg, a = r.asset, computed = r.computed, selfOK = r.selfOK;
+  IMP = { pkg: pkg, asset: a };
   var info = document.getElementById('pkgInfo');
   info.innerHTML =
     '<div>'+L('凭证','Receipt')+'：<b>'+esc(a.title || L('未命名产出','Untitled'))+'</b></div>'+
@@ -484,10 +552,172 @@ function clearImported(){
   document.getElementById('pkgOrigInput').value = '';
 }
 
+// ── 批量凭证验真（多包列表，零网络）─────────────────────────────
+// 与单包路径（IMP）完全隔离：BATCH 数组存每条结果，BATCH_SEL 指向正在原文验真的条目。
+var BATCH = [];      // [{ name, ok, stage, computed, selfOK, asset, pkg }]
+var BATCH_SEL = -1;  // 正在做原文验真的条目索引，-1 表示无
+
+function bindBatchDropzone(){
+  var dz = document.getElementById('batchDropzone');
+  if (!dz) return;
+  ['dragenter','dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.remove('drag'); });
+  });
+  dz.addEventListener('drop', function(e){
+    var fs = e.dataTransfer && e.dataTransfer.files;
+    if (fs && fs.length) loadBatchFiles(fs);
+  });
+}
+
+function onBatchPick(e){
+  var fs = e.target.files;
+  if (fs && fs.length) loadBatchFiles(fs);
+  e.target.value = '';
+}
+
+async function loadBatchFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []);
+  if (!files.length) return;
+  var skipped = 0;
+  if (files.length > 50){ skipped = files.length - 50; files = files.slice(0, 50); }
+  var tasks = files.map(function(f){
+    return new Promise(function(res){
+      if (f.size > 5 * 1024 * 1024){ res({ name:f.name, r:{ ok:false, stage:'struct' } }); return; }
+      var rd = new FileReader();
+      rd.onload = function(ev){ analyzePackage(String(ev.target.result||'')).then(function(r){ res({ name:f.name, r:r }); }); };
+      rd.onerror = function(){ res({ name:f.name, r:{ ok:false, stage:'struct' } }); };
+      rd.readAsText(f, 'utf-8');
+    });
+  });
+  var loaded = await Promise.all(tasks);
+  loaded.forEach(function(it){
+    BATCH.push({
+      name: it.name, ok: it.r.ok, stage: it.r.stage,
+      computed: it.r.computed || '', selfOK: it.r.selfOK || false,
+      asset: it.r.asset || null, pkg: it.r.pkg || null
+    });
+  });
+  if (BATCH.length > 50) BATCH = BATCH.slice(-50); // 列表上限
+  renderBatch(skipped);
+}
+
+function batchStatus(row){
+  if (row.ok && row.selfOK) return { cls:'st-ok', label:L('✓ 未被篡改','✓ Altered-free') };
+  if (row.ok && !row.selfOK) return { cls:'st-bad', label:L('✗ 已篡改','✗ Altered') };
+  return { cls:'st-warn', label:L('⚠ 格式无效','⚠ Invalid') };
+}
+
+function renderBatch(skipped){
+  var list = document.getElementById('batchList');
+  var head = document.getElementById('batchHead');
+  if (!BATCH.length){
+    list.innerHTML = '';
+    head.hidden = true;
+    return;
+  }
+  head.hidden = false;
+  var nOk=0, nBad=0, nWarn=0;
+  BATCH.forEach(function(row){
+    if (row.ok && row.selfOK) nOk++;
+    else if (row.ok) nBad++;
+    else nWarn++;
+  });
+  document.getElementById('batchCount').innerHTML =
+    L('共 <b>'+BATCH.length+'</b> 条 · <b style="color:var(--grn)">'+nOk+' 自洽</b> · <b style="color:var(--red)">'+nBad+' 篡改</b> · <b style="color:var(--amb)">'+nWarn+' 无效</b>'+(skipped?' · 跳过 '+skipped+' 个（超上限）':''),
+      '<b>'+BATCH.length+'</b> total · <b style="color:var(--grn)">'+nOk+' intact</b> · <b style="color:var(--red)">'+nBad+' altered</b> · <b style="color:var(--amb)">'+nWarn+' invalid</b>'+(skipped?' · '+skipped+' skipped (over limit)':''));
+  list.innerHTML = BATCH.map(function(row, i){
+    var st = batchStatus(row);
+    var title = row.asset ? esc(row.asset.title || L('未命名产出','Untitled')) : esc(row.name);
+    var hash = row.asset ? esc(String(row.asset.hashHex||'').slice(0,24))+'…' : '—';
+    var meta = '';
+    if (row.ok && row.asset){
+      meta = L('量化','Metrics')+' '+L('质量','Q')+' '+esc((row.asset.quant||{}).quality||0)+' · '+L('综合','C')+' '+esc((row.asset.quant||{}).composite||0)+' · '+esc(row.license||row.asset.license||'');
+    } else if (row.stage === 'json'){
+      meta = L('不是有效的 JSON 文件','Not valid JSON');
+    } else if (row.stage === 'format'){
+      meta = L('格式不符（非 agi-asset-v1）','Wrong format (not agi-asset-v1)');
+    } else {
+      meta = L('结构不完整或文件过大','Incomplete structure or file too large');
+    }
+    var act = (row.ok && row.selfOK)
+      ? '<button class="btn-s" onclick="selectBatch('+i+')">'+L('原文验真','Verify original')+'</button>'
+      : '';
+    return '<div class="batch-row"><div class="br-ic">'+(row.ok?(row.selfOK?'✅':'❌'):'⚠️')+'</div>'+
+      '<div class="br-body"><div class="br-title">'+title+'<span class="st '+st.cls+'">'+st.label+'</span></div>'+
+      '<div class="br-hash">'+hash+'</div><div class="br-meta">'+esc(row.name)+' · '+meta+'</div>'+
+      (act?'<div class="br-act">'+act+'</div>':'')+'</div></div>';
+  }).join('');
+  // 若正在验真的条目已不在有效范围，收起验真区
+  if (BATCH_SEL < 0 || BATCH_SEL >= BATCH.length || !(BATCH[BATCH_SEL] && BATCH[BATCH_SEL].ok)) cancelBatchVerify();
+}
+
+function selectBatch(i){
+  var row = BATCH[i];
+  if (!row || !row.ok) return;
+  BATCH_SEL = i;
+  var a = row.asset;
+  document.getElementById('batchSelInfo').innerHTML =
+    L('正在验真','Verifying')+'：<b>'+esc(a.title || L('未命名产出','Untitled'))+'</b> · SHA-256 '+esc(a.hashHex)+
+    ' · '+L('脱敏规则版本','Redaction version')+' rv='+esc(Number(a.rv)||1);
+  document.getElementById('batchOrigInput').value = '';
+  var r = document.getElementById('bvres'); r.className='result'; r.innerHTML='';
+  document.getElementById('batchVerifyWrap').hidden = false;
+  document.getElementById('batchOrigInput').focus();
+}
+
+function cancelBatchVerify(){
+  BATCH_SEL = -1;
+  document.getElementById('batchVerifyWrap').hidden = true;
+  document.getElementById('batchOrigInput').value = '';
+  var r = document.getElementById('bvres'); r.className='result'; r.innerHTML='';
+}
+
+async function doBatchVerify(){
+  if (BATCH_SEL < 0 || BATCH_SEL >= BATCH.length) return;
+  var a = BATCH[BATCH_SEL].asset;
+  var orig = document.getElementById('batchOrigInput').value || '';
+  if (orig.trim().length < 8){
+    showBvResult(L('请先粘贴原文（至少 8 个字）。','Paste the original text first (at least 8 characters).'), null); return;
+  }
+  showBvResult(L('正在本地脱敏并计算 SHA-256…','Redacting locally and computing SHA-256…'), null);
+  var red = redactForRv(orig, a.rv);
+  var h = await sha256(red);
+  if (!h){ showBvResult(L('当前浏览器不支持 Web Crypto，无法验真。','This browser lacks Web Crypto; cannot verify.'), null); return; }
+  if (h === String(a.hashHex).toLowerCase()){
+    showBvResult('<b>'+L('✓ 原文验真通过：这段原文对该凭证。','✓ Verified: this text matches the receipt.')+'</b>'+
+      '<div class="sub">SHA-256(redacted) = '+esc(h)+'</div>'+
+      '<div class="sub">'+L('这只证明内容一致，不证明首创或所有权。','Only proves content consistency — not priority or ownership.')+'</div>', true);
+  } else {
+    showBvResult('<b>'+L('✗ 不匹配：这段原文不是该凭证对应的内容。','✗ No match: this text is not the content behind the receipt.')+'</b>'+
+      '<div class="sub">'+L('计算得','computed')+' '+esc(h)+'</div>'+
+      '<div class="sub">'+L('凭证记','receipt')+' '+esc(a.hashHex)+'</div>', false);
+  }
+}
+
+function showBvResult(msg, ok){
+  var r = document.getElementById('bvres');
+  r._msg = msg; r._ok = ok;
+  r.className = 'result ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'warn');
+  r.innerHTML = msg;
+}
+
+function clearBatch(){
+  BATCH = [];
+  BATCH_SEL = -1;
+  document.getElementById('batchList').innerHTML = '';
+  document.getElementById('batchHead').hidden = true;
+  document.getElementById('batchVerifyWrap').hidden = true;
+  var r = document.getElementById('bvres'); r.className='result'; r.innerHTML='';
+}
+
 function init(){
   try { LANG = localStorage.getItem('verifyLang') || 'zh'; } catch(e){}
   applyLang();
   bindDropzone();
+  bindBatchDropzone();
   CARD = readHash();
   if (!CARD){
     document.getElementById('emptyView').hidden = false;
