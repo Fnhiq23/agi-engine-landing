@@ -4560,6 +4560,42 @@ var qrcode = function() {
                 </div>
                 <div id="neChainResult" style="font-size:11.5px;line-height:1.7;color:var(--text);"></div>
               </div>
+
+              <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:9px;">
+                <div style="font-size:11.5px;font-weight:600;margin-bottom:6px;" data-bi="◈ 可视化 DAG 编辑器（自拼任务链）|◈ Visual DAG editor (build your own chain)">◈ 可视化 DAG 编辑器（自拼任务链）</div>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="自己添加算子节点、把它们连成依赖线、设置参数，拼成任意任务链。连线格式：某节点的输出字段 → 另一节点的输入参数；执行时仍走同一套拓扑排序、环检测与失败传播。这是确定性的图编辑工具，不会自主设计流程、不联网、不虚构结果。|Add operator nodes yourself, wire dependency edges, set parameters and assemble any chain. An edge maps one node's output field → another node's input parameter; execution still uses the same topological sort, cycle detection and failure propagation. A deterministic graph-editing tool — it does not design flows autonomously, never networks, never fabricates.">自己添加算子节点、把它们连成依赖线、设置参数，拼成任意任务链。连线格式：某节点的输出字段 → 另一节点的输入参数；执行时仍走同一套拓扑排序、环检测与失败传播。这是确定性的图编辑工具，不会自主设计流程、不联网、不虚构结果。</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                  <select id="dagOp" class="demo-memory-input" style="width:auto;min-width:150px;" aria-label="operator">
+                    <option value="fit">拟合公式</option><option value="forward">正向求值</option>
+                    <option value="inverse">反解</option><option value="verify">验证公式</option>
+                    <option value="fitMulti">多元拟合</option><option value="forwardMulti">多元正向</option>
+                    <option value="inverseMulti">多元反解</option><option value="verifyMulti">多元验证</option>
+                    <option value="dimCheck">量纲校验</option><option value="recall">知识召回</option>
+                    <option value="propagate">信号扩散</option><option value="aggregate">证据汇聚</option>
+                  </select>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagAddNode()" data-bi="＋ 添加节点|＋ Add node">＋ 添加节点</button>
+                  <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiDagExecute()" data-bi="▶ 执行自拼链|▶ Run custom chain">▶ 执行自拼链</button>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagClear()" data-bi="✕ 清空|✕ Clear">✕ 清空</button>
+                </div>
+                <div id="dagNodes" style="font-size:11.5px;line-height:1.7;color:var(--text);margin-bottom:8px;"></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;border-top:1px solid var(--border);padding-top:8px;">
+                  <select id="dagFrom" class="demo-memory-input" style="width:auto;min-width:90px;" aria-label="from node"></select>
+                  <select id="dagField" class="demo-memory-input" style="width:auto;min-width:80px;" aria-label="output field"></select>
+                  <span style="color:var(--muted);font-size:11px;">→</span>
+                  <select id="dagTo" class="demo-memory-input" style="width:auto;min-width:90px;" aria-label="to node"></select>
+                  <select id="dagAs" class="demo-memory-input" style="width:auto;min-width:80px;" aria-label="input parameter"></select>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagAddEdge()" data-bi="＋ 连线|＋ Wire">＋ 连线</button>
+                </div>
+                <div id="dagGraph" style="overflow-x:auto;margin-bottom:8px;"></div>
+                <div id="dagResult" style="font-size:11.5px;line-height:1.7;color:var(--text);margin-bottom:8px;"></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:8px;">
+                  <input type="text" id="dagTplName" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="模板名" data-bi-ph="Template name">
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagSave()" data-bi="▣ 存模板|▣ Save template">▣ 存模板</button>
+                  <select id="dagTplList" class="demo-memory-input" style="width:auto;min-width:130px;" aria-label="saved templates"></select>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagLoad()" data-bi="↺ 加载|↺ Load">↺ 加载</button>
+                  <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagDeleteTpl()" data-bi="🗑 删除|🗑 Delete">🗑 删除</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -10509,12 +10545,15 @@ const NeuralEngine = {
     if (typeof GAME === 'undefined') return null;
     if (!GAME.neural || typeof GAME.neural !== 'object' || !Array.isArray(GAME.neural.nodes)) {
       GAME.neural = { v: 1, created: Date.now(), nodes: [], synapses: [], external: [], runs: [], chains: [],
+        dag: { nodes: [], edges: [] }, templates: [], // 第71轮：可视化 DAG 编辑器
         stats: { builds: 0, propagations: 0, orchestrations: 0, chains: 0 } };
     }
     if (!Array.isArray(GAME.neural.synapses)) GAME.neural.synapses = [];
     if (!Array.isArray(GAME.neural.external)) GAME.neural.external = [];
     if (!Array.isArray(GAME.neural.runs)) GAME.neural.runs = [];
     if (!Array.isArray(GAME.neural.chains)) GAME.neural.chains = []; // 第70轮：任务依赖编排
+    if (!GAME.neural.dag || typeof GAME.neural.dag !== 'object') GAME.neural.dag = { nodes: [], edges: [] }; // 第71轮
+    if (!Array.isArray(GAME.neural.templates)) GAME.neural.templates = [];
     if (!GAME.neural.stats) GAME.neural.stats = { builds: 0, propagations: 0, orchestrations: 0, chains: 0 };
     if (typeof GAME.neural.stats.chains !== 'number') GAME.neural.stats.chains = 0;
     return GAME.neural;
@@ -11028,6 +11067,200 @@ const NeuralEngine = {
     return run;
   },
 
+  // ═══════════════════════════════════════════════════════════
+  // 第71轮：可视化 DAG 编辑器（DagEditor）——用户自己增删节点、连依赖线、
+  // 配参数映射，拼成自定义任务链。编译成 chain() 的 steps 后复用拓扑执行。
+  // 诚实边界：确定性图编辑 + 已有引擎执行，不是自主编排/AGI；零网络、零虚构。
+  // ═══════════════════════════════════════════════════════════
+
+  // 每个算子的可编辑静态参数（key→默认值）与可连出的输出字段
+  OP_SPEC: {
+    fit:          { args: { data: '' }, outs: ['model', 'expr', 'r2'] },
+    forward:      { args: { x: 0 }, outs: ['value'] },
+    inverse:      { args: { y: 0 }, outs: ['value'] },
+    verify:       { args: { data: '' }, outs: ['r2', 'ok', 'mape'] },
+    fitMulti:     { args: { data: '' }, outs: ['model', 'expr', 'r2', 'k'] },
+    forwardMulti: { args: { xs: [1, 2] }, outs: ['value'] },
+    inverseMulti: { args: { idx: 0, xs: [1, 2], y: 0 }, outs: ['value'] },
+    verifyMulti:  { args: { data: '' }, outs: ['r2', 'ok'] },
+    dimCheck:     { args: { lawId: 'newton2' }, outs: ['ok', 'lhs', 'rhs'] },
+    recall:       { args: { query: '', kind: 'knowledge' }, outs: ['count', 'hits'] },
+    propagate:    { args: { query: '' }, outs: ['count', 'hits'] },
+    aggregate:    { args: {}, outs: ['ok', 'a', 'b'] }
+  },
+
+  Dag: {
+    MAX_NODES: 12,
+    MAX_EDGES: 24,
+    MAX_TEMPLATES: 12,
+
+    ensure: function () {
+      const n = NeuralEngine.ensure();
+      if (!n.dag || typeof n.dag !== 'object' || !Array.isArray(n.dag.nodes)) {
+        n.dag = { nodes: [], edges: [] };
+      }
+      if (!Array.isArray(n.dag.nodes)) n.dag.nodes = [];
+      if (!Array.isArray(n.dag.edges)) n.dag.edges = [];
+      if (!Array.isArray(n.templates)) n.templates = [];
+      return n;
+    },
+
+    _newId: function (nodes) {
+      let i = 1;
+      while (nodes.some(function (x) { return x.id === 'n' + i; })) i++;
+      return 'n' + i;
+    },
+
+    // 添加一个算子节点
+    addNode: function (op) {
+      const spec = NeuralEngine.OP_SPEC[op];
+      if (!spec) return { ok: false, error: 'unknown-op' };
+      const d = NeuralEngine.Dag.ensure();
+      if (d.dag.nodes.length >= NeuralEngine.Dag.MAX_NODES) return { ok: false, error: 'too-many-nodes' };
+      const id = NeuralEngine.Dag._newId(d.dag.nodes);
+      const args = {};
+      Object.keys(spec.args).forEach(function (k) { args[k] = JSON.parse(JSON.stringify(spec.args[k])); });
+      d.dag.nodes.push({ id: id, op: op, args: args });
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true, id: id, node: d.dag.nodes[d.dag.nodes.length - 1] };
+    },
+
+    removeNode: function (id) {
+      const d = NeuralEngine.Dag.ensure();
+      const before = d.dag.nodes.length;
+      d.dag.nodes = d.dag.nodes.filter(function (x) { return x.id !== id; });
+      d.dag.edges = d.dag.edges.filter(function (e) { return e.from !== id && e.to !== id; });
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: d.dag.nodes.length < before };
+    },
+
+    // 设置节点某个静态参数（value 可为字符串/数字/数组，按 op spec 默认值类型粗校验）
+    setArg: function (id, key, value) {
+      const d = NeuralEngine.Dag.ensure();
+      const node = d.dag.nodes.find(function (x) { return x.id === id; });
+      if (!node) return { ok: false, error: 'no-node' };
+      const spec = NeuralEngine.OP_SPEC[node.op];
+      if (!spec || !(key in spec.args)) return { ok: false, error: 'no-arg' };
+      node.args[key] = value;
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true };
+    },
+
+    // 连一条依赖线：from 节点的 field 输出 → to 节点的 as 参数
+    addEdge: function (from, to, field, as) {
+      const d = NeuralEngine.Dag.ensure();
+      if (from === to) return { ok: false, error: 'self-edge' };
+      const fn = d.dag.nodes.find(function (x) { return x.id === from; });
+      const tn = d.dag.nodes.find(function (x) { return x.id === to; });
+      if (!fn || !tn) return { ok: false, error: 'no-node' };
+      if ((NeuralEngine.OP_SPEC[fn.op].outs || []).indexOf(field) < 0) return { ok: false, error: 'bad-field' };
+      if (!(as in (NeuralEngine.OP_SPEC[tn.op].args || {})) && !('formula' === as || 'model' === as)) {
+        return { ok: false, error: 'bad-arg' };
+      }
+      if (d.dag.edges.length >= NeuralEngine.Dag.MAX_EDGES) return { ok: false, error: 'too-many-edges' };
+      const dup = d.dag.edges.some(function (e) { return e.from === from && e.to === to && e.field === field && e.as === as; });
+      if (dup) return { ok: true, dup: true };
+      d.dag.edges.push({ from: from, to: to, field: field, as: as });
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true };
+    },
+
+    removeEdge: function (from, to, field, as) {
+      const d = NeuralEngine.Dag.ensure();
+      const before = d.dag.edges.length;
+      d.dag.edges = d.dag.edges.filter(function (e) {
+        return !(e.from === from && e.to === to && e.field === field && e.as === as);
+      });
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: d.dag.edges.length < before };
+    },
+
+    clear: function () {
+      const d = NeuralEngine.Dag.ensure();
+      d.dag = { nodes: [], edges: [] };
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true };
+    },
+
+    // 编译：dag → chain.steps。edges 聚合成 deps + map（as ← field）
+    compile: function () {
+      const d = NeuralEngine.Dag.ensure();
+      const steps = d.dag.nodes.map(function (nd) {
+        const args = {};
+        Object.keys(nd.args || {}).forEach(function (k) { args[k] = nd.args[k]; });
+        return { id: nd.id, op: nd.op, args: args, deps: [], map: {} };
+      });
+      const byId = {}; steps.forEach(function (s) { byId[s.id] = s; });
+      d.dag.edges.forEach(function (e) {
+        const t = byId[e.to]; if (!t) return;
+        if (t.deps.indexOf(e.from) < 0) t.deps.push(e.from);
+        t.map[e.as] = e.field;
+      });
+      return steps;
+    },
+
+    // 执行当前草稿（复用 chain 的拓扑/环检测/失败传播）
+    execute: function () {
+      const steps = NeuralEngine.Dag.compile();
+      if (!steps.length) return { ok: false, error: 'empty', steps: [], order: [],
+        consensus: { ok: false, claim: NeuralEngine._chainClaim('empty') } };
+      return NeuralEngine.chain(steps, {});
+    },
+
+    saveTemplate: function (name) {
+      const d = NeuralEngine.Dag.ensure();
+      name = String(name || '').trim().slice(0, 40);
+      if (!name) return { ok: false, error: 'no-name' };
+      if (!d.dag.nodes.length) return { ok: false, error: 'empty' };
+      const tpl = { id: NeuralEngine._sig('tpl|' + name + '|' + Date.now()), name: name, ts: Date.now(),
+        dag: JSON.parse(JSON.stringify(d.dag)) };
+      const ex = d.templates.findIndex(function (t) { return t.name === name; });
+      if (ex >= 0) d.templates.splice(ex, 1);
+      d.templates.unshift(tpl);
+      if (d.templates.length > NeuralEngine.Dag.MAX_TEMPLATES) d.templates.length = NeuralEngine.Dag.MAX_TEMPLATES;
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true, id: tpl.id, count: d.templates.length };
+    },
+
+    loadTemplate: function (id) {
+      const d = NeuralEngine.Dag.ensure();
+      const tpl = d.templates.find(function (t) { return t.id === id; });
+      if (!tpl) return { ok: false, error: 'no-template' };
+      d.dag = JSON.parse(JSON.stringify(tpl.dag));
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: true, name: tpl.name, dag: d.dag };
+    },
+
+    deleteTemplate: function (id) {
+      const d = NeuralEngine.Dag.ensure();
+      const before = d.templates.length;
+      d.templates = d.templates.filter(function (t) { return t.id !== id; });
+      if (typeof saveGame === 'function') saveGame();
+      return { ok: d.templates.length < before };
+    },
+
+    // 拓扑布局用于 SVG 渲染：返回分层的节点坐标（无依赖的在左，逐层向右）
+    layout: function () {
+      const d = NeuralEngine.Dag.ensure();
+      const steps = NeuralEngine.Dag.compile();
+      const t = NeuralEngine._topo(steps);
+      const order = t.order && t.order.length ? t.order : d.dag.nodes.map(function (n) { return n.id; });
+      const depth = {}; order.forEach(function (id) { depth[id] = 0; });
+      d.dag.edges.forEach(function (e) {
+        if (depth[e.to] != null && depth[e.from] != null) depth[e.to] = Math.max(depth[e.to], depth[e.from] + 1);
+      });
+      const cols = {};
+      order.forEach(function (id) { const dp = depth[id] || 0; (cols[dp] = cols[dp] || []).push(id); });
+      const nodes = [];
+      Object.keys(cols).forEach(function (dp) {
+        cols[dp].forEach(function (id, i) {
+          nodes.push({ id: id, x: 20 + Number(dp) * 132, y: 18 + i * 56, depth: Number(dp) });
+        });
+      });
+      return { nodes: nodes, edges: d.dag.edges.slice(), cycle: t.error === 'cycle' };
+    }
+  },
+
   weldChain: function (run) {
     try {
       if (!run || !run.order || !run.order.length) return '';
@@ -11187,6 +11420,171 @@ const NeuralEngine = {
     this._set('neChainResult', head + steps + flow);
     this.render();
   },
+
+  // ── 第71轮：可视化 DAG 编辑器 UI ──────────────────────────
+  uiDagAddNode: function () {
+    const op = (document.getElementById('dagOp') || {}).value || 'fit';
+    const r = NeuralEngine.Dag.addNode(op);
+    this._set('dagResult', r.ok ? bi('已添加节点 ', 'Node added ') + r.id : bi('添加失败：', 'Failed: ') + r.error);
+    this._dagRefresh();
+  },
+  uiDagSetArg: function (id, key) {
+    const el = document.getElementById('dagArg_' + id + '_' + key);
+    if (!el) return;
+    let v = el.value;
+    const spec = NeuralEngine.OP_SPEC[(NeuralEngine.Dag.ensure().dag.nodes.find(function (n) { return n.id === id; }) || {}).op];
+    if (spec && Array.isArray(spec.args[key])) {
+      try { v = JSON.parse(v); } catch (e) { v = String(v).split(',').map(function (z) { return Number(z) || 0; }); }
+    } else if (spec && typeof spec.args[key] === 'number') v = Number(v);
+    NeuralEngine.Dag.setArg(id, key, v);
+    this._dagRefreshGraph();
+  },
+  uiDagRemoveNode: function (id) {
+    NeuralEngine.Dag.removeNode(id);
+    this._dagRefresh();
+  },
+  uiDagAddEdge: function () {
+    const from = (document.getElementById('dagFrom') || {}).value;
+    const to = (document.getElementById('dagTo') || {}).value;
+    const field = (document.getElementById('dagField') || {}).value;
+    const as = (document.getElementById('dagAs') || {}).value;
+    const r = NeuralEngine.Dag.addEdge(from, to, field, as);
+    this._set('dagResult', r.ok ? (r.dup ? bi('连线已存在。', 'Edge exists.') : bi('已连线：', 'Wired: ') + from + '.' + field + ' → ' + to + '.' + as) : bi('连线失败：', 'Failed: ') + r.error);
+    this._dagRefresh();
+  },
+  uiDagRemoveEdge: function (from, to, field, as) {
+    NeuralEngine.Dag.removeEdge(from, to, field, as);
+    this._dagRefresh();
+  },
+  uiDagClear: function () {
+    NeuralEngine.Dag.clear();
+    this._set('dagResult', bi('已清空草稿。', 'Draft cleared.'));
+    this._dagRefresh();
+  },
+  uiDagExecute: function () {
+    const r = NeuralEngine.Dag.execute();
+    if (r.error) { this._set('dagResult', '<span style="color:var(--muted);">' + esc(r.consensus ? r.consensus.claim : r.error) + '</span>'); return; }
+    const head = '<div style="color:var(--muted);margin-bottom:6px;">' + esc(r.consensus.claim) + '</div>';
+    const rows = (r.steps || []).map(function (s, i) {
+      return '<div style="margin:3px 0;padding-left:8px;border-left:2px solid ' + (s.ok ? 'var(--acc)' : 'var(--muted)') + ';">' +
+        '<b>' + (i + 1) + '. ' + esc(s.id) + ' · ' + esc(s.label || s.op) + '</b> ' +
+        '<span style="color:' + (s.ok ? 'var(--acc)' : 'var(--muted)') + ';">' +
+        (s.ok ? '✓' : (s.skipped ? bi('⊘ 跳过', '⊘ skipped') : bi('✗ 失败', '✗ failed'))) + '</span> · ' + esc(s.detail) + '</div>';
+    }).join('');
+    this._set('dagResult', head + rows + '<div style="color:var(--muted);font-size:10.5px;margin-top:5px;">' +
+      bi('拓扑序', 'Topological order') + ': ' + esc((r.order || []).join(' → ')) + '</div>');
+    this._dagRefreshGraph();
+    this.render();
+  },
+  uiDagSave: function () {
+    const name = (document.getElementById('dagTplName') || {}).value || '';
+    const r = NeuralEngine.Dag.saveTemplate(name);
+    this._set('dagResult', r.ok ? bi('已存模板「', 'Saved template ') + esc(name) + bi('」。', '".') : bi('保存失败：', 'Failed: ') + r.error);
+    this._dagRefresh();
+  },
+  uiDagLoad: function () {
+    const id = (document.getElementById('dagTplList') || {}).value;
+    const r = NeuralEngine.Dag.loadTemplate(id);
+    this._set('dagResult', r.ok ? bi('已加载模板「', 'Loaded template ') + esc(r.name) + bi('」。', '".') : bi('加载失败：', 'Failed: ') + r.error);
+    this._dagRefresh();
+  },
+  uiDagDeleteTpl: function () {
+    const id = (document.getElementById('dagTplList') || {}).value;
+    const r = NeuralEngine.Dag.deleteTemplate(id);
+    this._set('dagResult', r.ok ? bi('模板已删除。', 'Template deleted.') : bi('无模板可删。', 'No template to delete.'));
+    this._dagRefresh();
+  },
+  _dagRefresh: function () { this._dagRefreshNodes(); this._dagFillEdgeForm(); this._dagRefreshGraph(); this._dagRefreshTemplates(); },
+  _dagRefreshNodes: function () {
+    const d = NeuralEngine.Dag.ensure().dag;
+    const html = d.nodes.length ? d.nodes.map(function (nd) {
+      const spec = NeuralEngine.OP_SPEC[nd.op] || { args: {} };
+      const argsHtml = Object.keys(spec.args).map(function (k) {
+        const val = Array.isArray(nd.args[k]) ? JSON.stringify(nd.args[k]) : String(nd.args[k] == null ? '' : nd.args[k]);
+        return '<span style="display:inline-flex;align-items:center;gap:3px;margin:2px 6px 0 0;">' + esc(k) + ':' +
+          '<input id="dagArg_' + nd.id + '_' + k + '" class="demo-memory-input" style="width:88px;font-family:monospace;font-size:11px;" value="' + esc(val) +
+          '" onchange="NeuralEngine.uiDagSetArg(\'' + nd.id + '\',\'' + k + '\')"></span>';
+      }).join('');
+      return '<div style="border:1px solid var(--border);border-radius:6px;padding:5px 7px;margin:4px 0;">' +
+        '<b style="color:var(--acc);">' + esc(nd.id) + '</b> ' + esc(NeuralEngine._opLabel(nd.op)) +
+        ' <button class="btn btn-secondary btn-sm" style="float:right;padding:0 6px;" onclick="NeuralEngine.uiDagRemoveNode(\'' + nd.id + '\')" aria-label="remove node">✕</button>' +
+        '<div>' + argsHtml + '</div></div>';
+    }).join('') : '<span style="color:var(--muted);">' + bi('尚无节点——先添加一个算子。', 'No nodes yet — add an operator first.') + '</span>';
+    this._set('dagNodes', html);
+  },
+  _dagFillEdgeForm: function () {
+    const d = NeuralEngine.Dag.ensure().dag;
+    const fill = function (id, opts, keepSel) {
+      const el = document.getElementById(id); if (!el) return;
+      el.innerHTML = opts.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('');
+      if (keepSel) el.value = keepSel;
+    };
+    const nids = d.nodes.map(function (n) { return n.id; });
+    const curFrom = (document.getElementById('dagFrom') || {}).value;
+    const from = curFrom && nids.indexOf(curFrom) >= 0 ? curFrom : (nids[0] || '');
+    fill('dagFrom', nids.length ? nids : ['—'], from);
+    fill('dagTo', nids.length ? nids : ['—']);
+    const fromNode = d.nodes.find(function (n) { return n.id === from; });
+    const outs = fromNode ? (NeuralEngine.OP_SPEC[fromNode.op].outs || []) : [];
+    fill('dagField', outs.length ? outs : ['—']);
+    // as 用目标算子的可映射参数（含 formula/model 特殊输入）
+    const toId = (document.getElementById('dagTo') || {}).value || nids[0] || '';
+    const toNode = d.nodes.find(function (n) { return n.id === toId; });
+    const asOpts = toNode ? Object.keys(NeuralEngine.OP_SPEC[toNode.op].args || {}).concat(['formula', 'model']).filter(function (v, i, a) { return a.indexOf(v) === i; }) : ['—'];
+    fill('dagAs', asOpts.length ? asOpts : ['—']);
+    // 目标下拉变化时联动 as
+    const toSel = document.getElementById('dagTo');
+    if (toSel && !toSel._dagBound) {
+      toSel._dagBound = true;
+      toSel.addEventListener('change', NeuralEngine.uiDagOnToChange);
+    }
+  },
+  uiDagOnToChange: function () { try { NeuralEngine._dagFillEdgeFormForAs(); } catch (e) {} },
+  _dagFillEdgeFormForAs: function () {
+    const d = NeuralEngine.Dag.ensure().dag;
+    const toId = (document.getElementById('dagTo') || {}).value || '';
+    const toNode = d.nodes.find(function (n) { return n.id === toId; });
+    const asOpts = toNode ? Object.keys(NeuralEngine.OP_SPEC[toNode.op].args || {}).concat(['formula', 'model']).filter(function (v, i, a) { return a.indexOf(v) === i; }) : ['—'];
+    const el = document.getElementById('dagAs');
+    if (el) el.innerHTML = asOpts.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('');
+  },
+  _dagRefreshGraph: function () {
+    const L = NeuralEngine.Dag.layout();
+    if (!L.nodes.length) { this._set('dagGraph', ''); return; }
+    const pos = {}; L.nodes.forEach(function (n) { pos[n.id] = n; });
+    const W = 20 + Math.max.apply(null, L.nodes.map(function (n) { return n.x; })) + 96;
+    const H = 18 + Math.max.apply(null, L.nodes.map(function (n) { return n.y; })) + 30;
+    let svg = '<svg width="' + W + '" height="' + H + '" style="max-width:100%;background:rgba(0,0,0,.06);border-radius:6px;">';
+    L.edges.forEach(function (e) {
+      const a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
+      svg += '<line x1="' + (a.x + 88) + '" y1="' + (a.y + 13) + '" x2="' + b.x + '" y2="' + (b.y + 13) +
+        '" stroke="var(--acc)" stroke-width="1.2" opacity="0.7" marker-end="url(#dagArrow)"/>';
+    });
+    svg += '<defs><marker id="dagArrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--acc)"/></marker></defs>';
+    L.nodes.forEach(function (n) {
+      const nd = (NeuralEngine.Dag.ensure().dag.nodes || []).find(function (x) { return x.id === n.id; });
+      svg += '<g><rect x="' + n.x + '" y="' + n.y + '" width="88" height="26" rx="5" fill="var(--card,rgba(128,128,128,.15))" stroke="var(--border)"/>' +
+        '<text x="' + (n.x + 6) + '" y="' + (n.y + 17) + '" font-size="11" fill="var(--text)">' + esc(n.id) + ' · ' + esc(nd ? nd.op : '') + '</text></g>';
+    });
+    svg += '</svg>';
+    if (L.cycle) svg += '<div style="color:var(--amb);font-size:10.5px;margin-top:3px;">' + bi('检测到循环依赖——执行会被拒绝。', 'Cycle detected — execution will be refused.') + '</div>';
+    // 连线列表（可删除）
+    const d = NeuralEngine.Dag.ensure().dag;
+    const edgeList = d.edges.length ? d.edges.map(function (e) {
+      return '<span style="display:inline-block;margin:2px 8px 0 0;font-size:10.5px;color:var(--muted);">' + esc(e.from) + '.' + esc(e.field) + ' → ' + esc(e.to) + '.' + esc(e.as) +
+        ' <button class="btn btn-secondary btn-sm" style="padding:0 5px;" onclick="NeuralEngine.uiDagRemoveEdge(\'' + e.from + '\',\'' + e.to + '\',\'' + e.field + '\',\'' + e.as + '\')" aria-label="remove edge">✕</button></span>';
+    }).join('') : '';
+    this._set('dagGraph', svg + (edgeList ? '<div style="margin-top:4px;">' + edgeList + '</div>' : ''));
+  },
+  _dagRefreshTemplates: function () {
+    const ts = NeuralEngine.Dag.ensure().templates;
+    const sel = document.getElementById('dagTplList');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = ts.length ? ts.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('')
+      : '<option value="">— ' + bi('无模板', 'no templates') + ' —</option>';
+    if (cur && ts.some(function (t) { return t.id === cur; })) sel.value = cur;
+  },
   render: function () {
     const s = NeuralEngine.stats();
     this._set('neStats',
@@ -11198,6 +11596,7 @@ const NeuralEngine = {
   }
 };
 try { NeuralEngine.render(); } catch (e) {}
+try { NeuralEngine._dagRefresh(); } catch (e) {} // 第71轮：DAG 编辑器初始化
 
 
 // ═══════════════════════════════════════════════════════════
@@ -14496,12 +14895,46 @@ async function importMemories(event) {
           total: Math.max(0, Number(c.total) || 0), succeeded: Math.max(0, Number(c.succeeded) || 0),
           ok: !!c.ok, summary: String(c.summary || '').slice(0, 160), final: String(c.final || '').slice(0, 120) };
       });
+      // 第71轮：可视化 DAG 草稿 + 模板——算子/输出字段白名单，连线端点校验，防膨胀
+      const OPSPEC = (typeof NeuralEngine !== 'undefined' && NeuralEngine.OP_SPEC) ? NeuralEngine.OP_SPEC : {};
+      const cleanDag = function (raw) {
+        const src = (raw && typeof raw === 'object') ? raw : {};
+        const nodes = (Array.isArray(src.nodes) ? src.nodes : []).slice(0, NeuralEngine.Dag.MAX_NODES).filter(function (nd) {
+          return nd && OPSPEC[nd.op];
+        }).map(function (nd, i) {
+          const spec = OPSPEC[nd.op], args = {};
+          Object.keys(spec.args || {}).forEach(function (k) {
+            const dv = spec.args[k], v = (nd.args && typeof nd.args === 'object') ? nd.args[k] : undefined;
+            if (Array.isArray(dv)) args[k] = (Array.isArray(v) ? v : []).slice(0, 8).map(function (z) { return Number(z) || 0; });
+            else if (typeof dv === 'number') args[k] = Number(v);
+            else args[k] = String(v == null ? '' : v).slice(0, 400);
+          });
+          return { id: String(nd.id || ('n' + (i + 1))).slice(0, 24), op: nd.op, args: args };
+        });
+        const ids = {}; nodes.forEach(function (nd) { ids[nd.id] = nd.op; });
+        const edges = (Array.isArray(src.edges) ? src.edges : []).slice(0, NeuralEngine.Dag.MAX_EDGES).filter(function (e) {
+          if (!e || !ids[e.from] || !ids[e.to] || e.from === e.to) return false;
+          if ((OPSPEC[ids[e.from]].outs || []).indexOf(e.field) < 0) return false;
+          return typeof e.as === 'string' && e.as.length > 0 && e.as.length <= 32;
+        }).map(function (e) {
+          return { from: String(e.from).slice(0, 24), to: String(e.to).slice(0, 24),
+            field: String(e.field).slice(0, 32), as: String(e.as).slice(0, 32) };
+        });
+        return { nodes: nodes, edges: edges };
+      };
+      const cleanTemplates = (Array.isArray(nt.templates) ? nt.templates : []).slice(0, NeuralEngine.Dag.MAX_TEMPLATES).filter(function (t) {
+        return t && typeof t.name === 'string';
+      }).map(function (t) {
+        return { id: String(t.id || '').slice(0, 32), name: String(t.name).slice(0, 40),
+          ts: Math.max(0, Number(t.ts) || 0), dag: cleanDag(t.dag) };
+      });
       const ns = (nt.stats && typeof nt.stats === 'object') ? nt.stats : {};
       GAME.neural = { v: 1, created: Math.max(0, Number(nt.created) || 0), nodes: [], synapses: [],
         external: cleanExternal, runs: cleanRuns, chains: cleanChains,
+        dag: cleanDag(nt.dag), templates: cleanTemplates,
         stats: { builds: Math.max(0, Number(ns.builds) || 0), propagations: Math.max(0, Number(ns.propagations) || 0),
           orchestrations: Math.max(0, Number(ns.orchestrations) || 0), chains: Math.max(0, Number(ns.chains) || 0) } };
-      extrasRestored += cleanExternal.length + cleanRuns.length + cleanChains.length;
+      extrasRestored += cleanExternal.length + cleanRuns.length + cleanChains.length + cleanTemplates.length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
