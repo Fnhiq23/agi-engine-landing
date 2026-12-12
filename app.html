@@ -3590,6 +3590,9 @@ function sessRedrawChat() {
     if (history.dataset) history.dataset.chatRestored = '0';
     history.innerHTML = '';
   }
+  // 切换/新建会话：清空输入框残留，避免上一段未发送文字带到新会话、且让空态判断准确
+  const input = document.getElementById('chatInput');
+  if (input) { input.value = ''; if (typeof chatAutoGrow === 'function') chatAutoGrow(input); }
   if (typeof chatRestore === 'function') chatRestore();
   if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
   if (typeof chatScroll === 'function') chatScroll(true);
@@ -4875,20 +4878,31 @@ function chatSetBusy(busy) {
   if (send) setBi(send, busy ? '发送中…' : '发送', busy ? 'Sending…' : 'Send');
   if (stop) stop.style.display = busy ? 'inline-flex' : 'none';
 }
+// BUGFIX(2026-12-12): 输入框已有内容时也算「已在对话」，必须收起空状态建议区。
+// 否则点建议标题/手动输入后，6 个建议卡片继续占满屏幕，把输入框顶到键盘下方（"不移开/覆盖输入框"）。
+function chatInputHasText() {
+  const i = document.getElementById('chatInput');
+  return !!(i && String(i.value || '').trim());
+}
 function refreshChatEmpty() {
   const history = document.getElementById('chatHistory');
   const empty = document.getElementById('chatEmpty');
   if (!history || !empty) return;
   let hasMsg = false;
   for (const c of history.children) { if (c.classList.contains('chat-msg')) { hasMsg = true; break; } }
-  empty.style.display = hasMsg ? 'none' : 'block';
+  // 有消息 或 输入框已有内容（点建议/手动输入/语音填入）都收起空状态
+  empty.style.display = (hasMsg || chatInputHasText()) ? 'none' : 'block';
 }
 function chatUseSuggest(i) {
   const el = document.getElementById('chatInput');
   const q = CHAT_SUGGESTIONS[Number(i)];
   if (!el || !q) return;
   el.value = q; chatAutoGrow(el);
+  // 点建议即视为"开始输入"：立刻收起空状态，避免建议区霸屏、输入框被键盘挤走
+  if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
   try { el.focus(); } catch (e) {}
+  if (typeof chatScroll === 'function') chatScroll(true);
+  try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
 }
 function chatInputKeydown(e) {
   if (e.key === 'Enter' && !e.shiftKey && !chatComposing && !e.isComposing && e.keyCode !== 229) {
@@ -4915,10 +4929,12 @@ function chatFitViewport() {
   if (!box || !row || !window.visualViewport) return;
   const vv = window.visualViewport;
   const navH = chatNavHeight();
-  // BUGFIX: 键盘弹起(视口收缩)时隐藏「回到底部」按钮——它在绝对定位下会随视口平移错乱露到左侧。
+  // BUGFIX: 键盘弹起(视口收缩)时彻底隐藏「回到底部」按钮——它在绝对定位下会随视口平移错乱露到左侧。
+  // 只 remove('show') 不够：focus/过渡期间仍会露出一条蓝边，必须用 display 彻底移除。
   const jb = document.getElementById('chatJumpBottom');
   const kbOpen = (window.innerHeight - vv.height) >= 120;
-  if (kbOpen && jb) jb.classList.remove('show');
+  if (kbOpen && jb) { jb.classList.remove('show'); jb.style.display = 'none'; }
+  else if (jb) { jb.style.display = ''; }
   if (!kbOpen) { box.style.height = ''; return; }
   const bottom = row.getBoundingClientRect().bottom;
   const limit = vv.height - navH;
@@ -7565,13 +7581,23 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!input) return;
   input.addEventListener('compositionstart', function () { chatComposing = true; });
   input.addEventListener('compositionend', function () { chatComposing = false; });
-  input.addEventListener('input', function () { chatAutoGrow(input); });
+  // FIX(空状态): 用户手动输入/清空时即时收起或恢复空状态，避免建议标题霸屏盖住输入框。
+  input.addEventListener('input', function () {
+    chatAutoGrow(input);
+    if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
+  });
   input.addEventListener('keydown', chatInputKeydown);
   input.addEventListener('focus', function () {
+    if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
     setTimeout(function () { try { input.scrollIntoView({ block: 'nearest' }); } catch (e) {} chatFitViewport(); }, 220);
   });
   input.addEventListener('blur', function () {
-    setTimeout(function () { const box = document.getElementById('chatHistory'); if (box) box.style.height = ''; }, 200);
+    // 失焦且无内容时恢复空状态提示（有历史消息则由 refreshChatEmpty 自行保持隐藏）
+    setTimeout(function () {
+      const box = document.getElementById('chatHistory'); if (box) box.style.height = '';
+      const jb = document.getElementById('chatJumpBottom'); if (jb) jb.style.display = '';
+      if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
+    }, 200);
   });
   chatAutoGrow(input);
 });
