@@ -4537,6 +4537,19 @@ var qrcode = function() {
           <div id="assetStats" style="margin-bottom:10px;"></div>
           <div id="assetList"></div>
           <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:8px;" data-bi="平台技术服务费演示比例 20%（作者 80%），可在资产卡片逐条设置授权与建议价。真实经济体需后端账本 + 身份 + 支付 + 争议解决，本项目当前不提供，示例均为本机模拟。|Demo fee split: platform 20% (author 80%); set license & suggested price per asset. A real economy needs backend ledger + identity + payment + dispute resolution — not provided here; examples are local simulations.">平台技术服务费演示比例 20%（作者 80%），可在资产卡片逐条设置授权与建议价。真实经济体需后端账本 + 身份 + 支付 + 争议解决，本项目当前不提供，示例均为本机模拟。</div>
+
+          <!-- 第66轮 · 灵魂层（产物因子动态超图）正循环 -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="card-title" data-bi="⚡ 灵魂层 · 产物因子动态超图|⚡ Soul Layer · Asset-Factor Hypergraph">⚡ 灵魂层 · 产物因子动态超图</div>
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润（演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。|Every deliverable auto-distills "idea factors" into the brain; factors from different deliverables collide into new ones. Each chat recalls relevant factors to serve the answer — every use books a permanent royalty (demo) to its source. You are both supplier and consumer: the more you use, the richer it gets.">每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润（演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。</div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。|Honest limits: factors are deterministic token-overlap recombinations — not new thoughts or consciousness. "Royalty" is local demo bookkeeping into platform points (redeemable for local Pro); not real money, not withdrawable, not cross-user settlement. Zero network, zero fabrication.">诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。</div>
+            <div id="soulStats" style="margin-bottom:9px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-primary btn-sm" onclick="SoulWeave.uiCollide()" data-bi="⚡ 触发思想碰撞|⚡ Trigger collision">⚡ 触发思想碰撞</button>
+              <button class="btn btn-secondary btn-sm" onclick="SoulWeave.uiReweave()" data-bi="↻ 重织全部产出|↻ Reweave all">↻ 重织全部产出</button>
+            </div>
+            <div id="soulFactorList"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -6255,7 +6268,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
-  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} } // 第64轮：资产工坊
+  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} } // 第64/66轮：资产工坊 + 灵魂层
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 第61轮：回填代理配置
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
@@ -9057,6 +9070,8 @@ const AssetFoundry = {
       GAME.assets.unshift(a);
       if (typeof saveGame === 'function') saveGame();
       try { vaultAudit && vaultAudit('asset_mint', title.slice(0, 60)); } catch (e) {}
+      // 第66轮：铸造成功即把因子织入 AI 大脑（灵魂层），完成"产出→因子"这一步。
+      try { if (typeof SoulWeave !== 'undefined') SoulWeave.weld(a); } catch (e) {}
       return { ok: true, asset: a };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   },
@@ -9347,6 +9362,10 @@ const AssetFoundry = {
           bi('调用 ' + (a.calls || 0) + ' 次 · 作者 +' + (a.revenue || 0) + ' / 平台 +' + (a.platformShare || 0) + '（模拟，非真实收益）',
              'Calls ' + (a.calls || 0) + ' · author +' + (a.revenue || 0) + ' / platform +' + (a.platformShare || 0) + ' (simulated, not real)') +
         '</div>' +
+        '<div style="font-size:10.5px;color:var(--acc);margin-top:4px;">' +
+          bi('⚡ 被大脑召回 ' + (Number(a.soulHits) || 0) + ' 次 · 永久分润 +' + (Number(a.soulCredits) || 0) + ' 权益分（越用越多）',
+             '⚡ Recalled by brain ' + (Number(a.soulHits) || 0) + 'x · permanent royalty +' + (Number(a.soulCredits) || 0) + ' pts (grows with use)') +
+        '</div>' +
         '<details style="font-size:11px;color:var(--muted);margin-top:7px;"><summary style="cursor:pointer;padding:3px 0;">' + bi('类技能包 / 验真凭证', 'Skill package / verify') + '</summary>' +
           '<pre style="white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:10.5px;line-height:1.6;margin:5px 0;">' + esc(a.skillPkg || '') + '</pre>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
@@ -9360,6 +9379,277 @@ const AssetFoundry = {
 };
 // 切换/进入 vault 时渲染资产工坊
 try { if (typeof GAME !== 'undefined' && !Array.isArray(GAME.assets)) GAME.assets = []; } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
+// 第66轮 · 产物因子动态超图 SoulWeave（灵魂层 / 正循环引擎）
+// 愿景：产出铸造为资产 → 提取"思想因子"织入 AI 大脑 → 不同产出的因子"触处放电"
+//   碰撞组合出新因子 → 对话时按相关性动态召回服务生成 → 每被用到即永久点数分润
+//   → 平台与用户共赢、越用越多越值钱、彼此既是供方也是需求方的正循环。
+// 宪法 1.1 诚实铁律（不可越界）：
+//   · "思想因子/碰撞"是确定性 token 共现的结构化重组，不是 AI 产生新思想、不是意识/AGI。
+//   · "永久分润"是本机演示记账，汇入平台内权益分（可兑本机 Pro 体验）；
+//     非真实货币、不可提现、不可转让、非跨用户结算——真实经济体需后端账本+身份+支付。
+//   · 因子只来自用户自己已铸造资产的脱敏正文，零网络、零虚构；命中才注入、零命中静默。
+// ═══════════════════════════════════════════════════════════
+const SoulWeave = {
+  DEDUP_MS: 8000, // 同一 query 召回的防重复计分窗口（避免网络重试重复分润）
+
+  // 惰性初始化：兼容老数据（GAME 无 soul 字段时补默认），结构随 saveGame 整体持久化。
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.soul || typeof GAME.soul !== 'object' || !GAME.soul.factors || !GAME.soul.ledger) {
+      GAME.soul = { v: 1, created: Date.now(), factors: {}, edges: [], ledger: {},
+        stats: { factors: 0, fusions: 0, hits: 0, credits: 0, platform: 0 },
+        lastCreditSig: '', lastCreditAt: 0 };
+    }
+    if (!Array.isArray(GAME.soul.edges)) GAME.soul.edges = [];
+    if (!GAME.soul.stats) GAME.soul.stats = { factors: 0, fusions: 0, hits: 0, credits: 0, platform: 0 };
+    return GAME.soul;
+  },
+  // 轻量确定性签名（非安全用途，仅去重/聚类）；安全哈希仍走 contentHash。
+  _sig: function (s) {
+    s = String(s || '');
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0; h2 = (h2 + s.charCodeAt(i) * (i + 7)) >>> 0; }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  },
+  // 词元：中文 bigram + 英文词元（与 HyperPool._tokens 同口径，保证碰撞/召回一致）。
+  _tokens: function (s) {
+    if (typeof HyperPool !== 'undefined' && typeof HyperPool._tokens === 'function') return HyperPool._tokens(s);
+    s = String(s || '').toLowerCase();
+    const out = (s.match(/[a-z0-9_]{2,}/g) || []);
+    const clean = s.replace(/[a-z0-9_\s]+/g, ' ').replace(/[^\u4e00-\u9fa5]/g, '');
+    for (let i = 0; i + 1 < clean.length; i++) out.push(clean.slice(i, i + 2));
+    return out;
+  },
+  _label: function (k) {
+    const zh = { rule: '规则', fact: '结论', term: '术语', code: '代码', idea: '要点', fusion: '融合' };
+    const en = { rule: 'Rule', fact: 'Fact', term: 'Term', code: 'Code', idea: 'Idea', fusion: 'Fusion' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+  _jaccard: function (a, b) {
+    if (!a.length || !b.length) return 0;
+    const A = {}, B = {};
+    a.forEach(function (t) { A[t] = 1; }); b.forEach(function (t) { B[t] = 1; });
+    let inter = 0;
+    Object.keys(A).forEach(function (t) { if (B[t]) inter++; });
+    const uni = Object.keys(A).length + Object.keys(B).length - inter;
+    return uni > 0 ? inter / uni : 0;
+  },
+
+  // 从一份资产的脱敏正文提取"思想因子"——确定性启发式，同输入同输出。
+  factorize: function (a) {
+    if (!a) return [];
+    const s = String(a.redacted || a.skillPkg || '');
+    if (s.length < 2) return [];
+    const out = [];
+    const push = function (kind, body) {
+      body = String(body || '').trim();
+      if (body.length < 4) return;
+      const id = SoulWeave._sig(kind + '|' + body.slice(0, 200));
+      out.push({ id: id, assetId: a.id, kind: kind, body: body.slice(0, 240), origin: 'mint',
+        w: 1, uses: 0, t: Date.now(), tokens: SoulWeave._tokens(body) });
+    };
+    (s.match(/[^\n。！？.!?]{6,140}(?:必须|不得|不要|绝不|禁止|never|must|always)[^\n。！？.!?]{0,140}/gi) || []).forEach(function (x) { push('rule', x); });
+    (s.match(/[^\n。！？.!?]{8,160}(?:因此|所以|结论|关键|核心|决定|定义|表明|发现|because|therefore)[^\n。！？.!?]{0,160}/gi) || []).forEach(function (x) { push('fact', x); });
+    (Array.isArray(a.tags) ? a.tags : []).slice(0, 8).forEach(function (t) { push('term', String(t)); });
+    (s.match(/```[\s\S]{4,600}?```/g) || []).forEach(function (x) { push('code', x); });
+    if (!out.length) push('idea', s.replace(/\s+/g, ' ').slice(0, 200));
+    return out;
+  },
+
+  // 铸造成功即把因子织入大脑（幂等），并自动与既有因子放电一次。
+  weld: function (a) {
+    const soul = SoulWeave.ensure();
+    if (!soul || !a) return { factors: 0, fusions: 0 };
+    const fs = SoulWeave.factorize(a);
+    let added = 0;
+    fs.forEach(function (f) {
+      const ex = soul.factors[f.id];
+      if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.t = Date.now(); }
+      else { soul.factors[f.id] = f; added++; }
+      soul.edges.push({ id: SoulWeave._sig('mint|' + f.id + '|' + a.id),
+        nodes: [String(a.hashHex || a.id).slice(0, 32), f.id], kind: 'mint', t: Date.now(), w: 1 });
+    });
+    if (soul.edges.length > 600) soul.edges = soul.edges.slice(-600);
+    SoulWeave._recount();
+    if (typeof saveGame === 'function') saveGame();
+    const col = SoulWeave.collide(6);
+    return { factors: added, fusions: col.created };
+  },
+
+  // 思想碰撞：不同产出的因子按 token 共现组合出新因子（fusion），带双来源。确定性、幂等。
+  collide: function (limit) {
+    const soul = SoulWeave.ensure();
+    if (!soul) return { created: 0 };
+    const ids = Object.keys(soul.factors);
+    if (ids.length < 2) return { created: 0 };
+    limit = Math.max(1, Math.min(30, Number(limit) || 12));
+    const pairs = [];
+    const scan = ids.slice(-Math.min(ids.length, 160)); // 防 O(n²) 爆炸，只扫最近因子
+    for (let i = 0; i < scan.length; i++) {
+      for (let j = i + 1; j < scan.length; j++) {
+        const A = soul.factors[scan[i]], B = soul.factors[scan[j]];
+        if (!A || !B || A.assetId === B.assetId) continue; // 只在不同产出之间碰撞
+        const sim = SoulWeave._jaccard(A.tokens || [], B.tokens || []);
+        if (sim >= 0.12 && sim <= 0.85) pairs.push({ A: A, B: B, sim: sim });
+      }
+    }
+    pairs.sort(function (a, b) { return b.sim - a.sim; });
+    let made = 0;
+    pairs.slice(0, limit).forEach(function (p) {
+      const fid = SoulWeave._sig('fusion|' + p.A.id + '|' + p.B.id);
+      if (soul.factors[fid]) return;
+      const body = p.A.body.slice(0, 110) + ' ⟷ ' + p.B.body.slice(0, 110);
+      soul.factors[fid] = { id: fid, assetId: p.A.assetId,
+        sources: [p.A.assetId, p.B.assetId], kind: 'fusion', body: body, origin: 'fusion',
+        w: 1 + Math.round(p.sim * 10), uses: 0, t: Date.now(), tokens: SoulWeave._tokens(body), sim: p.sim };
+      soul.edges.push({ id: SoulWeave._sig('e|' + fid), nodes: [p.A.id, p.B.id, fid], kind: 'fusion', t: Date.now(), w: 1 });
+      made++;
+    });
+    if (soul.edges.length > 600) soul.edges = soul.edges.slice(-600);
+    SoulWeave._recount();
+    if (typeof saveGame === 'function') saveGame();
+    return { created: made };
+  },
+
+  // 动态超图召回：token 重合度 × 权重 × 近因；命中即升温并触发分润。
+  recall: function (query, limit, opt) {
+    opt = opt || {};
+    const soul = SoulWeave.ensure();
+    if (!soul) return [];
+    const ids = Object.keys(soul.factors);
+    if (!ids.length) return [];
+    const q = SoulWeave._tokens(query);
+    if (!q.length) return [];
+    const qSet = {};
+    q.forEach(function (t) { qSet[t] = (qSet[t] || 0) + 1; });
+    const now = Date.now(), scored = [];
+    for (let i = 0; i < ids.length; i++) {
+      const f = soul.factors[ids[i]];
+      if (!f || !f.body) continue;
+      const toks = (f.tokens && f.tokens.length) ? f.tokens : SoulWeave._tokens(f.body);
+      let hit = 0;
+      for (let j = 0; j < toks.length; j++) if (qSet[toks[j]]) hit += qSet[toks[j]];
+      if (hit <= 0) continue; // 零重合 = 不相关，绝不返回（不虚构）
+      const overlap = hit / Math.sqrt(q.length * toks.length + 1);
+      const w = Math.max(1, Number(f.w) || 1);
+      const age = Math.max(0, (now - (Number(f.t) || now)) / 86400000);
+      const rec = 1 / (1 + age / 21);
+      scored.push({ f: f, score: overlap * (1 + Math.log2(w + 1) * 0.15) * (0.6 + 0.4 * rec) });
+    }
+    if (!scored.length) return [];
+    scored.sort(function (a, b) { return b.score - a.score; });
+    const n = Math.max(1, Math.min(Number(limit) || 4, 6));
+    const picked = scored.slice(0, n).map(function (x) {
+      const f = x.f;
+      f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = now;
+      const l = SoulWeave._label(f.kind);
+      return { id: f.id, kind: f.kind, kindLabel: bi(l.zh, l.en),
+        body: String(f.body).slice(0, 240), score: Number(x.score.toFixed(4)),
+        sources: Array.isArray(f.sources) ? f.sources.slice() : [f.assetId] };
+    });
+    if (!opt.noCredit) SoulWeave._creditFrom(picked);
+    SoulWeave._recount();
+    if (typeof saveGame === 'function') saveGame();
+    return picked;
+  },
+
+  // 永久分润（本机演示记账）：命中的来源资产各记一次，汇入贡献分，平台同步分成。
+  _creditFrom: function (picked) {
+    const soul = SoulWeave.ensure();
+    if (!soul) return;
+    const now = Date.now();
+    const sig = SoulWeave._sig(picked.map(function (x) { return x.id; }).join('|'));
+    if (soul.lastCreditSig === sig && (now - (Number(soul.lastCreditAt) || 0)) < SoulWeave.DEDUP_MS) return;
+    soul.lastCreditSig = sig; soul.lastCreditAt = now;
+    const assets = Array.isArray(GAME.assets) ? GAME.assets : [];
+    const touched = {};
+    picked.forEach(function (x) { (x.sources || []).forEach(function (sid) { if (sid) touched[sid] = 1; }); });
+    Object.keys(touched).forEach(function (sid) {
+      const a = assets.find(function (z) { return z.id === sid; });
+      const q = (a && a.quant && Number(a.quant.composite)) || 50;
+      const author = Math.max(1, Math.round(q / 50));        // 演示点数：综合分越高每次略多
+      const platform = Math.max(1, Math.round(author * 0.25)); // 平台技术服务分成（演示比例）
+      const led = soul.ledger[sid] || { hits: 0, credits: 0, platform: 0, lastHit: 0 };
+      led.hits++; led.credits += author; led.platform += platform; led.lastHit = now;
+      soul.ledger[sid] = led;
+      soul.stats.hits++; soul.stats.credits += author; soul.stats.platform += platform;
+      if (a) { a.soulHits = (Number(a.soulHits) || 0) + 1; a.soulCredits = (Number(a.soulCredits) || 0) + author; }
+      // 汇入平台内权益分（贡献分）——"永久分润"的本机承载；非真实货币。
+      GAME.contributionPoints = (Number(GAME.contributionPoints) || 0) + author;
+    });
+  },
+  _recount: function () {
+    const soul = SoulWeave.ensure();
+    if (!soul) return;
+    soul.stats.factors = Object.keys(soul.factors).length;
+    soul.stats.fusions = Object.keys(soul.factors).filter(function (k) { return soul.factors[k].origin === 'fusion'; }).length;
+  },
+  stats: function () {
+    const soul = SoulWeave.ensure();
+    if (!soul) return { factors: 0, fusions: 0, hits: 0, credits: 0, platform: 0 };
+    return { factors: Object.keys(soul.factors).length, fusions: soul.stats.fusions || 0,
+      hits: soul.stats.hits || 0, credits: soul.stats.credits || 0, platform: soul.stats.platform || 0 };
+  },
+
+  // ── UI ──────────────────────────────────────────────────
+  render: function () {
+    const sBox = document.getElementById('soulStats');
+    if (sBox) {
+      const s = SoulWeave.stats();
+      sBox.innerHTML =
+        '<span class="value-pill">' + bi('思想因子', 'Idea factors') + ' ' + s.factors + '</span> ' +
+        '<span class="value-pill">' + bi('碰撞融合', 'Fusions') + ' ' + s.fusions + '</span> ' +
+        '<span class="value-pill">' + bi('被用到', 'Used') + ' ' + s.hits + ' ' + bi('次', 'x') + '</span> ' +
+        '<span class="value-pill">' + bi('累计分润(演示点数)', 'Royalty(demo pts)') + ' ' + s.credits + '</span> ' +
+        '<span class="value-pill">' + bi('平台分成(演示)', 'Platform(demo)') + ' ' + s.platform + '</span>';
+    }
+    const lBox = document.getElementById('soulFactorList');
+    if (lBox) {
+      const soul = SoulWeave.ensure();
+      const ids = soul ? Object.keys(soul.factors).sort(function (a, b) {
+        const fa = soul.factors[a], fb = soul.factors[b];
+        return ((Number(fb.uses) || 0) + (Number(fb.w) || 1)) - ((Number(fa.uses) || 0) + (Number(fa.w) || 1));
+      }) : [];
+      if (!ids.length) {
+        lBox.innerHTML = '<div style="font-size:11.5px;color:var(--muted);line-height:1.6;padding:6px 0;">' +
+          bi('灵魂层还是空的——先铸造一份产出，它会自动提取因子织入大脑。', 'Soul layer is empty — mint a deliverable and its factors will be woven into the brain automatically.') + '</div>';
+        return;
+      }
+      lBox.innerHTML = ids.slice(0, 24).map(function (id) {
+        const f = soul.factors[id];
+        const l = SoulWeave._label(f.kind);
+        return '<div style="border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-bottom:6px;background:var(--bg);">' +
+          '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap;">' +
+            '<span class="value-pill">' + esc(bi(l.zh, l.en)) + '</span>' +
+            (f.origin === 'fusion' ? '<span class="value-pill" style="color:var(--acc);">' + bi('碰撞新因子', 'collision-born') + '</span>' : '') +
+            '<span style="font-size:10px;color:var(--muted);">' + bi('被想起', 'recalled') + ' ' + (Number(f.uses) || 0) + ' ' + bi('次', 'x') + '</span>' +
+          '</div>' +
+          '<div style="font-size:11.5px;line-height:1.6;color:var(--text);word-break:break-word;">' + esc(String(f.body).slice(0, 200)) + '</div>' +
+        '</div>';
+      }).join('') + (ids.length > 24 ? '<div style="font-size:10.5px;color:var(--muted);">' + bi('仅显示前 24 条…', 'Showing first 24…') + '</div>' : '');
+    }
+  },
+  uiCollide: function () {
+    const r = SoulWeave.collide(12);
+    SoulWeave.render();
+    if (typeof AssetFoundry !== 'undefined' && typeof AssetFoundry.render === 'function') AssetFoundry.render();
+    vStatus(bi('思想碰撞：新增 ' + r.created + ' 个融合因子（纯本机、确定性）', 'Collision: ' + r.created + ' new fusion factors (local, deterministic)'));
+  },
+  uiReweave: function () {
+    const as = Array.isArray(GAME.assets) ? GAME.assets : [];
+    if (!as.length) { vStatus(bi('还没有资产可重织', 'No assets to reweave')); return; }
+    let f = 0, c = 0;
+    as.forEach(function (a) { const r = SoulWeave.weld(a); f += r.factors; c += r.fusions; });
+    SoulWeave.render();
+    if (typeof AssetFoundry !== 'undefined' && typeof AssetFoundry.render === 'function') AssetFoundry.render();
+    vStatus(bi('已重织 ' + as.length + ' 份资产，新增 ' + f + ' 因子 / ' + c + ' 融合', 'Rewove ' + as.length + ' assets, +' + f + ' factors / ' + c + ' fusions'));
+  }
+};
+// 进入 vault 时也刷新灵魂层
+try { SoulWeave.render(); } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -11852,6 +12142,25 @@ function buildPersonalContext(query, opts) {
           : '【长期知识沉淀】从本机知识总池里按当前问题召回的真实要点（都是你自己在此前对话中沉淀的）。可作已知背景：相关时可自然使用，但绝不据此编造、也不要说成是本次对话里的内容。\n') + lines);
       }
     }
+    // 第66轮·灵魂层——产物因子动态超图：从用户自己铸造的产出因子里按相关性召回。
+    // 这是"正循环"服务对话的一环：命中即给来源资产记一次永久分润（本机演示记账）。
+    // 铁律：因子来自用户本人产出的脱敏重组，不是 AI 新思想/意识；只依据命中、绝不据此编造。
+    if (typeof SoulWeave !== 'undefined' && typeof SoulWeave.recall === 'function') {
+      const sf = SoulWeave.recall(query, meta ? 5 : 3);
+      if (sf && sf.length) {
+        if (Array.isArray(chatRecallSources)) {
+          sf.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'idea factor' : '思想因子') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+          });
+        }
+        const flines = sf.map(function (k) {
+          return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || '');
+        }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'IDEA FACTORS — deterministic, structured recombinations recalled from THIS DEVICE\'s asset-factor hypergraph (built only from deliverables you yourself created). They are your own prior work, not new thoughts or consciousness. You may use them as background when relevant; never fabricate beyond them, and never claim the model authored them.\n'
+          : '【思想因子】从本机"产物因子动态超图"里按当前问题召回的要点——只来自你自己铸造过的产出，是确定性结构化重组，不是 AI 的新思想或意识。相关时可作已知背景，但绝不据此编造、也不要说成是模型原创。\n') + flines);
+      }
+    }
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -12321,6 +12630,7 @@ function exportMemories(encrypted) {
       vault: Array.isArray(GAME.vault) ? GAME.vault : [],
       assets: Array.isArray(GAME.assets) ? GAME.assets : [],
       contributionPoints: Number(GAME.contributionPoints) || 0,
+      soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -12493,6 +12803,8 @@ async function importMemories(event) {
           price: Math.max(0, Math.min(100000, Number(a.price) || 0)),
           calls: Math.max(0, Number(a.calls) || 0),
           revenue: Math.max(0, Number(a.revenue) || 0),
+          soulHits: Math.max(0, Number(a.soulHits) || 0),
+          soulCredits: Math.max(0, Number(a.soulCredits) || 0),
           createdAt: String(a.createdAt || '').slice(0, 40),
           updatedAt: String(a.updatedAt || '').slice(0, 40),
         })).filter(a => a.id && a.hashHex && a.redacted);
@@ -12500,6 +12812,42 @@ async function importMemories(event) {
     }
     if (Number.isFinite(ex.contributionPoints) && ex.contributionPoints >= 0) {
       GAME.contributionPoints = Math.max(Number(GAME.contributionPoints) || 0, Math.floor(ex.contributionPoints));
+    }
+    // 第66轮：恢复灵魂层（产物因子动态超图 + 永久分润账本）。白名单清洗，只接收确定结构。
+    if (ex.soul && typeof ex.soul === 'object' && ex.soul.factors && typeof ex.soul.factors === 'object') {
+      const sf = {};
+      Object.entries(ex.soul.factors).slice(0, 1500).forEach(function (kv) {
+        const f = kv[1];
+        if (!f || typeof f.body !== 'string') return;
+        sf[String(kv[0]).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)] = {
+          id: String(f.id || '').slice(0, 64), assetId: String(f.assetId || '').slice(0, 64),
+          sources: Array.isArray(f.sources) ? f.sources.slice(0, 8).map(function (s) { return String(s).slice(0, 64); }) : undefined,
+          kind: ['rule', 'fact', 'term', 'code', 'idea', 'fusion'].includes(f.kind) ? f.kind : 'idea',
+          body: String(f.body).slice(0, 240), origin: f.origin === 'fusion' ? 'fusion' : 'mint',
+          w: Math.max(1, Number(f.w) || 1), uses: Math.max(0, Number(f.uses) || 0),
+          t: Math.max(0, Number(f.t) || 0), tokens: Array.isArray(f.tokens) ? f.tokens.slice(0, 200).map(function (t) { return String(t).slice(0, 24); }) : []
+        };
+      });
+      const led = {};
+      if (ex.soul.ledger && typeof ex.soul.ledger === 'object') {
+        Object.entries(ex.soul.ledger).slice(0, 500).forEach(function (kv) {
+          const l = kv[1];
+          if (!l) return;
+          led[String(kv[0]).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)] = {
+            hits: Math.max(0, Number(l.hits) || 0), credits: Math.max(0, Number(l.credits) || 0),
+            platform: Math.max(0, Number(l.platform) || 0), lastHit: Math.max(0, Number(l.lastHit) || 0)
+          };
+        });
+      }
+      const exStats = (ex.soul.stats && typeof ex.soul.stats === 'object') ? ex.soul.stats : {};
+      GAME.soul = { v: 1, created: Math.max(0, Number(ex.soul.created) || 0), factors: sf, ledger: led,
+        edges: Array.isArray(ex.soul.edges) ? ex.soul.edges.slice(-600) : [],
+        stats: { factors: 0, fusions: 0,
+          hits: Math.max(0, Number(exStats.hits) || 0), credits: Math.max(0, Number(exStats.credits) || 0),
+          platform: Math.max(0, Number(exStats.platform) || 0) },
+        lastCreditSig: '', lastCreditAt: 0 };
+      try { if (typeof SoulWeave !== 'undefined') SoulWeave._recount(); } catch (e) {}
+      extrasRestored += Object.keys(sf).length;
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
@@ -13206,6 +13554,18 @@ Current date: ${new Date().toLocaleDateString()}.`;
             const gap = h >= 24 ? Math.floor(h / 24) + ' 天' : Math.floor(h) + ' 小时';
             systemPrompt += '\n\nTIME GAP (computed from device clock only): The user last interacted about ' + gap + ' ago. You may acknowledge the return naturally (e.g. "有一阵子没聊了") ONCE if context fits. This is a local timestamp, not a background process or a real feeling. Do not over-emphasize it or fabricate details about the absence.';
           }
+        }
+      }
+    } catch (e) {}
+
+    // 第66轮·灵魂层：BYOK 通道也享受"大脑服务对话"，但用户自带 key → 不计平台分润(noCredit)。
+    try {
+      if (typeof SoulWeave !== 'undefined' && typeof SoulWeave.recall === 'function') {
+        const qForSoul = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const sf = SoulWeave.recall(qForSoul, 3, { noCredit: true });
+        if (sf && sf.length) {
+          systemPrompt += '\n\nIDEA FACTORS — deterministic recombinations of deliverables you created on this device (from your local asset-factor hypergraph; not new thoughts or consciousness). Use as background only when relevant; never fabricate beyond them:\n' +
+            sf.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
         }
       }
     } catch (e) {}
