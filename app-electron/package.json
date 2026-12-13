@@ -1,0 +1,7 @@
+{
+  "name": "agi-engine-desktop",
+  "version": "1.0.0",
+  "description": "AGI Engine — 本地优先 AI 记忆助手（桌面 APP）",
+  "main": "main.js",
+  "private": true
+}

@@ -1,0 +1,11 @@
+# 构建中间件（Electron 二进制约 177MB + node_modules），不作为交付物
+.appbuild/
+
+# 桌面 APP 分发压缩包（99MB×2），通过交付渠道单独分发，不纳入 git
+app-dist/*.tar.gz
+app-dist/*.zip
+
+# 通用
+node_modules/
+.DS_Store
+*.log
