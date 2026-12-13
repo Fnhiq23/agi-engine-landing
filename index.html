@@ -129,6 +129,24 @@ footer{border-top:1px solid var(--line);padding:46px 0 34px;color:var(--muted);f
 .p-state.ok{background:rgba(0,229,160,.12);color:var(--acc);border:1px solid rgba(0,229,160,.3)}
 .p-state.part{background:rgba(255,184,77,.08);color:var(--amb);border:1px solid rgba(255,184,77,.3)}
 @media(max-width:520px){.cap-grid{grid-template-columns:1fr}}
+/* ═══ 第60轮：iPhone 首屏精修（仅移动端 CSS，不改任何文案/诚实披露）═══ */
+@media(max-width:760px){
+  /* 消除顶部重复 CTA：移动端只保留语言切换，主 CTA 统一由 Hero 承担 */
+  .nav-cta .btn-primary{display:none!important}
+  /* 标题两行均衡：白句一行、橙句一行，杜绝末行单字孤立 */
+  h1{font-size:30px!important;letter-spacing:-1.5px!important;line-height:1.28!important}
+  h1 .hl{display:block}
+  /* 首屏垂直间距收紧，让主 CTA 更早进入视野 */
+  header{padding:34px 0 24px!important}
+  .badge-top{margin-bottom:20px!important;font-size:12px!important}
+  .sub{font-size:14.5px!important;line-height:1.62!important;margin-top:16px!important}
+  .hero-cta{margin:26px 0 16px!important}
+  .hero-note{font-size:11.5px!important}
+}
+/* 超小屏（≤380px，如 iPhone SE / 老年机）：白句含逗号更长，再降一档保证仍各占一行 */
+@media(max-width:380px){
+  h1{font-size:27px!important;letter-spacing:-1px!important}
+}
 </style>
 </head>
 <body>
