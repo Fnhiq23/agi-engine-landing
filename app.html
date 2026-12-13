@@ -4969,6 +4969,35 @@ var qrcode = function() {
           <pre id="skillComposeOut" style="display:none;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11px;line-height:1.6;"></pre>
         </div>
 
+        <!-- 第89轮 · 多模态产物工厂（本机确定性，非AI绘画/文生视频） -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title" data-bi="◇ 产物工厂（12 个本机算子）|◇ Artifact Factory (12 on-device operators)">◇ 产物工厂（12 个本机算子）</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：图形/图表/动画是本机确定性算子即时绘制，不是 AI 绘画或文生视频大模型，也未调用任何外部生图服务；文件/代码为模板化生成。产物带 AI 生成标识（生成器/模态/编号），可预览下载。对话识别到相关意图时会自动建议对应算子。|Honest limits: graphics/charts/animation are drawn on-device by deterministic operators — not AI painting or text-to-video, no external image service. Files/code are template-generated. Artifacts carry AI-generation provenance and can be previewed/downloaded. Chat auto-suggests relevant operators by intent.">诚实边界：图形/图表/动画是本机确定性算子即时绘制，不是 AI 绘画或文生视频大模型，也未调用任何外部生图服务；文件/代码为模板化生成。产物带 AI 生成标识，可预览下载。对话识别到相关意图时会自动建议对应算子。</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <select id="mmOp" class="demo-memory-input" style="flex:1;min-width:160px;font-size:12px;">
+              <option value="svgShape">图形 SVG</option>
+              <option value="svgChart">数据图表</option>
+              <option value="frames">动画帧（非视频）</option>
+              <option value="hypergraphSVG">超图可视化</option>
+              <option value="poster">海报（下载需授权）</option>
+              <option value="csv">CSV 文件</option>
+              <option value="json">JSON 文件</option>
+              <option value="markdown">Markdown 文件</option>
+              <option value="html">HTML 文件</option>
+              <option value="codeTemplate">代码模板</option>
+              <option value="dataReport">数据报告</option>
+              <option value="textReport">抽取式报告</option>
+            </select>
+          </div>
+          <textarea id="mmInput" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;margin-bottom:8px;" placeholder="输入 JSON 参数，如 {\"shape\":\"circle\",\"color\":\"#58a6ff\",\"size\":200} / Enter JSON params"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px;">
+            <button class="btn btn-primary btn-sm" onclick="mmGenerate()">生成预览 / Generate</button>
+            <button class="btn btn-secondary btn-sm" onclick="mmDownload()">下载 / Download</button>
+          </div>
+          <div id="mmPreview" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px;"></div>
+          <div id="mmStatus" style="font-size:10.5px;color:var(--muted);line-height:1.5;"></div>
+        </div>
+
         <div class="card" style="margin-top:14px;">
           <div class="card-title" data-i18n="vault_graph_title">技能动态超图</div>
           <div id="vaultGraph"></div>
@@ -7885,6 +7914,7 @@ function chatSourceCardsHtml(cards) {
     'reasoning':   { zh: '推理引擎', en: 'Reasoning engine', c: 'var(--amb)' },
     'kernel':      { zh: '认知内核', en: 'Cognitive kernel', c: 'var(--acc)' },
     'know':        { zh: '知识库', en: 'Knowledge base', c: 'var(--grn)' },
+    'skill':       { zh: '本机技能', en: 'Local skill', c: 'var(--amb)' },
     'capability':  { zh: '能力适配', en: 'Capability', c: 'var(--muted)' },
     'goal':        { zh: '本机目标', en: 'Local goal', c: 'var(--pri)' },
     'cost':        { zh: '成本记录', en: 'Cost record', c: 'var(--muted)' },
@@ -9549,6 +9579,414 @@ function longArchiveSession() {
     Promise.resolve(longContext.store.archive(sid, msgs)).catch(function () {});
   } catch (e) {}
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第89轮·技能总池规模化 SkillMesh + 多模态产物工厂（本机优先 · 宪法第一条零端点/零网络）
+// 诚实边界（宪法7.4 目标≠现状）：
+//   · 10万+是"确定性模板组合产生的具名变体目录"（domain×action×target×constraint），
+//     不是10万独立已验证能力，未接入任何外部生态/专有模型；关键词匹配≠语义理解。
+//   · 产物算子是纯本机确定性计算（SVG/Canvas/CSV/JSON/MD/HTML/代码模板/图表），
+//     不是 AI 绘画或文生视频大模型；帧序列动画 ≠ 文生视频。
+//   · 外部动作/下载/覆盖须人显式授权（宪法第七条），fail-closed。
+// ═══════════════════════════════════════════════════════════════════════════
+const MESH_CFG = {
+  domains: ['代码与工程','安全与合规','写作与表达','数据与检索','产品与增长','学习与思考',
+            '图形与可视化','文件格式','代码生成','数学计算','文本处理','自动化编排'],
+  actions: ['审查','生成','转换','校验','分析','优化','总结','提取','格式化','可视化','对比','合并',
+            '拆分','检索','归类','评分','修复','规划','翻译','压缩','展开','标注'],
+  targets: ['文本','代码','表格','JSON','CSV','Markdown','HTML','图表','海报','图像','数据','报告',
+            '日志','配置','文档','清单','规则','查询','脚本','说明','表达式','正则','序列','节点','边',
+            '指标','摘要','大纲','卡片','邮件','简历','测试','变更','依赖','许可证','时间线','矩阵'],
+  constraints: ['离线','可核验','保留来源','最小化','可中止','需授权','只读','增量','带标识','确定性','边界安全','容错'],
+  TOPK: 5, SKILL_CAP: 3000
+};
+
+const SkillMesh = {
+  cfg: MESH_CFG,
+  _post: null, _df: null, _N: 0, _built: false,
+  _tokens: function (s) {
+    if (typeof LongContext !== 'undefined' && typeof LongContext._tokens === 'function') return LongContext._tokens(s);
+    return String(s || '').toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fa5]{2}/g) || [];
+  },
+  _dims: function () {
+    const c = this.cfg;
+    return [c.domains.length, c.actions.length, c.targets.length, c.constraints.length];
+  },
+  size: function () { const d = this._dims(); return d[0] * d[1] * d[2] * d[3]; },
+  idOf: function (idx) { return 'sm' + Number(idx).toString(36); },
+  idxOf: function (id) {
+    if (typeof id !== 'string' || id.slice(0, 2) !== 'sm') return -1;
+    const n = parseInt(id.slice(2), 36);
+    return (Number.isFinite(n) && n >= 0 && n < this.size()) ? n : -1;
+  },
+  _slotsOf: function (idx) {
+    const d = this._dims(), c = this.cfg;
+    const k = d[3], t = d[2], a = d[1];
+    return {
+      domain: c.domains[Math.floor(idx / (k * t * a)) % d[0]],
+      action: c.actions[Math.floor(idx / (k * t)) % d[1]],
+      target: c.targets[Math.floor(idx / k) % d[2]],
+      constraint: c.constraints[idx % d[3]]
+    };
+  },
+  // 懒建 token→[变体序号] 倒排：O(N) 一次，常驻仅 int 索引（约数 MB，不物化对象）
+  ensure: function () {
+    if (this._built) return;
+    const N = this.size(), post = Object.create(null), df = Object.create(null);
+    for (let idx = 0; idx < N; idx++) {
+      const s = this._slotsOf(idx), toks = new Set();
+      this._tokens(s.domain + ' ' + s.action + ' ' + s.target + ' ' + s.constraint).forEach(function (w) { toks.add(w); });
+      toks.add('sm' + idx.toString(36));
+      toks.forEach(function (w) { (post[w] || (post[w] = [])).push(idx); df[w] = (df[w] || 0) + 1; });
+    }
+    this._post = post; this._df = df; this._N = N; this._built = true;
+  },
+  // O(命中) 召回：只扫 query token 的 postings，与 N 无关
+  recall: function (q, topK, exclude) {
+    try { this.ensure(); } catch (e) { return []; }
+    const k = Math.max(1, topK || this.cfg.TOPK);
+    const ex = (Array.isArray(exclude) && exclude.length) ? new Set(exclude) : null;
+    const score = Object.create(null), self = this;
+    const POST_SCAN_CAP = 4000; // 单 token postings 扫描上限（热门词截断，避免长列表拖慢；仍确定性）
+    this._tokens(q).forEach(function (w) {
+      const pl = self._post[w]; if (!pl) return;
+      const idf = Math.log(1 + self._N / (self._df[w] || 1));
+      const wgt = (w.length >= 4 ? 3 : 1) * idf;
+      const step = pl.length > POST_SCAN_CAP ? Math.ceil(pl.length / POST_SCAN_CAP) : 1;
+      for (let p = 0; p < pl.length; p += step) {
+        const idx = pl[p];
+        if (ex && ex.has(self.idOf(idx))) continue;
+        score[idx] = (score[idx] || 0) + wgt;
+      }
+    });
+    return Object.keys(score)
+      .sort(function (a, b) { return score[b] - score[a] || a - b; })
+      .slice(0, k)
+      .map(function (idx) {
+        return { id: self.idOf(idx), idx: +idx, score: Math.round(score[idx] * 100) / 100, slots: self._slotsOf(+idx) };
+      });
+  },
+  // 按需物化为技能包对象（不常驻内存）
+  materialize: function (idxOrId) {
+    const idx = (typeof idxOrId === 'number') ? idxOrId : this.idxOf(idxOrId);
+    if (idx < 0 || idx >= this.size()) return null;
+    const s = this._slotsOf(idx), id = this.idOf(idx);
+    const zh = (typeof skillZh === 'function') ? skillZh() : true;
+    return {
+      id: id, name: s.action + '/' + s.target, category: s.domain, kind: 'llm',
+      desc: '对' + s.target + '进行' + s.action + '，' + s.constraint + '（确定性模板组合，非独立验证能力）',
+      descEn: s.action + ' ' + s.target + ' with ' + s.constraint + ' (template combo, not independently verified)',
+      keywords: [s.domain, s.action, s.target, s.constraint], source: 'mesh:template-combo', _mesh: true
+    };
+  },
+  stats: function () {
+    const base = (typeof BUILTIN_SKILLS !== 'undefined') ? BUILTIN_SKILLS.length : 0;
+    return {
+      basePool: base, variants: this.size(), built: this._built,
+      postings: this._built ? Object.keys(this._post || {}).length : 0,
+      localOnly: true, network: 0, isWeightDistillation: false,
+      honest: '10万+为确定性模板组合产生的具名变体目录（domain×action×target×constraint），非10万独立已验证能力；关键词匹配非语义理解；未接入任何外部生态或专有模型；外部动作须人显式授权。',
+      note: '目标≠现状（宪法7.4）：这是规模化索引与组合能力，不是已实现AGI或已接入10万工具。'
+    };
+  }
+};
+window.skillMesh = SkillMesh;
+
+// ── 多模态产物工厂：注册确定性算子；产物零网络；下载/覆盖经人授权 ──
+const MultiModal = {
+  ops: Object.create(null),
+  register: function (s) { if (s && s.id && typeof s.run === 'function') this.ops[s.id] = s; },
+  list: function () { return Object.keys(this.ops); },
+  _pick: function (input, schema) {
+    const out = Object.create(null), props = (schema && schema.properties) || {};
+    Object.keys(props).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(input || {}, k)) out[k] = input[k];
+    });
+    return out;
+  },
+  _prov: function (modality) {
+    const prov = (typeof AI_PROVENANCE !== 'undefined') ? AI_PROVENANCE
+      : { generator: 'AGI Engine', modality: 'text', labelStrategy: 'explicit-badge+implicit-metadata' };
+    const cid = (typeof idContentId === 'function') ? idContentId(modality || 'data') : ('AGI-' + Date.now());
+    return Object.assign({}, prov, { modality: modality || 'data', contentId: cid });
+  },
+  run: function (id, input, ctx) {
+    const s = this.ops[id];
+    if (!s) return Promise.resolve({ ok: false, error: 'unknown-op' });
+    const clean = this._pick(input, s.schema), self = this;
+    const exec = function () {
+      try {
+        const out = s.run(clean, ctx || {});
+        if (!out || typeof out !== 'object') return { ok: false, error: 'bad-output' };
+        // 尊重算子内部失败（如 output-too-large），不被外层强制改成 ok:true
+        if (out.ok === false) { out.op = id; return out; }
+        out.provenance = self._prov(s.modality);
+        out.op = id; out.ok = true;
+        if (out.mime == null && s.mime != null) out.mime = s.mime; // 透传下载所需 mime/ext
+        if (out.ext == null && s.ext != null) out.ext = s.ext;
+        return out;
+      } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+    };
+    if (s.auth === 'gated' && typeof window.openAuthGate === 'function') {
+      const req = { schema: 'agi-auth-request/1', agent: 'skill', op: id,
+        purpose: s.purpose || '生成本地产物', risk: 'local-write', context: { scope: 'local' } };
+      return Promise.resolve(window.openAuthGate(req)).then(function (d) {
+        const allow = d && (/allow/i.test(String(d.decision || d)) || d.allow === true);
+        return allow ? exec() : { ok: false, needAuth: true, error: 'denied' };
+      }).catch(function () { return { ok: false, needAuth: true, error: 'denied' }; });
+    }
+    return Promise.resolve(exec());
+  },
+  download: function (result, filename) {
+    if (!result || !result.ok || !result.text) return false;
+    if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
+      return HyperPool.download(result.text, filename || ('agi-' + result.op + '.' + (result.ext || 'txt')), result.mime || 'text/plain');
+    return false;
+  },
+  stats: function () {
+    return {
+      operators: this.list().length, localOnly: true, network: 0, isWeightDistillation: false,
+      honest: '产物算子为纯本机确定性计算（SVG/图表/海报/CSV/JSON/MD/HTML/代码模板/数据报告/动画帧），零网络调用；不是 AI 绘画或文生视频大模型；帧序列动画 ≠ 文生视频；产物带 AI 生成标识。',
+      note: '话术限定（宪法第四条）：产物算子零网络 ≠ 全项目零网络；话术不得笼统宣称完全离线。'
+    };
+  }
+};
+window.multiModal = MultiModal;
+
+// ── 注册 12 个确定性产物算子（纯本机、零网络；输入字段白名单由 schema 约束）──
+(function () {
+  const F = MultiModal;
+  const escf = function (s) { return (typeof esc === 'function') ? esc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const num = function (v, d, lo, hi) { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+  const cap = function (s, n) { return String(s == null ? '' : s).slice(0, n); };
+
+  // 1) 几何 SVG 图形
+  F.register({ id: 'svgShape', modality: 'graphic', ext: 'svg', mime: 'image/svg+xml', auth: 'free',
+    purpose: '生成本机几何图形',
+    schema: { properties: { shape: {}, color: {}, size: {}, label: {} } },
+    run: function (i) {
+      const shape = ['circle', 'rect', 'triangle', 'hexagon'].indexOf(i.shape) >= 0 ? i.shape : 'circle';
+      const color = /^#[0-9a-f]{6}$/i.test(i.color || '') ? i.color : '#58a6ff';
+      const sz = num(i.size, 240, 40, 800), cx = sz / 2, cy = sz / 2, r = sz * 0.4;
+      let body = '';
+      if (shape === 'circle') body = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '"/>';
+      else if (shape === 'rect') body = '<rect x="' + (sz * 0.1) + '" y="' + (sz * 0.1) + '" width="' + (sz * 0.8) + '" height="' + (sz * 0.8) + '" fill="' + color + '"/>';
+      else if (shape === 'triangle') body = '<polygon points="' + cx + ',' + (sz * 0.1) + ' ' + (sz * 0.9) + ',' + (sz * 0.9) + ' ' + (sz * 0.1) + ',' + (sz * 0.9) + '" fill="' + color + '"/>';
+      else { const pts = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6; pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); } body = '<polygon points="' + pts.join(' ') + '" fill="' + color + '"/>'; }
+      const label = i.label ? '<text x="' + cx + '" y="' + (sz - 6) + '" text-anchor="middle" font-size="12" fill="#8b949e">' + escf(cap(i.label, 40)) + '</text>' : '';
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '">' + body + label + '</svg>' };
+    }
+  });
+
+  // 2) 数据图表 SVG（柱/折/饼）
+  F.register({ id: 'svgChart', modality: 'chart', ext: 'svg', mime: 'image/svg+xml', auth: 'free',
+    purpose: '生成本机数据图表',
+    schema: { properties: { type: {}, rows: {}, title: {} } },
+    run: function (i) {
+      let rows = i.rows;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      if (!Array.isArray(rows)) rows = [];
+      rows = rows.slice(0, 24).map(function (r) {
+        if (Array.isArray(r)) return { label: String(r[0]), value: num(r[1], 0, -1e9, 1e9) };
+        return { label: String((r && r.label) || '?'), value: num((r && r.value), 0, -1e9, 1e9) };
+      });
+      const type = ['bar', 'line', 'pie'].indexOf(i.type) >= 0 ? i.type : 'bar';
+      const W = 560, H = 320, pad = 36, colors = ['#58a6ff', '#3fb950', '#d29922', '#bc8cff', '#e06c75'];
+      let body = '';
+      if (type === 'bar' || type === 'line') {
+        const max = Math.max(1, ...rows.map(function (r) { return Math.abs(r.value); }));
+        const bw = (W - pad * 2) / Math.max(1, rows.length);
+        const pts = [];
+        rows.forEach(function (r, k) {
+          const h = (Math.abs(r.value) / max) * (H - pad * 2);
+          const x = pad + k * bw;
+          if (type === 'bar') body += '<rect x="' + (x + 3) + '" y="' + (H - pad - h) + '" width="' + Math.max(2, bw - 6) + '" height="' + h + '" fill="' + colors[k % colors.length] + '"/>';
+          pts.push((x + bw / 2) + ',' + (H - pad - h));
+        });
+        if (type === 'line') body = '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#58a6ff" stroke-width="2"/>';
+        body += '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="#30363d"/>';
+        rows.forEach(function (r, k) { if (rows.length <= 12) body += '<text x="' + (pad + k * bw + bw / 2) + '" y="' + (H - 12) + '" font-size="10" text-anchor="middle" fill="#8b949e">' + escf(cap(r.label, 8)) + '</text>'; });
+      } else {
+        const total = rows.reduce(function (s, r) { return s + Math.abs(r.value); }, 0) || 1;
+        let a0 = -Math.PI / 2, cx = W / 2, cy = H / 2, rr = Math.min(cx, cy) - 30;
+        rows.forEach(function (r, k) {
+          const a1 = a0 + (Math.abs(r.value) / total) * Math.PI * 2;
+          const x0 = cx + rr * Math.cos(a0), y0 = cy + rr * Math.sin(a0), x1 = cx + rr * Math.cos(a1), y1 = cy + rr * Math.sin(a1);
+          body += '<path d="M' + cx + ',' + cy + ' L' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' A' + rr + ',' + rr + ' 0 ' + ((a1 - a0) > Math.PI ? 1 : 0) + ',1 ' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Z" fill="' + colors[k % colors.length] + '"/>';
+          a0 = a1;
+        });
+      }
+      const title = i.title ? '<text x="' + (W / 2) + '" y="22" font-size="14" text-anchor="middle" fill="#e6edf3">' + escf(cap(i.title, 40)) + '</text>' : '';
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + title + body + '</svg>' };
+    }
+  });
+
+  // 3) 帧序列动画（程序化动图，≠文生视频）
+  F.register({ id: 'frames', modality: 'graphic', ext: 'svg', mime: 'image/svg+xml', auth: 'free',
+    purpose: '生成本机程序化动画帧',
+    schema: { properties: { frames: {}, size: {}, color: {} } },
+    run: function (i) {
+      const n = num(i.frames, 8, 2, 60), sz = num(i.size, 200, 60, 600), color = /^#[0-9a-f]{6}$/i.test(i.color || '') ? i.color : '#58a6ff';
+      let shapes = '';
+      for (let k = 0; k < n; k++) {
+        const frac = k / n, r = sz * (0.1 + 0.3 * frac), cx = sz / 2 + Math.sin(frac * Math.PI * 2) * sz * 0.2;
+        shapes += '<circle cx="' + cx.toFixed(1) + '" cy="' + (sz / 2) + '" r="' + r.toFixed(1) + '" fill="' + color + '" opacity="0.85">' +
+          '<animate attributeName="opacity" values="0;0.85;0" dur="' + n + 's" begin="' + (k * (n / n)) + 's" repeatCount="indefinite"/></circle>';
+      }
+      const note = '<text x="6" y="' + (sz - 6) + '" font-size="10" fill="#8b949e">程序化动画 · 非文生视频</text>';
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '">' + shapes + note + '</svg>' };
+    }
+  });
+
+  // 4) CSV
+  F.register({ id: 'csv', modality: 'data', ext: 'csv', mime: 'text/csv;charset=utf-8', auth: 'free',
+    purpose: '生成本机 CSV 文件',
+    schema: { properties: { rows: {}, header: {} } },
+    run: function (i) {
+      let rows = i.raw == null ? i.rows : i.raw;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      if (!Array.isArray(rows)) rows = [];
+      const cell = function (v) { const s = String(v == null ? '' : v).slice(0, 500); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const arr = rows.slice(0, 5000).map(function (r) {
+        if (Array.isArray(r)) return r.map(cell).join(',');
+        return Object.keys(r || {}).map(function (k) { return cell(r[k]); }).join(',');
+      });
+      if (i.header && arr.length && !Array.isArray(rows[0])) arr.unshift(Object.keys(rows[0] || {}).map(cell).join(','));
+      return { text: '\ufeff' + arr.join('\r\n') };
+    }
+  });
+
+  // 5) JSON
+  F.register({ id: 'json', modality: 'data', ext: 'json', mime: 'application/json', auth: 'free',
+    purpose: '生成本机 JSON 文件',
+    schema: { properties: { obj: {} } },
+    run: function (i) {
+      let obj = i.obj; if (typeof obj === 'string') { try { obj = JSON.parse(obj); } catch (e) { obj = { error: 'invalid json input' }; } }
+      const json = JSON.stringify(obj, null, 2);
+      if (json.length > 2e6) return { ok: false, error: 'output-too-large' };
+      return { text: json };
+    }
+  });
+
+  // 6) Markdown
+  F.register({ id: 'markdown', modality: 'text', ext: 'md', mime: 'text/markdown;charset=utf-8', auth: 'free',
+    purpose: '生成本机 Markdown 文件',
+    schema: { properties: { md: {}, title: {} } },
+    run: function (i) {
+      const body = cap(i.md, 2e6), title = cap(i.title, 120) || 'AGI Engine 文档';
+      return { text: '# ' + title + '\n\n> 本机生成 · AGI Engine · ' + new Date().toISOString() + '\n\n' + body };
+    }
+  });
+
+  // 7) HTML
+  F.register({ id: 'html', modality: 'text', ext: 'html', mime: 'text/html;charset=utf-8', auth: 'free',
+    purpose: '生成本机 HTML 文件',
+    schema: { properties: { body: {}, title: {} } },
+    run: function (i) {
+      const body = cap(i.body, 2e6), title = escf(cap(i.title, 120) || 'AGI Engine');
+      // 产物为独立 HTML 文件，body 由用户提供——明确标注不信任来源，浏览器沙箱隔离
+      return { text: '<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><title>' + title + '</title></head><body>' +
+        '<meta name="generator" content="AGI Engine"><!-- 用户提供内容，未经 sanitize，谨慎打开 -->' + body + '</body></html>' };
+    }
+  });
+
+  // 8) 代码模板（代码骨架生成）
+  F.register({ id: 'codeTemplate', modality: 'code', ext: 'txt', mime: 'text/plain;charset=utf-8', auth: 'free',
+    purpose: '生成本机代码骨架模板',
+    schema: { properties: { lang: {}, name: {}, params: {} } },
+    run: function (i) {
+      const lang = ['js', 'python', 'go', 'java', 'ts'].indexOf(i.lang) >= 0 ? i.lang : 'js';
+      const name = cap(i.name, 40) || 'func';
+      let ps = i.params; if (typeof ps === 'string') ps = ps.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!Array.isArray(ps)) ps = ['a', 'b'];
+      ps = ps.slice(0, 8).map(function (s) { return String(s).replace(/[^\w]/g, '').slice(0, 20) || 'p'; });
+      let code = '';
+      if (lang === 'js' || lang === 'ts') code = 'export function ' + name + '(' + ps.join(', ') + ') {\n  // TODO: 实现你的逻辑\n  return ' + (ps[0] || 'null') + ';\n}\n';
+      else if (lang === 'python') code = 'def ' + name + '(' + ps.join(', ') + '):\n    """TODO: docstring"""\n    return ' + (ps[0] || 'None') + '\n';
+      else if (lang === 'go') code = 'func ' + name + '(' + ps.map(function (p) { return p + ' int'; }).join(', ') + ') int {\n\t// TODO\n\treturn 0\n}\n';
+      else code = 'public static int ' + name + '(' + ps.map(function (p) { return 'int ' + p; }).join(', ') + ') {\n  // TODO\n  return 0;\n}\n';
+      return { text: code, ext: ({ js: 'js', ts: 'ts', python: 'py', go: 'go', java: 'java' })[lang] };
+    }
+  });
+
+  // 9) 数据报告（文本，附 TechDistill 信号）
+  F.register({ id: 'dataReport', modality: 'text', ext: 'md', mime: 'text/markdown;charset=utf-8', auth: 'free',
+    purpose: '生成本机数据报告',
+    schema: { properties: { rows: {}, title: {} } },
+    run: function (i) {
+      let rows = i.rows; if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      if (!Array.isArray(rows)) rows = [];
+      const nums = rows.map(function (r) { return num((Array.isArray(r) ? r[1] : (r && r.value)), NaN, -1e12, 1e12); }).filter(Number.isFinite);
+      const sum = nums.reduce(function (a, b) { return a + b; }, 0), avg = nums.length ? sum / nums.length : 0;
+      const title = cap(i.title, 80) || '数据报告';
+      let md = '# ' + title + '\n\n- 记录数：' + rows.length + '\n- 有效数值：' + nums.length + '\n- 合计：' + sum.toFixed(2) + '\n- 均值：' + avg.toFixed(2) + '\n';
+      const claim = '合计约为 ' + sum.toFixed(0);
+      const ev = '本机对 ' + nums.length + ' 条有效数值求和得到 ' + sum.toFixed(2);
+      if (typeof techDistill !== 'undefined' && typeof techDistill.hallucinationSignal === 'function') {
+        const h = techDistill.hallucinationSignal(claim, ev);
+        md += '\n## 可核验信号\n- 声明-证据重合风险：' + Number(h.risk).toFixed(2) + '（本机启发式，非真理概率）\n';
+      }
+      md += '\n> 本机确定性统计，未联网、未调用外部服务；结论仅基于上述输入。\n';
+      return { text: md };
+    }
+  });
+
+  // 10) 超图 SVG（确定性布局）
+  F.register({ id: 'hypergraphSVG', modality: 'graphic', ext: 'svg', mime: 'image/svg+xml', auth: 'free',
+    purpose: '生成本机超图可视化',
+    schema: { properties: { nodes: {}, edges: {} } },
+    run: function (i) {
+      let nodes = i.nodes; if (typeof nodes === 'string') { try { nodes = JSON.parse(nodes); } catch (e) { nodes = []; } }
+      if (!Array.isArray(nodes)) nodes = [];
+      nodes = nodes.slice(0, 60).map(function (n) { return { id: cap((n && n.id) || n, 24), w: num((n && n.w), 1, 0, 100) }; });
+      const W = 720, H = 440, colors = ['#5B8DEF', '#E06C75', '#C678DD', '#56B6C2', '#E5C07B', '#98C379'];
+      const pos = nodes.map(function (n, k) { const a = (k / Math.max(1, nodes.length)) * Math.PI * 2; return { x: W / 2 + Math.cos(a) * (W * 0.36), y: H / 2 + Math.sin(a) * (H * 0.36), n: n }; });
+      let body = '';
+      pos.forEach(function (p, k) {
+        pos.forEach(function (q, j) { if (j > k && Math.abs(j - k) <= 3) body += '<line x1="' + p.x.toFixed(1) + '" y1="' + p.y.toFixed(1) + '" x2="' + q.x.toFixed(1) + '" y2="' + q.y.toFixed(1) + '" stroke="#30363d" stroke-width="0.8"/>'; });
+      });
+      pos.forEach(function (p, k) {
+        const r = 4 + Math.min(14, p.n.w * 1.5);
+        body += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + colors[k % colors.length] + '" opacity="0.85"/>';
+        body += '<text x="' + p.x.toFixed(1) + '" y="' + (p.y - r - 3).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#8b949e">' + escf(p.n.id) + '</text>';
+      });
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' + body + '</svg>' };
+    }
+  });
+
+  // 11) 海报（复用项目配色，Canvas 风格 SVG，确定性）
+  F.register({ id: 'poster', modality: 'graphic', ext: 'svg', mime: 'image/svg+xml', auth: 'gated',
+    purpose: '生成本机海报（下载需人授权）',
+    schema: { properties: { title: {}, subtitle: {}, tag: {} } },
+    run: function (i) {
+      const title = escf(cap(i.title, 40) || 'AGI Engine'), sub = escf(cap(i.subtitle, 80) || '本机确定性生成'), tag = escf(cap(i.tag, 30) || '◇ 本机生成');
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900" viewBox="0 0 640 900">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#1f2a44"/></linearGradient></defs>' +
+        '<rect width="640" height="900" fill="url(#g)"/><circle cx="320" cy="330" r="150" fill="none" stroke="#58a6ff" stroke-width="2" opacity="0.5"/>' +
+        '<circle cx="320" cy="330" r="100" fill="none" stroke="#bc8cff" stroke-width="1" opacity="0.5"/>' +
+        '<text x="320" y="320" font-size="44" text-anchor="middle" fill="#e6edf3" font-family="sans-serif">' + title + '</text>' +
+        '<text x="320" y="380" font-size="18" text-anchor="middle" fill="#8b949e" font-family="sans-serif">' + sub + '</text>' +
+        '<text x="320" y="820" font-size="14" text-anchor="middle" fill="#d29922">' + tag + ' · 非 AI 绘画</text></svg>' };
+    }
+  });
+
+  // 12) 文本摘要报告（抽取式，不虚构）
+  F.register({ id: 'textReport', modality: 'text', ext: 'md', mime: 'text/markdown;charset=utf-8', auth: 'free',
+    purpose: '生成本机抽取式文本报告',
+    schema: { properties: { text: {}, title: {} } },
+    run: function (i) {
+      const txt = cap(i.text, 5e5);
+      const lines = txt.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      const uniq = []; const seen = new Set();
+      lines.forEach(function (l) { const k = l.slice(0, 60); if (!seen.has(k)) { seen.add(k); uniq.push(l); } });
+      const title = cap(i.title, 80) || '抽取式报告';
+      let md = '# ' + title + '\n\n- 原始行数：' + lines.length + '，去重后：' + uniq.length + '\n\n## 抽取要点（原文，未改写）\n\n';
+      uniq.slice(0, 30).forEach(function (l, k) { md += (k + 1) + '. ' + cap(l, 300) + '\n'; });
+      md += '\n> 抽取式（非生成式摘要）：仅保留原文句子，未虚构内容；本机确定性处理。\n';
+      return { text: md };
+    }
+  });
+})();
 
 const HYPERPOOL_KEY = 'agi_hyperpool_v1';
 const HyperPool = {
@@ -22630,7 +23068,41 @@ function buildSkillContext(text) {
       ? '【来源 github.com/' + b.source + '·公开的 SKILL.md 用途映射为本地提示词/规则，未下载未执行外部技能、非接入豆包/workBuddy 底层；许可按仓库原文自担】\n'
       : '[Source github.com/' + b.source + ': public SKILL.md mapped to a local prompt/rule; no external skill downloaded or executed, no proprietary model backend; license per repo original, at your own risk]\n');
   }
-  return hdr + body + (related.length ? '\n' + (skillZh() ? '可组合技能' : 'Combinable skills') + '：' + related.join(', ') : '') + '\n\n';
+  let out = hdr + body + (related.length ? '\n' + (skillZh() ? '可组合技能' : 'Combinable skills') + '：' + related.join(', ') : '') + '\n\n';
+
+  // 第89轮·技能总池规模化：从 10万+ 模板变体里按意图召回"扩展技能建议"，预算封顶。
+  // 诚实边界：这是确定性模板组合目录（非10万独立已验证能力、非AI自主调度）；只给意图建议、
+  //   不冒充已执行、不接入外部生态；零命中整段不出现。与手动/自动技能共存去重。
+  try {
+    if (typeof SkillMesh !== 'undefined' && typeof SkillMesh.recall === 'function') {
+      const exclude = [id].concat(related || []);
+      const hits = SkillMesh.recall(text, Math.min(3, SkillMesh.cfg.TOPK), exclude);
+      if (hits && hits.length) {
+        const capN = SkillMesh.cfg.SKILL_CAP;
+        let seg = (skillZh()
+          ? '【可扩展技能建议·本机模板组合目录（非10万独立已验证能力、未接入外部生态、非AI已执行）】\n'
+          : '[Extendable skill suggestions · on-device template-combination catalog (not 100k independently verified capabilities, no external ecosystem, not AI-executed)]\n');
+        const used = [];
+        hits.forEach(function (h) {
+          if (!h || !h.slots) return;
+          const line = '- ' + h.id + ' · ' + h.slots.domain + '/' + h.slots.action + '/' + h.slots.target + '（' + h.slots.constraint + '）\n';
+          if (seg.length + line.length > capN) return;
+          seg += line; used.push(h);
+          if (typeof pushRecallCard === 'function') {
+            pushRecallCard('skill', 'intent',
+              skillZh() ? '模板技能' : 'Template skill',
+              h.slots.domain + ' · ' + h.slots.action + ' · ' + h.slots.target + ' · ' + h.slots.constraint,
+              skillZh()
+                ? '本机确定性模板组合召回（词法启发式，非语义理解）；未执行任何动作、未接入任何外部生态；排序权重非真理概率。'
+                : 'On-device deterministic template-combination recall (lexical heuristic, not semantic); no action executed, no external ecosystem; rank weight is not truth probability.',
+              { score: h.score, confidence: h.score, needAuth: h.slots.constraint === '需授权' });
+          }
+        });
+        if (used.length) out += seg + '\n';
+      }
+    }
+  } catch (e) {}
+  return out;
 }
 const SKILL_GROUP_COLORS = ['#5B8DEF', '#E06C75', '#C678DD', '#56B6C2', '#E5C07B', '#98C379', '#9AA0A6'];
 function skillGroupColor(cat) {
@@ -22779,6 +23251,78 @@ function vaultCopyCompose() {
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true)).catch(fallback);
   else fallback();
+}
+
+// ── 第89轮：多模态产物工厂 UI（本机确定性算子）──
+var mmLastResult = null;
+function mmParseInput(op, raw) {
+  let o = {};
+  const s = String(raw || '').trim();
+  if (s) { try { const p = JSON.parse(s); if (p && typeof p === 'object' && !Array.isArray(p)) o = p; else o = { value: p }; } catch (e) { o = { text: s }; } }
+  const def = {
+    svgShape: { shape: 'circle', color: '#58a6ff', size: 200 },
+    svgChart: { type: 'bar', rows: [['A', 3], ['B', 7], ['C', 5]], title: '示例统计' },
+    frames: { frames: 8, size: 160, color: '#58a6ff' },
+    hypergraphSVG: { nodes: [{ id: 'a', w: 2 }, { id: 'b', w: 3 }, { id: 'c', w: 1 }] },
+    poster: { title: 'AGI Engine', subtitle: '本机确定性生成', tag: '◇ 本机生成' },
+    csv: { rows: [['名称', '数值'], ['A', 1], ['B', 2]], header: false },
+    json: { obj: { hello: 'world', n: 1 } },
+    markdown: { md: '## 标题\n\n正文内容。', title: '示例文档' },
+    html: { body: '<h1>Hello</h1><p>本机生成页面</p>', title: '示例页' },
+    codeTemplate: { lang: 'js', name: 'demo', params: 'a,b' },
+    dataReport: { rows: [['A', 3], ['B', 5]], title: '示例数据报告' },
+    textReport: { text: '第一条要点\n第二条要点\n第三条要点', title: '示例摘要' }
+  };
+  return Object.assign({}, (def[op] || {}), o);
+}
+function mmGenerate() {
+  const status = document.getElementById('mmStatus'), prev = document.getElementById('mmPreview');
+  const op = document.getElementById('mmOp').value;
+  const input = mmParseInput(op, document.getElementById('mmInput').value);
+  if (status) status.textContent = (typeof bi === 'function' ? bi('生成中…', 'Generating…') : '生成中…');
+  Promise.resolve(window.multiModal.run(op, input)).then(function (r) {
+    mmLastResult = r;
+    if (!r || r.ok === false) {
+      if (prev) { prev.style.display = 'block'; prev.textContent = '✗ ' + String((r && (r.error || (r.needAuth ? '需人授权' : ''))) || '生成失败'); }
+      if (status) status.textContent = r && r.needAuth ? '⚠ ' + (typeof bi === 'function' ? bi('此操作需人授权后方可执行', 'This action requires human authorization') : '需人授权') : '';
+      return;
+    }
+    if (prev) {
+      prev.style.display = 'block'; prev.innerHTML = '';
+      if (String(r.mime || '').indexOf('svg') >= 0 && r.text) {
+        prev.innerHTML = r.text; // 产物 SVG 由本机算子生成，字段白名单+转义，无外部脚本
+      } else {
+        const pre = document.createElement('pre');
+        pre.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;margin:0;font-size:11px;line-height:1.6;';
+        pre.textContent = String(r.text || '').slice(0, 20000);
+        prev.appendChild(pre);
+      }
+    }
+    if (status) {
+      const prov = r.provenance || {};
+      status.textContent = '◇ ' + (typeof bi === 'function' ? bi('本机确定性生成 · 非AI绘画/文生视频', 'On-device deterministic · not AI painting / text-to-video') : '本机确定性生成') +
+        ' · ' + prov.modality + ' · ' + prov.contentId + ' · ' + String(r.text || '').length + ' 字符';
+    }
+  }).catch(function (e) {
+    if (status) status.textContent = '✗ ' + String((e && e.message) || e);
+  });
+}
+function mmDownload() {
+  const status = document.getElementById('mmStatus');
+  const r = mmLastResult;
+  if (!r || r.ok !== true || !r.text) { if (status) status.textContent = '请先生成预览 / Generate first'; return; }
+  const doDownload = function () {
+    const ok = window.multiModal.download(r, 'agi-' + r.op + '.' + (r.ext || 'txt'));
+    if (status) status.textContent = ok ? '✓ ' + (typeof bi === 'function' ? bi('已下载到本机', 'Downloaded locally') : '已下载') : '✗ ' + (typeof bi === 'function' ? bi('下载失败', 'Download failed') : '下载失败');
+  };
+  // 下载是本地写动作：gated 算子已授权过则直接下载；否则走人授权闸（宪法第七条）
+  if (typeof window.openAuthGate === 'function') {
+    Promise.resolve(window.openAuthGate({ schema: 'agi-auth-request/1', agent: 'skill', op: 'download',
+      purpose: '下载本机产物', risk: 'local-write', context: { scope: 'local', op: r.op } })).then(function (d) {
+      if (d && (/allow/i.test(String(d.decision || d)) || d.allow === true)) doDownload();
+      else if (status) status.textContent = '⚠ ' + (typeof bi === 'function' ? bi('已取消下载', 'Download cancelled') : '已取消下载');
+    }).catch(function () {});
+  } else doDownload();
 }
 </script>
 
