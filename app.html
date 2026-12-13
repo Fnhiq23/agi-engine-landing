@@ -4763,7 +4763,7 @@ var qrcode = function() {
 
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;" open>
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="③ 诚信门 · 宪法红线机器化（核心）|③ Integrity gate · machine-checked constitution (core)">③ 诚信门 · 宪法红线机器化（核心）</summary>
-                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="把宪法诚信边界变成机器可检查的静态扫描器：命中夸大措辞（定理证明/物理新发现/因果发现/意识/AGI/思维链/本地推理/保密端点/确权提现）即降级表述或剔除。只挡显性措辞，不保证语义诚实。|Turns constitutional integrity into a machine-checkable scanner: hits on exaggeration (theorem proof / physics discovery / causal discovery / consciousness / AGI / chain-of-thought / local inference / secret endpoints / ownership-withdrawal) are downgraded or dropped. Blocks overt wording only, not semantic honesty.">把宪法诚信边界变成机器可检查的静态扫描器：命中夸大措辞（定理证明/物理新发现/因果发现/意识/AGI/思维链/本地推理/保密端点/确权提现）即降级表述或剔除。只挡显性措辞，不保证语义诚实。</div>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="把宪法诚信边界变成机器可检查的静态扫描器：命中虚假夸大主张（定理证明/物理新发现/因果发现/本地推理/保密端点/确权提现）即降级或剔除；对意识/AGI/自主智能仅拦截「谎称已实现、已涌现」，如实标注当前能力或表达发展目标不受影响（宪法第六、七条）。只挡显性措辞，不保证语义诚实。|Turns constitutional integrity into a machine-checkable scanner: false exaggeration claims (theorem proof / physics discovery / causal discovery / local inference / secret endpoints / ownership-withdrawal) are downgraded or dropped; for consciousness/AGI/autonomy it only blocks false 'already achieved/emerged' claims — honest current-state labels and development goals are unaffected (Constitution art.6/7). Blocks overt wording only, not semantic honesty.">把宪法诚信边界变成机器可检查的静态扫描器：命中虚假夸大主张（定理证明/物理新发现/因果发现/本地推理/保密端点/确权提现）即降级或剔除；对意识/AGI/自主智能仅拦截「谎称已实现、已涌现」，如实标注当前能力或表达发展目标不受影响（宪法第六、七条）。只挡显性措辞，不保证语义诚实。</div>
                 <textarea id="ckIntegrityText" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;margin-bottom:6px;" placeholder="输入一段可能夸大的文本来扫描" data-bi-ph="待扫描文本|Text to scan"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="CognitiveKernel.uiIntegrityScan()" data-bi="⚑ 扫描诚信|⚑ Scan integrity">⚑ 扫描诚信</button>
@@ -4802,6 +4802,13 @@ var qrcode = function() {
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiAtlas()" data-bi="◎ 绘制全景图|◎ Draw atlas">◎ 绘制全景图</button>
                 </div>
                 <div id="ckAtlasCanvas" style="font-size:11.5px;line-height:1.7;"></div>
+              </details>
+
+              <!-- 第83轮·宪法第七条产品化叙事：AGI目标 + 人作为授权判定主体 + 目标≠现状（诚实边界） -->
+              <details style="background:var(--card);border-radius:9px;padding:10px;margin-top:9px;border-color:var(--acc);">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="◎ AGI 目标与人环路 · 项目方向（宪法第七条）|◎ AGI goal & human-in-the-loop · project direction (Constitution art.7)">◎ AGI 目标与人环路 · 项目方向（宪法第七条）</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:7px;" data-bi="目标：本项目以通用人工智能（AGI）为长期目标之一，支持所有模块、技术、服务、执行、运营向自主智能化演进。人始终是授权与判定的主体与节点：任何自主行为都经你授权、由你判定、可随时撤回或中止；外部动作一律显式确认，不静默执行。|Goal: AGI is one of this project's long-term goals; all modules, technology, services, execution and operations evolve toward autonomous intelligence. You remain the authorization and judgment subject/node: every autonomous act is authorized and judged by you, revocable and stoppable at any time; external actions always require explicit confirmation, never silent execution.">目标：本项目以通用人工智能（AGI）为长期目标之一，支持所有模块、技术、服务、执行、运营向自主智能化演进。人始终是授权与判定的主体与节点：任何自主行为都经你授权、由你判定、可随时撤回或中止；外部动作一律显式确认，不静默执行。</div>
+                <div style="font-size:10.5px;color:var(--amb);line-height:1.7;margin-top:6px;padding:6px 8px;border-left:2px solid var(--amb);background:var(--bg);border-radius:4px;" data-bi="目标 ≠ 现状：当前是本机确定性记忆与编排底座，尚未实现 AGI，此处如实标注（诚实，不是贬低）；任何真实具备、可独立验证的自主能力都会如实命名、不降级。治理原语（治理闸/反思/记忆动力学）已具备结构基础，均需显式触发、无后台进程。|Goal ≠ status: this is an on-device deterministic memory & orchestration base, AGI is not achieved — stated honestly (honesty, not belittling); any real, independently verifiable autonomous capability is named as such, not downgraded. Governance primitives (guard gate / reflection / memory dynamics) have structural foundations, all explicitly triggered, no background processes.">目标 ≠ 现状：当前是本机确定性记忆与编排底座，尚未实现 AGI，此处如实标注（诚实，不是贬低）；任何真实具备、可独立验证的自主能力都会如实命名、不降级。治理原语（治理闸/反思/记忆动力学）已具备结构基础，均需显式触发、无后台进程。</div>
               </details>
 
             <!-- 第74轮 · 外部能力适配层 CapabilityAdapt：把生态确定性能力安全接入大脑 -->
@@ -17356,7 +17363,8 @@ function buildPersonalContext(query, opts) {
       } catch (e) {}
     });
     // 第73轮·认知内核：诚信门作为所有注入内容的唯一机器出口。
-    // 对已注入的各段做一次静态合规扫描：命中宪法红线（定理证明/因果发现/意识/本地推理等）即降级表述；
+    // 对已注入的各段做一次静态合规扫描：命中宪法红线（定理证明/因果发现/本地推理等；意识/AGI/自主智能
+    // 依宪法第六、七条不作红线，仅挡"谎称已实现/已涌现"，如实标注或表达发展目标不受影响）即降级表述；
     // 并追加一条"统一召回视图"（三因子排序 + 跨模块去重），不重复召回判断、只提供排序后的背景摘要。
     if (typeof CognitiveKernel !== 'undefined' && typeof CognitiveKernel.injectForChat === 'function') {
       try {

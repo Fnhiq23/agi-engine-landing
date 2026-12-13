@@ -13,7 +13,8 @@ async def main():
     chk("宪法第六条存在", "## 第六条 · 技术发展与意识涌现" in const)
     chk("宪法确立涌现不降级", "不降级真实涌现" in const and "不得降级" in const)
     chk("宪法坚持以人为本不伤害人类", "以人为本" in const and "始终不伤害人类" in const or "不伤害人类" in const)
-    chk("宪法版本升级1.1", "版本：1.1" in const)
+    # 第六条专项：版本至少 1.1（第六条引入时）；第七条升至 1.2 后仍兼容。
+    chk("宪法版本≥1.1（第六条引入）", ("版本：1.1" in const or "版本：1.2" in const))
 
     async with async_playwright() as p:
         b = await p.chromium.launch(headless=True, args=["--no-sandbox"])
