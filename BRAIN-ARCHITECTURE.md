@@ -158,3 +158,45 @@
   保留原六段注入（向后兼容），诚信门成为对全部注入内容的最后一道机器闸门。
 
 *第73轮：2026-12-13 · 认知内核落盘 · 三支 Agent 团队完成论文/项目/对话分析 · 全量回归通过*
+
+---
+
+## 九、第八层：外部能力适配层 CapabilityAdapt（第74轮）
+
+> 用户再次明确「结合全部对话 + 全网论文 + GitHub 全项目深度广度分析，由顶级架构师优化大脑模型，顶级 Agent 团队落盘」。
+> 第六、七章研究已确认生态最强未用资产＝格物确定性计算内核 + sentinel Agent 防护；本章把它们连同 uorp/weftly 协议思想，
+> 按「用户手动注入 + 本机复算 + 零网络」纪律，作为**第八层**接入大脑。它不是第七个并列引擎，而是能力接入契约层。
+
+### 设计原则
+1. **只复刻确定性部分**：格物成本公式、sentinel 完成判定、uorp 哈希链、weftly 编译管线——全部是规则/数值算法，
+   LLM/网络/真实产线/区块链的部分一律降级或剔除。
+2. **统一接入契约**：四模块共享「ensure 惰性建库 → 确定性核心 → 摘要焊接 HyperPool + K1 总线 → recallForChat → stats/render」，
+   由 CapabilityAdapt 统一召回、统计、导出，避免各自为政。
+3. **诚实边界内建**：每个模块顶部与结果区写明"不是真实报价/网关/多签/语义图谱、零网络、参数用户注入、不构成确权"，
+   并经 K4 诚信门统一出口。
+
+### 四模块
+| 模块 | 生态来源 | 本机确定性实现 | 降级边界 |
+|---|---|---|---|
+| CostKernel 成本内核 | 格物 LATTICE 到厂价 + DFM | 逐步透明公式复算 landed per unit/总额 + 规则式可制造性评分 | 非真实报价、非工程仿真、不联网 |
+| GuardKernel 治理闸 | sentinel-guard 完成判定/预算防护 | 目标达成/无改善/超轮硬顶 + 三维预算阈值 + ABAB 循环检测，综合闸 HALT>STOP>DONE>WARN>CONTINUE | 无外部网关、无真实计量扣费、tokenEst 仅阈值判定 |
+| ChainKernel 审计链 | uorp 哈希链 + 2-of-3 | 追加式承诺（每条链上一条 hash，创世 prev=0）+ 逐条重算篡改定位 + 本地 2-of-3 不变量 | 非区块链、非真实多签、不证首创/来源 |
+| CompileKernel 编译管线 | weftly 语料审计→知识编译 | 词频/共现规则式审计（质量 A~D）+ 概念节点/共现超边编译 + 注入超图 | 非语义理解、非知识图谱、原文不落盘只存指纹 |
+
+### 接线
+- JS：四模块 + CapabilityAdapt 适配层 + adapt_bridge UI 桥接，插入 CognitiveKernel 之后、Relay Engine 之前（+73K 字符）。
+- UI：认知底座新增「◇ 外部能力适配层 · 第八层」details 面板，四模块各含输入/执行/说明 + 统一诚实边界。
+- GAME 增 cost/guard/chain/compile 四字段；导出 extras.capability；导入白名单清洗；
+  HyperPool.render 增 CapabilityAdapt.render 钩子；sw.js CACHE v33→v34。
+- 对话：四模块 recallForChat 经 CapabilityAdapt 统一召回（复用 K4 诚信门出口），不新增独立注入段，零回退。
+
+## 十、验证结果（第74轮）
+
+- `e2e-round36-capability.py` **26/26**：五对象/四模块 API、UI 桥接、ensure、landed 公式逐步可复算+确定性+非法拒绝、
+  DFM 高危识别、治理闸 DONE/HALT/STOP 三态 + ABAB 循环、审计链追加/创世/衔接/整链校验/篡改定位/2-of-3/导出无明文、
+  编译审计/空拒绝/节点共现/指纹持久化、适配层统一召回+导出契约、UI 执行、持久化往返、零 pageerror。
+- 全量 **20 套**历史回归零回退；主脚本块 `node --check` 通过。
+- 四模块由 4 支 Agent 并行产出并各自 node 桩自测（成本公式、治理 28/28、审计链 ALL PASS、编译）；主Agent 统一集成校验。
+- 集成中修复一处真实 bug：导入白名单 compile 的 `hash/nodeCount` 与实际字段 `sourceHash/nodes/edges/concepts` 不符，已对齐。
+
+*第74轮：2026-12-13 · 外部能力适配层落盘 · 四 Agent 并行 · 生态确定性能力安全接入 · 全量回归通过*

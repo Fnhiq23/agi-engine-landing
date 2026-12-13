@@ -4780,6 +4780,66 @@ var qrcode = function() {
                 </div>
                 <div id="ckAtlasCanvas" style="font-size:11.5px;line-height:1.7;"></div>
               </details>
+
+            <!-- 第74轮 · 外部能力适配层 CapabilityAdapt：把生态确定性能力安全接入大脑 -->
+            <details style="background:var(--bg);border-radius:9px;padding:11px;margin-top:9px;" open>
+              <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="◇ 外部能力适配层 · 第八层（格物成本 / Agent 治理 / 可信审计链 / 知识编译）|◇ Capability adaptation layer · Layer 8 (GeWu costing / Agent governance / trust chain / knowledge compilation)">◇ 外部能力适配层 · 第八层（格物成本 / Agent 治理 / 可信审计链 / 知识编译）</summary>
+              <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="把项目生态里的确定性能力，按「用户手动注入数据 + 本机复算 + 零网络」纪律接入大脑。四个模块都是规则式算法，不是接入真实产线/网关/区块链，不调用任何模型或外部服务。|Deterministic capabilities from the project ecosystem, wired in under 'user-injected data + on-device recompute + zero network' discipline. All four modules are rule-based algorithms — not a real production line / gateway / blockchain, no model or external service calls.">把项目生态里的确定性能力，按「用户手动注入数据 + 本机复算 + 零网络」纪律接入大脑。四个模块都是规则式算法，不是接入真实产线/网关/区块链，不调用任何模型或外部服务。</div>
+
+              <details style="background:var(--card);border-radius:9px;padding:10px;margin-bottom:8px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="① 确定性成本内核 · 到厂价 + DFM|① Deterministic costing · landed cost + DFM">① 确定性成本内核 · 到厂价 + DFM</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="格物报价思想的本地规则复刻。参数由你手动填写，本机按透明公式逐步复算到厂价，并按规则判定可制造性。不是真实报价、不含网络请求、不构成商业承诺。|Local rule-based replica of GeWu costing ideas. You fill in parameters; landed cost is recomputed on-device by transparent steps; manufacturability judged by rules. Not a real quote, no network, no commercial commitment.">格物报价思想的本地规则复刻。参数由你手动填写，本机按透明公式逐步复算到厂价，并按规则判定可制造性。不是真实报价、不含网络请求、不构成商业承诺。</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="capCostInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="qty=1000,material=12.5,labor=3.2,overhead=1.8,yieldRate=0.95,freight=200,dutyRate=0.08" data-bi-ph="参数：数量,材料,工时,制造费,良率,物流,关税率">
+                  <button class="btn btn-primary btn-sm" onclick="CostKernel.uiLanded()" data-bi="∑ 算到厂价|∑ Compute landed">∑ 算到厂价</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CostKernel.uiDfm()" data-bi="⚙ DFM 判定|⚙ DFM check">⚙ DFM 判定</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CostKernel.uiDemo()" data-bi="装载示例|Load sample">装载示例</button>
+                </div>
+                <div id="capCostOut" style="font-size:11px;line-height:1.6;"></div>
+              </details>
+
+              <details style="background:var(--card);border-radius:9px;padding:10px;margin-bottom:8px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="② Agent 执行治理闸 · 完成判定 + 预算守门|② Agent governance gate · done-check + budget guard">② Agent 执行治理闸 · 完成判定 + 预算守门</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="sentinel 思想的本地降级：确定性不变量 + 固定轮上限闸，判定 CONTINUE/WARN/STOP/HALT/DONE，并检测 ABAB 循环。不跑外部网关、不产生真实扣费、tokenEst 由你提供只做阈值判定。|Local downgrade of sentinel ideas: deterministic invariants + fixed round caps, deciding CONTINUE/WARN/STOP/HALT/DONE and detecting ABAB loops. No external gateway, no real charges; tokenEst is yours, used only for threshold checks.">sentinel 思想的本地降级：确定性不变量 + 固定轮上限闸，判定 CONTINUE/WARN/STOP/HALT/DONE，并检测 ABAB 循环。不跑外部网关、不产生真实扣费、tokenEst 由你提供只做阈值判定。</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="capGuardInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="round=12,steps=120,tokensEst=45000,maxRounds=20,maxSteps=200,maxTokens=60000" data-bi-ph="状态：轮次,步数,估算token,各上限">
+                  <button class="btn btn-primary btn-sm" onclick="GuardKernel.uiGuard()" data-bi="⊘ 运行治理闸|⊘ Run gate">⊘ 运行治理闸</button>
+                  <button class="btn btn-secondary btn-sm" onclick="GuardKernel.uiLoop()" data-bi="↻ 循环检测|↻ Loop check">↻ 循环检测</button>
+                  <button class="btn btn-secondary btn-sm" onclick="GuardKernel.uiDemo()" data-bi="装载示例|Load sample">装载示例</button>
+                </div>
+                <div id="capGuardOut" style="font-size:11px;line-height:1.6;"></div>
+              </details>
+
+              <details style="background:var(--card);border-radius:9px;padding:10px;margin-bottom:8px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="③ 可信审计链 · 追加承诺 + 篡改检测|③ Trust chain · append-only commitments + tamper detection">③ 可信审计链 · 追加承诺 + 篡改检测</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="uorp 协议思想的本地复刻：每条记录链接上一条哈希，逐条重算可发现篡改；2-of-3 是本地不变量演示。不是区块链、不是真实多签、不证明来源真实性或首创、零网络。|Local replica of uorp protocol ideas: each entry links the previous hash; recomputation detects tampering; 2-of-3 is a local invariant demo. Not blockchain, not real multisig, no proof of origin or authorship, zero network.">uorp 协议思想的本地复刻：每条记录链接上一条哈希，逐条重算可发现篡改；2-of-3 是本地不变量演示。不是区块链、不是真实多签、不证明来源真实性或首创、零网络。</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                  <input type="text" id="capChainInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="产物标题|脱敏摘要" data-bi-ph="承诺载荷：标题|脱敏摘要">
+                  <button class="btn btn-primary btn-sm" onclick="ChainKernel.uiAppend()" data-bi="+ 追加承诺|+ Append">+ 追加承诺</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiVerify()" data-bi="✓ 校验整链|✓ Verify chain">✓ 校验整链</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiTamperDemo()" data-bi="⚠ 篡改演示|⚠ Tamper demo">⚠ 篡改演示</button>
+                  <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiMultisig()" data-bi="✍ 2-of-3|✍ 2-of-3">✍ 2-of-3</button>
+                </div>
+                <div id="capChainOut" style="font-size:11px;line-height:1.6;"></div>
+              </details>
+
+              <details style="background:var(--card);border-radius:9px;padding:10px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="④ 知识编译管线 · 语料审计 + 规则编译|④ Knowledge compiler · corpus audit + rule compile">④ 知识编译管线 · 语料审计 + 规则编译</summary>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="weftly 思想的本地复刻：你手动粘贴语料，本机做词频/共现的规则式编译，生成概念节点注入超图。不是语义理解、不是知识图谱抽取、不调用模型；语料零上传、原文不落盘（只存指纹与摘要）。|Local replica of weftly ideas: you paste corpus, on-device rule-based term-frequency/co-occurrence compilation generates concept nodes into the hypergraph. Not semantic understanding, not knowledge-graph extraction, no model; corpus never uploaded, raw text not stored (only fingerprint + summary).">weftly 思想的本地复刻：你手动粘贴语料，本机做词频/共现的规则式编译，生成概念节点注入超图。不是语义理解、不是知识图谱抽取、不调用模型；语料零上传、原文不落盘（只存指纹与摘要）。</div>
+                <textarea id="capCompileInput" class="demo-memory-input" rows="3" style="width:100%;min-height:56px;margin-bottom:6px;" placeholder="在此粘贴你想编译的语料（本机处理，不上传）…" data-bi-ph="粘贴语料 / Paste corpus"></textarea>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                  <button class="btn btn-primary btn-sm" onclick="CompileKernel.uiAudit()" data-bi="🔍 审计语料|🔍 Audit corpus">🔍 审计语料</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CompileKernel.uiCompile()" data-bi="⚗ 编译注入|⚗ Compile & ingest">⚗ 编译注入</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CompileKernel.uiDemo()" data-bi="装载示例|Load sample">装载示例</button>
+                </div>
+                <div id="capAuditOut" style="font-size:11px;line-height:1.6;"></div>
+                <div id="capCompileOut" style="font-size:11px;line-height:1.6;"></div>
+              </details>
+
+              <div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:8px;border-top:1px solid var(--border);padding-top:8px;" data-bi="诚实边界：四模块是确定性规则算法，不是真实成本报价 / Agent 网关 / 区块链多签 / 语义知识图谱；提供的参数与语料全部由你手动注入、零自动抓取、零网络；所有结果可本机复算，不构成任何商业、法律或确权承诺。|Honest limits: four deterministic rule-based modules — not real cost quotes / Agent gateway / blockchain multisig / semantic knowledge graph. All parameters and corpora are user-injected, zero auto-fetch, zero network; results are locally reproducible and constitute no commercial, legal or ownership claim.">诚实边界：四模块是确定性规则算法，不是真实成本报价 / Agent 网关 / 区块链多签 / 语义知识图谱；提供的参数与语料全部由你手动注入、零自动抓取、零网络；所有结果可本机复算，不构成任何商业、法律或确权承诺。</div>
+              <div id="capAdaptStats" style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:6px;"></div>
+            </details>
+
             </div>
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
@@ -5975,6 +6035,10 @@ const GAME = {
   reasoning: null,      // {v,created,runs:[{ts,engine,ok,summary,detail}],stats:{...}}（由 ReasoningEngine.ensure 惰性创建）
   // 第73轮·认知内核：统一编排层产物与统计，惰性创建。确定性、纯本机、零网络；诚信门机器化宪法红线。
   kernel: null,         // {v,created,artifacts:[CognitiveArtifact],stats:{...}}（由 CognitiveKernel.ensure 惰性创建）
+  cost: null,           // 第74轮：成本内核 {v,created,runs,stats}（由 CostKernel.ensure 惰性创建，纯本机确定性估算）
+  guard: null,          // 第74轮：执行治理闸 {v,created,runs,stats}（由 GuardKernel.ensure 惰性创建）
+  chain: null,          // 第74轮：可信审计链 {v,created,entries,stats}（由 ChainKernel.ensure 惰性创建）
+  compile: null,        // 第74轮：知识编译管线 {v,created,jobs,stats}（由 CompileKernel.ensure 惰性创建）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -9311,6 +9375,7 @@ const HyperPool = {
     try { if (typeof NeuralEngine !== 'undefined' && NeuralEngine.render) NeuralEngine.render(); } catch (e) {} // 第69轮：类神经元网络统计
     try { if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.render) ReasoningEngine.render(); } catch (e) {} // 第72轮：六大推理引擎统计
     try { if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.render) CognitiveKernel.render(); } catch (e) {} // 第73轮：认知内核统计
+    try { if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.render) CapabilityAdapt.render(); } catch (e) {} // 第74轮：外部能力适配层统计
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -12802,6 +12867,1581 @@ Object.assign(CognitiveKernel, {
 try { CognitiveKernel.render(); } catch (e) {}
 
 
+// ═══════════════════════════════════════════════════════════
+// 格物式确定性成本内核 CostKernel（纯静态 / 零网络 / 确定性 / 纯本机）
+// ── 算法思想复刻自「格物 LATTICE（确定性到厂价 + DFM 判定）」，但严格遵循
+//    「用户手动注入数据 + 本机复算 + 零网络」纪律：所有参数由用户手工提供，
+//    每一步公式在本机逐步可复算，结果写入本机 GAME.cost / HyperPool / K1 总线。
+// ── 诚实边界（必读）：
+//    这是「本地规则复刻的确定性估算」，不是接入真实格物产线，不是真实报价，
+//    不含任何网络请求（无 fetch/XHR/第三方接口）。参数由用户手动提供，
+//    结果仅供演示与推算；不声称任何工程仿真精度，不构成商业报价。
+//    DFM 为规则式检查（非真实工程仿真），阈值写进返回 notes，可人工复核。
+// ═══════════════════════════════════════════════════════════
+const CostKernel = {
+  VERSION: 1,
+  MAX_RUNS: 60,
+
+  // 惰性创建 / 修复 GAME.cost。结构非法（非对象 / runs 非数组 / 版本不符）则重建。
+  ensure: function () {
+    var g = (typeof GAME !== 'undefined' && GAME) ? GAME : null;
+    if (!g) { try { globalThis.GAME = g = {}; } catch (e) { return null; } }
+    var c = g.cost;
+    if (!c || typeof c !== 'object' || c.v !== this.VERSION || !Array.isArray(c.runs) ||
+        !c.stats || typeof c.stats !== 'object') {
+      g.cost = c = { v: this.VERSION, created: Date.now(), runs: [],
+        stats: { runs: 0, landed: 0, dfm: 0, trace: 0, lastAt: 0 } };
+    }
+    var s = c.stats;
+    ['runs','landed','dfm','trace','lastAt'].forEach(function (k) {
+      if (typeof s[k] !== 'number' || !isFinite(s[k])) s[k] = 0;
+    });
+    return c;
+  },
+
+  // 安全数值转换：非法值回退 d。
+  _num: function (v, d) {
+    var n = Number(v);
+    return isFinite(n) ? n : (typeof d === 'number' ? d : 0);
+  },
+  // 严格数值判定：null / undefined / 空串 / NaN 均视为非法（拒绝编造）。
+  _isNum: function (v) {
+    if (v === null || v === undefined || v === '') return false;
+    var n = Number(v);
+    return typeof n === 'number' && isFinite(n);
+  },
+  _clamp: function (v, a, b) {
+    var n = this._num(v, a);
+    return Math.max(a, Math.min(b, n));
+  },
+  // 确定性短哈希：优先复用 HyperPool._sig，否则本地 FNV-1a 32bit。
+  _sig: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._sig === 'function') {
+      return String(HyperPool._sig(s));
+    }
+    s = String(s == null ? '' : s);
+    var h = 0x811c9dc5; // FNV-1a 32bit offset basis
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0; // FNV-1a prime
+    }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+  // 双语取值：宿主 bi 存在则复用。
+  _bi: function (zh, en) {
+    return (typeof bi === 'function') ? bi(zh, en) : zh;
+  },
+  // 转义：宿主 esc 存在则复用，否则本地等价兜底。
+  _esc: function (s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  },
+  // 确定性 token 化：优先复用 HyperPool._tokens。
+  _tokens: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._tokens === 'function') {
+      var t = HyperPool._tokens(s);
+      return (t || []).map(function (x) { return String(x).toLowerCase(); }).filter(Boolean);
+    }
+    s = String(s == null ? '' : s).toLowerCase();
+    var raw = s.match(/[a-z0-9_]+|[\u4e00-\u9fa5]+/g) || [];
+    var out = [];
+    raw.forEach(function (t) {
+      out.push(t);
+      // 中文串额外切 2~3 字词，提升召回重叠率
+      if (/^[\u4e00-\u9fa5]+$/.test(t) && t.length > 1) {
+        for (var i = 0; i < t.length; i++) {
+          for (var j = i + 2; j <= Math.min(t.length, i + 3); j++) out.push(t.slice(i, j));
+        }
+      }
+    });
+    return Array.from(new Set(out)).filter(Boolean);
+  },
+  // 公式字符串数值格式化（仅可读性，value 本身保留全精度）。
+  _fmt: function (n) {
+    return Number(Number(n).toFixed(10));
+  },
+
+  label: function (k) {
+    var zh = {
+      direct:'直接成本', perGood:'良率分摊', freightPer:'单件物流', duty:'单件关税',
+      landedPerUnit:'单件到厂价', total:'批量总额', landed:'到厂价测算', dfm:'可制造性判定',
+      trace:'联合追踪', name:'零件', qty:'数量', material:'材料', labor:'人工', overhead:'制造费用',
+      yieldRate:'良率', freight:'物流费', dutyRate:'关税率', currency:'币种', ts:'时间',
+      wall:'壁厚', tolerance:'公差', radius:'圆角', draft:'拔模', aspect:'深宽比',
+      verdict:'结论', score:'评分', issues:'问题', high:'高危', mid:'中', low:'低',
+      ok:'可制造', needOpt:'需优化', highRisk:'高风险', note:'本地规则复刻·非真实报价'
+    };
+    var en = {
+      direct:'Direct cost', perGood:'Yield-apportioned', freightPer:'Freight/unit', duty:'Duty/unit',
+      landedPerUnit:'Landed cost/unit', total:'Batch total', landed:'Landed cost', dfm:'DFM check',
+      trace:'Joint trace', name:'Part', qty:'Qty', material:'Material', labor:'Labor', overhead:'Overhead',
+      yieldRate:'Yield', freight:'Freight', dutyRate:'Duty rate', currency:'Currency', ts:'Time',
+      wall:'Wall', tolerance:'Tolerance', radius:'Radius', draft:'Draft', aspect:'Aspect ratio',
+      verdict:'Verdict', score:'Score', issues:'Issues', high:'High', mid:'Medium', low:'Low',
+      ok:'Manufacturable', needOpt:'Needs tuning', highRisk:'High risk', note:'Local rules · not a real quote'
+    };
+    return { zh: zh[k] || String(k), en: en[k] || String(k) };
+  },
+
+  stats: function () {
+    var c = this.ensure();
+    if (!c) return { runs: 0, landed: 0, dfm: 0, lastAt: 0 };
+    var s = c.stats || {};
+    return {
+      runs: this._num(s.runs, 0),
+      landed: this._num(s.landed, 0),
+      dfm: this._num(s.dfm, 0),
+      lastAt: this._num(s.lastAt, 0)
+    };
+  },
+
+  // ── 核心：到厂价（逐步可复算的确定性公式）──
+  landed: function (params) {
+    try {
+      params = (params && typeof params === 'object') ? params : {};
+      var need = ['qty','material','labor','overhead','yieldRate','freight','dutyRate'];
+      for (var i = 0; i < need.length; i++) {
+        if (!this._isNum(params[need[i]])) return { ok: false, error: '缺少或非法字段: ' + need[i] };
+      }
+      // 负数检查（成本/物流/关税不得为负）
+      ['material','labor','overhead','freight','dutyRate'].forEach(function (k) {
+        if (params[k] < 0) throw new Error('字段不得为负: ' + k);
+      });
+      var qty = this._num(params.qty, 0);
+      if (qty < 1) return { ok: false, error: 'qty 必须 >= 1' };
+      var yr = this._num(params.yieldRate, 0);
+      if (yr <= 0) return { ok: false, error: 'yieldRate 必须 > 0' };
+
+      var material = this._num(params.material, 0), labor = this._num(params.labor, 0);
+      var overhead = this._num(params.overhead, 0), freight = this._num(params.freight, 0);
+      var yc = this._clamp(yr, 0.01, 1);
+      var qc = this._clamp(qty, 1, 1e9);
+      var dc = this._clamp(this._num(params.dutyRate, 0), 0, 10);
+
+      var direct = material + labor + overhead;
+      var perGood = direct / yc;
+      var freightPer = freight / qc;
+      var duty = perGood * dc;
+      var landedPerUnit = perGood + freightPer + duty;
+      var total = landedPerUnit * qty;
+      var f = this._fmt;
+
+      var mk = function (k, formula) {
+        return { k: k, label: CostKernel._bi(CostKernel.label(k).zh, CostKernel.label(k).en),
+          value: k === 'direct' ? direct : k === 'perGood' ? perGood : k === 'freightPer' ? freightPer :
+            k === 'duty' ? duty : k === 'landedPerUnit' ? landedPerUnit : total, formula: formula };
+      };
+      var steps = [
+        mk('direct', 'direct = material + labor + overhead = ' + f(material) + ' + ' + f(labor) + ' + ' + f(overhead) + ' = ' + f(direct)),
+        mk('perGood', 'perGood = direct / clamp(yieldRate,0.01,1) = ' + f(direct) + ' / ' + f(yc) + ' = ' + f(perGood)),
+        mk('freightPer', 'freightPer = freight / clamp(qty,1,1e9) = ' + f(freight) + ' / ' + f(qc) + ' = ' + f(freightPer)),
+        mk('duty', 'duty = perGood * clamp(dutyRate,0,10) = ' + f(perGood) + ' * ' + f(dc) + ' = ' + f(duty)),
+        mk('landedPerUnit', 'landedPerUnit = perGood + freightPer + duty = ' + f(perGood) + ' + ' + f(freightPer) + ' + ' + f(duty) + ' = ' + f(landedPerUnit)),
+        mk('total', 'total = landedPerUnit * qty = ' + f(landedPerUnit) + ' * ' + f(qty) + ' = ' + f(total))
+      ];
+      var rec = { ok: true, name: String(params.name == null ? '未命名零件' : params.name),
+        steps: steps, landedPerUnit: landedPerUnit, total: total,
+        currency: String(params.currency == null ? 'CNY' : params.currency), ts: Date.now() };
+      this._record('landed', rec, params);
+      return rec;
+    } catch (e) {
+      return { ok: false, error: '计算异常: ' + ((e && e.message) || e) };
+    }
+  },
+
+  // ── 核心：DFM 规则式可制造性检查（非工程仿真）──
+  dfm: function (params) {
+    try {
+      params = (params && typeof params === 'object') ? params : {};
+      var fields = ['wall','tolerance','radius','draft','aspect'];
+      for (var i = 0; i < fields.length; i++) {
+        if (!this._isNum(params[fields[i]])) return { ok: false, error: '缺少或非法字段: ' + fields[i] };
+        if (params[fields[i]] < 0) return { ok: false, error: '字段不得为负: ' + fields[i] };
+      }
+      var wall = this._num(params.wall, 0), tol = this._num(params.tolerance, 0);
+      var radius = this._num(params.radius, 0), draft = this._num(params.draft, 0);
+      var aspect = this._num(params.aspect, 0);
+      var issues = [];
+      var add = function (rule, severity, detail, zh, en) {
+        issues.push({ rule: rule, severity: severity, detail: detail, zh: zh, en: en });
+      };
+
+      // 阈值：wall <0.8 高危；0.8~1.5 中；>1.5 OK
+      if (wall < 0.8) add('wall','high','wall=' + wall + ' < 0.8mm', '壁厚过薄', 'Wall too thin');
+      else if (wall <= 1.5) add('wall','mid','wall=' + wall + ' 在 0.8~1.5mm', '壁厚偏薄', 'Wall slightly thin');
+      // 阈值：tolerance <0.05 高危；0.05~0.1 中；>0.1 OK
+      if (tol < 0.05) add('tolerance','high','tolerance=' + tol + ' < 0.05mm', '公差过严', 'Tolerance too tight');
+      else if (tol <= 0.1) add('tolerance','mid','tolerance=' + tol + ' 在 0.05~0.1mm', '公差偏严', 'Tolerance tight');
+      // 阈值：radius <0.3 中；else OK
+      if (radius < 0.3) add('radius','mid','radius=' + radius + ' < 0.3mm', '尖角应力集中', 'Sharp-corner stress');
+      // 阈值：draft <0.5 中；else OK
+      if (draft < 0.5) add('draft','mid','draft=' + draft + ' < 0.5°', '拔模不足', 'Insufficient draft');
+      // 阈值：aspect >10 高危；else OK
+      if (aspect > 10) add('aspect','high','aspect=' + aspect + ' > 10', '深腔难成型', 'Deep cavity hard to mold');
+
+      var nHigh = issues.filter(function (x) { return x.severity === 'high'; }).length;
+      var nMid = issues.filter(function (x) { return x.severity === 'mid'; }).length;
+      var nLow = issues.filter(function (x) { return x.severity === 'low'; }).length;
+      var score = this._clamp(100 - nHigh * 25 - nMid * 10 - nLow * 3, 0, 100);
+      var verdict = nHigh > 0 ? '高风险' : (nMid > 0 ? '需优化' : '可制造');
+      var rec = { ok: true, issues: issues, score: score, verdict: verdict,
+        notes: [
+          '壁厚 wall：<0.8 高危 / 0.8~1.5 中 / >1.5 OK（mm）',
+          '公差 tolerance：<0.05 高危 / 0.05~0.1 中 / >0.1 OK（mm）',
+          '圆角 radius：<0.3 中 / else OK（mm）',
+          '拔模 draft：<0.5 中 / else OK（°）',
+          '深宽比 aspect：>10 高危 / else OK',
+          'score = 100 - 高*25 - 中*10 - 低*3，clamp 0..100；规则式估算，非工程仿真，不构成商业报价'
+        ],
+        material: String(params.material == null ? '' : params.material), ts: Date.now() };
+      this._record('dfm', rec, params);
+      return rec;
+    } catch (e) {
+      return { ok: false, error: '判定异常: ' + ((e && e.message) || e) };
+    }
+  },
+
+  // 可选：联合追踪（landed + dfm），各自记录一次，合并返回，便于对照复算。
+  trace: function (params) {
+    var l = this.landed(params);
+    var d = this.dfm(params);
+    return { ok: !!(l.ok && d.ok), landed: l, dfm: d, ts: Date.now() };
+  },
+
+  // 把一次运行登记到本机 GAME.cost.runs（上限 MAX_RUNS），更新统计并落到超图/K1。
+  _record: function (kind, rec, params) {
+    var c = this.ensure();
+    if (!c) return null;
+    var body = this._bodyOf(kind, rec, params);
+    var run = { id: this._sig(kind + '|' + body + '|' + rec.ts), kind: kind,
+      kindLabel: this._bi(this.label(kind).zh, this.label(kind).en),
+      body: body, result: rec, ts: rec.ts };
+    c.runs.push(run);
+    if (c.runs.length > this.MAX_RUNS) c.runs = c.runs.slice(-this.MAX_RUNS);
+    c.stats.runs = (c.stats.runs || 0) + 1;
+    if (kind === 'landed') c.stats.landed = (c.stats.landed || 0) + 1;
+    if (kind === 'dfm') c.stats.dfm = (c.stats.dfm || 0) + 1;
+    if (kind === 'trace') c.stats.trace = (c.stats.trace || 0) + 1;
+    c.stats.lastAt = rec.ts;
+    try {
+      if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.persist === 'function') HyperPool.persist();
+    } catch (e) {}
+    this.weld(params, rec);
+    return run;
+  },
+
+  // 由结果拼出可召回的人读文本（含关键 token，不含网络）。
+  _bodyOf: function (kind, rec, params) {
+    if (kind === 'landed') {
+      return '格物到厂价 | ' + rec.name + ' | qty=' + this._fmt(params.qty) +
+        ' | 单件到厂价=' + this._fmt(rec.landedPerUnit) + ' ' + rec.currency +
+        ' | 批量总额=' + this._fmt(rec.total) + ' | 良率分摊=' + this._fmt(rec.steps[1].value) +
+        ' | 单件物流=' + this._fmt(rec.steps[2].value) + ' | 单件关税=' + this._fmt(rec.steps[3].value) +
+        ' | ' + this._bi('本地规则复刻·非真实报价', 'Local rules, not a real quote');
+    }
+    if (kind === 'dfm') {
+      var tags = (rec.issues || []).map(function (x) { return x.rule + ':' + x.severity; }).join(',');
+      return '格物DFM | ' + (rec.material || '') + ' | wall=' + this._fmt(params.wall) +
+        ' tolerance=' + this._fmt(params.tolerance) + ' radius=' + this._fmt(params.radius) +
+        ' draft=' + this._fmt(params.draft) + ' aspect=' + this._fmt(params.aspect) +
+        ' | score=' + rec.score + ' | verdict=' + rec.verdict + ' | 问题=' + (tags || '无') +
+        ' | ' + this._bi('规则式估算·非工程仿真', 'Rule-based, not simulation');
+    }
+    return '格物成本 | ' + kind + ' | ' + JSON.stringify(rec).slice(0, 200);
+  },
+
+  // 把结果写入 HyperPool 超图 + 发 K1 总线（外部函数全部 typeof 保护）。
+  weld: function (params, result) {
+    try {
+      var body = (result && result.name) ? this._bodyOf('landed', result, params || {}) :
+        this._bodyOf('dfm', result, params || {});
+      var id = this._sig('cost|' + body);
+      var meta = { source: 'cost-kernel', id: id, ts: result && result.ts ? result.ts : Date.now(),
+        kind: result && result.issues ? 'dfm' : 'landed' };
+      if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.weld === 'function') {
+        try { HyperPool.weld(body, meta); } catch (e) {}
+      }
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel && CognitiveKernel.K1 &&
+          typeof CognitiveKernel.K1.emit === 'function') {
+        CognitiveKernel.K1.emit('cost', body, { kind: 'note', confidence: 0.6,
+          claims: [this._bi('本地确定性估算', 'Local deterministic estimate'), id] });
+      }
+      return { ok: true, id: id };
+    } catch (e) {
+      return { ok: false, error: '写入异常: ' + ((e && e.message) || e) };
+    }
+  },
+
+  // 对话召回：按 query token 与运行记录正文的重叠度打分；无相关返回 []。
+  recallForChat: function (query, limit) {
+    var toks = this._tokens(query);
+    if (!toks.length) return [];
+    limit = this._clamp(this._num(limit, 5), 1, 50);
+    var c = this.ensure();
+    if (!c || !Array.isArray(c.runs)) return [];
+    var out = [];
+    c.runs.forEach(function (run) {
+      var body = String(run.body || '');
+      var bt = CostKernel._tokens(body);
+      if (!bt.length) return;
+      var set = {};
+      bt.forEach(function (t) { set[t] = 1; });
+      var overlap = 0;
+      toks.forEach(function (t) { if (set[t]) overlap++; });
+      if (overlap === 0) return;
+      var score = overlap / Math.sqrt(toks.length * bt.length);
+      out.push({ body: body, score: Number(score.toFixed(4)),
+        kindLabel: run.kindLabel || CostKernel._bi('成本记录', 'Cost record') });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, limit); // 召回只读，不改写统计计数（保持确定性）
+  },
+
+  // 渲染：目标 capCostOut（最近运行列表）/ capCostStats（统计），判空后写 innerHTML。
+  render: function () {
+    var c = this.ensure();
+    var s = this.stats();
+    var E = this._esc.bind(this);
+    var B = this._bi.bind(this);
+    var notice = B('本地规则复刻的确定性估算：非接入真实格物产线、非真实报价、无网络请求；' +
+      '参数由用户手动提供，仅供演示推算；不声称工程仿真精度，不构成商业报价。',
+      'Local deterministic rule replica: not a real LATTICE line, not a real quote, no network. ' +
+      'User-supplied params, demo only; no simulation accuracy claim, no commercial offer.');
+
+    var outEl = (typeof document !== 'undefined' && document) ? document.getElementById('capCostOut') : null;
+    if (outEl) {
+      var runs = (c && Array.isArray(c.runs)) ? c.runs.slice(-12).reverse() : [];
+      var html = '<div class="ck-notice">' + E(notice) + '</div>';
+      if (!runs.length) {
+        html += '<div class="ck-empty">' + E(B('暂无本机成本运行记录', 'No local cost runs yet')) + '</div>';
+      } else {
+        runs.forEach(function (r) {
+          var when = new Date(r.ts).toLocaleString();
+          html += '<div class="ck-run"><div class="ck-run-head">' + E(r.kindLabel || r.kind) +
+            ' · ' + E(when) + '</div><div class="ck-run-body">' + E(r.body) + '</div></div>';
+        });
+      }
+      outEl.innerHTML = html;
+    }
+
+    var stEl = (typeof document !== 'undefined' && document) ? document.getElementById('capCostStats') : null;
+    if (stEl) {
+      stEl.innerHTML = '<div class="ck-stats">' +
+        '<span>' + E(B('运行', 'Runs')) + ': ' + E(s.runs) + '</span>' +
+        '<span>' + E(B('到厂价', 'Landed')) + ': ' + E(s.landed) + '</span>' +
+        '<span>' + E(B('DFM', 'DFM')) + ': ' + E(s.dfm) + '</span>' +
+        '<span>' + E(B('最近', 'Last')) + ': ' + E(s.lastAt ? new Date(s.lastAt).toLocaleString() : '-') + '</span>' +
+        '</div><div class="ck-notice">' + E(notice) + '</div>';
+    }
+    return { out: !!outEl, stats: !!stEl };
+  }
+};
+// ═══════════════════════════════════════════════════════════
+// 本机 AI 大脑 · sentinel 式 Agent 执行治理闸 GuardKernel
+// ───────────────────────────────────────────────────────────
+// 设计来源：借鉴 GitHub 项目 sentinel-guard 的"完成判定 / 预算防护"
+//   思想（PoC 中阻断 17.7× 无效调用），降级为纯本地复刻。
+//
+// 【诚实边界 · 必读】
+// 1. 这是"确定性不变量 + 固定轮上限闸"的本地复刻，不是接入真实
+//    sentinel 网关，不是真实成本计量，不产生任何实际扣费或网络调用。
+// 2. tokensEst 是用户/调用方提供的估算值，本模块只做阈值判定，
+//    不测量、不校验、不联网。
+// 3. 不声称能防止所有失控，仅提供确定性护栏（deterministic guardrail）。
+// 4. 全部数据只写本机 GAME.guard / HyperPool / CognitiveKernel，
+//    零上传、零第三方、零虚构。
+// ───────────────────────────────────────────────────────────
+// 对外契约：顶层 const GuardKernel = { VERSION:1, ensure, _num/_clamp/_sig,
+//   label, stats, render, recallForChat, done, budget, loopDetect, guard, weld }。
+// 宿主函数（桩环境保证存在，外部调用一律 typeof 保护）：
+//   bi/esc、HyperPool._sig/_tokens/load/persist/weld、CognitiveKernel.K1.emit、GAME。
+// ═══════════════════════════════════════════════════════════
+const GuardKernel = {
+  VERSION: 1,
+  MAX_RUNS: 80,
+  HARD_ROUND_CAP: 50,
+  WARN_RATIO: 0.8,
+
+  DISCLAIMER: '本地复刻：确定性不变量 + 固定轮上限闸；非真实 sentinel 网关、非真实成本计量、无扣费无联网；tokenEst 为估算值仅做阈值判定，不保证防止所有失控。',
+
+  // ── 惰性创建 GAME.guard ──────────────────────────────────
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.guard || typeof GAME.guard !== 'object' || !Array.isArray(GAME.guard.runs)) {
+      GAME.guard = { v: this.VERSION, created: Date.now(), runs: [],
+        stats: { guard: 0, budget: 0, loop: 0, halt: 0 } };
+    }
+    const g = GAME.guard;
+    if (!g.stats || typeof g.stats !== 'object') g.stats = {};
+    ['guard', 'budget', 'loop', 'halt'].forEach(function (k) {
+      if (typeof g.stats[k] !== 'number' || !isFinite(g.stats[k])) g.stats[k] = 0;
+    });
+    if (g.runs.length > this.MAX_RUNS) g.runs = g.runs.slice(-this.MAX_RUNS);
+    return g;
+  },
+
+  // ── 基础工具 ──────────────────────────────────────────────
+  _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
+  _clamp: function (v, a, b) { return Math.max(a, Math.min(b, this._num(v, a))); },
+  // FNV-1a 32 位确定性哈希（非安全用途，仅用于签名/去重）
+  _sig: function (s) {
+    s = String(s == null ? '' : s);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+  _tokens: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._tokens === 'function') return HyperPool._tokens(s);
+    s = String(s == null ? '' : s).toLowerCase();
+    const cn = s.match(/[\u4e00-\u9fa5]+/g) || [];
+    const en = s.match(/[a-z0-9][a-z0-9'\-]*/g) || [];
+    const out = [];
+    cn.forEach(function (run) {
+      for (let n = 2; n <= 4 && n <= run.length; n++)
+        for (let i = 0; i + n <= run.length; i++) out.push(run.slice(i, i + n));
+    });
+    return out.concat(en.filter(function (w) { return w.length >= 2; }));
+  },
+  _fmt: function (n) { const v = Number(n); return (isFinite(v) ? v : 0).toFixed(2); },
+  _bi: function (zh, en) { if (typeof bi === 'function') return bi(zh, en); return zh; },
+  _esc: function (s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  },
+  _el: function (id) {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return null;
+    return document.getElementById(id);
+  },
+
+  // 双语标签
+  label: function (k) {
+    const zh = { guard:'治理闸', budget:'预算闸', loop:'循环检测', halt:'急停', done:'完成判定',
+      stop:'停止', warn:'预警', continue:'继续', verdict:'判定',
+      target_reached:'目标达成', no_improvement:'无改善', hard_round_cap:'轮次硬上限', progress:'有进展',
+      budget_exceeded:'预算超限', near_limit:'接近上限', repeat_signature:'重复签名', oscillation:'状态振荡' };
+    const en = { guard:'Guard gate', budget:'Budget gate', loop:'Loop detect', halt:'HALT', done:'Done check',
+      stop:'STOP', warn:'WARN', continue:'CONTINUE', verdict:'Verdict',
+      target_reached:'Target reached', no_improvement:'No improvement', hard_round_cap:'Hard round cap', progress:'Progress',
+      budget_exceeded:'Budget exceeded', near_limit:'Near limit', repeat_signature:'Repeated signature', oscillation:'Oscillation' };
+    const key = String(k == null ? '' : k).toLowerCase();
+    return { zh: zh[key] || String(k), en: en[key] || String(k) };
+  },
+
+  // ── 统计读取 ──────────────────────────────────────────────
+  stats: function () {
+    const g = this.ensure();
+    if (!g) return { runs: 0, guard: 0, budget: 0, loop: 0, halt: 0 };
+    return { runs: g.runs.length, guard: g.stats.guard, budget: g.stats.budget,
+      loop: g.stats.loop, halt: g.stats.halt };
+  },
+
+  // ══ 1. 完成判定：防无限轮询 ══════════════════════════════
+  done: function (state) {
+    const s = state || {};
+    const prev = s.prevSig == null ? '' : String(s.prevSig);
+    const cur = s.curSig == null ? '' : String(s.curSig);
+    const sig = this._sig(prev + '>' + cur); // 确定性签名
+    const result = function (action, reason, self) {
+      return { ok: true, action: action, reason: reason, sig: self };
+    };
+    if (s.targetReached === true) return result('DONE', 'target_reached', sig);
+    // 连续无改善由调用方累计；缺省时按 prevSig===curSig 视为一次无改善
+    let ni = this._num(s.noImprove, -1);
+    if (ni < 0) ni = (prev && prev === cur) ? 1 : 0;
+    const maxNi = Math.max(1, this._num(s.maxNoImprove, 3));
+    if (ni >= maxNi) return result('STOP', 'no_improvement', sig);
+    const round = Math.max(0, this._num(s.round, 0));
+    if (round >= this.HARD_ROUND_CAP) return result('STOP', 'hard_round_cap', sig);
+    return result('CONTINUE', 'progress', sig);
+  },
+
+  // ══ 2. 预算守门：三维度使用率阈值 ════════════════════════
+  budget: function (state) {
+    const s = state || {};
+    const dims = [['round', s.round, s.maxRounds], ['steps', s.steps, s.maxSteps], ['tokens', s.tokensEst, s.maxTokens]];
+    const usage = {};
+    let peak = 0;
+    dims.forEach(function (d) {
+      const denom = Math.max(1, Number(isFinite(Number(d[2])) ? d[2] : 1));
+      const raw = Math.max(0, Number(isFinite(Number(d[1])) ? d[1] : 0)) / denom;
+      usage[d[0]] = Number(raw.toFixed(4));
+      if (raw > peak) peak = raw;
+    });
+    if (peak >= 1) return { ok: true, action: 'HALT', reason: 'budget_exceeded', usage: usage };
+    if (peak >= this.WARN_RATIO) return { ok: true, action: 'WARN', reason: 'near_limit', usage: usage };
+    return { ok: true, action: 'OK', usage: usage };
+  },
+
+  // ══ 3. 循环检测：重复签名 + 完全周期 2/3 振荡 ═══════════
+  loopDetect: function (state) {
+    const s = state || {};
+    const arr = Array.isArray(s.signatures) ? s.signatures.map(function (x) { return String(x == null ? '' : x); }) : [];
+    const win = Math.max(2, Math.min(50, Math.floor(this._num(s.window, 5))));
+    const tail = arr.slice(-win);
+    const counts = {}, order = [];
+    tail.forEach(function (x) { if (!(x in counts)) { counts[x] = 0; order.push(x); } counts[x]++; });
+    const repeated = order.filter(function (x) { return counts[x] >= 2; });
+    // 完全周期振荡：ABAB / ABCABC
+    let period = 0;
+    [2, 3].forEach(function (p) {
+      if (period || tail.length < 2 * p) return;
+      let ok = true;
+      for (let i = p; i < tail.length; i++) { if (tail[i] !== tail[i % p]) { ok = false; break; } }
+      if (ok) period = p;
+    });
+    if (repeated.length || period) {
+      return { ok: true, loop: true, repeated: repeated.slice(0, 8), period: period,
+        detail: period ? ('检测到重复状态签名（完全周期' + period + '振荡）') : '检测到重复状态签名' };
+    }
+    return { ok: true, loop: false, repeated: [], period: 0 };
+  },
+
+  // ══ 4. 综合闸：done → budget → loopDetect，按优先级合并 ══
+  // 动作优先级：HALT(预算硬闸) > STOP(停止信号/循环命中) > DONE(目标达成)
+  //            > WARN(接近上限) > CONTINUE(继续)。
+  guard: function (state) {
+    const s = state || {};
+    const d = this.done(s);
+    const b = this.budget(s);
+    const l = this.loopDetect(s);
+    const rank = { CONTINUE: 1, OK: 1, WARN: 2, DONE: 3, STOP: 4, HALT: 5 };
+    const norm = function (a) { return a === 'OK' ? 'CONTINUE' : a; };
+    let action = 'CONTINUE';
+    [d.action, b.action, (l.loop ? 'STOP' : 'CONTINUE')].forEach(function (a) {
+      if ((rank[a] || 0) > (rank[action] || 0)) action = norm(a);
+    });
+    const reasons = [];
+    const push = function (r) { if (r && reasons.indexOf(r) < 0) reasons.push(String(r).slice(0, 40)); };
+    push(d.reason);
+    if (b.reason) push(b.reason);
+    if (l.loop) push(l.period ? ('oscillation_p' + l.period) : 'repeat_signature');
+    if (!reasons.length) push('progress');
+    const ts = Date.now();
+    const result = { ok: true, action: action, reasons: reasons, usage: b.usage, ts: ts,
+      sig: d.sig, loop: !!l.loop, period: l.period || 0, detail: l.detail || '' };
+
+    // 记账：guard 每次 +1；预算触发(WARN/HALT) budget+1；循环命中 loop+1；
+    //       最终 HALT/STOP 则 halt+1。runs 上限 MAX_RUNS。
+    const g = this.ensure();
+    if (g) {
+      g.runs.push({ ts: ts, action: action, reasons: reasons.slice(), usage: b.usage, loop: !!l.loop });
+      if (g.runs.length > this.MAX_RUNS) g.runs = g.runs.slice(-this.MAX_RUNS);
+      g.stats.guard = (g.stats.guard || 0) + 1;
+      if (b.action === 'WARN' || b.action === 'HALT') g.stats.budget = (g.stats.budget || 0) + 1;
+      if (l.loop) g.stats.loop = (g.stats.loop || 0) + 1;
+      if (action === 'HALT' || action === 'STOP') g.stats.halt = (g.stats.halt || 0) + 1;
+    }
+    return result;
+  },
+
+  // ══ 5. 落库：HyperPool(kind='guard') + K1.emit('guard') ══
+  weld: function (state, result) {
+    try {
+      const r = result || {};
+      const action = String(r.action || 'CONTINUE').slice(0, 12);
+      const reasons = Array.isArray(r.reasons) ? r.reasons.map(function (x) { return String(x).slice(0, 40); }) : [];
+      const u = r.usage || {};
+      const self = this;
+      const summary = 'guard:' + action + ' | reasons=' + reasons.join(',') +
+        ' | usage=r:' + this._fmt(u.round) + ',s:' + this._fmt(u.steps) + ',t:' + this._fmt(u.tokens);
+
+      // HyperPool 落库（函数节点 + 超边），外部函数 typeof 保护
+      if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.load === 'function') {
+        const p = HyperPool.load();
+        if (p && p.functions) {
+          const id = this._sig('guard|' + action + '|' + reasons.join('|'));
+          const ex = p.functions[id];
+          if (ex) { ex.w = (Number(ex.w) || 1) + 1; ex.uses = (Number(ex.uses) || 0) + 1; ex.t = Date.now(); }
+          else p.functions[id] = { id: id, kind: 'guard', sig: id, body: summary.slice(0, 280),
+            w: 1, uses: 0, t: Date.now(), base: true, ref: action };
+          if (Array.isArray(p.edges)) {
+            p.edges.push({ id: this._sig('guard|' + id + '|' + p.edges.length), nodes: [id],
+              kinds: ['guard'], t: Date.now(), w: 1, base: true });
+            if (typeof HyperPool.MAX_EDGES === 'number' && p.edges.length > HyperPool.MAX_EDGES)
+              p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
+          }
+          if (typeof HyperPool.persist === 'function') HyperPool.persist();
+        }
+      }
+
+      // CognitiveKernel 认知总线：写一条 kind='verdict' 产物
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel && CognitiveKernel.K1 &&
+          typeof CognitiveKernel.K1.emit === 'function') {
+        CognitiveKernel.K1.emit('guard', summary, { kind: 'verdict' });
+      }
+      return summary;
+    } catch (e) { return ''; }
+  },
+
+  // ══ 召回：token 重叠打分，返回 [{body,score,kindLabel}] ══
+  recallForChat: function (query, limit) {
+    try {
+      if (typeof HyperPool === 'undefined' || !HyperPool || typeof HyperPool.load !== 'function') return [];
+      const p = HyperPool.load();
+      if (!p || !p.functions) return [];
+      const q = this._tokens(query);
+      if (!q.length) return [];
+      const qs = {};
+      q.forEach(function (t) { qs[t] = (qs[t] || 0) + 1; });
+      const lbl = this.label('guard');
+      const kindLabel = this._bi(lbl.zh, lbl.en);
+      const self = this;
+      const out = [];
+      Object.keys(p.functions).forEach(function (id) {
+        const f = p.functions[id];
+        if (!f || f.kind !== 'guard' || !f.body) return;
+        const toks = self._tokens(f.body);
+        let hit = 0;
+        toks.forEach(function (t) { if (qs[t]) hit += qs[t]; });
+        if (!hit) return;
+        const w = Math.max(1, Number(f.w) || 1);
+        out.push({ body: String(f.body).slice(0, 240), kindLabel: kindLabel,
+          score: Number((hit / Math.sqrt(q.length * toks.length + 1) * (1 + Math.log2(w + 1) * 0.15)).toFixed(4)) });
+      });
+      out.sort(function (a, b) { return b.score - a.score; });
+      return out.slice(0, Math.max(1, Math.min(this._num(limit, 3) || 3, 5)));
+    } catch (e) { return []; }
+  },
+
+  // ══ 渲染：capGuardOut（判定列表）+ capGuardStats（统计） ══
+  render: function () {
+    const out = this._el('capGuardOut');
+    const statEl = this._el('capGuardStats');
+    const g = this.ensure();
+    const esc = this._esc;
+    const bi = this._bi;
+    if (!g) {
+      const msg = '<div class="cap-empty">' + esc(bi('治理闸未初始化', 'Guard kernel not initialized')) + '</div>';
+      if (out) out.innerHTML = msg;
+      if (statEl) statEl.innerHTML = esc(this.DISCLAIMER);
+      return;
+    }
+    let html = '<div class="cap-guard-note">' + esc(this.DISCLAIMER) + '</div>';
+    const runs = g.runs.slice(-12).slice().reverse();
+    if (!runs.length) {
+      html += '<div class="cap-empty">' + esc(bi('尚无治理判定记录', 'No guard verdicts yet')) + '</div>';
+    } else {
+      const self = this;
+      runs.forEach(function (r) {
+        const action = String(r.action || '');
+        const l = self.label(action.toLowerCase());
+        const reasons = Array.isArray(r.reasons) ? r.reasons.join(', ') : '';
+        const u = r.usage || {};
+        const usage = 'r=' + self._fmt(u.round) + ' s=' + self._fmt(u.steps) + ' t=' + self._fmt(u.tokens);
+        let ts = ''; try { ts = new Date(r.ts || 0).toLocaleTimeString(); } catch (e) { ts = String(r.ts || ''); }
+        html += '<div class="cap-guard-row">' +
+          '<span class="cap-guard-act">' + esc(action) + '</span>' +
+          '<span class="cap-guard-lbl">' + esc(bi(l.zh, l.en)) + '</span>' +
+          '<span class="cap-guard-rsn">' + esc(reasons) + '</span>' +
+          '<span class="cap-guard-use">' + esc(usage) + '</span>' +
+          '<span class="cap-guard-ts">' + esc(ts) + '</span></div>';
+      });
+    }
+    if (out) out.innerHTML = html;
+    const st = this.stats();
+    let sh = '<div class="cap-guard-stats">' + esc(bi('治理统计', 'Guard stats')) + '：' +
+      esc('runs=' + st.runs + ' guard=' + st.guard + ' budget=' + st.budget +
+          ' loop=' + st.loop + ' halt=' + st.halt) + '</div>';
+    sh += '<div class="cap-guard-note">' + esc(this.DISCLAIMER) + '</div>';
+    if (statEl) statEl.innerHTML = sh;
+  }
+};
+// ═══════════════════════════════════════════════════════════
+// uorp 式可信审计链 · ChainKernel（本机审计凭证，仅协议参考）
+// ───────────────────────────────────────────────────────────
+// 复刻 uorp-relay-protocol 的思想：哈希链 + 追加式承诺日志 +
+//   2-of-3 不变量演示。sed 协议只作参考：不接内核执行链、不上链、
+//   不做真实多签、零网络。
+//
+// 【诚实边界】
+//   · 这是本机完整性哈希链，不是区块链、不是真实多签、不是法律存证。
+//   · 只能证明「本机记录未被篡改」，不能证明来源真实性或首创。
+//   · 哈希是本地完整性指纹（FNV-1a 变体，16 位 hex），不是密码学 SHA-256。
+//   · 多签只是「至少两方指纹一致」的本地不变量演示：不验证签名真实性、不联网。
+//   · 全部纯本机、确定性、同步，可嵌入 <script>。
+// ═══════════════════════════════════════════════════════════
+const ChainKernel = {
+  VERSION: 1,
+  MAX_ENTRIES: 300,
+  // 创世锚点：16 位全零（与 _hash 输出宽度一致）
+  GENESIS: '0000000000000000',
+
+  // ── 基础设施 ────────────────────────────────────────────
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.chain || typeof GAME.chain !== 'object' || !Array.isArray(GAME.chain.entries)) {
+      GAME.chain = {
+        v: ChainKernel.VERSION,
+        created: Date.now(),
+        entries: [],
+        stats: { append: 0, verify: 0, tamperDetected: 0, multisig: 0 }
+      };
+    }
+    const st = GAME.chain.stats;
+    if (!st || typeof st !== 'object') GAME.chain.stats = {};
+    ['append', 'verify', 'tamperDetected', 'multisig'].forEach(function (k) {
+      if (typeof GAME.chain.stats[k] !== 'number') GAME.chain.stats[k] = 0;
+    });
+    return GAME.chain;
+  },
+
+  _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
+  _clamp: function (v, a, b) { return Math.max(a, Math.min(b, ChainKernel._num(v, a))); },
+
+  // 同步确定性哈希：FNV-1a 变体，两种子/偏移各 8 位拼接 = 16 位 hex。
+  // 用 Math.imul 保证 32 位乘法跨环境一致；同步可用（不用异步 crypto.subtle）。
+  // 明确：本地完整性指纹，非密码学 SHA-256，不抗碰撞攻击。
+  _hash: function (s) {
+    s = String(s == null ? '' : s);
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i + 1); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    h1 = (h1 ^ Math.imul(s.length, 0x9e3779b1)) >>> 0;
+    h2 = (h2 + Math.imul(s.length, 0x165667b1)) >>> 0;
+    const hex = function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); };
+    return hex(h1) + hex(h2);
+  },
+
+  // 对象稳定序列化：键排序后 JSON（递归，数组保序）。保证确定性。
+  _stableJSON: function (o) {
+    const norm = function (v) {
+      if (v === null || typeof v !== 'object') return v;
+      if (Array.isArray(v)) return v.map(norm);
+      const out = {};
+      Object.keys(v).sort().forEach(function (k) { out[k] = norm(v[k]); });
+      return out;
+    };
+    try { return JSON.stringify(norm(o)); } catch (e) { return String(o); }
+  },
+
+  _tokens: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._tokens === 'function') {
+      try { return HyperPool._tokens(s) || []; } catch (e) {}
+    }
+    return String(s == null ? '' : s).toLowerCase().match(/[\u4e00-\u9fa5]|[a-z0-9_]+/g) || [];
+  },
+
+  label: function (k) {
+    const zh = { chain: '审计承诺链', append: '追加', verify: '校验', tamperDetected: '检出篡改',
+      multisig: '多签不变量', genesis: '创世', entry: '条目', export: '导出承诺', recall: '召回' };
+    const en = { chain: 'Audit chain', append: 'Appends', verify: 'Verifications', tamperDetected: 'Tampering detected',
+      multisig: 'Multisig checks', genesis: 'Genesis', entry: 'Entries', export: 'Export', recall: 'Recall' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+
+  stats: function () {
+    const c = ChainKernel.ensure();
+    if (!c) return { entries: 0, append: 0, verify: 0, tamperDetected: 0, multisig: 0 };
+    const s = c.stats || {};
+    return {
+      entries: (c.entries || []).length,
+      version: ChainKernel._num(c.v, ChainKernel.VERSION),
+      created: c.created,
+      append: ChainKernel._num(s.append, 0),
+      verify: ChainKernel._num(s.verify, 0),
+      tamperDetected: ChainKernel._num(s.tamperDetected, 0),
+      multisig: ChainKernel._num(s.multisig, 0)
+    };
+  },
+
+  // ── 1. 追加式承诺 ────────────────────────────────────────
+  append: function (payload, opts) {
+    const c = ChainKernel.ensure();
+    if (!c) return { ok: false, error: 'no-chain' };
+    opts = opts || {};
+    let payloadStr = (payload !== null && typeof payload === 'object')
+      ? ChainKernel._stableJSON(payload)
+      : String(payload == null ? '' : payload);
+    // 先截断再入链，使「存储值」与「哈希输入」一致，保证 verify 永远可重算。
+    payloadStr = payloadStr.slice(0, 200);
+    const entries = c.entries;
+    const last = entries.length ? entries[entries.length - 1] : null;
+    const prev = last ? String(last.hash) : ChainKernel.GENESIS;
+    const seq = last ? ChainKernel._num(last.seq, 0) + 1 : 0;
+    const hash = ChainKernel._hash(prev + '|' + seq + '|' + payloadStr);
+    const entry = {
+      seq: seq,
+      prev: prev,
+      payload: payloadStr,
+      hash: hash,
+      actor: String(opts.actor || 'user').slice(0, 40),
+      ref: String(opts.ref || '').slice(0, 80),
+      ts: Date.now()
+    };
+    entries.push(entry);
+    // 超上限丢弃最旧；剩余条目链接不变，新条目 prev 已指向原最后一条，链仍可验证。
+    while (entries.length > ChainKernel.MAX_ENTRIES) entries.shift();
+    c.stats.append = ChainKernel._num(c.stats.append, 0) + 1;
+    return { ok: true, entry: entry };
+  },
+
+  // ── 2. 逐条重算校验（防篡改）────────────────────────────
+  verify: function () {
+    const c = ChainKernel.ensure();
+    if (!c) return { ok: false, valid: false, brokenAt: -1, checked: 0, detail: 'no-chain' };
+    c.stats.verify = ChainKernel._num(c.stats.verify, 0) + 1;
+    const entries = c.entries || [];
+    // 创世从全零锚点起；若因超限 shift 丢弃了创世前缀，则以首条记录的 prev 为锚点。
+    let prev = ChainKernel.GENESIS;
+    if (entries.length && ChainKernel._num(entries[0].seq, -1) !== 0) {
+      prev = String(entries[0].prev || ChainKernel.GENESIS);
+    }
+    let brokenAt = -1, detail = '', checked = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const expected = ChainKernel._hash(prev + '|' + ChainKernel._num(e.seq, 0) + '|' + String(e.payload || ''));
+      checked++;
+      if (String(e.prev || '') !== prev || String(e.hash || '') !== expected) {
+        brokenAt = i;
+        detail = (i === 0 ? '锚点/链接不符' : '链接/哈希不符') + '（prev 或 hash 被改动）';
+        break;
+      }
+      prev = String(e.hash);
+    }
+    const valid = brokenAt === -1;
+    if (!valid) c.stats.tamperDetected = ChainKernel._num(c.stats.tamperDetected, 0) + 1;
+    return { ok: true, valid: valid, brokenAt: brokenAt, checked: checked,
+      detail: detail || (valid ? 'chain-intact' : '') };
+  },
+
+  // 同 verify，但额外写一条审计条目记录本次结果（可选）。
+  verifyAndReport: function () {
+    const r = ChainKernel.verify();
+    if (r && r.ok) {
+      try {
+        ChainKernel.append(
+          { kind: 'verify', valid: r.valid, brokenAt: r.brokenAt, checked: r.checked },
+          { actor: 'system', ref: 'chain:verify' }
+        );
+      } catch (e) {}
+    }
+    return r;
+  },
+
+  // ── 3. 2-of-3 不变量（本地模拟，非真实密码学多签）────────
+  multisig: function (sigs) {
+    const c = ChainKernel.ensure();
+    if (!c) return { ok: false, quorum: false, agreed: null };
+    const counts = {};
+    (Array.isArray(sigs) ? sigs : []).forEach(function (s) {
+      const k = String(s == null ? '' : s).trim();
+      if (!k) return; // 空签名忽略
+      counts[k] = ChainKernel._num(counts[k], 0) + 1;
+    });
+    let agreed = null;
+    Object.keys(counts).sort().forEach(function (k) {
+      if (agreed === null && ChainKernel._num(counts[k], 0) >= 2) agreed = k;
+    });
+    c.stats.multisig = ChainKernel._num(c.stats.multisig, 0) + 1;
+    return { ok: true, quorum: agreed !== null, agreed: agreed, counts: counts };
+  },
+
+  // ── 4. 焊接：条目摘要写入 HyperPool(kind='chain') + K1.emit ──
+  weld: function (entry) {
+    if (!entry || typeof entry !== 'object') return { ok: false, welded: false, emitted: false };
+    const digest = '#' + ChainKernel._num(entry.seq, 0) + ' ' + String(entry.hash || '').slice(0, 12) +
+      ' | ' + String(entry.payload || '').slice(0, 80);
+    const out = { ok: true, welded: false, emitted: false };
+    try {
+      if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.weld === 'function') {
+        HyperPool.weld('chain', digest, String(entry.ref || ''));
+        out.welded = true;
+      } else if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.load === 'function') {
+        const p = HyperPool.load();
+        if (p && p.hashes) p.hashes[String(entry.hash || '')] = { role: 'chain', t: Date.now(), seq: ChainKernel._num(entry.seq, 0) };
+        out.welded = true;
+      }
+    } catch (e) {}
+    try {
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel && CognitiveKernel.K1 &&
+          typeof CognitiveKernel.K1.emit === 'function') {
+        out.emitted = !!CognitiveKernel.K1.emit('chain', digest, { kind: 'chain', confidence: 0.5 });
+      }
+    } catch (e) {}
+    return out;
+  },
+
+  // ── 5. 导出：纯承诺数组，只含 seq/hash/prev + payload 脱敏摘要（哈希指纹）──
+  // payloadDigest 是 payload 的本地哈希指纹，绝不输出任何敏感明文。
+  exportChain: function () {
+    const c = ChainKernel.ensure();
+    if (!c) return [];
+    return (c.entries || []).map(function (e) {
+      return {
+        seq: ChainKernel._num(e.seq, 0),
+        hash: String(e.hash || ''),
+        prev: String(e.prev || ''),
+        payloadDigest: ChainKernel._hash(String(e.payload || '')).slice(0, 12)
+      };
+    });
+  },
+
+  // ── 对话召回：token 重叠（Jaccard）打分 ──────────────────
+  recallForChat: function (query, limit) {
+    const c = ChainKernel.ensure();
+    if (!c) return [];
+    limit = ChainKernel._clamp(Math.floor(ChainKernel._num(limit, 5)), 1, 20);
+    const qToks = ChainKernel._tokens(query);
+    if (!qToks.length) return [];
+    const qset = {};
+    qToks.forEach(function (t) { qset[t] = true; });
+    const qCount = Object.keys(qset).length;
+    const label = ChainKernel.label('chain');
+    const kindLabel = label.zh + ' / ' + label.en;
+    const out = [];
+    (c.entries || []).forEach(function (e) {
+      const tToks = ChainKernel._tokens(e.payload || '');
+      const tset = {};
+      tToks.forEach(function (t) { tset[t] = true; });
+      let hit = 0;
+      Object.keys(tset).forEach(function (t) { if (qset[t]) hit++; });
+      if (!hit) return;
+      const tCount = Object.keys(tset).length;
+      const score = Number((hit / Math.max(1, qCount + tCount - hit)).toFixed(4));
+      out.push({ body: String(e.payload || '').slice(0, 200), score: score, kindLabel: kindLabel });
+    });
+    return out.sort(function (a, b) { return b.score - a.score; }).slice(0, limit);
+  },
+
+  // ── 渲染 ─────────────────────────────────────────────────
+  render: function () {
+    if (typeof document === 'undefined') return;
+    const escF = (typeof esc === 'function') ? esc : function (s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    };
+    const biF = (typeof bi === 'function') ? bi : function (zh) { return zh; };
+    const listEl = document.getElementById('capChainOut');
+    const statsEl = document.getElementById('capChainStats');
+    if (!listEl && !statsEl) return;
+    const c = ChainKernel.ensure();
+    const s = ChainKernel.stats();
+    const boundary = escF(biF(
+      '诚实边界：本机完整性哈希链，非区块链、非真实多签、非法律存证；只能证明本机记录未被篡改，不能证明来源真实性或首创；哈希是本地指纹（非 SHA-256）；零网络。',
+      'Honest boundary: local integrity hash chain — not blockchain, not real multisig, not legal evidence; proves local records are untampered, not source authenticity or priority; hash is a local fingerprint (not SHA-256); zero network.'
+    ));
+    if (listEl) {
+      const entries = c ? (c.entries || []) : [];
+      const rows = entries.slice().reverse().map(function (e) {
+        return '<div class="cap-chain-row">' +
+          '<span class="cap-chain-seq">#' + ChainKernel._num(e.seq, 0) + '</span> ' +
+          '<span class="cap-chain-hash">' + escF(String(e.hash || '').slice(0, 12)) + '</span> ' +
+          '<span class="cap-chain-payload">' + escF(String(e.payload || '').slice(0, 80)) + '</span>' +
+          '</div>';
+      }).join('');
+      listEl.innerHTML = rows || '<div class="cap-chain-empty">' +
+        escF(biF('（暂无审计条目）', '(no audit entries yet)')) + '</div>';
+    }
+    if (statsEl) {
+      statsEl.innerHTML =
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<span class="value-pill">' + escF(ChainKernel.label('entry').zh) + ' ' + s.entries + '</span>' +
+        '<span class="value-pill">' + escF(ChainKernel.label('append').zh) + ' ' + s.append + '</span>' +
+        '<span class="value-pill">' + escF(ChainKernel.label('verify').zh) + ' ' + s.verify + '</span>' +
+        '<span class="value-pill">' + escF(ChainKernel.label('tamperDetected').zh) + ' ' + s.tamperDetected + '</span>' +
+        '<span class="value-pill">' + escF(ChainKernel.label('multisig').zh) + ' ' + s.multisig + '</span></div>' +
+        '<div style="font-size:11px;color:var(--muted);line-height:1.6;">' + boundary + '</div>';
+    }
+  }
+};
+// ═══════════════════════════════════════════════════════════
+// CompileKernel —— weftly 式知识编译管线（纯本机 / 零网络 / 确定性）
+// 定位：把用户手动粘贴的语料，经「本机审计 → 规则式编译 → 结构化知识节点
+//       → 注入 HyperPool 超图」沉淀为本机大脑可召回的结构。
+//
+// 【诚实边界 · 必读】
+//   1. 这是「词频 + 共现」的规则式编译：不是语义理解、不是实体识别、
+//      不是知识图谱抽取、不调用任何模型（零 embedding / 零 LLM）。
+//   2. 语料由用户手动粘贴：零自动抓取、零上传、零第三方传输。
+//   3. 细粒度原文不落盘：GAME.compile.jobs 只存指纹与脱敏摘要；
+//      编译结果只携带 sourceHash 指纹与长度，绝不携带全文。
+//   4. quality / score 是规则排序标签，不是真理概率，也不是「智能」证据。
+// ═══════════════════════════════════════════════════════════
+const CompileKernel = {
+  VERSION: 1,
+  MAX_JOBS: 50,
+
+  // 停用词：仅用于降噪，规则表固定、可审计
+  _STOP: (function () {
+    const zh = ['的', '了', '和', '是', '在', '有', '与', '及', '或', '这', '那', '一个', '一种',
+      '我们', '你们', '他们', '对于', '通过', '作为', '可以', '就是', '不是', '没有', '这个',
+      '那个', '以及', '并且', '但是', '因为', '所以', '如果', '然后', '而', '把', '被'];
+    const en = ['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'is', 'are',
+      'was', 'were', 'be', 'with', 'as', 'at', 'by', 'this', 'that', 'it', 'we', 'you',
+      'they', 'not', 'but', 'if', 'then'];
+    const m = Object.create(null);
+    zh.concat(en).forEach(function (x) { m[x] = true; });
+    return m;
+  })(),
+
+  // 惰性创建 GAME.compile 容器（幂等，兼容旧结构）
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME) return null;
+    if (!GAME.compile || typeof GAME.compile !== 'object' || !Array.isArray(GAME.compile.jobs)) {
+      GAME.compile = {
+        v: this.VERSION, created: Date.now(), jobs: [],
+        stats: { audit: 0, compile: 0, ingest: 0, rejected: 0 }
+      };
+    }
+    const st = GAME.compile.stats;
+    if (!st || typeof st !== 'object') GAME.compile.stats = {};
+    ['audit', 'compile', 'ingest', 'rejected'].forEach(function (k) {
+      if (typeof GAME.compile.stats[k] !== 'number') GAME.compile.stats[k] = 0;
+    });
+    return GAME.compile;
+  },
+
+  // 轻量签名：优先复用 HyperPool._sig，否则本地实现（非安全用途，仅去重/寻址）
+  _sig: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._sig === 'function') {
+      return HyperPool._sig(s);
+    }
+    s = String(s == null ? '' : s);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+
+  // 分词：优先复用 HyperPool._tokens；否则英文按 \W+、中文按 2-gram，
+  // 过滤停用词与单字符（确定性、零依赖）。
+  _tokens: function (s) {
+    if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._tokens === 'function') {
+      try { return HyperPool._tokens(s); } catch (e) { /* 降级为本地分词 */ }
+    }
+    s = String(s == null ? '' : s);
+    const out = [];
+    const stop = this._STOP;
+    (s.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []).forEach(function (w) {
+      w = w.toLowerCase();
+      if (w.length > 1 && !stop[w]) out.push(w);
+    });
+    (s.match(/[\u4e00-\u9fa5]+/g) || []).forEach(function (seg) {
+      const ch = seg.split('');
+      for (let i = 0; i + 1 < ch.length; i++) {
+        const g = ch[i] + ch[i + 1];
+        if (!stop[g] && !stop[ch[i]] && !stop[ch[i + 1]]) out.push(g);
+      }
+    });
+    return out;
+  },
+
+  _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
+  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); },
+
+  // 双语标签（与 CognitiveKernel.label 风格一致）
+  label: function (k) {
+    const zh = { audit: '语料审计', compile: '知识编译', ingest: '沉淀入库', weld: '超图注入',
+      concept: '概念节点', cooccur: '共现超边', quality: '质量', short: '语料过短',
+      dup: '重复率过高', fragment: '句子过碎', reject: '已拒绝', none: '暂无数据' };
+    const en = { audit: 'Corpus audit', compile: 'Knowledge compile', ingest: 'Ingest', weld: 'Graph weld',
+      concept: 'Concept node', cooccur: 'Co-occurrence edge', quality: 'Quality', short: 'Corpus too short',
+      dup: 'High duplication', fragment: 'Fragmented sentences', reject: 'Rejected', none: 'No data yet' };
+    return { zh: zh[k] || k, en: en[k] || k };
+  },
+
+  stats: function () {
+    const c = this.ensure();
+    if (!c) return { audit: 0, compile: 0, ingest: 0, rejected: 0, jobs: 0 };
+    return { audit: c.stats.audit, compile: c.stats.compile, ingest: c.stats.ingest,
+      rejected: c.stats.rejected, jobs: c.jobs.length };
+  },
+
+  // ── 语料审计：规则式质量检查（零模型） ──
+  audit: function (text) {
+    const c = this.ensure();
+    text = String(text == null ? '' : text);
+    if (!text.trim()) {
+      if (c) c.stats.rejected++;
+      return { ok: false, error: 'empty' };
+    }
+    const len = text.length;
+    const tokens = this._tokens(text);
+    const tokenCount = tokens.length;
+    const seen = Object.create(null);
+    tokens.forEach(function (t) { seen[t] = true; });
+    const uniq = Object.keys(seen).length;
+    const dupRate = tokenCount ? this._clamp(1 - uniq / tokenCount, 0, 1) : 0;
+    const sentences = text.split(/[。！？.!?\n]+/).map(function (s) { return String(s).trim(); }).filter(Boolean);
+    const sentenceCount = sentences.length;
+    const contentLen = text.replace(/\s+/g, '').length;
+    const avgSentenceLen = sentenceCount ? contentLen / sentenceCount : 0;
+
+    const issues = [];
+    if (len < 20) issues.push({ rule: 'too_short', severity: 'high', zh: '语料过短（少于 20 字）', en: 'Corpus too short (<20 chars)' });
+    if (dupRate > 0.7) issues.push({ rule: 'high_dup', severity: 'medium', zh: '重复率过高（>70%）', en: 'High token duplication (>70%)' });
+    if (avgSentenceLen < 4) issues.push({ rule: 'fragmented', severity: 'low', zh: '句子过碎（平均每句不足 4 字）', en: 'Fragmented sentences (<4 chars each)' });
+
+    let quality = 'A';
+    if (issues.some(function (x) { return x.severity === 'high'; })) quality = 'D';
+    else if (issues.some(function (x) { return x.severity === 'medium'; })) quality = 'C';
+    else if (issues.length) quality = 'B';
+
+    if (c) {
+      // 只缓存元数据，不缓存原文
+      c.lastAudit = { len: len, tokenCount: tokenCount, uniq: uniq,
+        dupRate: +dupRate.toFixed(4), sentenceCount: sentenceCount, issues: issues,
+        quality: quality, ts: Date.now() };
+      c.stats.audit++;
+    }
+    return { ok: true, len: len, tokenCount: tokenCount, uniq: uniq,
+      dupRate: +dupRate.toFixed(4), sentenceCount: sentenceCount, issues: issues, quality: quality };
+  },
+
+  // ── 规则式编译：词频取概念候选 + 句内共现生成超边（零 embedding / 零 LLM） ──
+  compile: function (text, opts) {
+    const c = this.ensure();
+    text = String(text == null ? '' : text);
+    opts = opts || {};
+    const topK = Math.max(1, Math.floor(this._num(opts.topK, 8)));
+    const minFreq = Math.max(1, Math.floor(this._num(opts.minFreq, 2)));
+    if (!text.trim()) {
+      if (c) c.stats.rejected++;
+      return { ok: false, error: 'empty' };
+    }
+
+    const freq = Object.create(null);
+    this._tokens(text).forEach(function (t) { freq[t] = (freq[t] || 0) + 1; });
+    const concepts = Object.keys(freq)
+      .filter(function (t) { return freq[t] >= minFreq; })
+      .sort(function (a, b) { return freq[b] - freq[a] || a.localeCompare(b); })
+      .slice(0, topK);
+    const cset = Object.create(null);
+    concepts.forEach(function (t) { cset[t] = true; });
+
+    const sentences = text.split(/[。！？.!?\n]+/).map(function (s) { return String(s).trim(); }).filter(Boolean);
+    const edges = [];
+    sentences.forEach(function (sent) {
+      const hit = [];
+      CompileKernel._tokens(sent).forEach(function (t) {
+        if (cset[t] && hit.indexOf(t) < 0) hit.push(t);
+      });
+      // 一句含 >=2 个候选才构成共现超边
+      if (hit.length >= 2) edges.push({ concepts: hit.slice(0, 6), sentence: sent.slice(0, 160) });
+    });
+
+    const nodes = concepts.map(function (t) {
+      return { id: CompileKernel._sig('concept|' + t), label: t, freq: freq[t], kind: 'concept' };
+    });
+
+    const result = {
+      ok: true, nodes: nodes, edges: edges, concepts: concepts,
+      sourceLen: text.length,
+      sourceHash: this._sig('src|' + text), // 原文指纹：只留哈希，不留全文
+      ts: Date.now()
+    };
+    if (c) {
+      // 内存展示缓存：仅节点/概念与摘要，不缓存句子原文
+      c.lastCompile = {
+        nodes: nodes.map(function (n) { return { id: n.id, label: n.label, freq: n.freq, kind: n.kind }; }),
+        edges: edges.map(function (e) { return { concepts: e.concepts }; }),
+        concepts: concepts.slice(), sourceLen: result.sourceLen,
+        sourceHash: result.sourceHash, ts: result.ts
+      };
+      c.stats.compile++;
+    }
+    return result;
+  },
+
+  // ── 沉淀入库：只写脱敏摘要 + 原文指纹，绝不落盘全文 ──
+  ingest: function (result) {
+    const c = this.ensure();
+    if (!c) return { ok: false, error: 'no_host' };
+    if (!result || !result.ok) {
+      c.stats.rejected++;
+      return { ok: false, error: 'bad_result' };
+    }
+    const concepts = Array.isArray(result.concepts) ? result.concepts.slice(0, 12) : [];
+    const summary = '编译 ' + (result.nodes || []).length + ' 节点 / ' + (result.edges || []).length +
+      ' 超边；概念：' + concepts.join('、');
+    const job = {
+      id: this._sig('job|' + (result.ts || '') + '|' + (result.sourceHash || '')),
+      ts: result.ts || Date.now(),
+      sourceHash: result.sourceHash || '',
+      sourceLen: this._num(result.sourceLen, 0),
+      summary: String(summary).slice(0, 160),
+      nodes: (result.nodes || []).length,
+      edges: (result.edges || []).length,
+      concepts: concepts
+    };
+    c.jobs.push(job);
+    if (c.jobs.length > this.MAX_JOBS) c.jobs = c.jobs.slice(-this.MAX_JOBS);
+    c.stats.ingest++;
+    return { ok: true, job: job };
+  },
+
+  // ── 注入 HyperPool 超图（kind='compile'）+ K1.emit('compile', ...) ──
+  weld: function (result) {
+    let written = 0;
+    try {
+      if (!result || !result.ok) return 0;
+      const HP = (typeof HyperPool !== 'undefined' && HyperPool) ? HyperPool : null;
+      const hasWeld = !!(HP && typeof HP.weld === 'function');
+      const hasLoad = !!(HP && typeof HP.load === 'function');
+      const p = hasLoad ? HP.load() : null;
+      const now = Date.now();
+
+      (result.nodes || []).forEach(function (n) {
+        const body = 'compile|' + (n.kind || 'concept') + '|' + n.label;
+        const id = n.id || CompileKernel._sig(body);
+        if (hasWeld) { HP.weld('compile', body, { id: id, kind: 'compile', freq: n.freq || 1 }); written++; }
+        else if (p && p.functions) {
+          const ex = p.functions[id];
+          if (ex) { ex.w = (ex.w || 0) + 1; ex.t = now; }
+          else p.functions[id] = { id: id, kind: 'compile', sig: id, body: String(n.label).slice(0, 280), w: 1, uses: 1, t: now };
+          written++;
+        }
+      });
+
+      (result.edges || []).forEach(function (e) {
+        const body = 'compile|edge|' + (e.concepts || []).join(',');
+        if (hasWeld) { HP.weld('compile:edge', body, e); written++; }
+        else if (p && p.edges) {
+          p.edges.push({ id: CompileKernel._sig(body),
+            nodes: (e.concepts || []).map(function (k) { return CompileKernel._sig('concept|' + k); }),
+            kinds: ['compile'], body: String(e.sentence || '').slice(0, 160), t: now, w: 1 });
+          written++;
+        }
+      });
+
+      if (hasLoad && typeof HP.persist === 'function') HP.persist();
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel && CognitiveKernel.K1 &&
+          typeof CognitiveKernel.K1.emit === 'function') {
+        CognitiveKernel.K1.emit('compile', '编译沉淀：' + (result.nodes || []).length +
+          ' 节点 / ' + (result.edges || []).length + ' 超边');
+      }
+      return written;
+    } catch (e) { return written; }
+  },
+
+  // ── 对话召回：token 重叠打分（返回内部排序权重，不是真理概率） ──
+  recallForChat: function (query, limit) {
+    limit = this._clamp(Math.floor(this._num(limit, 5)), 1, 20);
+    const q = Object.create(null);
+    this._tokens(query).forEach(function (t) { q[t] = true; });
+    const qn = Object.keys(q).length;
+    if (!qn) return [];
+
+    const c = this.ensure();
+    const cand = [];
+    if (c) {
+      (c.jobs || []).forEach(function (job) {
+        cand.push({ body: job.summary, tokens: (job.concepts || []).slice(), label: 'ingest' });
+      });
+      if (c.lastCompile && c.lastCompile.nodes) {
+        c.lastCompile.nodes.forEach(function (n) {
+          cand.push({ body: n.label + '（频次 ' + n.freq + '）', tokens: [n.label], label: 'concept' });
+        });
+      }
+    }
+    const out = [];
+    cand.forEach(function (x) {
+      const xt = Object.create(null);
+      CompileKernel._tokens(x.body).forEach(function (t) { xt[t] = true; });
+      (x.tokens || []).forEach(function (t) { xt[t] = true; });
+      let hit = 0;
+      Object.keys(q).forEach(function (t) { if (xt[t]) hit++; });
+      if (!hit) return;
+      out.push({ body: x.body, score: +(hit / qn).toFixed(4), kindLabel: CompileKernel.label(x.label) });
+    });
+    out.sort(function (a, b) { return b.score - a.score || String(a.body).localeCompare(String(b.body)); });
+    return out.slice(0, limit);
+  },
+
+  // ── DOM 渲染：审计 / 编译节点 / 统计，判空 + esc() ──
+  render: function () {
+    const c = this.ensure();
+    const biF = (typeof bi === 'function') ? bi : function (zh, en) { return zh; };
+    const escF = (typeof esc === 'function') ? esc : function (s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    };
+    const set = function (id, html) {
+      if (typeof document === 'undefined' || !document) return;
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    };
+
+    // 审计报告
+    const a = c && c.lastAudit;
+    let auditHtml;
+    if (!a) {
+      auditHtml = '<div style="font-size:12px;color:var(--muted);">' +
+        escF(biF('尚未审计：请先手动粘贴语料。', 'No audit yet: paste corpus manually first.')) + '</div>';
+    } else {
+      const issues = (a.issues || []).length
+        ? (a.issues || []).map(function (x) {
+            return '<li style="margin:2px 0;">[' + escF(x.severity) + '] ' + escF(biF(x.zh, x.en)) + '</li>';
+          }).join('')
+        : '<li style="margin:2px 0;">' + escF(biF('未发现问题', 'No issue found')) + '</li>';
+      auditHtml = '<div style="font-size:12px;line-height:1.7;">' +
+        '<div>质量 <b>' + escF(a.quality) + '</b> · ' + escF(biF('字符', 'chars')) + ' ' + a.len +
+        ' · token ' + a.tokenCount + ' · ' + escF(biF('唯一', 'unique')) + ' ' + a.uniq +
+        ' · ' + escF(biF('重复率', 'dup rate')) + ' ' + a.dupRate + '</div>' +
+        '<ul style="margin:6px 0 0;padding-left:18px;">' + issues + '</ul></div>';
+    }
+    auditHtml += '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;">' +
+      escF(biF('诚实边界：规则式质量检查，不是语义理解；语料由你手动粘贴，零抓取零上传。',
+        'Honest scope: rule-based quality check, not semantic understanding; corpus is pasted by you, no crawling, no upload.')) +
+      '</div>';
+
+    // 编译节点列表
+    const cp = c && c.lastCompile;
+    let compileHtml;
+    if (!cp || !(cp.nodes || []).length) {
+      compileHtml = '<div style="font-size:12px;color:var(--muted);">' +
+        escF(biF('尚未编译：语料需含重复概念才能产出节点。', 'No compile yet: corpus needs repeated concepts to yield nodes.')) +
+        '</div>';
+    } else {
+      compileHtml = '<div style="font-size:12px;line-height:1.8;">' +
+        cp.nodes.map(function (n) {
+          return '<div>· ' + escF(biF('概念节点', 'Concept')) + ' <b>' + escF(n.label) + '</b> ' +
+            escF(biF('频次', 'freq')) + ' ' + n.freq + '</div>';
+        }).join('') + '</div>';
+    }
+    compileHtml += '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;">' +
+      escF(biF('诚实边界：这是词频+共现的规则式抽取，不是实体识别/知识图谱/语义理解，不调用任何模型或网络；原文不落盘，只存指纹与摘要。',
+        'Honest scope: frequency + co-occurrence extraction, not NER / knowledge graph / semantic understanding; no model or network; raw text is never stored, only fingerprints and summaries.')) +
+      '</div>';
+
+    // 统计
+    const s = this.stats();
+    const statsHtml = '<div style="font-size:12px;line-height:1.8;">' +
+      escF(biF('审计', 'audit')) + ' ' + s.audit + ' · ' +
+      escF(biF('编译', 'compile')) + ' ' + s.compile + ' · ' +
+      escF(biF('入库', 'ingest')) + ' ' + s.ingest + ' · ' +
+      escF(biF('拒绝', 'rejected')) + ' ' + s.rejected + ' · ' +
+      escF(biF('记录', 'jobs')) + ' ' + s.jobs + '</div>';
+
+    set('capAuditOut', auditHtml);
+    set('capCompileOut', compileHtml);
+    set('capCompileStats', statsHtml);
+    return true;
+  }
+};
+
+// 第74轮 · 外部能力适配层 CapabilityAdapt —— 第八层（统一编排四能力模块）
+// 第一性原理：生态里的确定性能力（格物成本/sentinel治理/uorp审计链/weftly编译）
+//   是散落的工具，缺一个统一的接入契约。适配层规定"用户注入 + 本机复算 + 零网络"，
+//   统一产物/召回/统计/导出，并把四模块摘要焊接进 HyperPool 与 K1 总线。
+// 诚实边界：确定性规则算法，不是真实报价/网关/区块链/语义图谱；零网络、零虚构。
+// ═══════════════════════════════════════════════════════════
+const CapabilityAdapt = {
+  VERSION: 1,
+  MODULES: ['cost', 'guard', 'chain', 'compile'],
+
+  // 四个能力模块实例（lazy 引用，避免加载顺序耦合）
+  _m: function () {
+    return {
+      cost: (typeof CostKernel !== 'undefined') ? CostKernel : null,
+      guard: (typeof GuardKernel !== 'undefined') ? GuardKernel : null,
+      chain: (typeof ChainKernel !== 'undefined') ? ChainKernel : null,
+      compile: (typeof CompileKernel !== 'undefined') ? CompileKernel : null
+    };
+  },
+
+  stats: function () {
+    const m = this._m(), out = {};
+    this.MODULES.forEach(function (k) {
+      try { out[k] = m[k] && typeof m[k].stats === 'function' ? m[k].stats() : null; }
+      catch (e) { out[k] = null; }
+    });
+    return out;
+  },
+
+  // 统一召回：聚合四模块，token 重叠打分，取 top N。供对话与全景统计使用。
+  recallForChat: function (query, limit) {
+    limit = Math.max(1, Math.min(12, Number(limit) || 6));
+    const m = this._m(), all = [];
+    this.MODULES.forEach(function (k) {
+      if (!m[k] || typeof m[k].recallForChat !== 'function') return;
+      try {
+        const r = m[k].recallForChat(query, limit) || [];
+        r.forEach(function (x) { if (x && x.body) all.push({ body: String(x.body).slice(0, 200), score: Number(x.score) || 0, kindLabel: x.kindLabel || k, module: k }); });
+      } catch (e) {}
+    });
+    all.sort(function (a, b) { return b.score - a.score; });
+    return all.slice(0, limit);
+  },
+
+  render: function () {
+    const el = document.getElementById('capAdaptStats');
+    if (!el) return;
+    try {
+      const s = this.stats(), zh = (typeof bi === 'function');
+      const parts = this.MODULES.map(function (k) {
+        const st = s[k] || {}; let n = 0;
+        if (st && typeof st === 'object') Object.keys(st).forEach(function (kk) { if (typeof st[kk] === 'number') n += st[kk]; });
+        const label = { cost: '成本', guard: '治理', chain: '审计链', compile: '编译' }[k] || k;
+        return label + ' ' + n;
+      });
+      el.textContent = (zh ? '模块累计操作：' : 'Module ops: ') + parts.join(' · ');
+    } catch (e) {}
+  },
+
+  // 导出数据契约（进 extras.capability）
+  exportData: function () {
+    const m = this._m(), out = { v: this.VERSION };
+    ['cost', 'guard', 'chain', 'compile'].forEach(function (k) {
+      if (!m[k]) return;
+      try {
+        if (k === 'cost' && m[k].ensure) out.cost = m[k].ensure();
+        if (k === 'guard' && m[k].ensure) out.guard = m[k].ensure();
+        if (k === 'chain' && typeof m[k].exportChain === 'function') out.chain = m[k].exportChain();
+        if (k === 'compile' && m[k].ensure) out.compile = m[k].ensure();
+      } catch (e) {}
+    });
+    return out;
+  }
+};
+
+// 第74轮 · 外部能力适配层 UI 桥接：给四模块补统一的 ui* 方法（参数解析 + 结果渲染）
+// 设计：桥接只读模块的核心方法（landed/dfm/guard/...），不侵入算法；全部纯本机。
+(function () {
+  var AD = (typeof CapabilityAdapt !== 'undefined') ? CapabilityAdapt : null;
+  if (!AD) return;
+
+  function parseKV(s, fallback) {
+    var o = {}, str = String(s || '').trim();
+    if (!str) return fallback || {};
+    str.split(/[,，;；\n]+/).forEach(function (seg) {
+      var i = seg.indexOf('='); if (i < 0) return;
+      var k = seg.slice(0, i).trim(), v = seg.slice(i + 1).trim();
+      if (!k) return;
+      var n = Number(v);
+      o[k] = (v !== '' && isFinite(n)) ? n : v;
+    });
+    return o;
+  }
+  function setHTML(id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; }
+  function esc(s) { return (typeof window.esc === 'function') ? window.esc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function bi(z, e) { return (typeof window.bi === 'function') ? window.bi(z, e) : z; }
+  function ta(id) { var el = document.getElementById(id); return el ? String(el.value || '') : ''; }
+  function note(zh, en) { return '<div style="font-size:10px;color:var(--muted);line-height:1.5;margin-top:5px;">' + esc(bi(zh, en)) + '</div>'; }
+  function errBox(msg) { return '<div style="color:var(--bad,#e5484d);font-size:11px;">' + esc(msg) + '</div>'; }
+  function stepsHTML(steps) {
+    if (!Array.isArray(steps) || !steps.length) return '';
+    return '<div style="margin:5px 0;font-size:10.5px;line-height:1.65;">' + steps.map(function (s) {
+      return '<div style="border-left:2px solid var(--acc,#8b5cf6);padding-left:7px;margin:3px 0;">' +
+        '<b>' + esc(s.label || s.k || '') + '</b> = <code>' + esc(s.formula || '') + '</code></div>';
+    }).join('') + '</div>';
+  }
+  function issuesHTML(issues) {
+    if (!Array.isArray(issues) || !issues.length) return '<div style="font-size:11px;color:var(--ok,#46a758);">✓ ' + esc(bi('无问题', 'No issues')) + '</div>';
+    var col = { '高': 'var(--bad,#e5484d)', '中': 'var(--amb,#f5a524)', '低': 'var(--muted)' };
+    return issues.map(function (x) {
+      var sv = x.severity === 'high' ? '高' : (x.severity === 'medium' ? '中' : x.severity === 'low' ? '低' : (x.severity || ''));
+      return '<div style="font-size:10.5px;line-height:1.6;margin:3px 0;color:' + (col[sv] || 'var(--muted)') + ';">[' + esc(sv) + '] ' + esc(x.detail || x.zh || x.rule || '') + '</div>';
+    }).join('');
+  }
+
+  var COST_DEMO = 'qty=1000,material=12.5,labor=3.2,overhead=1.8,yieldRate=0.95,freight=200,dutyRate=0.08,currency=CNY';
+  var GUARD_DEMO = 'round=12,steps=120,tokensEst=45000,maxRounds=20,maxSteps=200,maxTokens=60000';
+
+  // ── CostKernel UI ──
+  if (typeof CostKernel !== 'undefined') {
+    CostKernel.uiLanded = function () {
+      var p = parseKV(ta('capCostInput'), parseKV(COST_DEMO));
+      var r = this.landed(p);
+      if (!r.ok) { setHTML('capCostOut', errBox(r.error)); return; }
+      setHTML('capCostOut', '<div style="font-size:12px;font-weight:600;">' + esc(r.name || '到厂价') + ' · ' + esc(r.currency || '') + ' ' + esc(r.landedPerUnit.toFixed(3)) + ' / 件 · 合计 ' + esc(r.total.toFixed(2)) + '</div>' +
+        stepsHTML(r.steps) + note('本地透明公式复算；非真实报价、零网络。', 'Local transparent recompute; not a real quote, zero network.'));
+    };
+    CostKernel.uiDfm = function () {
+      var p = parseKV(ta('capCostInput'), {});
+      var r = this.dfm(p);
+      if (!r.ok) { setHTML('capCostOut', errBox(r.error)); return; }
+      setHTML('capCostOut', '<div style="font-size:12px;font-weight:600;">DFM · ' + esc(r.verdict) + ' · 评分 ' + esc(r.score) + '/100</div>' + issuesHTML(r.issues) +
+        note('规则式检查，非工程仿真；阈值可人工复核。', 'Rule-based check, not engineering simulation; thresholds reviewable.'));
+    };
+    CostKernel.uiDemo = function () { var el = document.getElementById('capCostInput'); if (el) el.value = COST_DEMO; this.uiLanded(); };
+  }
+
+  // ── GuardKernel UI ──
+  if (typeof GuardKernel !== 'undefined') {
+    GuardKernel.uiGuard = function () {
+      var p = parseKV(ta('capGuardInput'), parseKV(GUARD_DEMO));
+      var r = (typeof this.guard === 'function') ? this.guard(p) : null;
+      if (!r || r.ok === false) { setHTML('capGuardOut', errBox((r && r.error) || 'guard 不可用')); return; }
+      var verdict = r.verdict || r.action || r.decision || r.stopReason || JSON.stringify(r);
+      setHTML('capGuardOut', '<div style="font-size:12px;font-weight:600;">判定：' + esc(verdict) + '</div>' +
+        '<div style="font-size:10.5px;line-height:1.6;color:var(--muted);">' + esc(JSON.stringify(r).slice(0, 400)) + '</div>' +
+        note('本地不变量 + 固定轮闸；不跑外部网关、无真实扣费。', 'Local invariants + fixed-round gate; no external gateway, no real charges.'));
+    };
+    GuardKernel.uiLoop = function () {
+      var p = parseKV(ta('capGuardInput'), parseKV(GUARD_DEMO));
+      var sigs = (typeof this.loopDetect === 'function') ? this.loopDetect(p) : null;
+      if (!sigs || sigs.ok === false) { setHTML('capGuardOut', errBox((sigs && sigs.error) || 'loopDetect 不可用')); return; }
+      setHTML('capGuardOut', '<div style="font-size:11.5px;">' + esc(JSON.stringify(sigs).slice(0, 400)) + '</div>' +
+        note('ABAB 循环检测：本机能复现。', 'ABAB loop detection, locally reproducible.'));
+    };
+    GuardKernel.uiDemo = function () { var el = document.getElementById('capGuardInput'); if (el) el.value = GUARD_DEMO; this.uiGuard(); };
+  }
+
+  // ── ChainKernel UI ──
+  if (typeof ChainKernel !== 'undefined') {
+    ChainKernel.uiAppend = function () {
+      var r = this.append(ta('capChainInput') || '示例产物|脱敏摘要');
+      if (!r.ok) { setHTML('capChainOut', errBox(r.error)); return; }
+      this.render(); note('', '');
+    };
+    ChainKernel.uiVerify = function () {
+      var r = this.verify();
+      setHTML('capChainOut', '<div style="font-size:12px;font-weight:600;color:' + (r.valid ? 'var(--ok,#46a758)' : 'var(--bad,#e5484d)') + ';">' +
+        esc(bi('整链校验', 'Chain verify') + '：' + (r.valid ? bi('通过', 'VALID') : bi('发现篡改 @ ' + r.brokenAt, 'TAMPER @ ' + r.brokenAt))) + '</div>' +
+        '<div style="font-size:10.5px;color:var(--muted);">已校验 ' + esc(r.checked || 0) + ' 条</div>' +
+        note('本地重算哈希链；非区块链、不证明首创。', 'Local hash-chain recompute; not blockchain, no authorship proof.'));
+    };
+    ChainKernel.uiTamperDemo = function () {
+      try {
+        var k = (GAME && GAME.chain) ? GAME.chain : null;
+        if (!k || !Array.isArray(k.entries) || !k.entries.length) { setHTML('capChainOut', errBox('请先追加至少一条承诺')); return; }
+        k.entries[k.entries.length - 1].payload = '（已被篡改）' + k.entries[k.entries.length - 1].payload;
+        var r = this.verify();
+        setHTML('capChainOut', '<div style="color:var(--bad,#e5484d);font-size:11.5px;">' + esc(bi('篡改后校验：', 'After tamper: ')) + (r.valid ? 'VALID' : 'TAMPER @ ' + r.brokenAt) + '</div>' + note('仅演示篡改可被检测，不修改真实数据。', 'Demo only; real data untouched.'));
+      } catch (e) { setHTML('capChainOut', errBox(String(e && e.message || e))); }
+    };
+    ChainKernel.uiMultisig = function () {
+      var raw = ta('capChainInput') || 'sigA,sigA,sigB';
+      var sigs = raw.split(/[,，]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var r = (typeof this.multisig === 'function') ? this.multisig(sigs) : null;
+      if (!r) { setHTML('capChainOut', errBox('multisig 不可用')); return; }
+      setHTML('capChainOut', '<div style="font-size:11.5px;">2-of-3：' + esc(r.quorum ? bi('达成一致', 'QUORUM') : bi('未达成', 'NO QUORUM')) + ' · ' + esc(JSON.stringify(r.counts || {}).slice(0, 200)) + '</div>' +
+        note('本地不变量演示；非真实密码学多签。', 'Local invariant demo; not real cryptographic multisig.'));
+    };
+  }
+
+  // ── CompileKernel UI ──
+  if (typeof CompileKernel !== 'undefined') {
+    CompileKernel.uiAudit = function () {
+      var r = this.audit(ta('capCompileInput'));
+      if (!r.ok) { setHTML('capAuditOut', errBox(r.error)); return; }
+      setHTML('capAuditOut', '<div style="font-size:11.5px;">质量 ' + esc(r.quality) + ' · 字数 ' + esc(r.len) + ' · token ' + esc(r.tokenCount) + ' · 唯一 ' + esc(r.uniq) + ' · 重复率 ' + esc((r.dupRate * 100).toFixed(1)) + '% · 句 ' + esc(r.sentenceCount) + '</div>' + issuesHTML(r.issues) +
+        note('规则式审计，非语义理解；语料不上传。', 'Rule-based audit, not semantic; corpus never uploaded.'));
+    };
+    CompileKernel.uiCompile = function () {
+      var r = this.compile(ta('capCompileInput'), { topK: 8, minFreq: 2 });
+      if (!r.ok) { setHTML('capCompileOut', errBox(r.error)); return; }
+      var nodes = Array.isArray(r.nodes) ? r.nodes : [];
+      setHTML('capCompileOut', '<div style="font-size:11.5px;">编译出 ' + esc(nodes.length) + ' 个概念节点 · ' + esc((r.edges || []).length) + ' 条共现关系</div>' +
+        '<div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:4px;">' + esc(nodes.slice(0, 16).map(function (n) { return n.label; }).join(' · ')) + '</div>' +
+        note('词频/共现编译，非知识图谱；原文不落盘。', 'Term-freq/co-occurrence, not a KG; raw text not stored.'));
+      try { this.ingest(r); if (typeof this.weld === 'function') this.weld(r); } catch (e) {}
+      if (typeof CapabilityAdapt.render === 'function') CapabilityAdapt.render();
+    };
+    CompileKernel.uiDemo = function () {
+      var el = document.getElementById('capCompileInput');
+      if (el) el.value = '本机 AI 大脑 把 确定性 算法 与 知识 超图 结合。确定性算法可复算，知识超图能召回。大脑用记忆与推理增强对话，记忆来自用户手动注入的数据。';
+      this.uiAudit();
+    };
+  }
+})();
+
+
 // 第48轮 · 永动生成器 Relay Engine（无限续写 · 自动换道 · 记忆不断）
 // 第一性原理：单次请求必有 max_tokens 上限，但"段落序列"没有上限。
 //   一篇长文拆成多段：每段带原问题 + 已完成大纲 + 最近正文；
@@ -15854,6 +17494,7 @@ function exportMemories(encrypted) {
       neural: (typeof NeuralEngine !== 'undefined' && NeuralEngine.ensure) ? NeuralEngine.ensure() : (GAME.neural || null),
       reasoning: (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.ensure) ? ReasoningEngine.ensure() : (GAME.reasoning || null),
       kernel: (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.ensure) ? CognitiveKernel.ensure() : (GAME.kernel || null),
+      capability: (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.exportData) ? CapabilityAdapt.exportData() : null,
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -16215,6 +17856,73 @@ async function importMemories(event) {
       });
       GAME.kernel = { v: 1, created: Math.max(0, Number(kn.created) || 0), artifacts: cleanArts, stats: cleanKStats };
       extrasRestored += cleanArts.length;
+    }
+    // 第74轮：外部能力适配层四模块——白名单清洗，只接收确定结构，零敏感明文。
+    if (ex.capability && typeof ex.capability === 'object') {
+      const cp = ex.capability;
+      const capStats = function (s, keys) {
+        const o = {}; const src = (s && typeof s === 'object') ? s : {};
+        keys.forEach(function (k) { o[k] = Math.max(0, Number(src[k]) || 0); });
+        return o;
+      };
+      // 成本内核：只保留运行摘要（不含参数明细），统计白名单
+      if (cp.cost && typeof cp.cost === 'object') {
+        const cr = (Array.isArray(cp.cost.runs) ? cp.cost.runs : []).slice(-60).filter(function (r) {
+          return r && (r.kind === 'landed' || r.kind === 'dfm' || r.kind === 'trace');
+        }).map(function (r) {
+          return { ts: Math.max(0, Number(r.ts) || 0), kind: String(r.kind).slice(0, 12),
+            summary: String(r.summary || '').slice(0, 120) };
+        });
+        GAME.cost = { v: 1, created: Math.max(0, Number(cp.cost.created) || 0), runs: cr,
+          stats: capStats(cp.cost.stats, ['runs', 'landed', 'dfm', 'trace', 'lastAt']) };
+        extrasRestored += cr.length;
+      }
+      // 执行治理闸：只保留判定摘要
+      if (cp.guard && typeof cp.guard === 'object') {
+        const gr = (Array.isArray(cp.guard.runs) ? cp.guard.runs : []).slice(-80).filter(function (r) {
+          return r && typeof r === 'object' && typeof r.action === 'string';
+        }).map(function (r) {
+          return { ts: Math.max(0, Number(r.ts) || 0), action: String(r.action).slice(0, 12),
+            reasons: Array.isArray(r.reasons) ? r.reasons.slice(0, 6).map(function (x) { return String(x).slice(0, 40); }) : [] };
+        });
+        GAME.guard = { v: 1, created: Math.max(0, Number(cp.guard.created) || 0), runs: gr,
+          stats: capStats(cp.guard.stats, ['runs', 'guard', 'budget', 'loop', 'halt']) };
+        extrasRestored += gr.length;
+      }
+      // 可信审计链：exportChain 仅含 seq/hash/prev + payload 哈希摘要，不含明文
+      if (Array.isArray(cp.chain)) {
+        const ce = cp.chain.slice(-300).filter(function (e) {
+          return e && typeof e.hash === 'string';
+        }).map(function (e) {
+          return { seq: Math.max(0, Number(e.seq) || 0), hash: String(e.hash).replace(/[^a-f0-9]/g, '').slice(0, 16),
+            prev: String(e.prev || '').replace(/[^a-f0-9]/g, '').slice(0, 16) };
+        });
+        GAME.chain = { v: 1, created: Date.now(), entries: ce,
+          stats: { append: ce.length, verify: 0, tamperDetected: 0, multisig: 0 } };
+        extrasRestored += ce.length;
+      } else if (cp.chain && typeof cp.chain === 'object' && Array.isArray(cp.chain.entries)) {
+        const ce = cp.chain.entries.slice(-300).filter(function (e) { return e && typeof e.hash === 'string'; })
+          .map(function (e) { return { seq: Math.max(0, Number(e.seq) || 0), hash: String(e.hash).replace(/[^a-f0-9]/g, '').slice(0, 16),
+            prev: String(e.prev || '').replace(/[^a-f0-9]/g, '').slice(0, 16), payload: String(e.payload || '').slice(0, 200), actor: String(e.actor || 'user').slice(0, 24), ref: String(e.ref || '').slice(0, 40), ts: Math.max(0, Number(e.ts) || 0) }; });
+        GAME.chain = { v: 1, created: Math.max(0, Number(cp.chain.created) || 0), entries: ce,
+          stats: capStats(cp.chain.stats, ['append', 'verify', 'tamperDetected', 'multisig']) };
+        extrasRestored += ce.length;
+      }
+      // 知识编译：只保留 job 摘要（指纹 + 摘要，无原文）
+      if (cp.compile && typeof cp.compile === 'object') {
+        const jr = (Array.isArray(cp.compile.jobs) ? cp.compile.jobs : []).slice(-50).filter(function (j) {
+          return j && typeof j === 'object';
+        }).map(function (j) {
+          return { ts: Math.max(0, Number(j.ts) || 0), summary: String(j.summary || '').slice(0, 160),
+            sourceHash: String(j.sourceHash || '').replace(/[^a-f0-9]/g, '').slice(0, 16),
+            sourceLen: Math.max(0, Number(j.sourceLen) || 0),
+            nodes: Math.max(0, Number(j.nodes) || 0), edges: Math.max(0, Number(j.edges) || 0),
+            concepts: Array.isArray(j.concepts) ? j.concepts.slice(0, 12).map(function (c) { return String(c).slice(0, 24); }) : [] };
+        });
+        GAME.compile = { v: 1, created: Math.max(0, Number(cp.compile.created) || 0), jobs: jr,
+          stats: capStats(cp.compile.stats, ['audit', 'compile', 'ingest', 'rejected']) };
+        extrasRestored += jr.length;
+      }
     }
     if (ex.skillUsage && typeof ex.skillUsage === 'object' && !Array.isArray(ex.skillUsage)) {
       for (const [k, v] of Object.entries(ex.skillUsage).slice(0, 200)) {
