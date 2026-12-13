@@ -206,6 +206,6 @@ async def main():
 
     ok = sum(1 for _, c, _ in results if c)
     print("\n==== %d/%d passed ====" % (ok, len(results)))
-    assert ok == len(results), "存在失败项"
+    if not (ok == len(results)): raise SystemExit(1)
 
 asyncio.run(main())

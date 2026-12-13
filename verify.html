@@ -357,7 +357,8 @@ function renderCard(){
     bar(L('结构','Structure'), q.structure) +
     bar(L('复用','Reuse'), (q.reuse||0)*12) +
     '<div class="bar-row" style="margin-top:8px;color:var(--text);"><span class="lbl">'+L('综合','Composite')+'</span><span class="track"><span class="fill" style="width:'+Math.max(0,Math.min(100,q.composite||0))+'%;display:block;"></span></span><span class="num">'+(q.composite||0)+'</span></div>';
-  document.getElementById('tagBox').innerHTML = (c.g||[]).map(function(t){ return '<span class="tag">'+esc(t)+'</span>'; }).join('');
+  var tags = Array.isArray(c.g) ? c.g : []; // 第78轮：非数组 g 字段不得进入 map（否则构造链接可致 TypeError 中断整页渲染）
+  document.getElementById('tagBox').innerHTML = tags.map(function(t){ return '<span class="tag">'+esc(t)+'</span>'; }).join('');
   document.getElementById('summaryBox').textContent = String(c.r||L('（凭证卡未含摘要）','(no summary in card)'));
 }
 

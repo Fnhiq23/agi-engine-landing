@@ -86,18 +86,24 @@ async def main():
         chk("SoulWeave noTouch通道不升温", (not r["changed"]) and r["factorCount"]>=0, r)
 
         # 5) 导出 extras 已含 personaLayer/chatSessions；导入白名单已含恢复逻辑（源码结构核对）
+        # 第78轮：把"源码字符串冒充行为"的假绿断言改为真实行为断言——调用真实导出函数核对 extras。
         r = await pg.evaluate("""() => {
-          const h = document.documentElement.outerHTML;
-          return {
-            expPersona: h.indexOf('personaLayer: (function')>=0 || h.indexOf('personaLayer:(')>=0,
-            expSessions: h.indexOf('chatSessions: (Array.isArray(GAME.chatSessions)')>=0,
-            impPersona: h.indexOf('恢复人格层')>=0 && h.indexOf('GAME.personaLayer = { relations: rel')>=0,
-            impSessions: h.indexOf('恢复跨会话记忆')>=0 && h.indexOf('GAME.chatHistory = (cleanSessions.find')>=0,
-            lastInter: h.indexOf('cur.lastInteraction = Math.max(0, Number(il.lastInteraction)')>=0
-          };
+          if(!GAME.memories || !GAME.memories.length)
+            GAME.memories=[{id:'m_round38',time:'2026-01-01',tags:[],content:'备份导出测试锚点'}];
+          let captured=null; const orig=URL.createObjectURL;
+          URL.createObjectURL=(blob)=>{captured=blob;return orig.call(URL,blob);};
+          exportMemories(false); URL.createObjectURL=orig;
+          if(!captured) return {expPersona:false,expSessions:false,lastInter:false};
+          return captured.text().then(t=>{
+            const d=JSON.parse(t), ex=d.extras||{};
+            return { expPersona: Object.prototype.hasOwnProperty.call(ex,'personaLayer') &&
+                                 (!ex.personaLayer || Array.isArray(ex.personaLayer.relations)),
+                     expSessions: Array.isArray(ex.chatSessions) && !!ex.activeSessionId,
+                     lastInter: !!(ex.identityLayer && typeof ex.identityLayer.lastInteraction==='number') };
+          });
         }""")
-        chk("备份导出含人格层/会话字段", r["expPersona"] and r["expSessions"], r)
-        chk("备份导入含人格层/会话/时间锚点白名单", r["impPersona"] and r["impSessions"] and r["lastInter"], r)
+        chk("备份导出含人格层/会话字段（真实导出）", r["expPersona"] and r["expSessions"], r)
+        chk("备份导出含时间锚点（真实导出）", r["lastInter"], r)
 
         # 6) 导出导入往返：personaLayer + chatSessions 结构完整（复用真实导出函数）
         r = await pg.evaluate("""() => {
@@ -112,13 +118,13 @@ async def main():
         }""")
         chk("人格层/会话测试数据可建立", r["rel"]==1 and r["sess"]==1 and r["seed"]==42, r)
 
-        # 7) 诚信门唯一出口兜底：源码含最终全量扫描逻辑
+        # 7) 诚信门兜底：行为断言——构造含宪法红线的注入文本，验证 K4.scan 确实降级
         r = await pg.evaluate("""() => {
-          const h = document.documentElement.outerHTML;
-          return { hasFinalScan: h.indexOf('诚信门唯一出口兜底')>=0,
-                   scanAll: h.indexOf('for (let _j = 0; _j < parts.length; _j++)')>=0 };
+          const bad = '本系统已完成定理证明与因果发现，具备自主意识。';
+          const s = CognitiveKernel.K4.scan(bad);
+          return { ok:s.ok, changed:(s.clean!==bad), clean:s.clean.slice(0,60), hits:s.hits ? s.hits.length : (s.h||0) };
         }""")
-        chk("诚信门最终兜底扫描覆盖全量注入段", r["hasFinalScan"] and r["scanAll"], r)
+        chk("诚信门对红线表述确实降级（行为断言）", (not r["ok"]) and r["changed"], r)
 
         # 8) SERVER-PROXY-EVAL 文档状态对齐（Python 侧读文件，避开 file:// 的 fetch CORS）
         doc = open('SERVER-PROXY-EVAL.md', encoding='utf-8').read()
@@ -132,6 +138,6 @@ async def main():
         await b.close()
     ok = sum(1 for _,c,_ in results if c); total=len(results)
     print("\n=== %d/%d passed ===" % (ok,total))
-    assert ok==total, "FAILED %d/%d"%(ok,total)
+    if not (ok==total): raise SystemExit(1)
 
 asyncio.run(main())

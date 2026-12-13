@@ -180,6 +180,6 @@ async def main():
     ok = sum(1 for _, c, _ in results if c)
     total = len(results)
     print("\n=== %d/%d passed ===" % (ok, total))
-    assert ok == total, "FAILED: %d/%d" % (ok, total)
+    if not (ok == total): raise SystemExit(1)
 
 asyncio.run(main())
