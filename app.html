@@ -12032,7 +12032,9 @@ const ReasoningEngine = {
     return { zh: zh[k] || k, en: en[k] || k };
   },
   _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
-  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); },
+  // 第81轮一致性修复：与 GuardKernel/ChainKernel/CostKernel 对齐，先 _num 净化再 clamp，
+  // 避免 NaN/非数值直接传入时经 Math.min/max 传播为 NaN（调用点虽已过 _num，此为防御兜底）。
+  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, this._num(v, lo))); },
 
   // 记录一次运行（只存结构化摘要，不存大对象），并织入超图
   record: function (engine, ok, summary, detail) {
@@ -12643,7 +12645,8 @@ const CognitiveKernel = {
   },
   _tokens: function (s) { return (typeof HyperPool !== 'undefined' && HyperPool._tokens) ? HyperPool._tokens(s) : []; },
   _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
-  _clamp: function (v, a, b) { return Math.max(a, Math.min(b, v)); },
+  // 第81轮一致性修复：先 _num 净化再 clamp，与其余 Kernel 对齐，杜绝 NaN 传播。
+  _clamp: function (v, a, b) { return Math.max(a, Math.min(b, this._num(v, a))); },
   label: function (k) {
     const zh = { bus:'认知总线', recall:'统一召回', dynamics:'记忆动力学', integrity:'诚信门',
       reflect:'确定性反思', atlas:'认知全景图', artifact:'认知产物', kernel:'认知内核' };
@@ -14100,7 +14103,8 @@ const CompileKernel = {
   },
 
   _num: function (v, d) { const n = Number(v); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
-  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); },
+  // 第81轮一致性修复：先 _num 净化再 clamp，与其他 Kernel 对齐，杜绝 NaN 传播。
+  _clamp: function (v, lo, hi) { return Math.max(lo, Math.min(hi, this._num(v, lo))); },
 
   // 双语标签（与 CognitiveKernel.label 风格一致）
   label: function (k) {
