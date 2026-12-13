@@ -132,17 +132,28 @@ async def main():
         chk("回调代号守卫>=5处", race["guards"]>=5, str(race["guards"]))
         chk("复位全局前校验controller归属", race["abortGuard"], "")
 
-        # 10) AI角标双语：构造一条AI消息，检查badge文案随语言
+        # 10) AI界面角标已移除（第70轮）：构造一条AI消息，界面无角标、功能按钮齐全、导出合规标识保留
         badge = await page.evaluate("""() => {
-            setLang('en');
             const w = appendChatMsg('ai','<p>hi</p>',new Date().toISOString(),'hi','q');
-            const b = w && w.querySelector('.provenance-badge');
-            const txt = b ? b.textContent : '';
+            const meta = w && w.querySelector('.chat-msg-meta');
+            const hasBadge = !!(meta && meta.querySelector('.provenance-badge'));
+            const btnCount = meta ? meta.querySelectorAll('button').length : 0;
+            const timeText = meta && meta.querySelector('.chat-msg-time')
+              ? meta.querySelector('.chat-msg-time').textContent : '';
             if (w) w.remove();
-            setLang('zh-CN');
-            return txt;
+            return {hasBadge, btnCount, timeText};
         }""")
-        chk("AI角标英文界面为英文", "AI generated" in badge, badge)
+        chk("界面AI生成角标已移除", badge["hasBadge"] is False, str(badge))
+        chk("消息操作按钮仍齐全(>=5)", badge["btnCount"] >= 5, str(badge["btnCount"]))
+        chk("消息时间仍显示", len(badge["timeText"]) > 0, badge["timeText"])
+        # 导出合规标识仍保留（法律要求，不随界面角标一起移除）
+        exp = await page.evaluate("""() => ({
+          copyPrefix: /〔AI 生成 · /.test(document.documentElement.outerHTML) ||
+                      typeof chatCopy==='function' && /〔AI 生成 · /.test(chatCopy.toString()),
+          contentId: typeof idContentId==='function'
+        })""")
+        chk("导出文件AI生成标识保留", exp["copyPrefix"] is True, str(exp))
+        chk("内容编号函数保留", exp["contentId"] is True, str(exp))
 
         # 11) chatRefreshMode 随 setLang 刷新（源码级：setLang 调用 chatRefreshMode）
         sl = await page.evaluate("""() => /chatRefreshMode\s*===\s*'function'/.test(setLang.toString())""")
