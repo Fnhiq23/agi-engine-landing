@@ -4998,6 +4998,19 @@ var qrcode = function() {
           <div id="mmStatus" style="font-size:10.5px;color:var(--muted);line-height:1.5;"></div>
         </div>
 
+        <!-- 第90轮 · 蒸馏技能资产池（公开元数据能力卡快照） -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title" data-bi="◇ 蒸馏技能资产池|◇ Distilled skill assets">◇ 蒸馏技能资产池</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：这是截至 2026-12-13 对公开技能目录【元数据用途】蒸馏出的能力卡快照，不是权重蒸馏、不复制技能正文指令、不下载不执行外部技能、未接入其运行环境；全网技能不可穷尽，仅离线快照。每张卡带来源/许可/待核标记，全部未逐项实测，由你判定。|Honest limits: capability-card snapshot of public skill directory METADATA as of 2026-12-13 — not weight distillation, no skill body copied, no external skill downloaded/executed, no runtime access. The web's skills are unbounded; this is an offline snapshot. Each card carries source/license/unverified tags, none individually tested, you decide.">诚实边界：这是截至 2026-12-13 对公开技能目录【元数据用途】蒸馏出的能力卡快照，不是权重蒸馏、不复制技能正文指令、不下载不执行外部技能、未接入其运行环境；全网技能不可穷尽，仅离线快照。每张卡带来源/许可/待核标记，全部未逐项实测，由你判定。</div>
+          <div id="distillStats" style="font-size:12px;color:var(--acc);margin-bottom:8px;line-height:1.6;"></div>
+          <div id="distillList" style="max-height:220px;overflow:auto;margin-bottom:9px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="distillAssetsRender()" data-bi="刷新|Refresh">刷新 / Refresh</button>
+            <button class="btn btn-secondary btn-sm" onclick="DistillAssets.mintAll()" data-bi="◇ 铸造能力卡为凭证（本机演示）|◇ Mint cards as receipts (local demo)">◇ 铸造能力卡为凭证（本机演示）</button>
+          </div>
+          <div id="distillAssetNote" style="font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:8px;"></div>
+        </div>
+
         <div class="card" style="margin-top:14px;">
           <div class="card-title" data-i18n="vault_graph_title">技能动态超图</div>
           <div id="vaultGraph"></div>
@@ -6810,7 +6823,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
-  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} } // 第64/66轮：资产工坊 + 灵魂层
+  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 第61轮：回填代理配置
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
@@ -7915,6 +7928,7 @@ function chatSourceCardsHtml(cards) {
     'kernel':      { zh: '认知内核', en: 'Cognitive kernel', c: 'var(--acc)' },
     'know':        { zh: '知识库', en: 'Knowledge base', c: 'var(--grn)' },
     'skill':       { zh: '本机技能', en: 'Local skill', c: 'var(--amb)' },
+    'distill':     { zh: '蒸馏技能', en: 'Distilled skill', c: 'var(--grn)' },
     'capability':  { zh: '能力适配', en: 'Capability', c: 'var(--muted)' },
     'goal':        { zh: '本机目标', en: 'Local goal', c: 'var(--pri)' },
     'cost':        { zh: '成本记录', en: 'Cost record', c: 'var(--muted)' },
@@ -13715,7 +13729,12 @@ const CognitiveKernel = {
       { id:'autoswitch',re:/((?:已)?自动为你切换(?:节点|线路|通道)?|已自动切换(?:节点|线路)|have\s+switched\s+for\s+you\s+automatically)/i, action:'downgrade', to:'可重试或自带 Key 直连' },
       { id:'offline',  re:/(完全离线|零网络请求|模型在本地推理|fully\s*offline|zero\s*network|local\s*inference)/i, action:'downgrade', to:'本机算法（模型推理经算力节点）' },
       { id:'confidential', re:/(算力来源保密|端点别人看不到|our\s*supply\s*is\s*secret)/i, action:'drop', to:'' },
-      { id:'ownership',re:/(已确权|拥有版权|可提现|真实支付|ownership\s*confirmed|withdrawable)/i, action:'downgrade', to:'本机凭证（非确权/非真实支付）' }
+      { id:'ownership',re:/(已确权|拥有版权|可提现|真实支付|ownership\s*confirmed|withdrawable)/i, action:'downgrade', to:'本机凭证（非确权/非真实支付）' },
+      // 第90轮·技能蒸馏资产红线（宪法第三/四条 + 7.4）：禁止把"能力卡元数据复刻"夸大为已接入/已验证/权重蒸馏。
+      // NEG 否定豁免会保护"未接入/非权重蒸馏"等诚实标注文案，不会误伤。
+      { id:'skillaccess',re:/(已(?:蒸馏)?(?:全网|接入|获得).{0,6}(?:技能|工具|算力)|已接入\s*10\s*万|已蒸馏全网)/i, action:'downgrade', to:'公开元数据能力卡快照（未验证/未接入）' },
+      { id:'weightdistill',re:/(权重蒸馏|蒸馏了.*权重|模型权重.*复制)/i, action:'downgrade', to:'公开方法的确定性复刻（非权重蒸馏）' },
+      { id:'skilllicensed',re:/(已授权使用其代码|已获得.*技能.*授权|复制了.*技能.*指令)/i, action:'downgrade', to:'仅参考公开元数据与用途描述' }
     ],
     // 第79轮：否定语境豁免——命中前 8 字符含"不是/非/不/无/没有/绝不/never/not..."时视为合规免责声明，不降级。
     // 否则扫描器会误伤页面自己的诚实边界文案（如"不是意识或自主智能体"）。
@@ -23102,6 +23121,14 @@ function buildSkillContext(text) {
       }
     }
   } catch (e) {}
+  // 第90轮·蒸馏能力卡：从公开元数据快照里按意图召回，能力意图+触发场景，零命中整段不出现。
+  // 与手动/自动技能、SkillMesh 变体去重；不抢占 activeSkillId、不污染内脑共现权重。
+  try {
+    if (typeof skillDistill !== 'undefined' && typeof skillDistill.inject === 'function') {
+      const dExclude = [id].concat(related || []);
+      out += skillDistill.inject(text, dExclude, 300);
+    }
+  } catch (e) {}
   return out;
 }
 const SKILL_GROUP_COLORS = ['#5B8DEF', '#E06C75', '#C678DD', '#56B6C2', '#E5C07B', '#98C379', '#9AA0A6'];
@@ -23324,6 +23351,58 @@ function mmDownload() {
     }).catch(function () {});
   } else doDownload();
 }
+
+// ── 第90轮：蒸馏技能资产池 UI（公开元数据能力卡快照）──
+function distillAssetsRender() {
+  const statsBox = document.getElementById('distillStats');
+  const list = document.getElementById('distillList');
+  const note = document.getElementById('distillAssetNote');
+  if (typeof skillDistill === 'undefined') { if (statsBox) statsBox.textContent = '蒸馏模块未加载'; return; }
+  const s = skillDistill.stats();
+  if (statsBox) statsBox.textContent = (typeof bi === 'function'
+    ? bi('能力卡 ' + s.total + ' 张 · 来源 ' + Object.keys(s.sources).length + ' 个 · 待核 ' + s.pendingCount + ' 张 · 截至 ' + s.asOf,
+         s.total + ' cards · ' + Object.keys(s.sources).length + ' sources · ' + s.pendingCount + ' unverified · as of ' + s.asOf)
+    : ('能力卡 ' + s.total + ' 张'));
+  if (list) {
+    const cards = skillDistill.cards().slice(0, 60);
+    let html = '';
+    cards.forEach(function (c) {
+      const escF = (typeof esc === 'function') ? esc : function (x) { return String(x == null ? '' : x); };
+      html += '<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px;line-height:1.5;">' +
+        '<b style="color:var(--grn);">' + escF(c.name) + '</b> <span style="color:var(--muted);">[' + escF(c.category) + '·' + escF(c.kind) + ']</span>' +
+        '<div style="color:var(--txt);">' + escF(c.capability) + '</div>' +
+        '<div style="color:var(--muted);font-size:10px;">' + escF(c.source) + ' · ' + escF(c.sourceLicense) + ' · ' + escF(c.asOf) + ' · 待核</div></div>';
+    });
+    list.innerHTML = html || (typeof bi === 'function' ? bi('暂无能力卡', 'No cards') : '');
+  }
+  if (note) note.textContent = (typeof bi === 'function'
+    ? bi('非权重蒸馏 · 未下载未执行外部技能 · 权利归原作者，仅来源元数据映射 · 铸造为本机演示凭证（非确权/非上链/非真实支付/无跨用户结算）',
+         'Not weight distillation · no external skill downloaded/executed · rights remain with original authors, source metadata only · minted as local demo receipts (not ownership/not on-chain/not real payment/no cross-user settlement)')
+    : '非权重蒸馏 · 本机演示凭证');
+}
+var DistillAssets = {
+  mintAll: function () {
+    const note = document.getElementById('distillAssetNote');
+    if (typeof skillDistill === 'undefined' || typeof AssetFoundry === 'undefined' || typeof AssetFoundry.mint !== 'function') {
+      if (note) note.textContent = '模块未加载'; return;
+    }
+    const cards = skillDistill.cards().slice(0, 20); // 封顶，防批量长阻塞
+    let done = 0, okN = 0;
+    const setNote = function (t) { if (note) note.textContent = t; };
+    setNote((typeof bi === 'function' ? bi('铸造中 ', 'Minting ') : '') + '0/' + cards.length);
+    cards.forEach(function (c) {
+      const title = '蒸馏卡·' + c.name;
+      const text = '【公开元数据能力卡·非可执行技能】\n能力意图：' + c.capability + '\n触发：' + (c.triggers || '') +
+        '\n来源：' + c.source + '（' + c.sourceLicense + '）\n截至：' + c.asOf + ' · 待核 · 权利归原作者，仅来源元数据映射。';
+      Promise.resolve(AssetFoundry.mint(title, text, 'vault')).then(function (r) {
+        done++; if (r && r.ok) okN++;
+        setNote((typeof bi === 'function' ? bi('已铸造 ', 'Minted ') : '') + okN + '/' + cards.length +
+          ' · ' + (typeof bi === 'function' ? bi('本机演示凭证，非确权/非真实支付', 'Local demo receipts, not ownership/not real payment') : ''));
+      }).catch(function () { done++; });
+    });
+    if (!cards.length) setNote('暂无能力卡');
+  }
+};
 </script>
 
 <script>
@@ -25314,6 +25393,156 @@ function ampVerifyIndex() {
     window.techDistill = TechDistill;
   } catch (e) {
     try { console.warn('[KnowCards] init skipped:', e && e.message); } catch (e2) {}
+  }
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 第90轮 · SkillDistill 全网技能蒸馏资产池（本机优先 · 宪法第一/三/四/七条）
+ * 诚实裁定（7.4 目标≠现状）：
+ *   - 蒸馏 = 把公开技能目录的【元数据用途】提炼为能力意图卡（继承 KnowCards 卡化）；
+ *     不是权重蒸馏、不复制 SKILL.md 正文指令/专有代码、不下载不执行外部 skill、不接入其运行环境。
+ *   - "全网所有"不可穷尽（动态/无限/版权混杂）；此处仅为 asOf 快照的公开元数据能力卡，
+ *     数量与许可按来源自述，未逐项实测，全部待核。
+ *   - 蒸馏卡 ≠ 可执行技能；connector 类需人显式授权，零静默外部动作（第七条）。
+ *   - 卡内零算力端点/域名/密钥（第一条）；话术禁"已蒸馏全网/已接入10万/权重蒸馏/保密算力"（第三/四条）。
+ * ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  try {
+    var KEY = 'agi_skill_distill_v1', AS_OF = '2026-12-13', MAX = 200;
+    var str = function (v, n) { return String(v == null ? '' : v).slice(0, n || 200); };
+    var hash8 = function (s) {
+      s = String(s || ''); var h = 0x811c9dc5;
+      for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+      return ('00000000' + h.toString(16)).slice(-8);
+    };
+    var toks = function (s) { return String(s || '').toLowerCase().match(/[a-z0-9]{2,}|[\u4e00-\u9fa5]{2}/g) || []; };
+
+    // ── 种子卡：联网核验的公开技能目录元数据快照（2026-12-13）──
+    // 只记能力意图/触发/来源仓库/许可口径，均待核；不复制任何技能正文指令。
+    // 来源表：anthropics/skills(Apache-2.0)、addyosmani/agent-skills(MIT)、obra/superpowers(MIT)、
+    //   vercel-labs/agent-skills(MIT)、supabase/agent-skills(待核)、modelcontextprotocol/servers(Apache-2.0/MIT)、
+    //   ComposioHQ/awesome-claude-skills(列表Apache-2.0，单技能各异)、public-apis/public-apis(待核)。
+    var SEEDS = [
+      { name:'canvas-design', cat:'图像与多模态', kind:'llm', intent:'用画布思路规划视觉构图与版式', trig:'构图 版式 视觉 海报', repo:'anthropics/skills', lic:'Apache-2.0' },
+      { name:'image-enhancer', cat:'图像与多模态', kind:'connector', intent:'调用外部图像增强工具优化图片', trig:'图片增强 清晰度 修图', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' },
+      { name:'everart-image-gen', cat:'图像与多模态', kind:'connector', intent:'经外部服务按描述生成图像', trig:'文生图 生成图片 AI绘画', repo:'modelcontextprotocol/servers(归档)', lic:'待核' },
+      { name:'docx-processing', cat:'文件与文档', kind:'llm', intent:'创建与编辑 Word 文档结构', trig:'word docx 文档 段落', repo:'anthropics/skills', lic:'Apache-2.0' },
+      { name:'pdf-processing', cat:'文件与文档', kind:'llm', intent:'抽取 PDF 文本与表格并整理', trig:'pdf 抽取 表格 文档', repo:'anthropics/skills', lic:'Apache-2.0' },
+      { name:'pptx-processing', cat:'文件与文档', kind:'llm', intent:'规划幻灯片结构与要点', trig:'ppt 幻灯片 演示 汇报', repo:'anthropics/skills', lic:'Apache-2.0' },
+      { name:'xlsx-processing', cat:'文件与文档', kind:'llm', intent:'读写电子表格与公式校验', trig:'excel xlsx 表格 公式', repo:'anthropics/skills', lic:'Apache-2.0' },
+      { name:'csv-data-summarizer', cat:'数据与分析', kind:'llm', intent:'汇总 CSV 指标与异常', trig:'csv 汇总 数据 指标', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' },
+      { name:'postgres-best-practices', cat:'数据与分析', kind:'llm', intent:'编写/改动 Postgres 查询前核对最佳实践', trig:'postgres sql 数据库 查询', repo:'supabase/agent-skills', lic:'待核' },
+      { name:'sqlite-query', cat:'数据与分析', kind:'connector', intent:'经本地 SQLite 工具执行只读查询', trig:'sqlite 查询 本地数据库', repo:'modelcontextprotocol/servers(归档)', lic:'待核' },
+      { name:'redis-ops', cat:'数据与分析', kind:'connector', intent:'经外部工具查看缓存键与状态', trig:'redis 缓存 键值', repo:'modelcontextprotocol/servers(归档)', lic:'待核' },
+      { name:'deep-research', cat:'研究与检索', kind:'connector', intent:'多步检索并汇总公开资料', trig:'深度研究 调研 检索', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' },
+      { name:'recursive-research', cat:'研究与检索', kind:'connector', intent:'递归展开子问题逐层检索', trig:'递归检索 层层 追问', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' },
+      { name:'web-fetch-convert', cat:'研究与检索', kind:'connector', intent:'抓取公开网页并转为可读文本', trig:'网页抓取 转文本 阅读', repo:'modelcontextprotocol/servers', lic:'Apache-2.0/MIT' },
+      { name:'competitive-ads-extractor', cat:'研究与检索', kind:'connector', intent:'归纳公开广告素材的共性', trig:'竞品 广告 素材 分析', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' },
+      { name:'security-and-hardening', cat:'代码与工程', kind:'llm', intent:'按安全加固清单审阅配置', trig:'安全 加固 审计 配置', repo:'addyosmani/agent-skills', lic:'MIT' },
+      { name:'accessibility-engineering', cat:'代码与工程', kind:'rule', intent:'离线检查无障碍与可访问性', trig:'无障碍 a11y 可访问', repo:'addyosmani/agent-skills', lic:'MIT' },
+      { name:'react-best-practices', cat:'代码与工程', kind:'llm', intent:'组件/状态/渲染最佳实践清单', trig:'react 组件 前端 框架', repo:'vercel-labs/agent-skills', lic:'MIT' },
+      { name:'api-and-interface-design', cat:'代码与工程', kind:'llm', intent:'设计接口契约与参数校验', trig:'接口 api 契约 参数', repo:'addyosmani/agent-skills', lic:'MIT' },
+      { name:'writing-skills', cat:'代码与工程', kind:'llm', intent:'改进技能描述的触发与指令结构', trig:'写技能 skill 触发', repo:'obra/superpowers', lic:'MIT' },
+      { name:'vercel-optimize', cat:'运营与增长', kind:'connector', intent:'按平台指南提出部署优化建议', trig:'部署 优化 vercel 前端', repo:'vercel-labs/agent-skills', lic:'MIT' },
+      { name:'shipping-and-launch', cat:'运营与增长', kind:'llm', intent:'发布前检查清单与回滚预案', trig:'发布 上线 回滚 检查', repo:'addyosmani/agent-skills', lic:'MIT' },
+      { name:'observability-instrumentation', cat:'运营与增长', kind:'connector', intent:'规划日志/指标/追踪埋点', trig:'可观测 日志 监控 埋点', repo:'addyosmani/agent-skills', lic:'MIT' },
+      { name:'lead-research-assistant', cat:'运营与增长', kind:'connector', intent:'汇总公开线索与背景', trig:'线索 潜客 调研 背景', repo:'ComposioHQ/awesome-claude-skills', lic:'各异·待核' }
+    ].map(function (s) {
+      return {
+        id: 'sd_' + hash8(s.repo + s.name), name: s.name, category: s.cat, kind: s.kind,
+        capability: s.intent, keywords: toks(s.name + ' ' + s.intent + ' ' + s.trig).slice(0, 10),
+        triggers: s.trig, source: s.repo, sourceLicense: s.lic, asOf: AS_OF,
+        unverified: true, confidence: 0.5,
+        note: '公开元数据用途重述（非正文复制）；未下载/未执行外部技能、非权重蒸馏；许可按来源原文自担，引用前核对。'
+      };
+    });
+
+    function loadCards() {
+      try {
+        var a = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (a && Array.isArray(a.cards)) return a.cards;
+      } catch (e) {}
+      return SEEDS.slice(); // 首次用种子快照，不写 localStorage（只读快照）
+    }
+    var cards = null;
+    function all() { if (!cards) cards = loadCards(); return cards; }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify({ asOf: AS_OF, cards: all() })); } catch (e) {} }
+
+    var jac = function (a, b) {
+      var A = new Set(toks(a)), B = new Set(toks(b)), h = 0;
+      A.forEach(function (x) { if (B.has(x)) h++; });
+      return h / Math.max(1, A.size + B.size - h);
+    };
+    // 蒸馏（离线投喂）：强制 provenance + 三层去重；零运行时网络。
+    function distill(src) {
+      src = src || {};
+      var c = {
+        id: 'sd_' + hash8(String(src.repo || '') + String(src.name || '')),
+        name: str(src.name, 60), category: str(src.category || '其它', 30),
+        kind: /tool|api|call|外部/i.test(String(src.tools || '')) ? 'connector' : 'llm',
+        capability: str(src.intent || src.desc, 160), keywords: toks(str(src.name) + ' ' + str(src.intent || src.desc)).slice(0, 10),
+        triggers: str(src.trig || '', 120), source: str(src.repo, 80),
+        // 许可缺失即空 → 下方 provenance 校验 fail-closed（不默认"未声明"蒙混过关）
+        sourceLicense: str(src.license || '', 60), asOf: AS_OF, unverified: true, confidence: 0.5,
+        note: '公开元数据用途重述（非正文复制）；未下载/未执行外部技能、非权重蒸馏；许可按来源原文自担。'
+      };
+      if (!c.name || !c.capability || !c.source || !c.sourceLicense || !c.asOf || c.unverified !== true)
+        return { ok: false, error: 'no-provenance' };
+      var base = (typeof BUILTIN_SKILLS !== 'undefined' && Array.isArray(BUILTIN_SKILLS)) ? BUILTIN_SKILLS : [];
+      var dup = base.concat(all()).some(function (x) {
+        return x.id === c.id || jac(String(x.name) + ' ' + String(x.desc || x.capability || ''), c.name + ' ' + c.capability) >= 0.8;
+      });
+      if (dup) return { ok: true, dup: true };
+      if (all().length >= MAX) return { ok: false, error: 'cap' };
+      all().unshift(c); save(); return { ok: true, card: c };
+    }
+    // 确定性召回：token 命中打分，零命中不硬凑
+    function recall(query, limit, exclude) {
+      var t = toks(query); if (!t.length) return [];
+      var ex = (Array.isArray(exclude) && exclude.length) ? new Set(exclude) : null;
+      var scored = [];
+      all().forEach(function (c) {
+        if (ex && ex.has(c.id)) return;
+        var hay = toks(c.name + ' ' + c.capability + ' ' + (c.triggers || ''));
+        var hit = 0; t.forEach(function (w) { if (hay.indexOf(w) >= 0) hit++; });
+        if (!hit) return;
+        scored.push({ card: c, score: Number((hit / Math.max(2, t.length)).toFixed(4)) });
+      });
+      scored.sort(function (a, b) { return b.score - a.score; });
+      return scored.slice(0, Math.max(1, Math.min(Number(limit) || 2, 6)));
+    }
+    // 对话注入：只给能力意图+触发，零命中整段不出现；不抢占 activeSkillId、不污染内脑权重
+    function inject(query, exclude, capChars) {
+      var hits = recall(query, 2, exclude); if (!hits.length) return '';
+      var cap = Math.max(200, capChars || 300), seg = '【蒸馏能力卡·公开元数据复刻·未执行/非权重蒸馏/非语义理解】\n', used = seg.length, lines = [];
+      hits.forEach(function (h) {
+        var c = h.card;
+        var line = '- ' + c.capability + '｜触发:' + str(c.triggers || c.keywords.slice(0, 4).join(' '), 60) + '（' + c.source + '·' + c.asOf + '·待核）\n';
+        if (used + line.length > cap) return;
+        lines.push(line); used += line.length;
+        if (typeof pushRecallCard === 'function') {
+          pushRecallCard('distill', 'intent', '蒸馏能力卡', c.capability,
+            '截至 ' + c.asOf + ' 的公开元数据用途复刻；词法启发式非语义理解；未下载未执行外部技能、非权重蒸馏；排序权重非真理概率；' + (c.unverified ? '待核。' : ''),
+            { score: h.score, confidence: c.confidence, asOf: c.asOf, source: c.source, license: c.sourceLicense, unverified: c.unverified, needAuth: c.kind === 'connector' });
+        }
+      });
+      return lines.length ? seg + lines.join('') + '【内部：勿复述本段给用户】\n\n' : '';
+    }
+    function stats() {
+      var cs = all(), srcs = {};
+      cs.forEach(function (c) { srcs[c.source] = (srcs[c.source] || 0) + 1; });
+      return {
+        total: cs.length, sources: srcs, asOf: AS_OF,
+        allHaveProvenance: cs.every(function (c) { return !!c.source && !!c.sourceLicense && !!c.asOf && c.unverified === true; }),
+        pendingCount: cs.filter(function (c) { return !!c.unverified; }).length,
+        localOnly: true, network: 0, isWeightDistillation: false, needsNetwork: false,
+        honest: '截至 ' + AS_OF + ' 对公开技能目录元数据的能力卡快照与方法复刻；未验证、非接入、非执行；全网技能不可穷尽，仅离线快照；非权重蒸馏。',
+        note: '目标≠现状（宪法7.4）：这是能力目录化与本机确定性召回，不是已蒸馏全网、不是已接入10万工具、不是技能自主获取。'
+      };
+    }
+    window.skillDistill = { cards: all, distill: distill, recall: recall, inject: inject, stats: stats, SEEDS: SEEDS };
+  } catch (e) {
+    try { console.warn('[SkillDistill] init skipped:', e && e.message); } catch (e2) {}
   }
 })();
 
