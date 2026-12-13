@@ -5740,6 +5740,22 @@ var qrcode = function() {
         <div id="govConnectorMsg" style="font-size:12px;color:var(--amb);line-height:1.7;"></div>
       </div>
 
+      <!-- 第85轮：M11 · 无边界接入底座（OpenGateway）——本机可交付闭环，目标≠现状 -->
+      <div class="card" style="border-color:var(--pri);">
+        <div class="card-title" data-bi="◇ M11 · 无边界接入底座（Agent / 真人 / 平台）|◇ M11 · Borderless Access Base (Agent / human / platform)">◇ M11 · 无边界接入底座（Agent / 真人 / 平台）</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+          <strong style="color:var(--acc);" data-bi="当前可交付（本机闭环）|Deliverable now (on-device loop)">当前可交付（本机闭环）</strong>：声明式能力卡（agi-capability/1）+ 强制人授权闸（默认拒绝、最小权限、可一键吊销）+ 同源跨标签协同总线 + 本机自签凭证清单。外部文本一律过 K4 诚信门；不含任何算力来源信息。
+        </div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：这不是「全球生态」。纯浏览器无服务端，无法自动发现对端、无法验证外部真实身份、无法跨设备同步或跨源读取他人数据。全局生态是目标，非现状；此处只提供可被任意方「零成本摆渡接入」的本机协议底座。|Honest boundary: this is NOT a global ecosystem. A pure browser has no server — no peer discovery, no real-identity verification, no cross-device sync, no cross-origin reads. A global ecosystem is the goal, not the current state; here is only an on-device protocol base anyone can plug in at zero cost.">诚实边界：这不是「全球生态」。纯浏览器无服务端，无法自动发现对端、无法验证外部真实身份、无法跨设备同步或跨源读取他人数据。全局生态是目标，非现状；此处只提供可被任意方「零成本摆渡接入」的本机协议底座。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="ogToggle()" data-bi="开启/关闭接入网关（默认关）|Enable/disable gateway (off by default)">开启/关闭接入网关（默认关）</button>
+          <button class="btn btn-secondary btn-sm" onclick="ogDemo()" data-bi="导入示例能力卡|Import sample capability card">导入示例能力卡</button>
+          <button class="btn btn-secondary btn-sm" onclick="ogList()" data-bi="查看已注册能力|List registered capabilities">查看已注册能力</button>
+          <button class="btn btn-secondary btn-sm" onclick="ogAudit()" data-bi="安全自审|Security audit">安全自审</button>
+        </div>
+        <div id="ogMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
+      </div>
+
       <!-- 第41轮：50 个全球第三方平台连接器目录（元数据，非已接入） -->
       <div class="card">
         <div class="card-title">⊞ 第三方平台连接器目录 / Third-party connector catalog (50)</div>
@@ -23660,9 +23676,12 @@ function ampVerifyIndex() {
       }
       var hit = !!rule && amountOk(req.amount, rule.maxAmount, p.limits);
 
-      // 记忆化：30 天内同 agent+op+risk 有批准先例（仅用于读/导出类，写类绝不靠先例放行）
+      // 第85轮·安全修复：外部 Agent（origin=external，含所有经无边界网关接入者）一律禁用
+      // 30 天先例自动放行——否则恶意 Agent 骗到一次 read 后即可长期自动读取本机记忆。
+      // 只有本机可信来源（origin='local'）且非写操作才允许先例记忆化。
+      var isExternal = String((req.agent && req.agent.origin) || 'external') !== 'local';
       var precedent = false;
-      if (!isWrite) {
+      if (!isWrite && !isExternal) {
         precedent = getHistory({ agentId: req.agent.id, op: op, risk: risk, since: daysAgo(30) })
           .some(function (d) { return String(d.decision || '').indexOf('allow') === 0; });
       }
@@ -23694,7 +23713,10 @@ function ampVerifyIndex() {
           id: String((req && req.agent && req.agent.id) || '').slice(0, 80),
           name: cleanText((req && req.agent && req.agent.name) || ''),
           origin: ((req && req.agent && req.agent.origin) || 'external'),
-          verified: !!(req && req.agent && req.agent.verified)
+          // 第85轮·安全修复：verified 不得采信请求体自报字段（自证即伪造）。
+          // 本机策略引擎不验外部身份（浏览器无 PKI 信任根），一律记为 false；
+          // 真实身份核验属外部 attestation 层职责，结果不由此处的自证字段决定。
+          verified: false
         },
         op: OPS[String((req && req.op) || '')] ? String(req.op) : 'read',
         amount: req && req.amount && typeof req.amount === 'object' ? {
@@ -23767,6 +23789,8 @@ function ampVerifyIndex() {
     // ── 统一授权批准界面（演示）──────────────────────────────
     // 只改变本地策略演示状态；不调用 Touch ID / Secure Enclave，不接触真实凭据
     var pendingResolve = null;
+    var pendingTimer = null;
+    var pendingToken = '';
 
     function authTxt(id, zh, en) {
       var el = document.getElementById(id);
@@ -23777,7 +23801,19 @@ function ampVerifyIndex() {
       return new Promise(function (resolve) {
         var gate = document.getElementById('authGate');
         if (!gate) { resolve('deny'); return; }
+        // 第85轮·安全修复：单飞拒绝——已有未决授权请求时，新的并发请求一律 deny，
+        // 绝不覆盖 pendingResolve（否则旧请求被顶替、回调串答，用户以为在批 A 实际批了 B）。
+        // 这是对"人=授权判定主体"的保护：一次只呈现一个决策，人的每次点击精确对应一个请求。
+        if (pendingResolve !== null) { resolve('deny'); return; }
         pendingResolve = resolve;
+        // 超时默认拒绝（fail-closed）：无人应答不得悬挂，更不得默认放行。
+        var reqId = String((req && req.id) || ('auto_' + Date.now()));
+        pendingTimer = setTimeout(function () {
+          if (pendingToken === reqId && pendingResolve !== null) {
+            try { closeAuth('deny'); } catch (e) {}
+          }
+        }, 60000);
+        pendingToken = reqId;
         var ev = (typeof policyEngine.evaluateRequest === 'function') ? policyEngine.evaluateRequest(req) : { decision: 'prompt', reason: 'default' };
         authTxt('authGateTitle', '授权请求', 'Authorization request');
         authTxt('authAgentLbl', '请求方 Agent：', 'Requesting agent: ');
@@ -23800,6 +23836,9 @@ function ampVerifyIndex() {
     };
 
     function closeAuth(choice) {
+      // 第85轮·安全修复：先清定时器并复位 token，防止超时回调与人工点击重入导致二次 resolve。
+      if (pendingTimer !== null) { try { clearTimeout(pendingTimer); } catch (e) {} pendingTimer = null; }
+      pendingToken = '';
       var gate = document.getElementById('authGate');
       if (gate) { gate.hidden = true; gate.style.display = 'none'; gate.setAttribute('aria-hidden', 'true'); }
       var req = window.__pendingAuthReq;
@@ -23848,6 +23887,244 @@ function ampVerifyIndex() {
     try { console.warn('[PolicyEngine] init skipped:', e && e.message); } catch (e2) {}
   }
 })();
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * 第85轮 · 无边界接入网关（OpenGateway）—— 浏览器底座的可交付 MVP
+ * 宪法第七条：人 = 授权与判定节点与主体；default-deny / 最小权限 / 可撤销 / 可中止。
+ * 宪法 7.4 目标≠现状：本机可交付的是「能力摆渡 + 强制授权闸 + 同源协同」闭环，
+ *   不是、也不宣称「全球生态」——无服务端/无 DID 解析/无跨源直连，均如实标注。
+ * 宪法第一条：能力卡/消息/回执一律不含任何端点、域名、配额、密钥字段。
+ * 设计借鉴 A2A Agent Card（声明式能力卡）+ WebMCP consequentialHint（危险分级提示），
+ *   仅借鉴"声明式 + 分级"思想，非声称兼容其协议。
+ * ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  try {
+    var CAP_SCHEMA = 'agi-capability/1';
+    var MSG_SCHEMA = 'agi-msg-envelope/1';
+    var REG_KEY = 'agi_open_gateway_registry_v1';   // 本机能力注册表（隔离存储，不进导出包）
+    var REVOKE_KEY = 'agi_open_gateway_revoked_v1'; // 一键吊销表
+    var CHANNEL = 'agi-open-bus';                    // BroadcastChannel 同源跨标签总线
+    var CAPS = { 'memory.read': 1, 'knowledge.read': 1, 'reasoning.run': 1, 'asset.verify': 1 };
+    var DANGEROUS = { 'memory.export': 1, 'memory.write': 1, 'chat.send': 1 };
+
+    function nowIso() { try { return new Date().toISOString(); } catch (e) { return ''; } }
+    function str(v, n) { return String(v == null ? '' : v).slice(0, n || 120); }
+    function loadArr(key) { try { var a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function saveArr(key, a) { try { localStorage.setItem(key, JSON.stringify(a.slice(-200))); return true; } catch (e) { return false; } }
+
+    // 能力卡 id 用内容指纹（SHA-256 异步），不携带任何可解析地址；纯本机自描述。
+    async function capId(card) {
+      var basis = JSON.stringify({
+        name: str(card && card.name), caps: (card && card.capabilities) || [],
+        scope: (card && card.scope) || []
+      });
+      if (globalThis.crypto && crypto.subtle && crypto.subtle.digest) {
+        try {
+          var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(basis));
+          return 'cap_' + Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        } catch (e) {}
+      }
+      // 无 WebCrypto 回退：确定性 djb2，诚实标注非加密级
+      var h = 5381; for (var i = 0; i < basis.length; i++) h = ((h * 33) ^ basis.charCodeAt(i)) >>> 0;
+      return 'cap_weak_' + h.toString(16);
+    }
+
+    // 校验能力卡：字段白名单；拒绝任何端点/域名/配额/密钥样式字段（宪法第一条）。
+    var BAN_KEY = /(endpoint|url|uri|domain|host|port|path|token|apikey|secret|password|quota|provider|channel|model|price|cost|wallet)/i;
+    function validateCard(card) {
+      var errs = [];
+      if (!card || typeof card !== 'object') return { ok: false, errors: ['not-object'] };
+      if (str(card.schema) !== CAP_SCHEMA) errs.push('bad-schema');
+      if (!str(card.name, 60).trim()) errs.push('missing-name');
+      if (!Array.isArray(card.capabilities) || !card.capabilities.length) errs.push('missing-capabilities');
+      else {
+        var bad = card.capabilities.filter(function (c) { return !CAPS[c] && !DANGEROUS[c]; });
+        if (bad.length) errs.push('unknown-capability:' + bad.join(','));
+      }
+      if (card.scope != null && !Array.isArray(card.scope)) errs.push('bad-scope');
+      // 递归扫描未知键，尤其禁止端点/密钥类字段混入
+      (function walk(o, path) {
+        if (!o || typeof o !== 'object') return;
+        Object.keys(o).forEach(function (k) {
+          if (BAN_KEY.test(k)) errs.push('forbidden-field:' + path + k);
+          else if (typeof o[k] === 'object') walk(o[k], path + k + '.');
+        });
+      })(card, '');
+      return { ok: errs.length === 0, errors: errs };
+    }
+
+    // 能力卡文本过 K4 诚信门（外部内容一律不可信，纵深防御）。
+    function scanCard(card) {
+      try {
+        var k = (0, eval)('CognitiveKernel');
+        if (k && k.K4 && typeof k.K4.scan === 'function') return k.K4.scan(JSON.stringify(card));
+      } catch (e) {}
+      return { ok: true, clean: '', hits: [] };
+    }
+
+    var gateway = {
+      SCHEMA: CAP_SCHEMA,
+      MSG_SCHEMA: MSG_SCHEMA,
+      // 总开关：默认 OFF（安全审计硬规则 8）。开启后也仅允许本机显式导入的能力卡执行。
+      enabled: false,
+      setEnabled: function (on) { gateway.enabled = on === true; return gateway.enabled; },
+      validateCard: validateCard,
+      // 导入能力卡：校验 → K4 → 计算 id → 写入本机注册表（默认 unverified、无授权）。
+      importCard: async function (card) {
+        var v = validateCard(card);
+        if (!v.ok) return { ok: false, errors: v.errors };
+        var s = scanCard(card);
+        if (!s.ok) return { ok: false, errors: ['k4-blocked'].concat((s.hits || []).map(function (h) { return h.id; })) };
+        var id = await capId(card);
+        var reg = loadArr(REG_KEY);
+        var existing = reg.find(function (r) { return r.id === id; });
+        if (existing) return { ok: true, id: id, existed: true, state: existing.state };
+        var rec = {
+          id: id,
+          name: str(card.name, 60),
+          capabilities: card.capabilities.slice(0, 12),
+          scope: (card.scope || []).slice(0, 20),
+          dangerous: card.capabilities.some(function (c) { return !!DANGEROUS[c]; }),
+          trust: 'unverified',
+          state: 'declared',
+          humanAuthorization: { required: true, decisionBy: 'human', revocable: true, default: 'deny' },
+          importedAt: nowIso(),
+          note: '本机自描述能力卡；非第三方认证；不含任何算力来源信息。'
+        };
+        reg.push(rec); saveArr(REG_KEY, reg);
+        return { ok: true, id: id, existed: false, state: 'declared' };
+      },
+      listCards: function () { return loadArr(REG_KEY); },
+      // 一键吊销：按 id 写入吊销表并更新注册表状态（前向失效；已交付数据无法撤回，如实标注）。
+      revoke: function (id) {
+        var revoked = loadArr(REVOKE_KEY);
+        if (revoked.indexOf(str(id, 80)) < 0) { revoked.push(str(id, 80)); saveArr(REVOKE_KEY, revoked); }
+        var reg = loadArr(REG_KEY);
+        reg.forEach(function (r) { if (r.id === id) { r.state = 'revoked'; r.trust = 'revoked'; } });
+        saveArr(REG_KEY, reg);
+        return { ok: true, id: str(id, 80), forwardOnly: true };
+      },
+      isRevoked: function (id) { return loadArr(REVOKE_KEY).indexOf(str(id, 80)) >= 0; },
+      // 构造能力协商请求（供 policyEngine + openAuthGate 消费）；人授权字段强制。
+      makeRequest: function (id, op, purpose) {
+        var card = loadArr(REG_KEY).find(function (r) { return r.id === id; });
+        if (!card) return null;
+        if (gateway.isRevoked(id)) return null;
+        return {
+          schema: 'agi-auth-request/1',
+          id: 'ar_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          agent: { id: id, name: card.name, origin: 'external', verified: false },
+          op: str(op || 'read', 20),
+          purpose: str(purpose || '本机能力调用', 120),
+          risk: card.dangerous ? 'high' : 'low',
+          context: { task: 'open-gateway', scope: (card.scope || []).join(',') || 'default', session: 'local' }
+        };
+      },
+      // 生成消息 envelope：commit = SHA256(规范化载荷)，无签名即 fail-closed 的思想同源。
+      makeEnvelope: async function (from, type, payload) {
+        var body = { schema: MSG_SCHEMA, id: 'm_' + Date.now().toString(36), from: str(from, 80),
+          type: str(type, 20), ts: nowIso(), payload: payload };
+        var norm = JSON.stringify({ from: body.from, type: body.type, ts: body.ts, payload: body.payload });
+        if (globalThis.crypto && crypto.subtle && crypto.subtle.digest) {
+          try {
+            var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm));
+            body.commit = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+          } catch (e) { body.commit = ''; }
+        } else { body.commit = ''; }
+        return body;
+      },
+      // 同源跨标签协同总线：仅同源 BroadcastChannel；对外无网络。
+      bus: null,
+      initBus: function () {
+        if (gateway.bus || typeof BroadcastChannel === 'undefined') return !!gateway.bus;
+        try {
+          gateway.bus = new BroadcastChannel(CHANNEL);
+          gateway.bus.onmessage = function (ev) {
+            // 只接受带 commit 的同源自描述消息；无 commit 一律丢弃（fail-closed）。
+            var d = ev && ev.data;
+            if (!d || d.schema !== MSG_SCHEMA || !d.commit) return;
+            try { window.dispatchEvent(new CustomEvent('agi-open-msg', { detail: d })); } catch (e) {}
+          };
+          return true;
+        } catch (e) { return false; }
+      },
+      post: function (env) {
+        if (!gateway.enabled) return false;
+        if (!env || env.schema !== MSG_SCHEMA || !env.commit) return false;
+        if (!gateway.bus) gateway.initBus();
+        if (!gateway.bus) return false;
+        try { gateway.bus.postMessage(env); return true; } catch (e) { return false; }
+      },
+      audit: function () {
+        var reg = loadArr(REG_KEY), revoked = loadArr(REVOKE_KEY);
+        return {
+          enabled: gateway.enabled,
+          cards: reg.length,
+          granted: reg.filter(function (r) { return r.state === 'granted'; }).length,
+          revoked: revoked.length,
+          allDefaultDeny: reg.every(function (r) { return !r.humanAuthorization || r.humanAuthorization.default === 'deny'; }),
+          noEndpointFields: reg.every(function (r) { return !BAN_KEY.test(JSON.stringify(r)); })
+        };
+      }
+    };
+
+    window.openGateway = gateway;
+  } catch (e) {
+    try { console.warn('[OpenGateway] init skipped:', e && e.message); } catch (e2) {}
+  }
+})();
+
+/* 第85轮：无边界接入网关 UI 驱动（onclick） */
+function ogOut(t) { var el = document.getElementById('ogMsg'); if (el) el.textContent = t; }
+function ogToggle() {
+  try {
+    if (typeof window.openGateway === 'undefined') { ogOut('接入网关模块未加载'); return; }
+    var on = window.openGateway.setEnabled(!window.openGateway.enabled);
+    if (on) window.openGateway.initBus();
+    ogOut(bi('接入网关已' + (on ? '开启' : '关闭') + '。' +
+      (on ? '仅允许本机显式导入的能力卡；所有外部动作仍需你逐次授权。' : '关闭后一切入站消息一律丢弃。'),
+      'Gateway ' + (on ? 'enabled' : 'disabled') + '. ' +
+      (on ? 'Only locally imported capability cards; every external action still needs your per-time approval.' : 'All inbound messages are dropped while off.')));
+  } catch (e) { ogOut('切换失败：' + (e && e.message)); }
+}
+async function ogDemo() {
+  try {
+    if (typeof window.openGateway === 'undefined') { ogOut('接入网关模块未加载'); return; }
+    var card = {
+      schema: 'agi-capability/1',
+      name: bi('示例知识伙伴', 'Sample knowledge partner'),
+      capabilities: ['memory.read', 'knowledge.read'],
+      scope: ['notes'],
+      trust: 'unverified',
+      humanAuthorization: { required: true, decisionBy: 'human', revocable: true, default: 'deny' },
+      note: bi('本机自描述能力卡；非第三方认证。', 'On-device self-description card; not third-party certified.')
+    };
+    var r = await window.openGateway.importCard(card);
+    ogOut(r.ok
+      ? bi('示例能力卡已导入（' + (r.existed ? '已存在' : '新') + '）：' + r.id + '\n状态：' + r.state + '（默认 deny，未获授权不可执行）',
+          'Sample card imported (' + (r.existed ? 'existing' : 'new') + '): ' + r.id + '\nState: ' + r.state + ' (default deny; no execution before approval)')
+      : bi('导入被拒绝：' + (r.errors || []).join('、'), 'Import rejected: ' + (r.errors || []).join(', ')));
+  } catch (e) { ogOut('导入失败：' + (e && e.message)); }
+}
+function ogList() {
+  try {
+    if (typeof window.openGateway === 'undefined') { ogOut('接入网关模块未加载'); return; }
+    var list = window.openGateway.listCards();
+    if (!list.length) { ogOut(bi('暂无已注册能力卡。', 'No registered capability cards yet.')); return; }
+    ogOut(list.map(function (r) {
+      return '• ' + r.name + ' [' + r.id.slice(0, 20) + '…] ' + (r.capabilities || []).join(',') +
+        ' · ' + r.state + (r.dangerous ? ' · ' + bi('危险能力', 'dangerous') : '');
+    }).join('\n'));
+  } catch (e) { ogOut('读取失败：' + (e && e.message)); }
+}
+function ogAudit() {
+  try {
+    if (typeof window.openGateway === 'undefined') { ogOut('接入网关模块未加载'); return; }
+    var a = window.openGateway.audit();
+    ogOut(bi('安全自审\n', 'Security audit\n') + JSON.stringify(a, null, 2) +
+      '\n' + bi('说明：本机自签验证，非第三方认证；吊销仅前向失效。', 'Note: on-device self-verification, not third-party certification; revocation is forward-only.'));
+  } catch (e) { ogOut('自审失败：' + (e && e.message)); }
+}
 
 /* 第50轮：授权记忆审计驱动函数（onclick） */
 function ampPolicyAudit() {

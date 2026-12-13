@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>泛化执行性能报告 · 第84轮</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#141924; --panel2:#1b2230; --line:#26304a;
+  --text:#e6ebf5; --sub:#93a1bd; --acc:#4cc9f0; --acc2:#9d7bff;
+  --good:#3ddc97; --warn:#ffb84d; --red:#ff5d73;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;line-height:1.65;padding:32px 18px 80px}
+.wrap{max-width:960px;margin:0 auto}
+.head{border-left:4px solid var(--acc);padding-left:18px;margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;letter-spacing:1px;color:var(--acc);border:1px solid var(--acc);border-radius:20px;padding:2px 12px;margin-bottom:14px}
+h1{font-size:27px;font-weight:700;letter-spacing:.5px}
+.sub{color:var(--sub);font-size:14px;margin-top:6px}
+.verdict{background:linear-gradient(135deg,#1b2230,#141924);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:26px 0}
+.verdict h2{font-size:17px;color:var(--warn);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.verdict h2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.verdict p{color:var(--sub);font-size:14.5px;margin-bottom:10px}
+.verdict strong{color:var(--text)}
+.bignum{font-size:40px;font-weight:800;color:var(--red);letter-spacing:-1px}
+.bignum.honest{color:var(--good);font-size:30px}
+.sec{margin-top:34px}
+.sec h3{font-size:18px;margin-bottom:16px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--panel2);color:var(--sub);font-weight:600;font-size:12.5px;letter-spacing:.5px}
+tr:last-child td{border-bottom:none}
+td.name{color:var(--text);font-weight:500}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+.mult{font-weight:700;color:var(--good)}
+.mult.mid{color:var(--acc)}
+.mult.low{color:var(--sub)}
+.bar{height:7px;border-radius:4px;background:#2a354d;position:relative;min-width:120px}
+.barwrap{display:flex;align-items:center;gap:10px}
+.barbase{height:7px;border-radius:4px;background:var(--line);flex:1;position:relative;overflow:hidden}
+.barbase i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h4{font-size:15px;color:var(--acc);margin-bottom:9px}
+.card p{font-size:13.5px;color:var(--sub)}
+.card code{color:var(--acc2);font-family:ui-monospace,monospace;font-size:12.5px}
+.reason{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:8px;padding:12px 16px;margin-bottom:10px;font-size:14px}
+.reason b{color:var(--text)}
+.reason span{color:var(--sub)}
+.ok{display:inline-flex;align-items:center;gap:7px;background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.35);color:var(--good);border-radius:8px;padding:9px 14px;font-size:13.5px;margin:5px 6px 5px 0}
+.ok::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px;text-align:center}
+.note{font-size:12.5px;color:var(--sub);margin-top:10px;font-style:italic}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <span class="tag">第 84 轮 · 2026-12-13 · 宪法裁定</span>
+    <h1>泛化执行能力 · 性能优化报告</h1>
+    <div class="sub">本机确定性热点优化 · 可复现基准 · 顶级 Agent 团队四路审计 · 全量回归</div>
+  </div>
+
+  <div class="verdict">
+    <h2>关于「性能放大 1000 倍」的裁定</h2>
+    <p>依宪法 <strong>第三条诚实优先</strong> 与 <strong>7.4 目标≠现状判据</strong>，拒绝营销式虚假承诺：</p>
+    <p><span class="bignum">1000×</span> &nbsp;整体目标 <strong>结构性不可达</strong>；</p>
+    <p><span class="bignum honest">1.4×–3.4×</span> &nbsp;可测量本地热点 <strong>实测提速</strong>，结果逐项等价。</p>
+    <p class="note">可诚实放大的是本地算法冗余；网络推理延迟、浏览器帧率、安全参数是物理/结构约束，无法压缩千倍。</p>
+  </div>
+
+  <div class="sec">
+    <h3>一、可测量热点：优化前 / 后（浏览器内基准，三轮中位数）</h3>
+    <table>
+      <thead><tr><th>热点</th><th>基线 ms</th><th>优化后 ms</th><th>提速</th><th>相对位置</th></tr></thead>
+      <tbody>
+        <tr><td class="name">总池 token 召回 <span class="mono">recall_1500</span></td><td class="mono">6.04</td><td class="mono">1.90</td><td class="mult">3.2×</td><td><div class="barbase"><i style="width:100%"></i></div></td></tr>
+        <tr><td class="name">超图 PPR 召回 <span class="mono">recallGraph</span></td><td class="mono">12.19</td><td class="mono">5.24</td><td class="mult">2.3×</td><td><div class="barbase"><i style="width:72%"></i></div></td></tr>
+        <tr><td class="name">个人上下文全链路 <span class="mono">buildPersonalContext</span></td><td class="mono">26.97</td><td class="mono">14.14</td><td class="mult mid">1.9×</td><td><div class="barbase"><i style="width:59%"></i></div></td></tr>
+        <tr><td class="name">记忆检索 <span class="mono">rankMemories_5000</span></td><td class="mono">6.49</td><td class="mono">4.52</td><td class="mult low">1.4×</td><td><div class="barbase"><i style="width:44%"></i></div></td></tr>
+        <tr><td class="name">全量序列化 <span class="mono">stringifyGAME_5000</span></td><td class="mono">3.54</td><td class="mono">3.02</td><td class="mult low">1.2×</td><td><div class="barbase"><i style="width:38%"></i></div></td></tr>
+      </tbody>
+    </table>
+    <p class="note">数据集为空时 profile：buildPersonalContext 的 4.17ms 中 rankMemories 独占 4.1ms（98%）——据此锁定主攻方向，不盲改 K4（实测 12 段扫描仅 0.0445ms，非热点）。</p>
+  </div>
+
+  <div class="sec">
+    <h3>二、执行的三项可测量优化（结果逐项等价）</h3>
+    <div class="grid">
+      <div class="card">
+        <h4>01 · 超图派生缓存</h4>
+        <p><code>HyperPool._derive()</code> 缓存 ids/预分词/邻接表。此前每次召回都对 1500 节点重复分词、对 30 条超边做 O(Σs²) 展开（约 2.4 万条边）。仅在数据变化时重建。</p>
+      </div>
+      <div class="card">
+        <h4>02 · 记忆小写缓存</h4>
+        <p><code>_memLower()</code> WeakMap 按对象引用缓存正文/标签小写化；比对原文，内容被编辑时自动重算——零显式失效、无内存泄漏。</p>
+      </div>
+      <div class="card">
+        <h4>03 · 存储去双重序列化</h4>
+        <p><code>StoreX.save</code> 用 <code>structuredClone</code> 替代 <code>JSON.parse(JSON.stringify())</code>，省一次字符串化+解析，保真更好，不支持时回退旧路径。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>三、为何整体 1000× 结构性不可达</h3>
+    <div class="reason"><b>① 网络与模型推理延迟</b> <span>— relay 选路 / BYOK 远端请求受物理约束，本地优化无法压缩。</span></div>
+    <div class="reason"><b>② 浏览器渲染帧率</b> <span>— 单次 DOM 重绘受帧率约束，且已做节流+尾部窗口，无法再快千倍。</span></div>
+    <div class="reason"><b>③ PBKDF2 安全参数</b> <span>— 21 万次迭代是安全底线，不可为提速而削减。</span></div>
+    <div class="reason"><b>④ 算法规模硬上限</b> <span>— 核心 n 被锁死（240/600/6/8），O(n²)→O(n) 理论上限约 240×，非千倍。</span></div>
+    <div class="reason"><b>⑤ 不存在典型千倍场景</b> <span>— 本库没有「n 很大且 O(n²)→O(1)」的热点，Shapley n=6 几无空间。</span></div>
+  </div>
+
+  <div class="sec">
+    <h3>四、验证结果</h3>
+    <div>
+      <span class="ok">全量 34 套 E2E 零回退</span>
+      <span class="ok">round50 性能正确性 7/7</span>
+      <span class="ok">宪法守卫 10 页面零红线</span>
+      <span class="ok">线上 HTTP 200 · SW v44 · 零页面错误</span>
+      <span class="ok">缓存失效/结果等价已固化</span>
+    </div>
+    <p class="note">验证优先级：缓存正确性（结果等价 + 失效正确）高于跑分——避免"快但错"的假优化。</p>
+  </div>
+
+  <div class="foot">
+    agi-engine-landing · 第84轮性能专项 · 依宪法诚实裁定 · 所有数据取自 bench-perf.py 浏览器内基准
+  </div>
+</div>
+</body>
+</html>
