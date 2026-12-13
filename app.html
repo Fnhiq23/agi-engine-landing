@@ -1382,6 +1382,33 @@ input::placeholder, textarea::placeholder { color: #6b7684; opacity: 1; }
   gap: 8px; align-items: flex-end;
   padding-top: 8px;
 }
+/* 第71轮：软键盘弹起适配——输入框始终可见、一按就到（第一性原理：输入是核心动作）。
+   .screen 是 fixed 滚动容器、.demo-chat 高度带 !important，故用 html.kb-open + CSS 变量统一驱动。 */
+/* 关键：把滚动容器本身收缩到 visualViewport 高度，输入框 sticky 底才会落在键盘之上而非被盖住。
+   需用 ID 级特异性覆盖 #screen-app 的 min-height:100dvh，否则收缩被压制。 */
+html.kb-open #screen-app {
+  height: var(--vvh, 60vh) !important;
+  min-height: 0 !important; max-height: var(--vvh, 60vh) !important;
+  bottom: auto !important;
+}
+html.kb-open .bottom-nav { display: none !important; }
+html.kb-open #tab-chat .chat-card { padding-bottom: 0 !important; }
+html.kb-open #tab-chat .main-content { padding-bottom: 8px !important; }
+/* 对话区收缩到 visualViewport 可用高度，给输入行腾出空间；--vvh 由 JS 每次 resize 写入。 */
+html.kb-open #tab-chat .demo-chat {
+  height: max(96px, calc(var(--vvh, 60vh) - 300px)) !important;
+  min-height: 96px;
+}
+/* 输入行 fixed 到键盘之上的可视区底部。
+   iOS 上 fixed bottom:0 会贴 innerHeight 底（被键盘盖住），故用 --kb-h = innerHeight - vv.height 顶上来。 */
+html.kb-open #tab-chat .demo-chat-input-row {
+  position: fixed; z-index: 30;
+  bottom: calc(var(--kb-h, 0px) + env(safe-area-inset-bottom, 0px));
+  left: 12px; right: 12px;
+  background: var(--card-bg, var(--surface));
+  border-top: 1px solid var(--border, rgba(255,255,255,.12));
+  padding: 8px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+}
 .demo-chat-input-row textarea {
   flex: 1 1 auto; min-width: 0;
   border-radius: 18px !important;
@@ -8101,25 +8128,34 @@ function chatNavHeight() {
     return Math.ceil(nav.getBoundingClientRect().height) + 8;
   } catch (e) { return 8; }
 }
-// iOS 键盘遮挡：用 visualViewport 收缩对话区，并把输入行停在底部导航之上（不再被导航截断）。
+// 第71轮：软键盘适配（重写）。
+// 关键事实：.screen 是 position:fixed + overflow-y:auto 的滚动容器，window.scrollBy 对它无效；
+// .demo-chat 高度带 !important，inline style 无法覆盖。故改为 html.kb-open class + CSS 变量 --vvh
+// 统一驱动：键盘弹起时隐藏底部导航、收缩对话区、输入行 sticky 到底，并把 screen 滚到底。
 function chatFitViewport() {
-  const box = document.getElementById('chatHistory');
-  const row = document.querySelector('#tab-chat .demo-chat-input-row');
-  if (!box || !row || !window.visualViewport) return;
   const vv = window.visualViewport;
-  const navH = chatNavHeight();
-  // BUGFIX: 键盘弹起(视口收缩)时彻底隐藏「回到底部」按钮——它在绝对定位下会随视口平移错乱露到左侧。
-  // 只 remove('show') 不够：focus/过渡期间仍会露出一条蓝边，必须用 display 彻底移除。
+  if (!vv) return;
+  const root = document.documentElement;
+  const activeScreen = document.querySelector('.screen.active');
+  // innerHeight 在 iOS 键盘弹起时不变，vv.height 变小；差值即键盘占位高度。
+  const inset = Math.max(0, Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)));
+  const kbOpen = inset >= 120;
   const jb = document.getElementById('chatJumpBottom');
-  const kbOpen = (window.innerHeight - vv.height) >= 120;
-  if (kbOpen && jb) { jb.classList.remove('show'); jb.style.display = 'none'; }
-  else if (jb) { jb.style.display = ''; }
-  if (!kbOpen) { box.style.height = ''; return; }
-  const bottom = row.getBoundingClientRect().bottom;
-  const limit = vv.height - navH;
-  if (bottom > limit) { try { window.scrollBy(0, bottom - limit + 6); } catch (e) {} }
-  const room = Math.floor(limit - row.getBoundingClientRect().bottom - 6);
-  box.style.height = Math.max(120, Math.min(room, 480)) + 'px';
+
+  if (kbOpen) {
+    root.classList.add('kb-open');
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--kb-h', inset + 'px');
+    if (jb) { jb.classList.remove('show'); jb.style.display = 'none'; }
+    // 输入行 fixed 到键盘之上，无需滚动容器；仅把对话区滚到底保持最新消息可见。
+    const box = document.getElementById('chatHistory');
+    if (box) { try { box.scrollTop = box.scrollHeight; } catch (e) {} }
+  } else {
+    root.classList.remove('kb-open');
+    root.style.removeProperty('--vvh');
+    root.style.removeProperty('--kb-h');
+    if (jb) jb.style.display = '';
+  }
 }
 function fallbackCopy(text, done) {
   const ta = document.createElement('textarea');
@@ -17488,19 +17524,29 @@ document.addEventListener('DOMContentLoaded', function () {
   input.addEventListener('keydown', chatInputKeydown);
   input.addEventListener('focus', function () {
     if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
-    setTimeout(function () { try { input.scrollIntoView({ block: 'nearest' }); } catch (e) {} chatFitViewport(); }, 220);
+    // 第71轮：iOS 键盘动画期间 visualViewport 会多次 resize，短延迟多次触发确保最终落到可见区。
+    chatFitViewport();
+    setTimeout(chatFitViewport, 120);
+    setTimeout(chatFitViewport, 350);
   });
   input.addEventListener('blur', function () {
-    // 失焦且无内容时恢复空状态提示（有历史消息则由 refreshChatEmpty 自行保持隐藏）
+    // 第71轮：失焦即撤销 kb-open，恢复底部导航与对话区高度。
+    document.documentElement.classList.remove('kb-open');
+    document.documentElement.style.removeProperty('--vvh');
+    document.documentElement.style.removeProperty('--kb-h');
     setTimeout(function () {
-      const box = document.getElementById('chatHistory'); if (box) box.style.height = '';
       const jb = document.getElementById('chatJumpBottom'); if (jb) jb.style.display = '';
       if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
+      chatFitViewport();
     }, 200);
   });
   chatAutoGrow(input);
 });
-if (window.visualViewport) window.visualViewport.addEventListener('resize', chatFitViewport);
+// 第71轮：visualViewport 的 resize（键盘弹起/收起）与 scroll（iOS 地址栏/视口平移）都触发适配。
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', chatFitViewport);
+  window.visualViewport.addEventListener('scroll', chatFitViewport);
+}
 // 第31/35轮：Bootstrap 在 window load 后探测免费模型 + 初始化工具栏（网格默认收起）。
 function chatBootstrapExtras() {
   try { chatToolsInit(); } catch (e) {}
