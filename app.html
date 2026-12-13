@@ -9177,7 +9177,8 @@ const HyperPool = {
     for (let i = 0; i + 1 < clean.length; i++) out.push(clean.slice(i, i + 2));
     return out;
   },
-  recall: function (query, limit) {
+  recall: function (query, limit, opt) {
+    opt = opt || {};
     try {
       const p = HyperPool.load();
       const ids = Object.keys(p.functions || {});
@@ -9210,13 +9211,102 @@ const HyperPool = {
       const kindZh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论' };
       const picked = scored.slice(0, n).map(function (x) {
         const f = x.f;
-        // 命中即升温：复用越强、越新，未来越容易被召回（动态超图的"升温"语义）
-        f.uses = (Number(f.uses) || 0) + 1;
-        f.w = (Number(f.w) || 1) + 1;
-        f.t = now;
+        // 命中即升温：复用越强、越新，未来越容易被召回（动态超图的"升温"语义）。
+        // 第77轮：noTouch 用于统一召回只读视图，避免无分润场景污染热度。
+        if (!opt.noTouch) {
+          f.uses = (Number(f.uses) || 0) + 1;
+          f.w = (Number(f.w) || 1) + 1;
+          f.t = now;
+        }
         return { kind: f.kind, kindLabel: kindZh[f.kind] || f.kind, body: String(f.body).slice(0, 280), score: Number(x.score.toFixed(4)) };
       });
-      try { HyperPool.persist(); } catch (e) {}
+      try { if (!opt.noTouch) HyperPool.persist(); } catch (e) {}
+      return picked;
+    } catch (e) { return []; }
+  },
+
+  // 第77轮 P0-2：超边多跳图召回——HippoRAG 个性化 PageRank 的确定性纯 JS 骨架（arXiv:2405.14831）。
+  // 铁律：只用本机真实函数节点与超边做图扩散，不调用模型、不联网、不虚构；零命中完全不出现。
+  // 与 recall() 的差异：recall 是 token 单跳；recallGraph 借超边把"词面不重合、但同轮对话共现"的节点
+  // 经信号扩散激活，让超图从倒排索引升级为真正的图。种子退化为词法匹配，完全可复现。
+  recallGraph: function (query, limit, opt) {
+    opt = opt || {};
+    try {
+      const p = HyperPool.load();
+      const ids = Object.keys(p.functions || {});
+      if (!ids.length || !Array.isArray(p.edges) || !p.edges.length) return [];
+      const qTokens = HyperPool._tokens(query);
+      const qSet = {};
+      qTokens.forEach(function (t) { qSet[t] = (qSet[t] || 0) + 1; });
+      if (!Object.keys(qSet).length) return [];
+      const idx = {}; ids.forEach(function (id, i) { idx[id] = i; });
+      const N = ids.length;
+      // 1) 邻接：超边星展开——同一条超边内的函数节点两两相连，强度 = 1/(节点数-1)，w 作为置信放大。
+      const adj = new Array(N);
+      for (let i = 0; i < N; i++) adj[i] = [];
+      p.edges.forEach(function (e) {
+        const raw = (Array.isArray(e.nodes) ? e.nodes : []).filter(function (x) { return idx[x] !== undefined; });
+        const nodes = Array.from(new Set(raw));
+        if (nodes.length < 2) return;
+        const ew = Math.max(1, Number(e.w) || 1);
+        const s = ew / (nodes.length - 1);
+        for (let a = 0; a < nodes.length; a++) {
+          for (let b = a + 1; b < nodes.length; b++) {
+            const ia = idx[nodes[a]], ib = idx[nodes[b]];
+            adj[ia].push({ j: ib, s: s }); adj[ib].push({ j: ia, s: s });
+          }
+        }
+      });
+      // 2) 种子：词法重合度（与 recall 同款打分，绝不编造种子）
+      const seed = new Float64Array(N);
+      let seedSum = 0;
+      for (let i = 0; i < N; i++) {
+        const f = p.functions[ids[i]];
+        if (!f || !f.body || f.base) continue;
+        const toks = HyperPool._tokens(f.body);
+        let hit = 0;
+        for (let j = 0; j < toks.length; j++) if (qSet[toks[j]]) hit += qSet[toks[j]];
+        if (hit <= 0) continue;
+        seed[i] = hit / Math.sqrt(qTokens.length * toks.length + 1);
+        seedSum += seed[i];
+      }
+      if (seedSum <= 0) return []; // 无词法种子 = 不扩散，绝不凭空激活
+      // 3) 个性化 PageRank：从种子分布出发，阻尼 0.85，12 步迭代（确定性、收敛快）
+      const d = 0.85, STEPS = 12;
+      let rank = new Float64Array(N);
+      for (let i = 0; i < N; i++) rank[i] = seed[i] / seedSum;
+      for (let step = 0; step < STEPS; step++) {
+        const next = new Float64Array(N);
+        let dangling = 0;
+        for (let i = 0; i < N; i++) {
+          if (!rank[i]) continue;
+          if (!adj[i].length) { dangling += rank[i]; continue; }
+          let wsum = 0;
+          for (let k = 0; k < adj[i].length; k++) wsum += adj[i][k].s;
+          for (let k = 0; k < adj[i].length; k++) {
+            const link = adj[i][k];
+            next[link.j] += d * rank[i] * (link.s / (wsum || 1));
+          }
+        }
+        // 悬挂节点质量回流到种子分布 + 重启项，保证总量守恒、结果稳定
+        for (let i = 0; i < N; i++) {
+          next[i] += (dangling + (1 - d)) * (seed[i] / seedSum);
+        }
+        rank = next;
+      }
+      // 4) 输出：按 PPR 分数排序，只返回有真实 body 的节点；与 recall 去重交给 K2.push 的签名去重。
+      const order = [];
+      for (let i = 0; i < N; i++) if (rank[i] > 0) order.push(i);
+      order.sort(function (a, b) { return rank[b] - rank[a]; });
+      const n = Math.max(1, Math.min(Number(limit) || 5, 8));
+      const kindZh = { qa: '问答', rule: '规则', term: '术语', structure: '结构', code: '代码', fact: '结论' };
+      const now = Date.now();
+      const picked = order.slice(0, n).map(function (i) {
+        const f = p.functions[ids[i]];
+        if (!opt.noTouch) { f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = now; }
+        return { kind: f.kind, kindLabel: (kindZh[f.kind] || f.kind) + '·图', body: String(f.body).slice(0, 280), score: Number(rank[i].toFixed(5)) };
+      });
+      try { if (!opt.noTouch) HyperPool.persist(); } catch (e) {}
       return picked;
     } catch (e) { return []; }
   },
@@ -9992,7 +10082,8 @@ const SoulWeave = {
     const n = Math.max(1, Math.min(Number(limit) || 4, 6));
     const picked = scored.slice(0, n).map(function (x) {
       const f = x.f;
-      f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = now;
+      // 第77轮：noTouch 用于统一召回只读视图，避免无分润场景污染热度单价。
+      if (!opt.noTouch) { f.uses = (Number(f.uses) || 0) + 1; f.w = (Number(f.w) || 1) + 1; f.t = now; }
       const l = SoulWeave._label(f.kind);
       return { id: f.id, kind: f.kind, kindLabel: bi(l.zh, l.en),
         body: String(f.body).slice(0, 240), score: Number(x.score.toFixed(4)),
@@ -12611,11 +12702,18 @@ const CognitiveKernel = {
         });
       };
       const now = Date.now();
-      try { if (typeof HyperPool !== 'undefined' && HyperPool.recall) push(HyperPool.recall(query, 8).map(function(x){x.ts=now;return x;}), 'knowledge'); } catch (e) {}
-      try { if (typeof SoulWeave !== 'undefined' && SoulWeave.recall) push(SoulWeave.recall(query, 6, { noCredit:true }).map(function(x){x.ts=now;return x;}), 'factor'); } catch (e) {}
+      // 第77轮：统一召回是"只读视图"——独立注入段已完成升温/分润，这里一律 noTouch/noCredit，
+      // 避免同一轮内核+BYOK 双次召回把 uses/w 抬高却不分润，导致"越用越值钱"单价失真。
+      try { if (typeof HyperPool !== 'undefined' && HyperPool.recall) push(HyperPool.recall(query, 8, { noTouch:true }).map(function(x){x.ts=now;return x;}), 'knowledge'); } catch (e) {}
+      // 第77轮 P0-2：超边多跳图召回（HippoRAG PPR 确定性骨架）。新增方法向后兼容，零命中则完全不出现。
+      try { if (typeof HyperPool !== 'undefined' && HyperPool.recallGraph) push(HyperPool.recallGraph(query, 5, { noTouch:true }).map(function(x){x.ts=now;return x;}), 'graph'); } catch (e) {}
+      try { if (typeof SoulWeave !== 'undefined' && SoulWeave.recall) push(SoulWeave.recall(query, 6, { noCredit:true, noTouch:true }).map(function(x){x.ts=now;return x;}), 'factor'); } catch (e) {}
       try { if (typeof CognitionBase !== 'undefined' && CognitionBase.recallForChat) push(CognitionBase.recallForChat(query, 5).map(function(x){x.ts=now;return x;}), 'base'); } catch (e) {}
       try { if (typeof NeuralEngine !== 'undefined' && NeuralEngine.recallForChat) push(NeuralEngine.recallForChat(query, 4).map(function(x){x.ts=now;return x;}), 'neural'); } catch (e) {}
       try { if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.recallForChat) push(ReasoningEngine.recallForChat(query, 4).map(function(x){x.ts=now;return x;}), 'reasoning'); } catch (e) {}
+      // 第77轮：第八层 CapabilityAdapt 专用聚合入口接入 K2——Cost/Guard/Chain/Compile 的真实产出
+      // 此前只经各模块 weld 间接进 HyperPool，专用接口悬空；此处补齐闭环（ BRAIN-ARCHITECTURE §九承诺）。
+      try { if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.recallForChat) push(CapabilityAdapt.recallForChat(query, 4).map(function(x){x.ts=now;return x;}), 'capability'); } catch (e) {}
       push(CognitiveKernel.K1.all().slice(-40).map(function (a) {
         return { body: a.body, kind: 'artifact', kindLabel: a.module, score: 0.3 + a.confidence * 0.2,
           ts: a.ts, w: 1 + (a.uses || 0) };
@@ -17036,6 +17134,16 @@ function buildPersonalContext(query, opts) {
       if (usr) up.push((o.lang === 'en' ? 'USER PROFILE:\n' : '【用户画像】\n') + usr.slice(0, 1500));
       if (up.length) parts.push(up.join('\n\n'));
     }
+    // 第77轮·诚信门唯一出口兜底：身份层等在上述扫描之后才 push 的段落，这里在最终 join 前
+    // 对全量 parts 再过一次 K4，确保"所有注入内容都经诚信门"名副其实，无夸大表述漏进 prompt。
+    if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && typeof CognitiveKernel.K4.scan === 'function') {
+      try {
+        for (let _j = 0; _j < parts.length; _j++) {
+          const _s = CognitiveKernel.K4.scan(parts[_j]);
+          if (!_s.ok && _s.clean !== parts[_j]) parts[_j] = _s.clean;
+        }
+      } catch (e) {}
+    }
   } catch (e) {}
   return parts.length ? parts.join('\n\n') : '';
 }
@@ -17507,6 +17615,36 @@ function exportMemories(encrypted) {
       passkeyCredentialId: String(GAME.passkeyCredentialId || '').slice(0, 200),
       recoveryCodeHash: String(GAME.recoveryCodeHash || '').slice(0, 64),
       deviceTokenHash: String(GAME.deviceTokenHash || '').replace(/[^a-fA-F0-9]/g, '').slice(0, 64),
+      // 第77轮：人格层（关系/演化/视觉种子/多模态配置）此前完全不进备份，换设备全丢。
+      personaLayer: (function () {
+        const P = (GAME.personaLayer && typeof GAME.personaLayer === 'object') ? GAME.personaLayer : null;
+        if (!P) return null;
+        return {
+          relations: (Array.isArray(P.relations) ? P.relations : []).slice(0, 100).map(function (r) {
+            return { id: String(r.id || '').slice(0, 64), name: String(r.name || '').slice(0, 40),
+              role: String(r.role || '').slice(0, 40), note: String(r.note || '').slice(0, 200),
+              source: r.source === 'nominate' ? 'nominate' : 'user',
+              addedAt: String(r.addedAt || '').slice(0, 40), mentions: Math.max(0, Number(r.mentions) || 0) };
+          }),
+          evolutions: (Array.isArray(P.evolutions) ? P.evolutions : []).slice(-12).map(function (e) {
+            return { ts: String(e.ts || '').slice(0, 20), avgLen: Math.max(0, Number(e.avgLen) || 0),
+              samples: Math.max(0, Number(e.samples) || 0),
+              top: Array.isArray(e.top) ? e.top.slice(0, 3).map(function (t) { return String(t).slice(0, 4); }) : [] };
+          }),
+          visualSeed: Math.max(0, Number(P.visualSeed) || 0) % 1000000,
+          mmConfig: (P.mmConfig && typeof P.mmConfig === 'object') ? P.mmConfig : null,
+        };
+      })(),
+      // 第77轮：跨会话记忆此前不在导出范围，人格演化依赖 chatHistory[].time，换设备后彻底失效。
+      chatSessions: (Array.isArray(GAME.chatSessions) ? GAME.chatSessions : []).slice(-12).map(function (s) {
+        return { id: String(s.id || '').slice(0, 64), title: String(s.title || '').slice(0, 80),
+          createdAt: Number(s.createdAt) || 0, updatedAt: Number(s.updatedAt) || 0,
+          messages: (Array.isArray(s.messages) ? s.messages : []).slice(-40).map(function (m) {
+            return { role: m.role === 'assistant' ? 'assistant' : 'user',
+              content: String(m.content || '').slice(0, 4000), time: String(m.time || '').slice(0, 40) };
+          }) };
+      }),
+      activeSessionId: String(GAME.activeSessionId || '').slice(0, 64),
     };
     if (encrypted) {
       const pass = document.getElementById('vaultPass')?.value.trim();
@@ -17956,6 +18094,55 @@ async function importMemories(event) {
         cur.fingerprint = (il.fingerprint && typeof il.fingerprint === 'object') ? il.fingerprint : null;
         cur.versions = Array.isArray(il.versions) ? il.versions.slice(0, 20) : [];
         cur.fpInject = !!il.fpInject; cur.hbInject = !!il.hbInject;
+        // 第77轮：补 lastInteraction 时间锚点——完整备份恢复时此前遗漏，导致时间连续感归零。
+        cur.lastInteraction = Math.max(0, Number(il.lastInteraction) || 0);
+      }
+    }
+    // 第77轮：恢复人格层（关系台账/演化时间线/视觉种子/多模态配置）——逐字段白名单清洗，
+    // 仅当本机尚无数据时恢复，不覆盖用户当前档案；字段结构对齐 plState()/plEvoBuild()/plBuildMm()。
+    if (ex.personaLayer && typeof ex.personaLayer === 'object' && !GAME.personaLayer) {
+      const PL = ex.personaLayer;
+      const rel = (Array.isArray(PL.relations) ? PL.relations : []).slice(0, 100).map(function (r) {
+        if (!r || !r.name) return null;
+        return { id: String(r.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+          name: String(r.name).replace(/[\x00-\x1f<>]/g, '').slice(0, 40),
+          role: String(r.role || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 40),
+          note: String(r.note || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 200),
+          source: r.source === 'nominate' ? 'nominate' : 'user',
+          addedAt: String(r.addedAt || '').slice(0, 40), mentions: Math.max(0, Number(r.mentions) || 0) };
+      }).filter(Boolean);
+      const evo = (Array.isArray(PL.evolutions) ? PL.evolutions : []).slice(-12).map(function (e) {
+        if (!e) return null;
+        return { ts: String(e.ts || '').slice(0, 20), avgLen: Math.max(0, Number(e.avgLen) || 0),
+          samples: Math.max(0, Number(e.samples) || 0),
+          top: Array.isArray(e.top) ? e.top.slice(0, 3).map(function (t) { return String(t).slice(0, 4); }) : [] };
+      }).filter(Boolean);
+      GAME.personaLayer = { relations: rel, evolutions: evo,
+        visualSeed: Math.max(0, Number(PL.visualSeed) || 0) % 1000000,
+        mmConfig: (PL.mmConfig && typeof PL.mmConfig === 'object') ? PL.mmConfig : null };
+      extrasRestored += rel.length + evo.length;
+    }
+    // 第77轮：恢复跨会话记忆——白名单清洗；仅当本机无会话时恢复，避免覆盖当前对话。
+    if (Array.isArray(ex.chatSessions) && ex.chatSessions.length && !(Array.isArray(GAME.chatSessions) && GAME.chatSessions.length)) {
+      const cleanSessions = ex.chatSessions.slice(-12).map(function (s) {
+        if (!s || !Array.isArray(s.messages)) return null;
+        const msgs = s.messages.slice(-40).map(function (m) {
+          if (!m || (m.role !== 'user' && m.role !== 'assistant')) return null;
+          const c = String(m.content || '').slice(0, 4000);
+          if (!c) return null;
+          return { role: m.role, content: c, time: String(m.time || '').slice(0, 40) };
+        }).filter(Boolean);
+        if (!msgs.length) return null;
+        return { id: String(s.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+          title: String(s.title || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 80),
+          createdAt: Number(s.createdAt) || 0, updatedAt: Number(s.updatedAt) || 0, messages: msgs };
+      }).filter(Boolean);
+      if (cleanSessions.length) {
+        GAME.chatSessions = cleanSessions;
+        const wantId = String(ex.activeSessionId || '').slice(0, 64);
+        GAME.activeSessionId = cleanSessions.some(function (s) { return s.id === wantId; }) ? wantId : cleanSessions[0].id;
+        GAME.chatHistory = (cleanSessions.find(function (s) { return s.id === GAME.activeSessionId; }) || cleanSessions[0]).messages.slice();
+        extrasRestored += cleanSessions.length;
       }
     }
     saveGame();
