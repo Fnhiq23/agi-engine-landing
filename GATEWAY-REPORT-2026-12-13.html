@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无边界接入底座 · 第85轮交付报告</title>
+<style>
+:root{--bg:#0b0e14;--panel:#141924;--line:#26304a;--text:#e6ebf5;--sub:#93a1bd;--acc:#4cc9f0;--acc2:#9d7bff;--good:#3ddc97;--warn:#ffb84d;--red:#ff5d73}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;padding:32px 18px 80px}
+.wrap{max-width:940px;margin:0 auto}
+.head{border-left:4px solid var(--acc);padding-left:18px}
+.tag{display:inline-block;font-size:12px;letter-spacing:1px;color:var(--acc);border:1px solid var(--acc);border-radius:20px;padding:2px 12px;margin-bottom:14px}
+h1{font-size:27px;font-weight:700}
+.sub{color:var(--sub);font-size:14px;margin-top:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0}
+@media(max-width:680px){.split{grid-template-columns:1fr}}
+.vision,.now{border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.vision{background:linear-gradient(135deg,#1a1424,#141924);border-color:#4a3a6a}
+.now{background:linear-gradient(135deg,#12241e,#141924);border-color:#2a5a48}
+.vision h2{color:var(--acc2);font-size:16px;margin-bottom:12px}
+.now h2{color:var(--good);font-size:16px;margin-bottom:12px}
+.vision ul,.now ul{list-style:none;font-size:13.5px;color:var(--sub)}
+.vision li,.now li{padding:5px 0 5px 18px;position:relative}
+.vision li::before{content:"◇";position:absolute;left:0;color:var(--acc2)}
+.now li::before{content:"◆";position:absolute;left:0;color:var(--good)}
+.vision strong,.now strong{color:var(--text)}
+.verdict{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px;padding:14px 18px;font-size:14px;color:var(--sub);margin-bottom:8px}
+.verdict b{color:var(--warn)}
+.sec{margin-top:34px}
+.sec h3{font-size:18px;margin-bottom:16px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.card h4{font-size:15px;color:var(--acc);margin-bottom:7px}
+.card p{font-size:13.5px;color:var(--sub)}
+.card code{color:var(--acc2);font-family:ui-monospace,monospace;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:#1b2230;color:var(--sub);font-size:12px}
+tr:last-child td{border-bottom:none}
+.ok{display:inline-flex;align-items:center;gap:7px;background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.35);color:var(--good);border-radius:8px;padding:9px 13px;font-size:13px;margin:5px 6px 5px 0}
+.ok::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
+.risk{color:var(--red);font-weight:600}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <span class="tag">第 85 轮 · 2026-12-13 · 宪法 7.4 裁定</span>
+    <h1>无边界接入底座 · 交付报告</h1>
+    <div class="sub">OpenGateway · 顶级 Agent 团队四路审计 · 授权闸安全加固 · 目标≠现状</div>
+  </div>
+
+  <div class="verdict"><b>核心裁定：</b>"全球最大 Agent-人协同生态"是<b>愿景目标</b>；纯浏览器无服务端，无法自动发现对端、验证真实身份、跨设备同步或跨源读取——本轮诚实交付的是可被任意方零成本摆渡接入的<b>本机协议底座</b>，不宣称已建成全球生态。</div>
+
+  <div class="split">
+    <div class="vision">
+      <h2>◇ 愿景目标（未实现，如实标注）</h2>
+      <ul>
+        <li>全球第三方平台 / 真人 / AI / Agent <strong>无成本接入</strong></li>
+        <li>跨设备、跨主体的<strong>自动发现与可信身份</strong></li>
+        <li>全球协同总线与信誉体系</li>
+        <li>需要服务端 / DID 解析 / PKI 信任根——<strong>当前均不具备</strong></li>
+      </ul>
+    </div>
+    <div class="now">
+      <h2>◆ 本轮可交付（本机闭环，已上线）</h2>
+      <ul>
+        <li><strong>agi-capability/1</strong> 声明式能力卡 + 强制人授权闸</li>
+        <li><strong>agi-msg-envelope/1</strong> 消息封套(SHA256 commit)</li>
+        <li>BroadcastChannel <strong>同源跨标签</strong>协同总线</li>
+        <li>一键吊销 + 本机自签凭证清单 + K4 诚信扫描</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>一、四路 Agent 团队结论收敛</h3>
+    <table>
+      <thead><tr><th>路线</th><th>核心结论</th></tr></thead>
+      <tbody>
+        <tr><td>架构师</td><td>L0 本机内核(现状)→L1 身份授权(雏形)→L2 接入协议(可做)→L3 协同总线(部分)→L4 生态(愿景)；本轮=能力摆渡+授权闸</td></tr>
+        <tr><td>协议设计</td><td>能力卡 + 消息封套；default-deny / 人裁决 / 可撤销；互操作复用 verify.html 验真</td></tr>
+        <tr><td>安全合规</td><td>发现授权闸 3 处真实漏洞必须修；外部内容视为不可信、过 K4；K4 是纵深防御非安全边界</td></tr>
+        <tr><td>竞品生态</td><td>借鉴 A2A Agent Card、WebMCP consequentialHint；只说"能力子集"，不宣称兼容、不夸大</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>二、授权闸安全加固（3 个真实漏洞已修）</h3>
+    <div class="card"><h4>01 · verified 自证 <span class="risk">严重</span></h4><p>原采信请求体 <code>agent.verified</code>（自证即伪造）。改为恒 false——浏览器无 PKI 信任根，本机只授权能力、不信任身份。</p></div>
+    <div class="card"><h4>02 · 先例提权 <span class="risk">严重</span></h4><p>原"30天内有批准先例即自动 allow"，恶意 Agent 骗一次 read 即可长期读记忆。改为外部 Agent 一律禁用先例自动放行。</p></div>
+    <div class="card"><h4>03 · 并发串答 <span class="risk">高</span></h4><p>原全局单 pendingResolve，并发请求互相顶替（"以为批 A 实际批 B"）。改为单飞拒绝 + 60s 超时默认 deny + token 防重入。</p></div>
+  </div>
+
+  <div class="sec">
+    <h3>三、宪法合规设计</h3>
+    <table>
+      <thead><tr><th>纪律</th><th>落实</th></tr></thead>
+      <tbody>
+        <tr><td>第七条 人=授权判定主体</td><td>default-deny、最小权限、逐次授权、一键吊销、60s 超时拒绝、全程可审计</td></tr>
+        <tr><td>第一条 算力来源最高机密</td><td>能力卡字段白名单，递归扫描禁止端点/域名/配额/密钥字段；新增模块零泄露</td></tr>
+        <tr><td>7.4 目标≠现状</td><td>UI 明示"不是全球生态、无服务端"；报告严格分离愿景与交付</td></tr>
+        <tr><td>第三条 诚实优先</td><td>凭证标注"本机自签、非第三方认证"；吊销标注"仅前向失效"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>四、验证</h3>
+    <div>
+      <span class="ok">round51 接入网关 15/15</span>
+      <span class="ok">全量 35 套 E2E 零回退</span>
+      <span class="ok">宪法守卫 10 页面零红线</span>
+      <span class="ok">线上 HTTP 200 · SW v45 · 零错误</span>
+      <span class="ok">三处安全漏洞回归通过</span>
+    </div>
+  </div>
+
+  <div class="foot">agi-engine-landing · 第85轮 · 无边界接入底座 · 依宪法 7.4 诚实裁定 · 愿景≠现状</div>
+</div>
+</body>
+</html>

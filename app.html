@@ -5756,6 +5756,22 @@ var qrcode = function() {
         <div id="ogMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
       </div>
 
+      <!-- 第86轮：M12 · 大脑知识注入（方法论+能力路线，诚实标注质量放大≠算力放大） -->
+      <div class="card">
+        <div class="card-title" data-bi="◇ M12 · 大脑知识注入（方法论 + 能力路线）|◇ M12 · Brain knowledge injection (methodology + capability routes)">◇ M12 · 大脑知识注入（方法论 + 能力路线）</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+          <strong style="color:var(--acc);" data-bi="已注入|Injected">已注入</strong>：可核验的评估方法论（HELM/IFEval/pass@k/ECE 等，带 arXiv 号）+ 20 家厂商的<strong>能力路线快照</strong>（仅能力倾向，非排名真理）。命中时在对话来源卡可见，供你判定。
+        </div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：这是结构化知识资产，不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。|Honest boundary: structured knowledge assets, NOT access to these models or their compute. What grows is recall/evaluation/selection interpretability (quality), not speed or compute multiples. Vendor scores are inconsistent and time-decaying — recorded only as dated public-cognition snapshots; brand names are source metadata only.">诚实边界：这是结构化知识资产，不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="knStats()" data-bi="知识库统计|Knowledge stats">知识库统计</button>
+          <button class="btn btn-secondary btn-sm" onclick="knRecall()" data-bi="试召回（输入关键词）|Try recall (enter keyword)">试召回</button>
+          <button class="btn btn-secondary btn-sm" onclick="knEval()" data-bi="评估引擎自检|Eval engine self-test">评估引擎自检</button>
+        </div>
+        <input type="text" id="knQuery" data-bi-ph="输入任务，如：数学 代码 成本|Enter a task, e.g. math code cost" placeholder="输入任务，如：数学 代码 成本" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
+        <div id="knMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
+      </div>
+
       <!-- 第41轮：50 个全球第三方平台连接器目录（元数据，非已接入） -->
       <div class="card">
         <div class="card-title">⊞ 第三方平台连接器目录 / Third-party connector catalog (50)</div>
@@ -7867,6 +7883,7 @@ function chatSourceCardsHtml(cards) {
     'neural':      { zh: '神经协同', en: 'Neural sync', c: 'var(--pri)' },
     'reasoning':   { zh: '推理引擎', en: 'Reasoning engine', c: 'var(--amb)' },
     'kernel':      { zh: '认知内核', en: 'Cognitive kernel', c: 'var(--acc)' },
+    'know':        { zh: '知识库', en: 'Knowledge base', c: 'var(--grn)' },
     'capability':  { zh: '能力适配', en: 'Capability', c: 'var(--muted)' },
     'goal':        { zh: '本机目标', en: 'Local goal', c: 'var(--pri)' },
     'cost':        { zh: '成本记录', en: 'Cost record', c: 'var(--muted)' },
@@ -12966,6 +12983,8 @@ const CognitiveKernel = {
       // 第77轮：第八层 CapabilityAdapt 专用聚合入口接入 K2——Cost/Guard/Chain/Compile 的真实产出
       // 此前只经各模块 weld 间接进 HyperPool，专用接口悬空；此处补齐闭环（ BRAIN-ARCHITECTURE §九承诺）。
       try { if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.recallForChat) push(CapabilityAdapt.recallForChat(query, 4).map(function(x){x.ts=now;return x;}), 'capability'); } catch (e) {}
+      // 第86轮：知识资产库（论文方法论 + 厂商能力路线）接入统一召回；零命中不出现。
+      try { if (typeof knowCards !== 'undefined' && knowCards.recall) push(knowCards.recall(query, 4).map(function(x){x.ts=now;return x;}), 'know'); } catch (e) {}
       push(CognitiveKernel.K1.all().slice(-40).map(function (a) {
         return { body: a.body, kind: 'artifact', kindLabel: a.module, score: 0.3 + a.confidence * 0.2,
           ts: a.ts, w: 1 + (a.uses || 0) };
@@ -17438,6 +17457,21 @@ function buildPersonalContext(query, opts) {
         parts.push((o.lang === 'en' ? '【' + E.en + '】' : '【' + E.zh + '】') + E.note + '\n' + elines);
       } catch (e) {}
     });
+    // 第86轮·知识资产（方法论+能力路线）：只作"来源卡可见"，不注入 prompt 正文——
+    // 品牌/厂商倾向进 prompt 会诱导模型编造且违反第四条；让用户自己看见、自己判定（第七条人=判定主体）。
+    try {
+      if (typeof knowCards !== 'undefined' && typeof knowCards.recall === 'function') {
+        const knowHits = knowCards.recall(query, meta ? 4 : 2);
+        (knowHits || []).forEach(function (k) {
+          pushRecallCard('know', 'know', k.kindLabel,
+            String(k.body || '') + '\n' + String(k.ref || k.source || ''),
+            o.lang === 'en'
+              ? 'Public knowledge snapshot ' + k.asOf + '; methodology/route note, not a benchmark score or endorsement; you decide.'
+              : '截至 ' + k.asOf + ' 的公开认知快照；方法论/能力路线笔记，非跑分、非背书，由你判定。',
+            { score: k.score, unverified: k.unverified, asOf: k.asOf });
+        });
+      }
+    } catch (e) {}
     // 第73轮·认知内核：诚信门作为所有注入内容的唯一机器出口。
     // 对已注入的各段做一次静态合规扫描：命中宪法红线（定理证明/因果发现/本地推理等；意识/AGI/自主智能
     // 依宪法第六、七条不作红线，仅挡"谎称已实现/已涌现"，如实标注或表达发展目标不受影响）即降级表述；
@@ -24073,6 +24107,207 @@ function ampVerifyIndex() {
     try { console.warn('[OpenGateway] init skipped:', e && e.message); } catch (e2) {}
   }
 })();
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * 第86轮 · KnowCards 知识资产库 + ModelEvalModel 确定性评估引擎
+ * 目标：全网扫描的论文方法论 + 厂商能力路线，沉淀为大脑可召回的结构化知识。
+ * 宪法诚实裁定（7.4）：
+ *   - "注入"= 知识变成可召回的记忆 + 方法论变成确定性规则；不是接入这些模型、不获得其算力。
+ *   - 能力放大 = 召回质量/评估能力/选型可解释性（质量维度），不是算力/速度的倍数。
+ *   - 品牌名仅作来源元数据（第四条），不进主界面营销、不构成接入关系、不含任何自有端点（第一条）。
+ *   - 厂商分数/排名口径混乱且随时间衰减：只记"能力倾向 + 来源口径 + asOf 日期 + 待核标记"，不记为真理。
+ * ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  try {
+    var KNOW_KEY = 'agi_know_cards_v1';
+    var AS_OF = '2026-12-13';
+    var str = function (v, n) { return String(v == null ? '' : v).slice(0, n || 200); };
+
+    // ── 厂商能力路线卡（跨源一致的能力倾向；分数/排名不记为真理）──
+    // 字段：id / type / capability / strengths[受控维度] / bestFor / source[口径] / asOf / unverified
+    // 品牌名仅作 source 元数据，不进主界面。全部为"截至 asOf 的公开认知快照"。
+    var VENDOR_CARDS = [
+      { capability:'综合推理·代码·Agent', strengths:['reasoning','code','agent','longContext'], bestFor:['复杂软件工程','多步Agent','科研推理'], src:'Artificial Analysis / LMArena Agent（多源口径，快照）', unverified:true },
+      { capability:'推理上限·多模态·分层成本', strengths:['reasoning','math','multimodal'], bestFor:['高难推理','竞赛数学','多模态'], src:'ARC-AGI-2 / AA（自报与第三方混用，快照）', unverified:true },
+      { capability:'人类偏好·多模态·超长上下文', strengths:['multimodal','longContext','knowledge'], bestFor:['多模态理解','超长文档','中文'], src:'LMArena 文本 / MMMU（口径不一，快照）', unverified:true },
+      { capability:'长上下文检索·开源权重·低价', strengths:['longContext','cost'], bestFor:['长文本检索','自托管','成本敏感'], src:'MRCR / 官方发布（快照）', unverified:true },
+      { capability:'Agent工具调用·性价比', strengths:['agent','cost'], bestFor:['工具调用','Agent任务'], src:'AA / GDPval（快照）', unverified:true },
+      { capability:'欧洲开源·多语言', strengths:['opensource','multilingual'], bestFor:['多语言','主权部署'], src:'官方发布（分数待核，快照）', unverified:true },
+      { capability:'开源权重·1M上下文·自托管编码', strengths:['opensource','longContext','code'], bestFor:['自托管','编码'], src:'官方发布（快照）', unverified:true },
+      { capability:'开源权重·编码·硬件协同', strengths:['opensource','code'], bestFor:['编码','硬件加速'], src:'LiveCodeBench / AA（快照）', unverified:true },
+      { capability:'企业RAG·长上下文·多语言开源', strengths:['enterprise','longContext','multilingual'], bestFor:['企业检索增强','多语言'], src:'MMMU（快照）', unverified:true },
+      { capability:'企业生态·编码', strengths:['enterprise','code'], bestFor:['企业集成','编码'], src:'LiveCodeBench（自报，快照）', unverified:true },
+      { capability:'开源生态·代码·中文·长上下文', strengths:['opensource','code','chinese','longContext'], bestFor:['开源底座与微调','中文业务','代码工程'], src:'Hugging Face 衍生/下载榜 / SuperCLUE（快照）', unverified:true },
+      { capability:'成本效率·开源推理·数学代码', strengths:['cost','reasoning','math','code','opensource'], bestFor:['高频大规模调用','自托管','性价比生产'], src:'BenchLM / OpenRouter 份额 / MathArena（口径各异，快照）', unverified:true },
+      { capability:'开源权重·长文低幻觉·Agent', strengths:['opensource','longContext','agent'], bestFor:['长程代码','Agent','开源研究'], src:'国产榜 / SuperCLUE / GPQA（快照）', unverified:true },
+      { capability:'前端Agent·成本', strengths:['code','agent','cost'], bestFor:['前端工程','长程Agent'], src:'前端/Agent 榜（快照）', unverified:true },
+      { capability:'多模态·Computer-Use·开源·低价', strengths:['multimodal','opensource','cost'], bestFor:['多模态','GUI操作','成本敏感'], src:'OpenRouter 转述 / 官方（快照）', unverified:true },
+      { capability:'C端渗透·结构化事实·多模态办公', strengths:['knowledge','multimodal'], bestFor:['教育','办公','事实问答'], src:'QuestMobile / LiveCodeBench（快照）', unverified:true },
+      { capability:'MoE架构·多模态创作·成本', strengths:['multimodal','cost','opensource'], bestFor:['创作','多模态','成本敏感'], src:'国产榜 / 官方（快照）', unverified:true },
+      { capability:'速度·开源·数学', strengths:['speed','opensource','math'], bestFor:['快速响应','数学'], src:'国产榜 / LiveCodeBench / HMMT（快照）', unverified:true },
+      { capability:'成本效率·端侧', strengths:['cost','edge'], bestFor:['端侧','低成本输出'], src:'价目页（快照）', unverified:true },
+      { capability:'搜索联动·企业政企服务', strengths:['enterprise','search'], bestFor:['政企','搜索增强'], src:'政企中标转述（快照）', unverified:true }
+    ].map(function (v, i) {
+      return {
+        id: 'vendor_' + (i + 1), type: 'vendor', capability: v.capability,
+        strengths: v.strengths, bestFor: v.bestFor,
+        source: v.src, asOf: AS_OF, unverified: v.unverified,
+        note: '公开认知快照，非实时真理、非接入关系、不构成选型保证。'
+      };
+    });
+
+    // ── 论文方法论卡（arXiv 编号经抽查核实：IFEval 2311.07911 / HELM 2211.09110 等）──
+    var METHOD_CARDS = [
+      { id:'m_helm', name:'HELM 整体评估', ref:'arXiv:2211.09110 (Stanford CRFM, 2022)', applicable:['evaluate','compare'], steps:['多指标而非单分','覆盖准确率/校准/鲁棒/公平/偏见/毒性/效率七维','固定场景标准化比较'], preconditions:'多维度打分，禁止单一总分替代', credibility:'peer-reviewed(TMLR2023)' },
+      { id:'m_ifeval', name:'可验证指令评估', ref:'arXiv:2311.07911 (Google, 2023)', applicable:['instruction','verify'], steps:['把指令写成可验证谓词','如字数下限/关键词次数/格式约束','程序判定零主观'], preconditions:'谓词必须确定性可实现', credibility:'peer-reviewed' },
+      { id:'m_passk', name:'pass@k 无偏估计', ref:'arXiv:2107.03374 (Chen et al., 2021; 公式见 2608.14711)', applicable:['code','reasoning'], steps:['独立采样 n 次','统计通过 c 次','估计 1−C(n−c,k)/C(n,k)'], preconditions:'样本独立同分布，logΓ/连乘防溢出', credibility:'widely-cited', unverified:true },
+      { id:'m_ece', name:'期望校准误差 ECE', ref:'arXiv:1706.04599 (Guo et al., 2017)', applicable:['calibration','trust'], steps:['置信度分 G 桶','每桶 |acc−conf| 加权','Σ|Bm|/N·|acc−conf|'], preconditions:'需 (confidence,correct) 对', credibility:'peer-reviewed' },
+      { id:'m_gpqa', name:'GPQA 专家难度分层', ref:'arXiv:2311.12022 (Rein et al., 2023)', applicable:['reasoning','hard-task'], steps:['专家题 vs 快解题','用落差做难度分层','分歧处=复核信号'], preconditions:'题目需专家校验', credibility:'peer-reviewed', unverified:true },
+      { id:'m_swebench', name:'执行即判定', ref:'arXiv:2310.06770 (Jimenez et al., 2024)', applicable:['code','agent'], steps:['真实任务+单元测试执行','执行结果即判定','滚动更新防过拟合'], preconditions:'需可执行环境', credibility:'peer-reviewed', unverified:true },
+      { id:'m_elo', name:'Bradley-Terry 两两排名', ref:'Bradley & Terry 1952; Arena 应用', applicable:['compare','rank'], steps:['成对胜负记录','P(i>j)=σ(θi−θj)','极大似然更新 θ'], preconditions:'需成对比较数据；聚合分掩盖个体偏好', credibility:'classic', unverified:true },
+      { id:'m_hallu', name:'幻觉启发式信号', ref:'arXiv:2507.22915 幻觉综述 / 2412.05563 UQ 综述', applicable:['factcheck','antihalluc'], steps:['声明-证据 token 重合','数值/日期/专名一致性','自洽投票+语义熵'], preconditions:'仅信号非判定；单一方法均失效', credibility:'survey', unverified:true }
+    ].map(function (m) {
+      return { id:m.id, type:'method', name:m.name, ref:m.ref, applicable:m.applicable,
+        steps:m.steps, preconditions:m.preconditions, credibility:m.credibility,
+        unverified:!!m.unverified, asOf:AS_OF, note:'方法论卡，非跑分；正式引用前核对原文。' };
+    });
+
+    var ALL_CARDS = VENDOR_CARDS.concat(METHOD_CARDS);
+
+    // 确定性召回：按能力标签/关键词匹配，命中才返回（零命中不硬凑），结果稳定可复现。
+    function recall(query, limit) {
+      var q = String(query || '').toLowerCase();
+      var toks = (q.match(/[a-z0-9_]{2,}/g) || []).concat((q.replace(/[a-z0-9_\s]+/g,' ').match(/[\u4e00-\u9fa5]{2}/g) || []));
+      if (!toks.length) return [];
+      var DIM = { reasoning:'推理 reasoning', math:'数学 math', code:'代码 code', agent:'agent 智能体',
+        longContext:'长上下文 longcontext', cost:'成本 cost 性价比', opensource:'开源 opensource',
+        chinese:'中文 chinese', multimodal:'多模态 multimodal', instruction:'指令 instruction',
+        calibration:'校准 calibration', factcheck:'事实 factcheck 幻觉', evaluate:'评估 evaluate 对比' };
+      var scored = [];
+      ALL_CARDS.forEach(function (c) {
+        var hay = [c.capability || c.name || '', (c.strengths || []).map(function(s){return DIM[s]||s;}).join(' '),
+          (c.applicable || []).map(function(a){return DIM[a]||a;}).join(' '), (c.bestFor || []).join(' ')].join(' ').toLowerCase();
+        var hit = 0;
+        toks.forEach(function (t) { if (hay.indexOf(t) >= 0) hit += 1; });
+        if (!hit) return;
+        scored.push({ card:c, score:Math.min(1, hit / Math.max(2, toks.length)) });
+      });
+      scored.sort(function (a, b) { return b.score - a.score; });
+      var n = Math.max(1, Math.min(Number(limit) || 4, 6));
+      return scored.slice(0, n).map(function (x) {
+        var c = x.card;
+        return {
+          kind:'know', kindLabel:(c.type === 'method' ? '方法论' : '能力路线'),
+          body:(c.type === 'method' ? (c.name + '｜' + (c.steps || []).join('→')) : ('擅长 ' + c.capability + '；适用 ' + (c.bestFor || []).join('/'))),
+          score:Number(x.score.toFixed(4)), source:'know', ref:c.ref || c.source, asOf:c.asOf,
+          unverified:!!c.unverified, note:c.note, targetId:c.id
+        };
+      });
+    }
+
+    // ── ModelEvalModel：纯确定性评估算法（论文方法复刻，非跑分）──
+    function passAtK(n, c, k) { // 连乘无偏估计，防溢出
+      n = Math.floor(n); c = Math.floor(c); k = Math.floor(k);
+      if (!(n > 0) || c < 0 || c > n || k < 1 || k > n) return 0;
+      if (n - c < k) return 1;
+      var r = 1;
+      for (var i = 1; i <= k; i++) r *= (n - c - k + i) / (n - k + i);
+      return Math.max(0, Math.min(1, 1 - r));
+    }
+    function ece(pairs, G) { // pairs=[[confidence,correct(0/1)]...]
+      G = G || 10;
+      if (!Array.isArray(pairs) || !pairs.length) return null;
+      var bins = []; for (var g = 0; g < G; g++) bins.push([0,0,0]);
+      pairs.forEach(function (p) {
+        var conf = Math.max(0, Math.min(0.999999, Number(p[0]) || 0));
+        var g = Math.floor(conf * G), y = p[1] ? 1 : 0;
+        bins[g][0]++; bins[g][1] += conf; bins[g][2] += y;
+      });
+      var N = pairs.length, out = 0;
+      bins.forEach(function (b) { if (b[0]) out += (b[0] / N) * Math.abs(b[2] / b[0] - b[1] / b[0]); });
+      return Number(out.toFixed(4));
+    }
+    function weighted(scores, weights) { // 同来源桶内加权合成；scores/weights 等长
+      if (!Array.isArray(scores) || !scores.length) return null;
+      var num = 0, den = 0;
+      scores.forEach(function (v, i) { var w = Number(weights && weights[i]) || 1; num += (Number(v)||0) * w; den += w; });
+      return den ? Number((num / den).toFixed(4)) : null;
+    }
+    // 按任务选型建议：纯规则式，只给"建议+依据"，不自动切换、不发请求（human-in-the-loop）。
+    function select(task) {
+      var t = String(task || '').toLowerCase();
+      var feat = { needsMath:/数学|math|计算|证明/.test(t), needsCode:/代码|code|编程|bug|函数/.test(t),
+        needsLong:/长文|long|文档|整本|全库/.test(t), needsFact:/事实|核验|真的吗|事实核查/.test(t),
+        needsCheap:/便宜|成本|性价比|批量|高频/.test(t) };
+      var want = [];
+      if (feat.needsMath) want.push('math'); if (feat.needsCode) want.push('code');
+      if (feat.needsLong) want.push('longContext'); if (feat.needsFact) want.push('antihalluc');
+      if (feat.needsCheap) want.push('cost');
+      if (!want.length) want = ['reasoning'];
+      var matches = VENDOR_CARDS.filter(function (c) {
+        return want.some(function (w) { return c.strengths.indexOf(w) >= 0; });
+      });
+      return {
+        features: feat, want: want,
+        suggestions: matches.slice(0, 3).map(function (c) { return { capability:c.capability, bestFor:c.bestFor, why:want.join('+') }; }),
+        localFirst: (feat.needsMath || feat.needsFact) ? '本机 CognitionBase / 六引擎可先做确定性核验' : null,
+        honest:'仅为规则式建议（截至 ' + AS_OF + ' 的公开认知快照），不自动切换、不发送请求；由你判定。'
+      };
+    }
+
+    var api = {
+      AS_OF: AS_OF, cards: ALL_CARDS,
+      recall: recall, passAtK: passAtK, ece: ece, weighted: weighted, select: select,
+      stats: function () {
+        return { total:ALL_CARDS.length, vendor:VENDOR_CARDS.length, method:METHOD_CARDS.length,
+          asOf:AS_OF, allMarkedSnapshot:ALL_CARDS.every(function(c){return c.unverified || c.credibility;}) };
+      }
+    };
+    window.knowCards = api;
+    window.modelEval = { passAtK:passAtK, ece:ece, weighted:weighted, select:select };
+  } catch (e) {
+    try { console.warn('[KnowCards] init skipped:', e && e.message); } catch (e2) {}
+  }
+})();
+
+/* 第86轮：大脑知识注入 UI 驱动（onclick） */
+function knOut(t) { var el = document.getElementById('knMsg'); if (el) el.textContent = t; }
+function knStats() {
+  try {
+    if (typeof window.knowCards === 'undefined') { knOut('知识库模块未加载'); return; }
+    var s = window.knowCards.stats();
+    knOut(bi('知识库统计\n', 'Knowledge stats\n') + JSON.stringify(s, null, 2) +
+      '\n' + bi('注：分子是"带来源/日期标记的认知快照卡"，不是跑分、不是接入关系。', 'Note: cards are dated/source-tagged cognition snapshots, not benchmarks or access relationships.'));
+  } catch (e) { knOut('统计失败：' + (e && e.message)); }
+}
+function knRecall() {
+  try {
+    if (typeof window.knowCards === 'undefined') { knOut('知识库模块未加载'); return; }
+    var el = document.getElementById('knQuery');
+    var q = (el && el.value || '').trim() || bi('数学 代码 长上下文', 'math code long context');
+    var hits = window.knowCards.recall(q, 4);
+    if (!hits.length) { knOut(bi('零命中（不硬凑）。换个关键词试试。', 'No hits (no padding). Try another keyword.')); return; }
+    knOut(hits.map(function (h) {
+      return '• [' + h.kindLabel + '] ' + h.body.slice(0, 120) +
+        '\n  来源：' + String(h.ref || h.source || '').slice(0, 100) +
+        ' · 截至 ' + h.asOf + (h.unverified ? ' · ' + bi('待核快照', 'unverified snapshot') : '');
+    }).join('\n'));
+  } catch (e) { knOut('召回失败：' + (e && e.message)); }
+}
+function knEval() {
+  try {
+    if (typeof window.modelEval === 'undefined') { knOut('评估引擎未加载'); return; }
+    var me = window.modelEval;
+    var pk = [me.passAtK(10, 1, 1), me.passAtK(100, 10, 5), me.passAtK(10, 0, 3)];
+    var ece = me.ece([[0.9,1],[0.8,1],[0.7,0],[0.6,0],[0.95,1]]);
+    var sel = me.select('帮我写一段复杂的代码并做数学验证');
+    knOut(bi('评估引擎自检（纯确定性，非跑分）\n', 'Eval engine self-test (deterministic, not a benchmark)\n') +
+      'pass@k [n=10,c=1,k=1 / n=100,c=10,k=5 / c=0] = ' + JSON.stringify(pk) + '\n' +
+      'ECE(5 pairs) = ' + ece + '\n' +
+      bi('选型建议', 'Selection advice') + '：' + JSON.stringify(sel.suggestions) + '\n' +
+      bi('本机优先提示', 'Local-first') + '：' + (sel.localFirst || '—') + '\n' + sel.honest);
+  } catch (e) { knOut('自检失败：' + (e && e.message)); }
+}
 
 /* 第85轮：无边界接入网关 UI 驱动（onclick） */
 function ogOut(t) { var el = document.getElementById('ogMsg'); if (el) el.textContent = t; }
