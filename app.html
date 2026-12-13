@@ -9083,7 +9083,16 @@ const StoreX = {
       return new Promise(function (resolve, reject) {
         try {
           const tx = db.transaction(StoreX.STORE, 'readwrite');
-          tx.objectStore(StoreX.STORE).put(JSON.parse(JSON.stringify(obj)), key);
+          // 第84轮·性能：原 JSON.parse(JSON.stringify(obj)) 是双重序列化（先转字符串再解析），
+          // 5000 条规模下每次 saveGame 都触发。改用原生 structuredClone：同样产出脱离调用的
+          // 独立快照（IDB put 也会再结构化克隆一次，二者语义一致），但省去字符串化+解析、
+          // 且保真更好（保留 Date/Map/循环引用）。不支持时回退 JSON 往返，行为与旧版一致。
+          let snap;
+          try {
+            if (typeof structuredClone === 'function') snap = structuredClone(obj);
+            else snap = JSON.parse(JSON.stringify(obj));
+          } catch (e2) { snap = JSON.parse(JSON.stringify(obj)); } // 不可结构化克隆时回退旧路径
+          tx.objectStore(StoreX.STORE).put(snap, key);
           tx.oncomplete = function () { resolve(true); };
           tx.onerror = function () { reject(tx.error || new Error('idb-put-failed')); };
         } catch (e) { reject(e); }
@@ -9309,27 +9318,78 @@ const HyperPool = {
     for (let i = 0; i + 1 < clean.length; i++) out.push(clean.slice(i, i + 2));
     return out;
   },
+
+  // ── 第84轮·性能：HyperPool 派生数据缓存 ──────────────────────────────
+  // ids / idx / bodyTokens / adj 都是 HyperPool.pool 的纯派生量。此前 recall() 与
+  // recallGraph() 每次调用都对 1500 个节点重复分词、对超边做 O(Σs²) 两两展开，
+  // 是本机 CPU 第一热点。现在只在数据真正变化时重建：pool 引用、functions 引用、
+  // 节点数、超边数、updated 任一变化即失效；命中升温 uses/w/t 不改变这些派生量，
+  // 因此 noTouch 的多轮召回可稳定复用。纯本机确定性计算，结果逐项等价、零虚构。
+  _deriveCache: null,
+  _derive: function () {
+    const p = HyperPool.load();
+    const fns = p.functions || {};
+    const edges = Array.isArray(p.edges) ? p.edges : [];
+    const ids = Object.keys(fns);
+    const c = HyperPool._deriveCache;
+    if (c && c.pool === p && c.fns === fns && c.nf === ids.length &&
+        c.ne === edges.length && c.updated === p.updated) return c;
+    const idx = {};
+    ids.forEach(function (id, i) { idx[id] = i; });
+    const N = ids.length;
+    // 每个函数节点 body 只分词一次，recall / recallGraph 共用。
+    const bodyTokens = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const f = fns[ids[i]];
+      bodyTokens[i] = (f && f.body && !f.base) ? HyperPool._tokens(f.body) : null;
+    }
+    // 邻接表：超边星展开为一次性构建，多轮 PPR 复用（等价原算法、不丢边权）。
+    const adj = new Array(N);
+    for (let i = 0; i < N; i++) adj[i] = [];
+    edges.forEach(function (e) {
+      const raw = (Array.isArray(e.nodes) ? e.nodes : []).filter(function (x) { return idx[x] !== undefined; });
+      const nodes = Array.from(new Set(raw));
+      if (nodes.length < 2) return;
+      const ew = Math.max(1, Number(e.w) || 1);
+      const s = ew / (nodes.length - 1);
+      for (let a = 0; a < nodes.length; a++) {
+        for (let b = a + 1; b < nodes.length; b++) {
+          const ia = idx[nodes[a]], ib = idx[nodes[b]];
+          adj[ia].push({ j: ib, s: s }); adj[ib].push({ j: ia, s: s });
+        }
+      }
+    });
+    const built = { pool: p, fns: fns, nf: N, ne: edges.length, updated: p.updated,
+      ids: ids, idx: idx, bodyTokens: bodyTokens, adj: adj };
+    HyperPool._deriveCache = built;
+    return built;
+  },
+  // 显式失效：测试/特殊路径可主动调用。正常写入（ingest/removeItem/clearAll/restore）
+  // 已由 _derive 缓存键中的 p.updated / ids.length / pool 引用变化自动覆盖，无需手动调用。
+  _invalidateDerive: function () { HyperPool._deriveCache = null; },
+
   recall: function (query, limit, opt) {
     opt = opt || {};
     try {
       const p = HyperPool.load();
-      const ids = Object.keys(p.functions || {});
-      if (!ids.length) return [];
+      const dv = HyperPool._derive();
+      const ids = dv.ids, N = ids.length;
+      if (!N) return [];
       const qTokens = HyperPool._tokens(query);
       const qSet = {};
       qTokens.forEach(function (t) { qSet[t] = (qSet[t] || 0) + 1; });
       if (!Object.keys(qSet).length) return [];
       const now = Date.now();
       const scored = [];
-      for (let i = 0; i < ids.length; i++) {
-        const f = p.functions[ids[i]];
-        if (!f || !f.body || f.base) continue; // 第67轮：底座节点由 CognitionBase.recallForChat 专门召回，避免重复
-        const fTokens = HyperPool._tokens(f.body);
+      for (let i = 0; i < N; i++) {
+        const fTokens = dv.bodyTokens[i];
+        if (!fTokens) continue; // 空 body / base 节点（底座由 CognitionBase 专门召回，避免重复）
         let hit = 0;
         for (let j = 0; j < fTokens.length; j++) {
           if (qSet[fTokens[j]]) hit += qSet[fTokens[j]];
         }
         if (hit <= 0) continue; // 零重合 = 不相关，绝不返回（不虚构）
+        const f = p.functions[ids[i]];
         const overlap = hit / Math.sqrt(qTokens.length * fTokens.length + 1);
         const w = Math.max(1, Number(f.w) || 1);
         const ageDays = Math.max(0, (now - (Number(f.t) || now)) / 86400000);
@@ -9365,37 +9425,22 @@ const HyperPool = {
     opt = opt || {};
     try {
       const p = HyperPool.load();
-      const ids = Object.keys(p.functions || {});
-      if (!ids.length || !Array.isArray(p.edges) || !p.edges.length) return [];
+      // 第84轮：ids / idx / 预分词 / 超边邻接表全部来自 _derive() 缓存——
+      // 邻接表此前每次调用都做 O(Σs²) 两两展开（1500 节点/30 超边约 2.4 万条边），
+      // 现只在数据变化时构建一次，多轮 PPR 稳定复用；结果逐项等价。
+      const dv = HyperPool._derive();
+      const ids = dv.ids, adj = dv.adj, N = ids.length;
+      if (!N || !Array.isArray(p.edges) || !p.edges.length) return [];
       const qTokens = HyperPool._tokens(query);
       const qSet = {};
       qTokens.forEach(function (t) { qSet[t] = (qSet[t] || 0) + 1; });
       if (!Object.keys(qSet).length) return [];
-      const idx = {}; ids.forEach(function (id, i) { idx[id] = i; });
-      const N = ids.length;
-      // 1) 邻接：超边星展开——同一条超边内的函数节点两两相连，强度 = 1/(节点数-1)，w 作为置信放大。
-      const adj = new Array(N);
-      for (let i = 0; i < N; i++) adj[i] = [];
-      p.edges.forEach(function (e) {
-        const raw = (Array.isArray(e.nodes) ? e.nodes : []).filter(function (x) { return idx[x] !== undefined; });
-        const nodes = Array.from(new Set(raw));
-        if (nodes.length < 2) return;
-        const ew = Math.max(1, Number(e.w) || 1);
-        const s = ew / (nodes.length - 1);
-        for (let a = 0; a < nodes.length; a++) {
-          for (let b = a + 1; b < nodes.length; b++) {
-            const ia = idx[nodes[a]], ib = idx[nodes[b]];
-            adj[ia].push({ j: ib, s: s }); adj[ib].push({ j: ia, s: s });
-          }
-        }
-      });
-      // 2) 种子：词法重合度（与 recall 同款打分，绝不编造种子）
+      // 2) 种子：词法重合度（与 recall 同款打分，绝不编造种子）——复用预分词结果
       const seed = new Float64Array(N);
       let seedSum = 0;
       for (let i = 0; i < N; i++) {
-        const f = p.functions[ids[i]];
-        if (!f || !f.body || f.base) continue;
-        const toks = HyperPool._tokens(f.body);
+        const toks = dv.bodyTokens[i];
+        if (!toks) continue;
         let hit = 0;
         for (let j = 0; j < toks.length; j++) if (qSet[toks[j]]) hit += qSet[toks[j]];
         if (hit <= 0) continue;
@@ -17068,6 +17113,20 @@ function extractTags(text) {
 // change · 记忆连续性内核：本地零依赖相关性检索。
 // 第一性原理：不建图谱引擎（G0阶段过度工程），只做"按相关性 + 时间近因"排序，
 // 让三天前的一条相关记忆不会被最近15条无关记忆挤掉（根治"4-5轮就忘"）。
+// 第84轮·性能：记忆小写化派生量缓存。原文/标签的小写化在 5000 条规模下每次
+// 召回都要重算（benchmark 显著热点）。用 WeakMap 按对象引用缓存，取用时比对原文，
+// 内容一旦被编辑（echoSaveEdit）自动重算——零显式失效、无内存泄漏、结果逐项等价。
+const _memLowerCache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+function _memLower(m) {
+  const content = String(m.content || '');
+  let c = _memLowerCache ? _memLowerCache.get(m) : null;
+  if (!c || c.content !== content) {
+    c = { content: content, lower: content.toLowerCase(),
+      tags: Array.isArray(m.tags) ? m.tags.map(function (t) { return String(t).toLowerCase(); }) : [] };
+    if (_memLowerCache) _memLowerCache.set(m, c);
+  }
+  return c;
+}
 function rankRelevantMemories(query, memories, limit) {
   // M04: 软删除的记忆不再参与任何检索/模型上下文注入；硬遗忘后本就不在数组里。
   memories = Array.isArray(memories) ? memories.filter(m => m && !m.deleted) : [];
@@ -17079,8 +17138,9 @@ function rankRelevantMemories(query, memories, limit) {
     return memories.slice(-(limit || 8));
   }
   return memories.map(m => {
-    const content = String(m.content || '').toLowerCase();
-    const tags = Array.isArray(m.tags) ? m.tags.map(t => String(t).toLowerCase()) : [];
+    const mc = _memLower(m);
+    const content = mc.lower;
+    const tags = mc.tags;
     let kw = 0; // change: 关键词命中分——必须为 0 才允许"无命中"结论
     for (const t of qTokens) {
       if (content.indexOf(t) >= 0) kw += 3;        // 正文命中权重高
