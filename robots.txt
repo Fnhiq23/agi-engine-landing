@@ -1,0 +1,29 @@
+# AGI Engine — robots.txt
+# 宪法第三条：内部审计文档与未公开报告不对搜索引擎/LLM 开放。
+User-agent: *
+Allow: /
+
+# 内部报告页与技术审计文档不属于公开产品页，禁止索引与抓取
+Disallow: /AUDIT-2026-12-12.md
+Disallow: /CONSTITUTION.md
+Disallow: /SERVER-PROXY-EVAL.md
+Disallow: /APP-BUILD-README.md
+Disallow: /IPHONE-INSTALL.md
+Disallow: /*-REPORT-2026-12-13.html
+Disallow: /e2e-round
+Disallow: /.git/
+Disallow: /app-dist/
+Disallow: /app-electron/
+Disallow: /.appbuild/
+
+# 允许主流 AI 爬虫抓取公开产品页（GEO）
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://fnhiq23.github.io/agi-engine-landing/sitemap.xml

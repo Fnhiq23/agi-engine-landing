@@ -1,0 +1,38 @@
+# AGI Engine
+
+> 隐私优先的记忆基础设施。记忆以开放格式留在用户设备，可携带、可审阅、可验证擦除。自带 API Key 直连所选模型服务商。本地优先 PWA，14 种语言。
+
+## 当前实际交付
+- 记忆格式 + 读写接口 + 集成索引验证（开放格式、明文可审阅、SHA-256 可验证擦除）
+- 本机超长文对话：分片持久化 + 分段倒排召回 + 虚拟滚动，本机实测 500 万字级
+- 技能总池：由基础技能确定性组合的 117,216 个具名变体目录，毫秒倒排召回（模板变体，非独立验证能力）
+- 12 个本机确定性多模态产物算子（图形/图表/海报/CSV/JSON/MD/HTML/代码模板/报告/摘要，非 AI 绘画或文生视频）
+- 技能蒸馏资产池：24 张带来源/许可/日期的能力卡，全部待核（元数据卡化，非权重或代码蒸馏）
+- 六大推理引擎 + 类神经元网络 + 认知底座：本机确定性启发式编排，可审计、可中止
+- 多端：Web、PWA、iPhone（Safari 添加到主屏幕）、Linux x64 桌面 APP；Windows/macOS/Android 未构建
+- AES-256-GCM 加密导出（PBKDF2 210K），密钥不出设备；自带 Key（BYOK）直连模型服务商
+
+## 诚实边界
+- AGI 是长期目标，不是现有能力；未交付 AGI、数字人或自主意识
+- 类神经元网络与推理引擎是受机制启发的确定性工程实现，非生物神经元、非意识、非自主智能体；置信度是排序权重，不是真理概率
+- 跨设备 E2EE 中继属路线图，尚未实现；「可导出」不等于「可被其他产品导入」
+- 记忆数据不上传服务器；自带 Key 时对话直连所选服务商，使用免费通道时对话正文会经服务端转发给模型商（不写入数据库、不用于训练）
+- 不宣称「完全离线／零网络／本地模型推理」；应用壳可离线打开，但生成回复需联网
+- 人始终是授权与判定主体（human-in-the-loop）
+
+## 定价
+- Free：永久免费
+- Pro Annual：$100/年；Pro Monthly：$15/月（自带 Key 的模型费用另计）
+
+## 文档
+- [首页](https://fnhiq23.github.io/agi-engine-landing/)
+- [应用](https://fnhiq23.github.io/agi-engine-landing/app.html)
+- [定价](https://fnhiq23.github.io/agi-engine-landing/pricing.html)
+- [FAQ](https://fnhiq23.github.io/agi-engine-landing/faq.html)
+- [隐私政策](https://fnhiq23.github.io/agi-engine-landing/privacy.html)
+- [透明看板](https://fnhiq23.github.io/agi-engine-landing/transparency.html)
+
+## 官方身份
+- 官网：https://fnhiq23.github.io/agi-engine-landing/
+- GitHub：https://github.com/Fnhiq23/agi-engine-landing
+- 本项目不含区块链、代币或智能合约；名称与 Logo 为 Fnhiq23 使用的标识，MIT 仅授予代码权利。
