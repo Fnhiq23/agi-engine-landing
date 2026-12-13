@@ -1,0 +1,134 @@
+{
+  "palette": {
+    "mint": {
+      "50": "#E6FCF6",
+      "100": "#C7F9EA",
+      "200": "#99F5D9",
+      "300": "#66EFC6",
+      "400": "#2EEAB1",
+      "500": "#00E5A0",
+      "600": "#01C68B",
+      "700": "#029F71",
+      "800": "#047A58",
+      "900": "#055A42"
+    },
+    "sky": {
+      "50": "#EBF8FE",
+      "100": "#D3F0FD",
+      "200": "#AFE5FC",
+      "300": "#88D7FB",
+      "400": "#5CC9F9",
+      "500": "#38BDF8",
+      "600": "#31A4D6",
+      "700": "#2785AB",
+      "800": "#1F6782",
+      "900": "#174D5E"
+    },
+    "amber": {
+      "50": "#FFF8ED",
+      "100": "#FFEFD8",
+      "200": "#FFE3B8",
+      "300": "#FFD494",
+      "400": "#FFC56D",
+      "500": "#FFB84D",
+      "600": "#DAA045",
+      "700": "#AB823A",
+      "800": "#7E6530",
+      "900": "#564B28"
+    },
+    "red": {
+      "50": "#FFF0F0",
+      "100": "#FFDEDE",
+      "200": "#FFC4C4",
+      "300": "#FFA6A6",
+      "400": "#FF8686",
+      "500": "#FF6B6B",
+      "600": "#DA5F5E",
+      "700": "#AB4F4E",
+      "800": "#7E403F",
+      "900": "#563331"
+    }
+  },
+  "neutrals": {
+    "bg": "#0A0D12",
+    "bg2": "#0F141B",
+    "card": "#141B24",
+    "elevated": "#1B2430",
+    "line": "#222E3B",
+    "line-strong": "#2E3B4A",
+    "fg": "#E8EEF4",
+    "muted": "#8B9BAB",
+    "dim": "#5C6B7A"
+  },
+  "base": {
+    "mint": "#00E5A0",
+    "sky": "#38BDF8",
+    "amber": "#FFB84D",
+    "red": "#FF6B6B"
+  },
+  "contrast": [
+    {
+      "pair": "fg / bg",
+      "fg": "#E8EEF4",
+      "bg": "#0A0D12",
+      "ratio": 16.65,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "muted / bg",
+      "fg": "#8B9BAB",
+      "bg": "#0A0D12",
+      "ratio": 6.83,
+      "wcag": "AA"
+    },
+    {
+      "pair": "mint / bg",
+      "fg": "#00E5A0",
+      "bg": "#0A0D12",
+      "ratio": 11.78,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "sky / bg",
+      "fg": "#38BDF8",
+      "bg": "#0A0D12",
+      "ratio": 9.08,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "amber / bg",
+      "fg": "#FFB84D",
+      "bg": "#0A0D12",
+      "ratio": 11.32,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "red / bg",
+      "fg": "#FF6B6B",
+      "bg": "#0A0D12",
+      "ratio": 7.01,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "ink-on-mint",
+      "fg": "#04120D",
+      "bg": "#00E5A0",
+      "ratio": 11.59,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "fg / card",
+      "fg": "#E8EEF4",
+      "bg": "#141B24",
+      "ratio": 14.82,
+      "wcag": "AAA"
+    },
+    {
+      "pair": "muted / card",
+      "fg": "#8B9BAB",
+      "bg": "#141B24",
+      "ratio": 6.08,
+      "wcag": "AA"
+    }
+  ]
+}

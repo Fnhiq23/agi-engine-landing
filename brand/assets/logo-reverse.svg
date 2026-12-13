@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AGI Engine 反白符号">
+  <line x1="32.00" y1="22.50" x2="32.00" y2="17.00" stroke="#0A6EA8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="40.23" y1="36.75" x2="44.99" y2="39.50" stroke="#0A6EA8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="23.77" y1="36.75" x2="19.01" y2="39.50" stroke="#0A6EA8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <circle cx="32.0" cy="32.0" r="10.0" fill="#008F63"/>
+  <circle cx="32.0" cy="32.0" r="4.5" fill="#FFFFFF"/>
+  <circle cx="32.0" cy="32.0" r="1.8" fill="#008F63"/>
+  <circle cx="32.00" cy="13.00" r="3.5" fill="#0A6EA8"/>
+  <circle cx="48.45" cy="41.50" r="3.5" fill="#0A6EA8"/>
+  <circle cx="15.55" cy="41.50" r="3.5" fill="#0A6EA8"/>
+</svg>

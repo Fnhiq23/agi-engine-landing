@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGI Engine · 视觉识别系统 VI</title>
+<meta name="description" content="AGI Engine 品牌视觉识别系统：以第一性原理从产品事实推导出的 Logo、色彩、字体、图形与应用规范。">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#0A0D12;--bg2:#0F141B;--card:#141B24;--elev:#1B2430;
+  --line:#222E3B;--line2:#2E3B4A;--fg:#E8EEF4;--muted:#8B9BAB;--dim:#5C6B7A;
+  --mint:#00E5A0;--sky:#38BDF8;--amber:#FFB84D;--red:#FF6B6B;
+  --mint-050:#E6FCF6;--mint-100:#C7F9EA;--mint-500:#00E5A0;--mint-700:#029F71;--mint-900:#055A42;
+  --sky-500:#38BDF8;--sky-700:#2785AB;
+  --grad:linear-gradient(135deg,#00E5A0,#38BDF8);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --r:16px;--max:1120px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:15px/1.75 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+::selection{background:rgba(0,229,160,.28);color:#fff}
+
+/* 侧边导航 */
+.side{position:fixed;top:0;left:0;width:232px;height:100vh;border-right:1px solid var(--line);background:rgba(10,13,18,.92);backdrop-filter:blur(12px);z-index:50;padding:26px 18px;overflow-y:auto}
+.side .brandmini{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;margin-bottom:6px}
+.side .brandmini img{width:30px;height:30px}
+.side .sub{font-size:11px;color:var(--dim);letter-spacing:1px;margin-bottom:26px}
+.side nav a{display:block;padding:8px 12px;border-radius:9px;color:var(--muted);font-size:13.5px;margin-bottom:2px;transition:.18s}
+.side nav a:hover{background:var(--card);color:var(--fg)}
+.side nav a.active{background:rgba(0,229,160,.1);color:var(--mint);font-weight:650}
+.side .foot{font-size:10.5px;color:var(--dim);margin-top:26px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+.main{margin-left:232px}
+
+/* 通用区块 */
+section{padding:74px 0;border-bottom:1px solid var(--line)}
+.kicker{color:var(--mint);font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+h1.big{font-size:clamp(38px,6vw,68px);line-height:1.06;letter-spacing:-2.5px;font-weight:850}
+h2{font-size:clamp(28px,4vw,40px);letter-spacing:-1.3px;font-weight:820;line-height:1.15;margin-bottom:12px}
+h3{font-size:18px;font-weight:750;margin-bottom:8px}
+.lead{color:var(--muted);font-size:clamp(15px,2vw,18px);max-width:720px;line-height:1.75}
+p{color:var(--muted)}
+.hint{font-size:12px;color:var(--dim)}
+.why{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--amber);background:rgba(255,184,77,.08);border:1px solid rgba(255,184,77,.22);border-radius:6px;padding:2px 8px;margin-top:6px}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;padding:84px 0 70px;background:radial-gradient(1200px 500px at 80% -10%,rgba(0,229,160,.10),transparent 60%),radial-gradient(900px 500px at 0% 100%,rgba(56,189,248,.08),transparent 60%)}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:100px;padding:6px 14px;font-size:12px;color:var(--muted);margin-bottom:24px}
+.hero .tag b{color:var(--mint);font-weight:700}
+.hero .tag i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.hero-art{position:relative;height:340px;display:grid;place-items:center}
+.orbit{position:absolute;border:1px solid rgba(0,229,160,.16);border-radius:50%}
+.orbit.o1{width:300px;height:300px}.orbit.o2{width:220px;height:220px;border-color:rgba(56,189,248,.16)}.orbit.o3{width:140px;height:140px;border-style:dashed;border-color:rgba(139,155,171,.2)}
+.hero-art img.core{width:132px;height:132px;position:relative;z-index:2;filter:drop-shadow(0 12px 40px rgba(0,229,160,.28))}
+.node-dot{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--sky);box-shadow:0 0 14px var(--sky)}
+.hero-art .cap{position:absolute;bottom:6px;font-size:10.5px;color:var(--dim);letter-spacing:1px}
+
+/* 事实表 */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:36px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fact .n{font-family:var(--mono);font-size:12px;color:var(--mint);font-weight:700}
+.fact .t{font-weight:700;font-size:14px;margin:6px 0 4px}
+.fact .d{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* 决策链 */
+.chain{margin-top:34px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.chain-row{display:grid;grid-template-columns:90px 1fr 40px 1fr;gap:0;align-items:center;border-bottom:1px solid var(--line)}
+.chain-row:last-child{border-bottom:0}
+.chain-row>div{padding:14px 16px;font-size:13px}
+.chain-row .f{font-family:var(--mono);color:var(--amber);font-weight:700}
+.chain-row .f b{display:block;color:var(--fg);font-family:var(--font);font-size:13px;font-weight:600}
+.chain-row .arw{text-align:center;color:var(--dim)}
+.chain-row .res{color:var(--muted)}
+.chain-row .res em{color:var(--mint);font-style:normal;font-weight:650}
+
+/* Logo 展示 */
+.logo-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:30px}
+.tile{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;gap:16px}
+.tile.dark{background:var(--bg)}
+.tile.light{background:#F2F5F7}
+.tile.gridbg{background-color:var(--bg2);background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:20px 20px}
+.tile img{max-width:100%}
+.tile .lbl{font-size:11px;color:var(--dim);letter-spacing:1px;text-align:center}
+.tile .lbl b{color:var(--muted);display:block;font-size:12px;letter-spacing:0;margin-bottom:2px}
+
+/* 色板 */
+.palette{margin-top:30px}
+.pgroup{margin-bottom:28px}
+.pgroup h3{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.pgroup h3 span{font-size:11px;color:var(--dim);font-weight:500}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:12px}
+.sw{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sw .chip{height:66px;display:block}
+.sw .meta{padding:8px 10px;background:var(--card)}
+.sw .meta .nm{font-size:11px;font-weight:700}
+.sw .meta .hx{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.sw.big .chip{height:92px}
+.contrast-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12.5px}
+.contrast-table th,.contrast-table td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+.contrast-table th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px}
+.contrast-table td.dot span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.contrast-table .ratio{font-family:var(--mono);font-weight:700}
+.badge-pass{font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
+.badge-pass.aaa{color:var(--mint);background:rgba(0,229,160,.12)}
+.badge-pass.aa{color:var(--sky);background:rgba(56,189,248,.12)}
+
+/* 字体 */
+.type-scale{margin-top:30px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.trow{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:baseline;padding:18px 22px;border-bottom:1px solid var(--line)}
+.trow:last-child{border:0}
+.trow .lab{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.trow .lab b{display:block;color:var(--mint);font-size:12px}
+.trow .sample{color:var(--fg)}
+.fontstack{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:18px;font-family:var(--mono);font-size:12px;color:var(--mint);line-height:1.9}
+.fontstack b{color:var(--dim);font-weight:500}
+
+/* 图形语言 */
+.pattern-strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}
+.pattern-box{border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:220px;display:grid;place-items:center;position:relative}
+.pattern-box.p1{background-color:var(--bg2);background-image:url('assets/pattern-nodes.svg');background-size:64px 64px}
+.pattern-box.p2{background:var(--bg2)}
+.pattern-box .cap{position:absolute;bottom:12px;left:16px;font-size:11px;color:var(--dim);font-family:var(--mono)}
+.ring-art{width:150px;height:150px;position:relative;display:grid;place-items:center}
+.ring-art img{width:76px;height:76px;z-index:2}
+.ring-art .r{position:absolute;border:1px solid rgba(0,229,160,.22);border-radius:50%}
+.ring-art .r.a{inset:0}.ring-art .r.b{inset:22px;border-color:rgba(56,189,248,.22)}.ring-art .r.c{inset:44px;border-style:dashed;border-color:rgba(139,155,171,.25)}
+
+/* 图标规范 */
+.icon-note{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.icon-demo{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}
+.icard{width:96px;height:96px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:grid;place-items:center}
+.icard svg{width:44px;height:44px}
+
+/* 应用场景 */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:30px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.app .ttl{font-weight:700;font-size:14px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.app .ttl i{width:7px;height:7px;border-radius:50%;background:var(--mint)}
+.mock{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.mock.browser .bar{height:22px;background:var(--elev);display:flex;align-items:center;gap:5px;padding:0 9px}
+.mock.browser .bar i{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.mock.browser .bar i:first-child{background:var(--red)}
+.mock.browser .bar i:nth-child(2){background:var(--amber)}
+.mock.browser .bar i:nth-child(3){background:var(--mint)}
+.mock.browser .body{padding:14px;display:flex;align-items:center;gap:10px}
+.mock.browser .body img{width:38px;height:38px}
+.mock.phone{width:120px;height:200px;margin:0 auto;border:5px solid var(--elev);border-radius:22px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg)}
+.mock.phone img{width:56px;height:56px}
+.mock.phone .pill{width:60%;height:7px;border-radius:4px;background:var(--line2)}
+.mock.card{border-radius:12px;padding:0}
+.mock.card svg{display:block;width:100%;height:auto}
+.app .note{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.6}
+
+/* 错误用法 */
+.donts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:30px}
+.dont{background:var(--card);border:1px solid rgba(255,107,107,.25);border-radius:14px;padding:18px;text-align:center}
+.dont .viz{height:90px;display:grid;place-items:center;margin-bottom:12px}
+.dont .viz img{width:64px;height:64px}
+.dont.bad-stretch .viz img{width:88px;height:46px}
+.dont.bad-color .viz img{filter:hue-rotate(160deg) saturate(2)}
+.dont.bad-glow .viz img{filter:drop-shadow(0 0 12px #f0f) drop-shadow(0 0 8px #0ff)}
+.dont .t{font-size:13px;font-weight:700;color:var(--red)}
+.dont .d{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+/* 页脚 */
+.end{padding:60px 0;text-align:center;color:var(--dim);font-size:12px}
+.end img{width:44px;height:44px;margin-bottom:14px;opacity:.9}
+.end .sig{font-family:var(--mono);color:var(--mint)}
+
+/* 移动端 */
+.mtoggle{display:none;position:fixed;top:12px;left:12px;z-index:80;background:var(--elev);border:1px solid var(--line2);color:var(--fg);border-radius:10px;padding:8px 12px;font-size:13px}
+@media(max-width:820px){
+  .side{transform:translateX(-100%);transition:.25s}.side.open{transform:none}
+  .main{margin-left:0}.mtoggle{display:block}
+  .hero-grid{grid-template-columns:1fr}.hero-art{height:280px}
+  .chain-row{grid-template-columns:70px 1fr}.chain-row .arw{display:none}.chain-row .res{grid-column:2}
+  .pattern-strip{grid-template-columns:1fr}
+  .trow{grid-template-columns:110px 1fr;gap:12px}
+}
+</style>
+</head>
+<body>
+<button class="mtoggle" onclick="document.querySelector('.side').classList.toggle('open')">☰ 目录</button>
+<aside class="side">
+  <div class="brandmini"><img src="assets/logo-symbol.svg" alt=""> AGI Engine</div>
+  <div class="sub">VISUAL IDENTITY · VI 1.0</div>
+  <nav id="nav">
+    <a href="#overview" class="active">00 · 概览</a>
+    <a href="#principles">01 · 第一性原理</a>
+    <a href="#logo">02 · Logo 系统</a>
+    <a href="#color">03 · 色彩系统</a>
+    <a href="#type">04 · 字体系统</a>
+    <a href="#graphic">05 · 图形语言</a>
+    <a href="#icon">06 · 图标规范</a>
+    <a href="#apps">07 · 应用场景</a>
+    <a href="#dont">08 · 错误用法</a>
+  </nav>
+  <div class="foot">本手册即活体规范：所有示例均由本站真实设计 token 渲染。<br>以第一性原理构建 · 2026</div>
+</aside>
+
+<main class="main">
+<!-- 概览 -->
+<section class="hero" id="overview">
+  <div class="wrap">
+    <div class="tag"><i></i> VISUAL IDENTITY SYSTEM <b>· 基于第一性原理</b></div>
+    <div class="hero-grid">
+      <div>
+        <h1 class="big">把记忆<br><span style="color:var(--mint)">锚定</span>在你自己的设备。</h1>
+        <p class="lead" style="margin-top:22px">这不是一套"好看"的 VI。每一个视觉决策都可以回溯到一个不可辩驳的产品事实——隐私是架构，不是承诺；主权是钥匙，不是口号；诚实是边界，不是修辞。</p>
+        <div class="hint" style="margin-top:18px">向下滚动，看事实如何一步步变成图形。</div>
+      </div>
+      <div class="hero-art">
+        <div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div>
+        <div class="node-dot" style="top:20px;left:50%;transform:translateX(-50%)"></div>
+        <div class="node-dot" style="bottom:70px;right:46px"></div>
+        <div class="node-dot" style="bottom:70px;left:46px"></div>
+        <img class="core" src="assets/logo-symbol.svg" alt="记忆锚点符号">
+        <div class="cap">ANCHOR · VAULT · NODE — 同一几何，三种语义</div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="n">F1</div><div class="t">数据只在本地</div><div class="d">暗室背景 + 封闭外框：私有空间，不是云。</div></div>
+      <div class="fact"><div class="n">F2</div><div class="t">钥匙由你自持</div><div class="d">中心实心锚点：唯一、不可找回、不可复制。</div></div>
+      <div class="fact"><div class="n">F3</div><div class="t">非 AGI，要诚实</div><div class="d">克制细线；拒绝大脑/机器人/炫光。</div></div>
+      <div class="fact"><div class="n">F4</div><div class="t">60 语言无差别</div><div class="d">纯几何符号，零文字依赖，跨文化。</div></div>
+      <div class="fact"><div class="n">F5</div><div class="t">确定性可核验</div><div class="d">8px 网格 + 120° 连线，像工程图纸。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 第一性原理 -->
+<section id="principles">
+  <div class="wrap">
+    <div class="kicker">01 / FIRST PRINCIPLES</div>
+    <h2>从事实推导，不从潮流抄袭</h2>
+    <p class="lead">设计的每一步都不是审美偏好，而是一条逻辑链。左边是产品物理事实，右边是它强制要求的视觉决策。</p>
+    <div class="chain">
+      <div class="chain-row"><div class="f">F1<b>数据在本地</b></div><div class="arw">→</div><div class="res"><em>深色暗室 + 封闭外框</em>　容器感，明确边界，绝不表现"云"</div></div>
+      <div class="chain-row"><div class="f">F2<b>钥匙自持</b></div><div class="arw">→</div><div class="res"><em>中心锚点 + 唯一内核</em>　不可复制的锁芯意象</div></div>
+      <div class="chain-row"><div class="f">F3<b>非 AGI</b></div><div class="arw">→</div><div class="res"><em>克制 · 细线 · 无炫光</em>　琥珀色只用于"待核"标注</div></div>
+      <div class="chain-row"><div class="f">F4<b>60 语言</b></div><div class="arw">→</div><div class="res"><em>纯几何 + 系统字体</em>　任何语言用户都能瞬间识别</div></div>
+      <div class="chain-row"><div class="f">F5<b>确定性算法</b></div><div class="arw">→</div><div class="res"><em>8px 网格 + 120° 分布</em>　可复现、可核验的精确比例</div></div>
+    </div>
+    <div class="hint" style="margin-top:16px">完整推导见 <code style="color:var(--mint)">VI-STRATEGY.md</code>。若某条规范找不到对应的"因"，即为装饰，应删除。</div>
+  </div>
+</section>
+
+<!-- Logo -->
+<section id="logo">
+  <div class="wrap">
+    <div class="kicker">02 / LOGO SYSTEM</div>
+    <h2>一个锚点，多种形态</h2>
+    <p class="lead">所有变体由同一套几何参数生成：中心锚点（你）+ 三条 120° 连线（确定性连接）+ 三个卫星节点（多端/能力）。矢量精确，任意缩放。</p>
+    <div class="logo-stage">
+      <div class="tile dark"><img src="assets/logo-symbol.svg" alt=""><div class="lbl"><b>主符号 · Primary Symbol</b>深色底 / 彩色</div></div>
+      <div class="tile dark"><img src="assets/logo-horizontal.svg" alt="" style="width:100%"><div class="lbl"><b>横版主标 · Horizontal</b>符号 + 字标 + 标语</div></div>
+      <div class="tile light"><img src="assets/logo-reverse.svg" alt=""><div class="lbl"><b>反白版 · Reverse</b>浅色背景专用</div></div>
+      <div class="tile gridbg"><img src="assets/logo-monochrome.svg" alt=""><div class="lbl"><b>单色版 · Mono</b>印刷/雕刻/水印</div></div>
+      <div class="tile dark"><img src="assets/favicon.svg" alt=""><div class="lbl"><b>Favicon / App 图标</b>满版放大 1.12×</div></div>
+      <div class="tile dark"><img src="assets/logo-maskable.svg" alt="" style="width:110px;height:110px"><div class="lbl"><b>自适应图标 · Maskable</b>安卓 80% 安全圈</div></div>
+    </div>
+    <div class="hint" style="margin-top:18px">安全空间：符号四周至少保留 1× 锚点外圆半径（r=10 单位）的留白。最小尺寸：数字 24px / 印刷 12mm——低于此值细节丢失。</div>
+  </div>
+</section>
+
+<!-- 色彩 -->
+<section id="color">
+  <div class="wrap">
+    <div class="kicker">03 / COLOR SYSTEM</div>
+    <h2>颜色是语义，不是装饰</h2>
+    <p class="lead">每种颜色绑定一个固定含义，禁止挪用。主色薄荷绿代表"本地/已验证/通行"，天蓝代表"连接/推理"，琥珀克制地用于"待核/诚实标注"。</p>
+    <div class="palette" id="paletteMount"></div>
+    <h3 style="margin-top:10px">对比度校验 <span class="hint">WCAG 2.1 · 正文 ≥4.5:1</span></h3>
+    <table class="contrast-table">
+      <thead><tr><th>组合</th><th>色值</th><th>对比度</th><th>等级</th></tr></thead>
+      <tbody id="contrastMount"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 字体 -->
+<section id="type">
+  <div class="wrap">
+    <div class="kicker">04 / TYPOGRAPHY</div>
+    <h2>系统字体栈，本身就是隐私</h2>
+    <p class="lead">不加载任何外部 Web Font——这不仅是性能选择，更是隐私决定：外部字体会泄露访问指纹、引入网络依赖，与"本地优先"冲突。<span class="why">[因 F1 F5]</span></p>
+    <div class="fontstack"><b>font-family:</b><br>-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,<br>"PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif<br><br><b>mono:</b> ui-monospace, SFMono-Regular, Menlo, Consolas, monospace</div>
+    <div class="type-scale">
+      <div class="trow"><div class="lab"><b>Display</b>68 / 850 / -2.5</div><div class="sample" style="font-size:56px;font-weight:850;letter-spacing:-2.5px">记忆锚点</div></div>
+      <div class="trow"><div class="lab"><b>H2</b>40 / 820 / -1.3</div><div class="sample" style="font-size:34px;font-weight:820;letter-spacing:-1.3px">隐私是前提，不是功能</div></div>
+      <div class="trow"><div class="lab"><b>H3</b>18 / 750</div><div class="sample" style="font-size:18px;font-weight:750">把记忆锚定在你自己的设备</div></div>
+      <div class="trow"><div class="lab"><b>Body</b>15 / 400 / 1.75</div><div class="sample" style="font-size:15px">每条记忆都带版本、带来源，明文可审阅、可直接修正。钥匙自持，数据始终属于你。</div></div>
+      <div class="trow"><div class="lab"><b>Caption</b>12 / 500</div><div class="sample" style="font-size:12px;color:var(--muted)">已交付 · 格式 + 接口 + 索引验证</div></div>
+      <div class="trow"><div class="lab"><b>Mono</b>12 / 700</div><div class="sample" style="font-family:var(--mono);font-size:12px;color:var(--mint)">SHA-256 · AES-256-GCM · PBKDF2 210K</div></div>
+    </div>
+    <p class="hint" style="margin-top:14px">中英混排：中文与西文之间加 1/4 空格；数字与单位用等宽字体对齐；避免中文斜体（用字重区分强调）。</p>
+  </div>
+</section>
+
+<!-- 图形语言 -->
+<section id="graphic">
+  <div class="wrap">
+    <div class="kicker">05 / GRAPHIC LANGUAGE</div>
+    <h2>节点、连线、锚点环</h2>
+    <p class="lead">辅助图形全部从 Logo 的几何原子派生：点 = 记忆单元，线 = 确定性连接，环 = 边界与安全圈。可平铺、可延展，永远不脱离符号家族。</p>
+    <div class="pattern-strip">
+      <div class="pattern-box p1"><div class="cap">NODE GRID · 可平铺图案</div></div>
+      <div class="pattern-box p2">
+        <div class="ring-art">
+          <div class="r a"></div><div class="r b"></div><div class="r c"></div>
+          <img src="assets/logo-symbol.svg" alt="">
+        </div>
+        <div class="cap">ANCHOR RINGS · 锚点环</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 图标 -->
+<section id="icon">
+  <div class="wrap">
+    <div class="kicker">06 / ICONOGRAPHY</div>
+    <h2>与符号同源的线性图标</h2>
+    <p class="lead">24px 网格、2px 描边、圆角端点（stroke-linecap=round），与 Logo 连线同样的语言。几何、克制、无填充色块。</p>
+    <div class="icon-demo">
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#00E5A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5"/></svg></div>
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><circle cx="12" cy="12" r="2.5"/></svg></div>
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#00E5A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#00E5A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg></div>
+      <div class="icard"><svg viewBox="0 0 24 24" fill="none" stroke="#8B9BAB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="4"/></svg></div>
+    </div>
+    <div class="icon-note hint">
+      <span>✦ 一律 2px 描边</span><span>✦ 圆角端点</span><span>✦ 单一强调色</span><span>✦ 不用实色填充</span><span>✦ 光学居中</span>
+    </div>
+  </div>
+</section>
+
+<!-- 应用 -->
+<section id="apps">
+  <div class="wrap">
+    <div class="kicker">07 / APPLICATIONS</div>
+    <h2>跨端一致，处处是你</h2>
+    <p class="lead">同一符号贯穿 Web、PWA、iPhone、桌面。下图为规范示意（矢量渲染，非截图）。</p>
+    <div class="apps">
+      <div class="app">
+        <div class="ttl"><i></i> Web 导航栏</div>
+        <div class="mock browser"><div class="bar"><i></i><i></i><i></i></div><div class="body"><img src="assets/logo-horizontal.svg" alt=""></div></div>
+        <div class="note">横版主标，高度锁定；深色背景。</div>
+      </div>
+      <div class="app">
+        <div class="ttl"><i></i> iPhone 主屏幕</div>
+        <div class="mock phone"><img src="assets/logo-maskable.svg" alt=""><div class="pill"></div><div class="pill" style="width:40%"></div></div>
+        <div class="note">Maskable 图标，圆角由系统裁切；启动图见 assets/splash-*。</div>
+      </div>
+      <div class="app">
+        <div class="ttl"><i></i> KV 主视觉 / 社交分享卡</div>
+        <div class="mock card"><img src="assets/kv-share-card.svg" alt="" style="width:100%;display:block"></div>
+        <div class="note">1080×1080，锚点环 + 120° 连线 + 主标 + 诚实标注。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 错误用法 -->
+<section id="dont">
+  <div class="wrap">
+    <div class="kicker">08 / MISUSE</div>
+    <h2>这些，绝对不要做</h2>
+    <p class="lead">尤其最后一条：任何把符号改造成"大脑/神经网络/发光 AI"的处理，都在暗示已实现 AGI，违反诚实红线。<span class="why">[因 F3]</span></p>
+    <div class="donts">
+      <div class="dont bad-stretch"><div class="viz"><img src="assets/logo-symbol.svg" alt=""></div><div class="t">禁止拉伸</div><div class="d">保持比例，不可变形</div></div>
+      <div class="dont bad-color"><div class="viz"><img src="assets/logo-symbol.svg" alt=""></div><div class="t">禁止换色</div><div class="d">只用规定色值</div></div>
+      <div class="dont bad-glow"><div class="viz"><img src="assets/logo-symbol.svg" alt=""></div><div class="t">禁止霓虹炫光</div><div class="d">克制，不夸大能力</div></div>
+      <div class="dont"><div class="viz"><img src="assets/logo-symbol.svg" alt="" style="width:22px;height:22px"></div><div class="t">禁止过小</div><div class="d">数字 ≥24px</div></div>
+      <div class="dont"><div class="viz" style="font-size:11px;color:var(--red)">⚠ 不得暗示 AGI</div><div class="t">禁止"智能"化改造</div><div class="d">不加大脑/机器人/ neuron</div></div>
+      <div class="dont"><div class="viz"><img src="assets/logo-symbol.svg" alt="" style="opacity:.28"></div><div class="t">禁止低透明度</div><div class="d">保证可辨识度</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="end wrap">
+  <img src="assets/logo-symbol.svg" alt="">
+  <div class="sig">AGI Engine · Visual Identity System v1.0</div>
+  <div style="margin-top:8px">记忆锚定在你的设备 · MEMORY STAYS YOURS</div>
+</div>
+</main>
+
+<script>
+// 注入色板（从 token 数据渲染，保证手册与 token 单一真相源一致）
+const TOKEN={
+  primary:[["Mint 主色","#00E5A0","信任/本地/已验证/通行"],["Sky 辅色","#38BDF8","连接/推理"],["Amber 强调","#FFB84D","待核/诚实标注（克制）"],["Red 语义","#FF6B6B","负面/禁止/风险"]],
+  scales:{
+    mint:[["50","#E6FCF6"],["100","#C7F9EA"],["200","#99F5D9"],["300","#66EFC6"],["400","#2EEAB1"],["500","#00E5A0"],["600","#01C68B"],["700","#029F71"],["800","#047A58"],["900","#055A42"]],
+    sky:[["50","#EBF8FE"],["100","#D3F0FD"],["200","#AFE5FC"],["300","#88D7FB"],["400","#5CC9F9"],["500","#38BDF8"],["600","#31A4D6"],["700","#2785AB"],["800","#1F6782"],["900","#174D5E"]],
+    amber:[["50","#FFF8ED"],["100","#FFEFD8"],["200","#FFE3B8"],["300","#FFD494"],["400","#FFC56D"],["500","#FFB84D"],["600","#DAA045"],["700","#AB823A"],["800","#7E6530"],["900","#564B28"]]
+  },
+  neutrals:[["bg","#0A0D12"],["bg2","#0F141B"],["card","#141B24"],["elevated","#1B2430"],["line","#222E3B"],["line-strong","#2E3B4A"],["fg","#E8EEF4"],["muted","#8B9BAB"],["dim","#5C6B7A"]]
+};
+const contrast=[
+  ["正文 / 背景","#E8EEF4","#0A0D12","16.65","AAA"],["次要文字 / 背景","#8B9BAB","#0A0D12","6.83","AA"],
+  ["薄荷绿 / 背景","#00E5A0","#0A0D12","11.78","AAA"],["天蓝 / 背景","#38BDF8","#0A0D12","9.08","AAA"],
+  ["琥珀 / 背景","#FFB84D","#0A0D12","11.32","AAA"],["墨色 / 薄荷绿","#04120D","#00E5A0","11.59","AAA"],
+  ["正文 / 卡片","#E8EEF4","#141B24","14.82","AAA"]
+];
+function sw(n,h,d){return `<div class="sw"><span class="chip" style="background:${h}"></span><div class="meta"><div class="nm">${n}</div><div class="hx">${h}</div>${d?`<div class="hx" style="color:var(--dim)">${d}</div>`:''}</div></div>`}
+let html='<div class="pgroup"><h3>品牌主色 <span>固定语义 · 禁止挪用</span></h3><div class="swatches big">'+TOKEN.primary.map(x=>sw(x[0],x[1],x[2])).join('')+'</div></div>';
+for(const [k,v] of Object.entries(TOKEN.scales)){
+  html+=`<div class="pgroup"><h3>${k[0].toUpperCase()+k.slice(1)} 色阶 <span>50 → 900</span></h3><div class="swatches">`+v.map(x=>sw(x[0],x[1])).join('')+'</div></div>';
+}
+html+='<div class="pgroup"><h3>中性 / 表面层级 <span>暗室明度阶梯</span></h3><div class="swatches">'+TOKEN.neutrals.map(x=>sw(x[0],x[1])).join('')+'</div></div>';
+document.getElementById('paletteMount').innerHTML=html;
+document.getElementById('contrastMount').innerHTML=contrast.map(c=>`<tr><td>${c[0]}</td><td class="dot"><span style="background:${c[1]}"></span>${c[1]} / ${c[2]}</td><td class="ratio">${c[3]}:1</td><td><span class="badge-pass ${c[4].toLowerCase()}">${c[4]}</span></td></tr>`).join('');
+
+// 侧栏高亮
+const links=[...document.querySelectorAll('#nav a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=secs.indexOf(e.target);links.forEach((l,j)=>l.classList.toggle('active',i===j));}})},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+</script>
+</body>
+</html>

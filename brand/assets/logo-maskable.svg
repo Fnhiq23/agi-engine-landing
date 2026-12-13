@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AGI Engine 自适应图标">
+  <rect width="512" height="512" fill="#071816"/>
+  <g transform="translate(256,256) scale(3.4) translate(-32,-32)">
+    <line x1="32.00" y1="22.50" x2="32.00" y2="17.00" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="40.23" y1="36.75" x2="44.99" y2="39.50" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="23.77" y1="36.75" x2="19.01" y2="39.50" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <circle cx="32.0" cy="32.0" r="10.0" fill="#00E5A0"/>
+  <circle cx="32.0" cy="32.0" r="4.5" fill="#071816"/>
+  <circle cx="32.0" cy="32.0" r="1.8" fill="#00E5A0"/>
+  <circle cx="32.00" cy="13.00" r="3.5" fill="#38BDF8"/>
+  <circle cx="48.45" cy="41.50" r="3.5" fill="#38BDF8"/>
+  <circle cx="15.55" cy="41.50" r="3.5" fill="#38BDF8"/>
+  </g>
+</svg>
