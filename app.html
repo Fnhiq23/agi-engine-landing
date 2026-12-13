@@ -5762,11 +5762,12 @@ var qrcode = function() {
         <div style="font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
           <strong style="color:var(--acc);" data-bi="已注入|Injected">已注入</strong>：可核验的评估方法论（HELM/IFEval/pass@k/ECE 等，带 arXiv 号）+ 20 家厂商的<strong>能力路线快照</strong>（仅能力倾向，非排名真理）。命中时在对话来源卡可见，供你判定。
         </div>
-        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：这是结构化知识资产，不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。|Honest boundary: structured knowledge assets, NOT access to these models or their compute. What grows is recall/evaluation/selection interpretability (quality), not speed or compute multiples. Vendor scores are inconsistent and time-decaying — recorded only as dated public-cognition snapshots; brand names are source metadata only.">诚实边界：这是结构化知识资产，不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。</div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：这是结构化知识资产 + 公开技术方法的确定性算子复刻（可验证指令自检/校准分级/幻觉信号/分歧复核），不是模型权重蒸馏、不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。|Honest boundary: structured knowledge assets + deterministic replications of public methods (verifiable-instruction self-check / calibration tiers / hallucination signal / disagreement review) — NOT weight distillation, NOT access to these models or their compute. What grows is recall/evaluation/selection interpretability (quality), not speed or compute multiples. Vendor scores are inconsistent and time-decaying — recorded only as dated public-cognition snapshots; brand names are source metadata only.">诚实边界：这是结构化知识资产 + 公开技术方法的确定性算子复刻（可验证指令自检/校准分级/幻觉信号/分歧复核），不是模型权重蒸馏、不是接入这些模型、不获得其算力。放大的是召回/评估/选型的可解释性（质量维度），不是速度或算力倍数。厂商分数口径混乱且随时间衰减，仅记为「截至某日的公开认知快照」；品牌名仅作来源元数据，不进主界面营销。</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="knStats()" data-bi="知识库统计|Knowledge stats">知识库统计</button>
           <button class="btn btn-secondary btn-sm" onclick="knRecall()" data-bi="试召回（输入关键词）|Try recall (enter keyword)">试召回</button>
           <button class="btn btn-secondary btn-sm" onclick="knEval()" data-bi="评估引擎自检|Eval engine self-test">评估引擎自检</button>
+          <button class="btn btn-secondary btn-sm" onclick="knDistill()" data-bi="蒸馏算子自检|Distilled operators self-test">蒸馏算子自检</button>
         </div>
         <input type="text" id="knQuery" data-bi-ph="输入任务，如：数学 代码 成本|Enter a task, e.g. math code cost" placeholder="输入任务，如：数学 代码 成本" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
         <div id="knMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
@@ -24265,6 +24266,82 @@ function ampVerifyIndex() {
     };
     window.knowCards = api;
     window.modelEval = { passAtK:passAtK, ece:ece, weighted:weighted, select:select };
+
+    /* ── 第87轮 · TechDistill 技术蒸馏：把公开技术优点复刻为本机可执行算子 ──
+     * 诚实边界：这是"方法复刻"（参考已核验论文的确定性思想），不是模型权重蒸馏、
+     *   不是接入任何厂商模型、不获得其算力；结果只是启发式信号，非真理判定。
+     */
+    var TechDistill = {
+      // ① IFEval 式可验证指令自检（arXiv:2311.07911）：把"可验证指令"写成 JS 谓词。
+      // 支持：minChars/minWords/keyword×n/format(json|bullets|heading)/banned/maxChars。
+      verifyInstructions: function (text, specs) {
+        var s = String(text || ''), checks = [];
+        (Array.isArray(specs) ? specs : []).slice(0, 20).forEach(function (spec) {
+          var type = String((spec && spec.type) || ''), ok = false, got = null;
+          try {
+            if (type === 'minChars') { got = s.length; ok = got >= (Number(spec.value) || 0); }
+            else if (type === 'maxChars') { got = s.length; ok = got <= (Number(spec.value) || 1e9); }
+            else if (type === 'minWords') { got = (s.match(/[\u4e00-\u9fa5]|[A-Za-z0-9]+/g) || []).length; ok = got >= (Number(spec.value) || 0); }
+            else if (type === 'keyword') {
+              var kw = String(spec.value || ''), re = new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+              got = (s.match(re) || []).length; ok = got >= (Number(spec.atLeast) || 1);
+            } else if (type === 'banned') {
+              var bw = String(spec.value || ''), bre = new RegExp(bw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+              got = bre.test(s); ok = !got;
+            } else if (type === 'format') {
+              if (spec.value === 'json') { try { JSON.parse(s); got = true; } catch (e) { got = false; } ok = got; }
+              else if (spec.value === 'bullets') { got = /^\s*[-*•]\s+/m.test(s); ok = got; }
+              else if (spec.value === 'heading') { got = /^#{1,6}\s+/m.test(s) || /^【.+】/m.test(s); ok = got; }
+            }
+          } catch (e) { ok = false; }
+          checks.push({ type: type, want: spec && spec.value, got: got, ok: ok });
+        });
+        var pass = checks.length > 0 && checks.every(function (c) { return c.ok; });
+        return { pass: pass, checked: checks.length, checks: checks,
+          note:'确定性谓词自检，非语义质量评价；由你判定是否采纳。' };
+      },
+      // ② 校准置信度分级（arXiv:1706.04599 ECE 思想）：把置信分桶标"高/中/低/弃答"。
+      calibrateLevel: function (confidence) {
+        var c = Math.max(0, Math.min(1, Number(confidence) || 0));
+        var level = c >= 0.8 ? 'high' : c >= 0.5 ? 'medium' : c >= 0.25 ? 'low' : 'abstain';
+        return { confidence: Number(c.toFixed(3)), level: level,
+          suggest: level === 'abstain' ? '置信过低，建议弃答/改问（acc@q 思想 arXiv:2305.14975）' : '可作参考，仍需核验',
+          note:'置信度为内部排序权重，非真理概率。' };
+      },
+      // ③ 幻觉启发式信号（arXiv:2507.22915 综述）：声明-证据重合 + 数值/日期一致性 → 仅信号。
+      hallucinationSignal: function (claim, evidence) {
+        var c = String(claim || ''), e = String(evidence || '');
+        if (!c || !e) return { risk:null, signals:[], note:'缺声明或证据，无法计算。' };
+        var cTok = (c.toLowerCase().match(/[a-z0-9_]{2,}|[\u4e00-\u9fa5]{2}/g) || []);
+        var eSet = {}; (e.toLowerCase().match(/[a-z0-9_]{2,}|[\u4e00-\u9fa5]{2}/g) || []).forEach(function (t) { eSet[t] = 1; });
+        var overlap = 0; cTok.forEach(function (t) { if (eSet[t]) overlap++; });
+        var cover = cTok.length ? overlap / cTok.length : 0;
+        var cNums = c.match(/\d{4,}|\d+\.\d+|\d+%/g) || [], eNums = e.match(/\d{4,}|\d+\.\d+|\d+%/g) || [];
+        var numMismatch = cNums.filter(function (n) { return eNums.indexOf(n) < 0; });
+        var risk = Math.max(0, Math.min(1, 1 - cover + numMismatch.length * 0.15));
+        return { risk:Number(risk.toFixed(3)), coverage:Number(cover.toFixed(3)), numMismatch:numMismatch.slice(0,8),
+          signals:['声明-证据token重合', '数值/日期一致性'],
+          note:'启发式信号，非判定；单一方法均失效（综述结论），请人工核验。' };
+      },
+      // ④ 难度分层与分歧复核（GPQA 专家落差 + Benchmark Illusion arXiv:2602.11898）：
+      // 多引擎答案分歧越大 = 越需复核的信号。
+      consensusSignal: function (answers) {
+        var arr = (Array.isArray(answers) ? answers : []).map(function (x) { return String(x == null ? '' : x).slice(0, 200).trim(); }).filter(Boolean);
+        if (arr.length < 2) return { agreement:null, needReview:false, note:'至少需要两个来源。' };
+        var freq = {}; arr.forEach(function (a) { freq[a] = (freq[a] || 0) + 1; });
+        var max = Math.max.apply(null, Object.keys(freq).map(function (k) { return freq[k]; }));
+        var agreement = max / arr.length;
+        return { agreement:Number(agreement.toFixed(3)), distinct:Object.keys(freq).length,
+          needReview:agreement < 0.7,
+          note:'相似准确率≠可互换（benchmark illusion）；分歧处建议复核，非自动判定。' };
+      },
+      stats: function () {
+        return { operators:['verifyInstructions','calibrateLevel','hallucinationSignal','consensusSignal','passAtK','ece'],
+          source:'已核验公开论文方法的确定性复刻', isWeightDistillation:false, needsNetwork:false,
+          note:'方法复刻，非权重蒸馏、非接入厂商模型、非获得其算力。' };
+      }
+    };
+    window.techDistill = TechDistill;
   } catch (e) {
     try { console.warn('[KnowCards] init skipped:', e && e.message); } catch (e2) {}
   }
@@ -24307,6 +24384,24 @@ function knEval() {
       bi('选型建议', 'Selection advice') + '：' + JSON.stringify(sel.suggestions) + '\n' +
       bi('本机优先提示', 'Local-first') + '：' + (sel.localFirst || '—') + '\n' + sel.honest);
   } catch (e) { knOut('自检失败：' + (e && e.message)); }
+}
+function knDistill() {
+  try {
+    if (typeof window.techDistill === 'undefined') { knOut('蒸馏算子模块未加载'); return; }
+    var d = window.techDistill;
+    var v = d.verifyInstructions('注意力机制是核心。注意力让模型聚焦。共两次提及注意力。', [
+      { type:'keyword', value:'注意力', atLeast:2 }, { type:'minChars', value:10 }, { type:'banned', value:'绝对' }
+    ]);
+    var cal = [d.calibrateLevel(0.92), d.calibrateLevel(0.55), d.calibrateLevel(0.1)];
+    var hal = d.hallucinationSignal('准确率是95%', '经本机测试，准确率约为95%，样本充足。');
+    var con = d.consensusSignal(['答案A','答案A','答案B','答案A']);
+    knOut(bi('蒸馏算子自检（公开方法确定性复刻，非权重蒸馏）\n', 'Distilled operators self-test (deterministic method replications, NOT weight distillation)\n') +
+      bi('① 可验证指令自检（IFEval思想）', '① Verifiable instruction check (IFEval)') + '：pass=' + v.pass + ' ' + JSON.stringify(v.checks) + '\n' +
+      bi('② 校准分级（ECE思想）', '② Calibration tiers (ECE)') + '：' + cal.map(function(x){return x.confidence+'/'+x.level;}).join(' ') + '\n' +
+      bi('③ 幻觉信号（综述启发式）', '③ Hallucination signal (survey heuristic)') + '：risk=' + hal.risk + ' coverage=' + hal.coverage + '\n' +
+      bi('④ 分歧复核（benchmark illusion）', '④ Disagreement review (benchmark illusion)') + '：agreement=' + con.agreement + ' needReview=' + con.needReview + '\n' +
+      d.stats().note);
+  } catch (e) { knOut('蒸馏自检失败：' + (e && e.message)); }
 }
 
 /* 第85轮：无边界接入网关 UI 驱动（onclick） */
