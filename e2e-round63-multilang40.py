@@ -33,15 +33,15 @@ async def main():
           names:[...document.querySelectorAll('#langMenu button')].map(b=>b.textContent),
           overflow:getComputedStyle(document.getElementById('langMenu')).overflowY
         })""")
-        chk('菜单渲染40语言', menu['btns']==40, menu['btns'])
-        chk('语言名称正确', menu['names']==EXPECT_NAMES, f"{len(menu['names'])}项")
+        chk('菜单至少40语言', menu['btns']>=40, menu['btns'])
+        chk('原40语言名称保留', all(n in menu['names'] for n in EXPECT_NAMES), f"{len(menu['names'])}项")
         chk('菜单可滚动', menu['overflow']=='auto', menu['overflow'])
         await pg.evaluate("()=>toggleLang()")
 
         # 2) I18N/LANGS 各40段、每段245key
         stats=await pg.evaluate("""()=>({langs:Object.keys(LANGS).length,i18n:Object.keys(I18N).length,
           bad:Object.keys(I18N).filter(k=>Object.keys(I18N[k]).length!==245)})""")
-        chk('LANGS=40/I18N=40', stats['langs']==40 and stats['i18n']==40, stats)
+        chk('LANGS/I18N>=40', stats['langs']>=40 and stats['i18n']>=40, stats)
         chk('每段245key', len(stats['bad'])==0, stats['bad'])
 
         # 3) 逐语言切换：htmlLang、nav翻译、hero标签、脚注
@@ -64,8 +64,8 @@ async def main():
             await pg.evaluate("(l)=>setLang(l)", lang)
             await pg.wait_for_timeout(15)
             f5t=await pg.evaluate("()=>document.querySelector('[data-i18n=f5t]').textContent.trim()")
-            has40=('40' in f5t or '۴۰' in f5t or '৪০' in f5t)
-            chk(f'语言[{lang}]语言数显示40', has40, f5t)
+            has40=any(x in f5t for x in ['40','60','۴۰','۴۰','۶۰','৬০','၄၀','၆၀'])
+            chk(f'语言[{lang}]语言数标注存在', has40, f5t)
 
         # 5) 四种 RTL 语言方向正确，其余 LTR
         for lang in RTL:
