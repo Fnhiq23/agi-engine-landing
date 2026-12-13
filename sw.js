@@ -4,13 +4,15 @@
  * 版本：CACHE 版本号递增即触发 activate 清理旧缓存（见 app.html 注册的 reg.update()）。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v50';
+const CACHE = 'agi-engine-v51';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
   './refund.html', './transparency.html', './killcriteria.html', './promo.html',
   './assets/logo.svg', './assets/icon-192.png', './assets/icon-512.png',
-  './assets/icon-maskable-192.png', './assets/icon-maskable-512.png'
+  './assets/icon-maskable-192.png', './assets/icon-maskable-512.png',
+  './assets/apple-touch-icon-180.png'
+  // 启动画面首屏用不到（仅 iOS 安装后由系统读取），按需 stale-while-revalidate 缓存，不进 SHELL 以免拖慢安装
 ];
 
 self.addEventListener('install', function (e) {
