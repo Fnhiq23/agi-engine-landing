@@ -8128,26 +8128,31 @@ function chatNavHeight() {
     return Math.ceil(nav.getBoundingClientRect().height) + 8;
   } catch (e) { return 8; }
 }
-// 第71轮：软键盘适配（重写）。
-// 关键事实：.screen 是 position:fixed + overflow-y:auto 的滚动容器，window.scrollBy 对它无效；
-// .demo-chat 高度带 !important，inline style 无法覆盖。故改为 html.kb-open class + CSS 变量 --vvh
-// 统一驱动：键盘弹起时隐藏底部导航、收缩对话区、输入行 sticky 到底，并把 screen 滚到底。
+// 第72轮：软键盘适配（重写——修复真机反复失效）。
+// 第71轮教训：用 innerHeight - vv.height - offsetTop 判定，在 iOS 上有两个致命场景：
+//   (a) 键盘弹起会把可视视口滚动补偿，offsetTop 增大，差值被抵消成 0 → 判不出键盘；
+//   (b) 独立 PWA（添加到主屏幕）里键盘弹起时 innerHeight 会同步缩小，差值同样≈0。
+// 第一性原理：键盘占位 = 「无键盘时的可视高度基准」-「当前可视高度」，与 innerHeight/offsetTop 无关。
+// 输入行定位：fixed 元素以 layout viewport 为参考系；可视区底在 layout 坐标 = offsetTop + vv.height，
+//   故 bottom = innerHeight - offsetTop - vv.height（Safari/PWA/滚动补偿三种场景都成立）。
+let vvBaseH = 0; // 无键盘时的可视高度基准（取历史最大值，地址栏收起会自动上修）
 function chatFitViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
   const root = document.documentElement;
-  const activeScreen = document.querySelector('.screen.active');
-  // innerHeight 在 iOS 键盘弹起时不变，vv.height 变小；差值即键盘占位高度。
-  const inset = Math.max(0, Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)));
-  const kbOpen = inset >= 120;
+  const vh = Math.round(vv.height);
+  const top = Math.round(vv.offsetTop || 0);
+  if (vh > vvBaseH) vvBaseH = vh;              // 只在更高时更新，键盘弹起不会污染基准
+  const kb = Math.max(0, vvBaseH - vh);         // 键盘占位，独立于 innerHeight
+  const kbOpen = kb >= 120;
   const jb = document.getElementById('chatJumpBottom');
 
   if (kbOpen) {
     root.classList.add('kb-open');
-    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
-    root.style.setProperty('--kb-h', inset + 'px');
+    root.style.setProperty('--vvh', vh + 'px');
+    const bottomInset = Math.max(0, Math.round(window.innerHeight - top - vh));
+    root.style.setProperty('--kb-h', bottomInset + 'px');
     if (jb) { jb.classList.remove('show'); jb.style.display = 'none'; }
-    // 输入行 fixed 到键盘之上，无需滚动容器；仅把对话区滚到底保持最新消息可见。
     const box = document.getElementById('chatHistory');
     if (box) { try { box.scrollTop = box.scrollHeight; } catch (e) {} }
   } else {
@@ -17524,29 +17529,35 @@ document.addEventListener('DOMContentLoaded', function () {
   input.addEventListener('keydown', chatInputKeydown);
   input.addEventListener('focus', function () {
     if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
-    // 第71轮：iOS 键盘动画期间 visualViewport 会多次 resize，短延迟多次触发确保最终落到可见区。
+    // 第72轮：iOS 键盘动画持续数百毫秒且 vv.height 分多帧收缩，用 rAF 连续采样覆盖整个动画期，
+    // 再辅以延迟兜底，确保无论何时拿到最终可视高度都能落到正确布局。
     chatFitViewport();
-    setTimeout(chatFitViewport, 120);
-    setTimeout(chatFitViewport, 350);
+    var frames = 0;
+    (function sample() {
+      chatFitViewport();
+      if (++frames < 30) requestAnimationFrame(sample); // ≈0.5s 逐帧
+    })();
+    setTimeout(chatFitViewport, 200);
+    setTimeout(chatFitViewport, 450);
   });
   input.addEventListener('blur', function () {
-    // 第71轮：失焦即撤销 kb-open，恢复底部导航与对话区高度。
-    document.documentElement.classList.remove('kb-open');
-    document.documentElement.style.removeProperty('--vvh');
-    document.documentElement.style.removeProperty('--kb-h');
+    // 第72轮：不在 blur 当下强拆（动画期 resize 会立刻重新加上，造成抖动）；
+    // 统一交给 chatFitViewport 依基准裁决——键盘收起后 kb 归零自然撤销。
     setTimeout(function () {
       const jb = document.getElementById('chatJumpBottom'); if (jb) jb.style.display = '';
       if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
       chatFitViewport();
-    }, 200);
+    }, 250);
   });
   chatAutoGrow(input);
 });
-// 第71轮：visualViewport 的 resize（键盘弹起/收起）与 scroll（iOS 地址栏/视口平移）都触发适配。
+// 第72轮：visualViewport 的 resize（键盘弹起/收起）与 scroll（iOS 地址栏/视口平移）都触发适配。
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', chatFitViewport);
   window.visualViewport.addEventListener('scroll', chatFitViewport);
 }
+// 页面初次可见时建立基准（未弹键盘时的可视高度）。
+if (typeof chatFitViewport === 'function') chatFitViewport();
 // 第31/35轮：Bootstrap 在 window load 后探测免费模型 + 初始化工具栏（网格默认收起）。
 function chatBootstrapExtras() {
   try { chatToolsInit(); } catch (e) {}
