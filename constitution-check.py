@@ -35,7 +35,10 @@ RULES = {
         "allow_in": {"app.html"},  # app.html 的 BYOK 设置区/源码注释允许出现（对内配置需知道服务商）
     },
     "unlimited": {
-        "re": re.compile(r"(?:[^不是非无没绝]\s*)?(无限(?:用量|记忆|存储|对话|托管|容量|额度|次数|AI对话)|无(?:任何)?(?:硬性)?上限|没有(?:任何)?(?:硬性)?上限|不限量|Unlimited\s*(?:memory|usage|chat|storage)|no\s+(?:hard\s+)?limit)", re.I),
+        # 第82轮补全：原词表只覆盖"无限+用量/记忆/…"，漏掉"无限使用/无限聊/无限 Pro"等肯定式承诺
+        # （这些曾真实出现在 app.html，守卫却报零命中——真实漏扫缺口）。补齐词表；"无限续写/无限领奖"
+        # 为源码注释里的属实技术描述，不在可见文案，且 visible_text 去 script/style 后不会命中。
+        "re": re.compile(r"(?:[^不是非无没绝]\s*)?(无限(?:用量|记忆|存储|对话|托管|容量|额度|次数|AI对话|使用|聊|次|Pro)|无(?:任何)?(?:硬性)?上限|没有(?:任何)?(?:硬性)?上限|不限量|Unlimited\s*(?:memory|usage|chat|storage|use)|unlimited\s+Pro|no\s+(?:hard\s+)?limit)", re.I),
         "desc": "不承诺无限用量/无限记忆（宪法第四条）",
         "allow_in": set(),
     },

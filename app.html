@@ -4035,7 +4035,18 @@ var qrcode = function() {
         <div id="memoryEchoBody" style="font-size:13px;line-height:1.6;color:var(--text);"></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
           <button class="btn btn-primary btn-sm" id="echoToChatBtn" onclick="echoToChat()" data-i18n="echo_continue">继续这个话题 →</button>
+          <button class="btn btn-secondary btn-sm" onclick="echoToggleEdit()" data-bi="核对 / 修正这条|Verify / correct this">核对 / 修正这条</button>
           <button class="btn btn-secondary btn-sm" onclick="echoDismiss()" data-i18n="echo_dismiss">不再提醒</button>
+        </div>
+        <!-- 第82轮·可编辑活记忆：展开后展示真实原文，可修正/删除，全部仅本机生效（宪法第三条诚实/主权一致） -->
+        <div id="memoryEchoEdit" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;" data-bi="这是你本机保存的原文，可核对后修正或删除；改动只在这台设备生效。|This is the original text saved on your device. Verify, then correct or delete; changes apply only here.">这是你本机保存的原文，可核对后修正或删除；改动只在这台设备生效。</div>
+          <textarea id="memoryEchoEditBox" style="width:100%;min-height:72px;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:13px;line-height:1.6;" aria-label="记忆原文"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="echoSaveEdit()" data-bi="保存修正|Save correction">保存修正</button>
+            <button class="btn btn-secondary btn-sm" onclick="echoDelete()" data-bi="删除这条|Delete this">删除这条</button>
+            <button class="btn btn-secondary btn-sm" onclick="echoToggleEdit()" data-bi="收起|Collapse">收起</button>
+          </div>
         </div>
       </div>
 
@@ -4069,10 +4080,22 @@ var qrcode = function() {
           <!-- 第47轮：移除常驻的免费聊天状态条；数据去向披露迁移到模式徽章 title（悬停可见），对话页不再被提示条占据 -->
           <!-- 一行极简提示，随模型状态更新；不再用 CORS 科普霸占对话区 -->
           <div class="chat-free-hint">
-            <span class="chat-free-hint-text" id="chatFreeHintText">记忆只留在本机。自带 Key 可无限聊；内置高速节点已就绪。</span>
+            <span class="chat-free-hint-text" id="chatFreeHintText">记忆只留在本机。自带 Key 按你的配额使用；内置高速节点已就绪。</span>
             <button type="button" class="chat-hint-link" data-action="goto-settings" data-bi="去设置 →|Settings →">去设置 →</button>
             <span class="chat-data-notice" id="chatDataNotice"></span>
           </div>
+          <!-- 第82轮·本机目标（诚实版）：由你记录和管理，不在后台执行、不替你办事（宪法第四/六条） -->
+          <details class="local-goals-panel" style="margin:0 0 6px;font-size:11px;color:var(--muted);">
+            <summary style="cursor:pointer;padding:4px 2px;" data-bi="◎ 本机目标（由你管理，不在后台执行）|◎ Local goals (managed by you, no background execution)">◎ 本机目标（由你管理，不在后台执行）</summary>
+            <div style="padding:6px 2px 2px;">
+              <div style="opacity:.75;margin-bottom:6px;line-height:1.5;" data-bi="把想跟进的目标与步骤记在本机，勾选进度由你掌控。这里不做自动执行、不发消息、不下单；应用关闭后没有任何进程在跑。|Record goals and steps on this device. You control progress by checking them off. No automatic execution, no messages, no purchases; nothing runs when the app is closed.">把想跟进的目标与步骤记在本机，勾选进度由你掌控。这里不做自动执行、不发消息、不下单；应用关闭后没有任何进程在跑。</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <input type="text" id="goalTitleInput" maxlength="80" placeholder="目标，如：3 个月读 6 本书" data-bi-ph="Goal, e.g. read 6 books in 3 months" style="flex:1 1 180px;min-width:140px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;" aria-label="目标标题">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="goalAdd()" data-bi="添加目标|Add goal">添加目标</button>
+              </div>
+              <div id="localGoalsList"></div>
+            </div>
+          </details>
           <div class="chat-stage">
             <div class="demo-chat" id="chatHistory" role="log" aria-live="polite"></div>
             <button type="button" id="chatJumpBottom" class="chat-jump-bottom" onclick="chatJumpToBottom()" data-bi="↓ 回到底部|↓ Back to bottom" aria-label="回到底部">↓ 回到底部</button>
@@ -6049,6 +6072,7 @@ const GAME = {
   vaultFailCount: 0,     // 连续口令错误次数
   vaultLockUntil: 0,     // 锁定截止时间（毫秒时间戳）
   auditLog: [],          // 保险库审计事件（最近 50 条）
+  localGoals: [],        // 第82轮：本机目标（用户手动记录+勾选，不在后台执行、不替用户办事；宪法第四/六条）
 };
 
 // XP rewards for actions
@@ -7667,6 +7691,27 @@ let chatGen = 0;
 // 第21轮「记忆回执」：buildPersonalContext 检索到本机其它对话/记忆时记录真实来源，
 // 本轮回答落盘后在气泡下展示可点开的回执，让"它真的接上了过去"被用户看见（啊哈时刻）。
 let chatRecallSources = [];
+// 第82轮·认知来源卡：与 chatRecallSources 并行的结构化数据（不改回执行为，round21 依赖回执）。
+// buildPersonalContext 每命中一处引擎/记忆，就 push 一张卡；回答落盘后在气泡下渲染可展开卡片，
+// 让用户"看见本机大脑在做什么"——对标行业 Generative UI，但坚持本机优先 + 宪法诚实边界。
+let chatRecallCards = [];
+// 统一卡片契约：{source, type, kindLabel, summary, credibility, detail}
+// credibility 为强制的诚实边界标注（宪法第三条诚实优先 / 第六条不虚构能力）。
+function pushRecallCard(source, type, kindLabel, body, credibility, extra) {
+  if (!Array.isArray(chatRecallCards)) chatRecallCards = [];
+  const b = String(body == null ? '' : body).replace(/\s+/g, ' ').trim();
+  if (!b) return;
+  const card = {
+    source: String(source || 'local'),
+    type: String(type || ''),
+    kindLabel: String(kindLabel || ''),
+    summary: b.slice(0, 120),
+    credibility: String(credibility || ''),
+    detail: b.slice(0, 600),
+    meta: (extra && typeof extra === 'object') ? extra : {}
+  };
+  chatRecallCards.push(card);
+}
 let chatLastUserText = '';
 let chatGuideShown = false; // 第30轮：价值时刻软引导每次会话最多一次
 let chatStreamLastScroll = 0; // 第38轮：流式滚动节流时间戳（100ms）
@@ -7783,6 +7828,67 @@ function chatRecallBadgeHtml(sources) {
     '<ul style="margin:6px 0 0;padding-left:18px;line-height:1.6;">' + items + '</ul>' +
     '<div style="margin-top:4px;opacity:.7;">' + esc(bi('这些是你本机其它对话的真实片段，本轮回答参考了它们；是否采用由回答本身决定。', 'These are real excerpts from your other chats on this device, provided as context this turn; whether they were used is up to the answer itself.')) + '</div>' +
     '</details>';
+}
+// 第82轮·认知来源卡（Generative UI · 本机优先）：把"喂给模型的本机大脑召回"变成用户可见、
+// 可展开、可核对的结构化卡片——对标行业 Generative UI，但坚持本机优先 + 宪法诚实边界。
+// 折叠态：来源色标 + 类型 + 摘要 + 强制诚实标注；展开态：完整正文 + 排序权重说明。
+// 所有文本走 esc() 转义，零 innerHTML 注入；零命中返回空串（不显示空壳）。
+function chatSourceCardsHtml(cards) {
+  if (!Array.isArray(cards) || !cards.length) return '';
+  const SRC = {
+    'memory':      { zh: '本机记忆', en: 'Device memory', c: 'var(--acc)' },
+    'past-chat':   { zh: '过往对话', en: 'Past chat', c: 'var(--pri)' },
+    'hyperpool':   { zh: '知识超图', en: 'Knowledge graph', c: 'var(--grn)' },
+    'soulweave':   { zh: '思想因子', en: 'Idea factor', c: 'var(--amb)' },
+    'cognition':   { zh: '推理底座', en: 'Reasoning base', c: 'var(--grn)' },
+    'neural':      { zh: '神经协同', en: 'Neural sync', c: 'var(--pri)' },
+    'reasoning':   { zh: '推理引擎', en: 'Reasoning engine', c: 'var(--amb)' },
+    'kernel':      { zh: '认知内核', en: 'Cognitive kernel', c: 'var(--acc)' },
+    'capability':  { zh: '能力适配', en: 'Capability', c: 'var(--muted)' },
+    'goal':        { zh: '本机目标', en: 'Local goal', c: 'var(--pri)' },
+    'cost':        { zh: '成本记录', en: 'Cost record', c: 'var(--muted)' },
+    'guard':       { zh: '治理判定', en: 'Guard verdict', c: 'var(--muted)' },
+    'chain':       { zh: '审计链', en: 'Audit chain', c: 'var(--muted)' },
+    'compile':     { zh: '知识编译', en: 'Knowledge compile', c: 'var(--muted)' }
+  };
+  const shown = cards.slice(0, 8);
+  const items = shown.map(function (c) {
+    const s = SRC[c.source] || { zh: '本机来源', en: 'On-device', c: 'var(--muted)' };
+    const srcLabel = esc(bi(s.zh, s.en));
+    const type = esc(String(c.kindLabel || c.type || '').slice(0, 24));
+    const summary = esc(String(c.summary || '').slice(0, 120));
+    const cred = esc(String(c.credibility || '').slice(0, 200));
+    const detail = esc(String(c.detail || '').slice(0, 600));
+    const day = esc(String((c.meta && c.meta.day) || '').slice(0, 20));
+    const score = (c.meta && typeof c.meta.score === 'number') ? Number(c.meta.score) : null;
+    const scoreNote = (score !== null)
+      ? '<div style="margin-top:5px;opacity:.6;font-size:10px;">' + esc(bi('排序权重 ' + score + '（内部权重，非真理概率）', 'rank weight ' + score + ' (internal, not truth probability)')) + '</div>'
+      : '';
+    return '<details style="margin:5px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;">' +
+      '<summary style="cursor:pointer;padding:7px 10px;font-size:11px;list-style:none;display:flex;gap:7px;align-items:flex-start;">' +
+        '<span style="flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + s.c + ';margin-top:4px;"></span>' +
+        '<span style="flex:1 1 auto;min-width:0;">' +
+          '<b style="color:' + s.c + ';">' + srcLabel + '</b>' + (type ? ' · <b>' + type + '</b>' : '') +
+          (day ? ' <span style="opacity:.65;">[' + day + ']</span>' : '') +
+          '<span style="display:block;color:var(--muted);margin-top:2px;line-height:1.5;">' + summary + '</span>' +
+        '</span>' +
+        '<span style="flex:0 0 auto;opacity:.5;font-size:13px;">▾</span>' +
+      '</summary>' +
+      '<div style="padding:0 10px 9px 24px;font-size:11px;color:var(--muted);line-height:1.6;">' +
+        (cred ? '<div style="padding:5px 0 3px;color:var(--amb);opacity:.9;">' + cred + '</div>' : '') +
+        (detail ? '<div style="white-space:pre-wrap;word-break:break-word;">' + detail + '</div>' : '') +
+        scoreNote +
+      '</div>' +
+    '</details>';
+  }).join('');
+  const title = esc(bi('◈ 本机大脑 · 本轮参考了 ' + cards.length + ' 项认知来源（点开核对，全部来自你的设备）',
+                       '◈ On-device brain · ' + cards.length + ' cognitive sources referenced this turn (expand to verify — all from your device)'));
+  const foot = esc(bi('这些是你本机引擎/记忆的真实产出或召回，仅作回答的背景材料；是否采用由回答本身决定，排序权重不是真理概率。',
+                      'These are real outputs/recalls from your on-device engines and memory, used as background only; whether they were adopted is up to the answer, and rank weights are not truth probabilities.'));
+  return '<div class="chat-source-cards" style="margin-top:9px;">' +
+    '<div style="font-size:11px;color:var(--muted);margin-bottom:3px;">' + title + '</div>' + items +
+    '<div style="font-size:10px;color:var(--muted);opacity:.7;margin-top:4px;line-height:1.5;">' + foot + '</div>' +
+  '</div>';
 }
 function chatAnswerHtml(content, reasoning) {
   const answerHtml = renderAi(content);
@@ -7954,7 +8060,7 @@ function chatCloseGuide(btn) {
 }
 function chatGuideActions() {
   return '<div class="chat-upgrade-actions">' +
-    '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="解锁无限 Pro →|Unlock unlimited Pro →">' + bi('解锁无限 Pro →', 'Unlock unlimited Pro →') + '</button></div>';
+    '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="了解 Pro 权益 →|See Pro benefits →">' + bi('了解 Pro 权益 →', 'See Pro benefits →') + '</button></div>';
 }
 // 价值时刻软引导：每次会话最多一次、绝不在前3条、可关闭；真实限流时可触发。无硬拦截、无限时促销。
 function chatMaybeGuide(text, trigger) {
@@ -7975,7 +8081,7 @@ function chatMaybeGuide(text, trigger) {
         '<div class="chat-upgrade-title">' + bi('你已用出 ' + fmtTokens(GAME.freeTokensUsed) + ' 免费额度 ✨', 'You have used ' + fmtTokens(GAME.freeTokensUsed) + ' free allowance ✨') + '</div>' +
         '<div>' + bi('记忆与对话已永久免费。升级 AGI Pro，解锁加密备份、更大本地容量与订阅通道（模型费仍按你自带的 Key 结算）。', 'Memory and chat stay free forever. Upgrade to AGI Pro for encrypted backup, larger local capacity and a subscription channel (model fees still billed to your own key).') + '</div>' +
         '<div class="chat-upgrade-actions">' +
-          '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="解锁无限 Pro →|Unlock unlimited Pro →">' + bi('解锁无限 Pro →', 'Unlock unlimited Pro →') + '</button>' +
+          '<button type="button" data-action="goto-pricing" class="btn btn-primary btn-sm" data-bi="了解 Pro 权益 →|See Pro benefits →">' + bi('了解 Pro 权益 →', 'See Pro benefits →') + '</button>' +
           '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" data-bi="以后再说|Maybe later">' + bi('以后再说', 'Maybe later') + '</button></div>';
       const history = document.getElementById('chatHistory');
       if (history) { history.appendChild(card); chatScroll(); }
@@ -8058,8 +8164,13 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
     const speak = mkBtn('🔊 朗读', '🔊 Read', 'chatSpeak(this)');
     speak.title = bi('用浏览器/系统语音朗读，不上传', 'Browser TTS, no upload');
     speak.setAttribute('aria-label', speak.title);
+    // 第82轮·资产入口：把本条回答铸成本机凭证（非确权/非上链/非真实支付，宪法第三/四条）。
+    const mint = mkBtn('◈ 铸造', '◈ Mint', 'chatMintAsset(this)');
+    mint.title = bi('把这段回答铸成本机凭证（仅 SHA-256 哈希可验，非确权/非上链/非真实收益）', 'Wrap this reply as a local credential (SHA-256 verifiable only; not ownership, not on-chain, no real revenue)');
+    mint.setAttribute('aria-label', mint.title);
     actions.appendChild(copy); actions.appendChild(regen);
     actions.appendChild(good); actions.appendChild(bad); actions.appendChild(speak); actions.appendChild(share);
+    actions.appendChild(mint);
     meta.appendChild(actions);
   }
   wrap.appendChild(bubble); wrap.appendChild(meta);
@@ -15767,7 +15878,7 @@ function chatRefreshMode() {
     hint.textContent = byok
       ? bi('已用你自己的 Key 直连，费用直接付给模型商。', 'Using your own key — you pay the provider directly.')
       : (free
-        ? bi('已接入高速节点，可直接对话；偶有繁忙将自动切换，自带 Key 无限使用', 'High-speed node ready · auto-switch on busy, BYOK for unlimited use')
+        ? bi('已接入高速节点，可直接对话；偶有繁忙将自动重试，自带 Key 用你自己的配额', 'High-speed node ready · auto-retry on busy, BYOK uses your own quota')
         : bi('可自带 Key 无限聊。', 'Bring your own key for unlimited chat.'));
     // 第47轮：不再把自带中英混排的 poolChannel.label 拼进对话页提示行（通道细节在设置页/内核池面板查看）。
   }
@@ -15934,6 +16045,17 @@ function sendChat(preset, opts) {
     : '');
 
   if (useLLM) {
+    // 第82轮：BYOK 来源卡可见化。注意 LLMConnector.chat() 内部已独立构建含 8 大引擎召回的
+    // systemPrompt——此处**不再把 buildPersonalContext 文本注入 messages**，否则记忆重复进 prompt。
+    // 这里只调一次 buildPersonalContext 取"召回来源数据"用于渲染卡片（本机确定性算法，开销小），
+    // 让自带 Key 用户也能"看见大脑用了什么"。卡片内容已过 K4 诚信门（宪法第三/四条）。
+    chatRecallSources = [];
+    if (typeof buildPersonalContext === 'function') {
+      try { buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', channel: 'byok' }); } catch (e) {}
+    }
+    const llmCards = Array.isArray(chatRecallCards) ? chatRecallCards.slice() : [];
+    const llmRecallHtml = (typeof chatRecallBadgeHtml === 'function') ? chatRecallBadgeHtml(chatRecallSources) : '';
+    const llmCardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(llmCards) : '';
     const messages = [
       ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-CHAT_HISTORY_TURNS * 2),
       { role: 'user', content: ctxPrefix + text },
@@ -15964,7 +16086,7 @@ function sendChat(preset, opts) {
       }
       const content = (result && result.content) || bi('（空回复）', '(Empty reply)');
       const reasoning = (result && result.reasoning) || '';
-      bubble.innerHTML = chatAnswerHtml(content, reasoning);
+      bubble.innerHTML = chatAnswerHtml(content, reasoning) + llmRecallHtml + llmCardsHtml;
       bubble.dataset.raw = content;
       bubble.dataset.reasoning = String(reasoning);
       addFreeTokens(content); // 真实累计免费额度（assistant 输出）
@@ -16067,7 +16189,9 @@ function sendChat(preset, opts) {
           const reasoning = String(out.result.reasoning || '');
           if (b) {
             const recallHtml = (typeof chatRecallBadgeHtml === 'function') ? chatRecallBadgeHtml(turnSources) : '';
-            b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out) + recallHtml;
+            // 第82轮：认知来源卡——把本机大脑召回可视化（零命中自动不显示，宪法诚实边界已内嵌）。
+            const cardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(chatRecallCards) : '';
+            b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out) + recallHtml + cardsHtml;
             b.dataset.raw = content; b.dataset.reasoning = reasoning;
           }
           addFreeTokens(content);
@@ -16121,7 +16245,7 @@ function sendChat(preset, opts) {
     // 本地演示：明确不是真 AI；不堆技术术语、不劝退。
     const iso = new Date().toISOString();
     const html = "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span>' + bi('（未配置 Key，这不是真实 AI）', '(No key configured — this is not a real AI)') + '<br>' +
-      bi('当前使用本地演示模式。你可以：① 到设置连接你的节点立即无限使用；② 或让部署方配置接入。记忆和知识库现在就能使用。', 'Local demo mode. You can: ① connect your node in Settings for unlimited use; ② or ask the deployer to configure access. Memory and knowledge base work now.') + '<br><br>' +
+      bi('当前使用本地演示模式。你可以：① 到设置用你自己的 Key 立即对话；② 或让部署方配置接入。记忆和知识库现在就能使用。', 'Local demo mode. You can: ① use your own Key in Settings to chat; ② or ask the deployer to configure access. Memory and knowledge base work now.') + '<br><br>' +
       "<button type='button' class='btn btn-primary btn-sm' data-action='goto-settings' style='margin-top:4px;'>" + bi('去设置 →', 'Configure →') + '</button>' +
       "<span style='color:var(--muted);font-size:11px;display:block;margin-top:6px;'>" + bi('尚未连接节点', 'No node connected yet') + '</span>';
     appendChatMsg('ai', html, iso, '本地演示：未配置 Key，这不是真实 AI。', text);
@@ -17036,6 +17160,8 @@ function searchPastDialogues(query, excludeSessionId, limit) {
 function buildPersonalContext(query, opts) {
   const o = opts || {};
   const parts = [];
+  // 第82轮：每轮重建认知来源卡（与 chatRecallSources 由调用方重置不同，这里兜底自清）。
+  chatRecallCards = [];
   try {
     // 优先用内存 GAME.memories（与真实保存路径一致、同会话刚存也能读到），回退 localStorage。
     let mems = (typeof GAME !== 'undefined' && GAME && Array.isArray(GAME.memories)) ? GAME.memories : null;
@@ -17055,6 +17181,9 @@ function buildPersonalContext(query, opts) {
         const cat = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content || '') : 'general');
         const catLabel = (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记';
         const day = (typeof kbChatDay === 'function') ? kbChatDay(m.time) : String(m.time || '').slice(0, 10);
+        pushRecallCard('memory', 'memory', catLabel, m.content,
+          o.lang === 'en' ? 'Your own note stored on this device; you can verify / edit / delete it.' : '你自己存在本机的记忆，可核对/修改/删除。',
+          { day: day });
         return '- [' + (day || 'earlier') + '][' + catLabel + '] ' + String(m.content).slice(0, 500);
       }).join('\n');
       parts.push(
@@ -17080,6 +17209,10 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           past.forEach(function (h) {
             chatRecallSources.push({ title: String(h.title || ''), day: String(h.time ? kbChatStamp(h.time).slice(0, 10) : ''), q: String(h.q || '') });
+            pushRecallCard('past-chat', 'dialogue', h.title || (o.lang === 'en' ? 'Past chat' : '过往对话'),
+              (h.q || '') + (h.a ? '\n' + (o.lang === 'en' ? 'Reply: ' : '回答：') + h.a : ''),
+              o.lang === 'en' ? 'Real excerpt from your other chats on this device; not necessarily quoted verbatim.' : '来自你本机其它对话的真实片段，回答不一定逐字引用。',
+              { day: String(h.time ? kbChatStamp(h.time).slice(0, 10) : '') });
           });
         }
         const lines = past.map(function (h) {
@@ -17102,6 +17235,9 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           known.forEach(function (k) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'knowledge pool' : '知识沉淀') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+            pushRecallCard('hyperpool', 'knowledge', k.kindLabel || k.kind, k.body,
+              o.lang === 'en' ? 'Real point from your on-device knowledge pool; heuristic ranking, not this chat.' : '本机知识总池的真实要点；启发式召回，非本次对话内容。',
+              { score: k.score });
           });
         }
         const lines = known.map(function (k) {
@@ -17121,6 +17257,9 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           sf.forEach(function (k) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'idea factor' : '思想因子') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+            pushRecallCard('soulweave', 'factor', k.kindLabel || k.kind, k.body,
+              o.lang === 'en' ? 'Deterministic redacted recombination of your own deliverables; not AI thoughts or consciousness.' : '你自己产出的确定性脱敏重组，不是 AI 的新思想或意识。',
+              { source: k.source });
           });
         }
         const flines = sf.map(function (k) {
@@ -17140,6 +17279,9 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           baseNodes.forEach(function (k) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'reasoning base' : '推理底座') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+            pushRecallCard('cognition', k.kind || 'base', k.kindLabel || k.kind, k.body,
+              o.lang === 'en' ? 'Deterministic fitted formula / law check; not a theorem proof or physics discovery.' : '确定性拟合公式/定律检验，不是定理证明或物理新发现。',
+              { score: k.score });
           });
         }
         const blines = baseNodes.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
@@ -17156,6 +17298,9 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           nn.forEach(function (k) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'neural sync' : '神经协同') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+            pushRecallCard('neural', 'neural', k.kindLabel || (o.lang === 'en' ? 'Neural sync' : '神经协同'), k.body,
+              o.lang === 'en' ? 'Rule-based weighted graph, not deep learning / consciousness / autonomous agent.' : '规则式加权图，不是深度学习/意识/自主智能体。',
+              {});
           });
         }
         const nlines = nn.map(function (k) { return '- ' + String(k.body || ''); }).join('\n');
@@ -17172,6 +17317,9 @@ function buildPersonalContext(query, opts) {
         if (Array.isArray(chatRecallSources)) {
           rln.forEach(function (k) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'reasoning engine' : '推理引擎') + ' · ' + (k.kindLabel || k.kind), day: '', q: String(k.body || '').slice(0, 60) });
+            pushRecallCard('reasoning', k.kind || 'solve', k.kindLabel || k.kind, k.body,
+              o.lang === 'en' ? 'Rule-based graph & numeric algorithm on your data; not causal discovery / autonomous reasoning / consciousness.' : '基于你数据的规则式图与数值算法，不是因果发现/自主推理/意识。',
+              {});
           });
         }
         const rlines = rln.map(function (k) { return '- [' + (k.kindLabel || k.kind) + '] ' + String(k.body || ''); }).join('\n');
@@ -17180,6 +17328,33 @@ function buildPersonalContext(query, opts) {
           : '【推理引擎】从本机六大解题引擎（链路/第一性原理/递进/归因/因果/迭代）按当前问题召回的确定性产出，只来自你手动提供数据后真实运行的结果。规则式图与数值算法，不是定理证明/因果发现/自主推理/意识。相关时可作背景，但绝不编造、不要夸大。\n') + rlines);
       }
     }
+    // 第82轮·全模块泛化：补齐 Cost/Guard/Chain/Compile 四引擎——它们的 recallForChat 此前
+    // 既不进 prompt、也不在 UI 可见。现统一接入：既作背景注入，也生成来源卡（带各自诚实边界）。
+    const AUX_ENGINES = [
+      { name: 'CostKernel',    src: 'cost',    zh: '成本记录', en: 'Cost record',
+        note: '规则式成本估算，不是工程仿真或真实账单。', noteEn: 'Rule-based estimate, not engineering simulation or a real bill.' },
+      { name: 'GuardKernel',   src: 'guard',   zh: '治理判定', en: 'Guard verdict',
+        note: '确定性阈值判定，不是权威认证或自动执行。', noteEn: 'Deterministic threshold verdict, not authoritative certification or auto-execution.' },
+      { name: 'ChainKernel',   src: 'chain',   zh: '审计链', en: 'Audit chain',
+        note: '哈希指纹+脱敏摘要，不是链上确权。', noteEn: 'Hash fingerprint + redacted digest, not on-chain ownership.' },
+      { name: 'CompileKernel', src: 'compile', zh: '知识编译', en: 'Knowledge compile',
+        note: '规则式编译管线，排序权重非真理概率、非 AGI。', noteEn: 'Rule-based compile pipeline; rank weights are not truth probabilities, not AGI.' }
+    ];
+    AUX_ENGINES.forEach(function (E) {
+      try {
+        // 顶层 const 引擎不在 globalThis 上，用间接 eval 取全局词法绑定（与 K4 调用方式一致）。
+        let obj = null; try { obj = (0, eval)(E.name); } catch (e2) { return; }
+        if (!obj || typeof obj.recallForChat !== 'function') return;
+        const hits = obj.recallForChat(query, meta ? 3 : 2);
+        if (!hits || !hits.length) return;
+        hits.forEach(function (k) {
+          pushRecallCard(E.src, E.src, k.kindLabel || E.zh, k.body,
+            o.lang === 'en' ? E.noteEn : E.note, { score: k.score });
+        });
+        const elines = hits.map(function (k) { return '- [' + (k.kindLabel || E.zh) + '] ' + String(k.body || ''); }).join('\n');
+        parts.push((o.lang === 'en' ? '【' + E.en + '】' : '【' + E.zh + '】') + E.note + '\n' + elines);
+      } catch (e) {}
+    });
     // 第73轮·认知内核：诚信门作为所有注入内容的唯一机器出口。
     // 对已注入的各段做一次静态合规扫描：命中宪法红线（定理证明/因果发现/意识/本地推理等）即降级表述；
     // 并追加一条"统一召回视图"（三因子排序 + 跨模块去重），不重复召回判断、只提供排序后的背景摘要。
@@ -17195,6 +17370,9 @@ function buildPersonalContext(query, opts) {
           if (Array.isArray(chatRecallSources)) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'cognitive kernel' : '认知内核') + ' · unified', day: '', q: '统一召回 ' + _uni.count });
           }
+          pushRecallCard('kernel', 'unified', o.lang === 'en' ? 'Unified recall' : '统一召回', _uni.text,
+            o.lang === 'en' ? 'Internal ranking weights, NOT truth probabilities; rule-based orchestration, NOT AGI / consciousness.' : '内部排序权重、不是真理概率；规则式编排，不是 AGI/意识/自主智能体。',
+            { count: _uni.count });
           parts.push((o.lang === 'en'
             ? 'COGNITIVE KERNEL — unified, integrity-scored recall from THIS DEVICE (relevance×recency×importance). Internal ranking weights, NOT truth probabilities; rule-based orchestration, NOT AGI / consciousness / autonomous agent.\n'
             : '【认知内核】本机统一召回视图（相关×新近×重要排序、跨模块去重、诚信门过滤）。score/confidence 是内部排序权重、不是真理概率；规则式编排，不是 AGI/意识/自主智能体。\n') + _uni.text);
@@ -17220,6 +17398,21 @@ function buildPersonalContext(query, opts) {
           if (!_s.ok && _s.clean !== parts[_j]) parts[_j] = _s.clean;
         }
       } catch (e) {}
+    }
+    // 第82轮·本机目标卡：若有用户手动记录的未完成目标，作为一张"本机状态"卡呈现（不注入 prompt
+    // 冒充模型记忆、不谎称后台执行）。仅作卡片可见，由用户自己管理进度（宪法第四/六条）。
+    if (Array.isArray(GAME.localGoals)) {
+      const open = GAME.localGoals.filter(function (g) { return g && !g.done; }).slice(0, 3);
+      if (open.length) {
+        pushRecallCard('goal', 'local-goal', o.lang === 'en' ? 'Local goal' : '本机目标',
+          open.map(function (g) {
+            const done = Array.isArray(g.steps) ? g.steps.filter(function (s) { return s && s.done; }).length : 0;
+            const tot = Array.isArray(g.steps) ? g.steps.length : 0;
+            return String(g.title || '').slice(0, 60) + (tot ? '（' + done + '/' + tot + '）' : '');
+          }).join('\n'),
+          o.lang === 'en' ? 'Recorded by you on this device; you manage progress. Nothing runs in the background.' : '由你记录在本机、由你管理进度；没有后台任务在跑。',
+          {});
+      }
     }
   } catch (e) {}
   return parts.length ? parts.join('\n\n') : '';
@@ -17287,6 +17480,167 @@ function echoDismiss() {
   saveGame();
   const card = document.getElementById('memoryEchoCard');
   if (card) card.style.display = 'none';
+}
+// 第82轮·可编辑活记忆：展开编辑区，用 .value 填入原文（非 innerHTML，杜绝注入）。
+function echoToggleEdit() {
+  const box = document.getElementById('memoryEchoEdit');
+  if (!box || !echoMemoryId) return;
+  const showing = box.style.display !== 'none';
+  if (showing) { box.style.display = 'none'; return; }
+  const mem = (Array.isArray(GAME.memories) ? GAME.memories : []).find(function (m) { return m && String(m.id) === String(echoMemoryId); });
+  const ta = document.getElementById('memoryEchoEditBox');
+  if (!mem || !ta) return;
+  ta.value = String(mem.content || '').slice(0, 20000); // 真实原文，用户可核对
+  box.style.display = '';
+  ta.focus();
+}
+// 保存修正：真实写回本机并 saveGame；空内容不落盘（避免制造空记忆）；重渲染回声与记忆列表。
+function echoSaveEdit() {
+  const ta = document.getElementById('memoryEchoEditBox');
+  if (!ta || !echoMemoryId) return;
+  const val = String(ta.value || '').trim().slice(0, 20000);
+  if (!val) { showAchievement('!', bi('内容为空', 'Empty content'), bi('未保存', 'Not saved')); return; }
+  const mem = (Array.isArray(GAME.memories) ? GAME.memories : []).find(function (m) { return m && String(m.id) === String(echoMemoryId); });
+  if (!mem) return;
+  mem.content = val;
+  if (typeof redactText === 'function') { try { mem.redactedContent = redactText(val); } catch (e) {} }
+  mem.updatedAt = new Date().toISOString();
+  saveGame();
+  const box = document.getElementById('memoryEchoEdit'); if (box) box.style.display = 'none';
+  if (typeof renderMemories === 'function') renderMemories();
+  if (typeof updateUI === 'function') updateUI();
+  renderMemoryEcho();
+  showAchievement('✓', bi('已在本机修正', 'Corrected on this device'), bi('改动只在这台设备生效', 'Changes apply only here'));
+}
+// 删除这条：硬删除并 saveGame；刷新回声（会选下一条或隐藏）与记忆列表。
+function echoDelete() {
+  if (!echoMemoryId) return;
+  const id = echoMemoryId;
+  GAME.memories = (Array.isArray(GAME.memories) ? GAME.memories : []).filter(function (m) { return String(m && m.id) !== String(id); });
+  saveGame();
+  const box = document.getElementById('memoryEchoEdit'); if (box) box.style.display = 'none';
+  if (typeof renderMemories === 'function') renderMemories();
+  if (typeof updateUI === 'function') updateUI();
+  renderMemoryEcho();
+  showAchievement('✓', bi('已在本机删除', 'Deleted on this device'), bi('改动只在这台设备生效', 'Changes apply only here'));
+}
+
+// ── 第82轮·本机目标（诚实版）──
+// 定位：本机事项看板 + 人确认闸；由用户手动记录/勾选，不做自动执行、不发消息、不下单。
+// 宪法第四/六条：不谎称后台运行、不宣称自主智能体；应用关闭后无进程。
+function goalEnsure() { if (!Array.isArray(GAME.localGoals)) GAME.localGoals = []; return GAME.localGoals; }
+function goalId() { return 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+function goalAdd() {
+  const inp = document.getElementById('goalTitleInput');
+  if (!inp) return;
+  const title = String(inp.value || '').trim().slice(0, 80);
+  if (!title) return;
+  goalEnsure().unshift({ id: goalId(), title: title, steps: [], createdAt: new Date().toISOString(), done: false });
+  inp.value = '';
+  saveGame(); goalRender();
+}
+function goalToggle(id) {
+  const g = goalEnsure().find(function (x) { return x && x.id === id; });
+  if (!g) return;
+  g.done = !g.done;
+  saveGame(); goalRender();
+}
+function goalToggleStep(gid, idx) {
+  const g = goalEnsure().find(function (x) { return x && x.id === gid; });
+  if (!g || !Array.isArray(g.steps) || !g.steps[idx]) return;
+  g.steps[idx].done = !g.steps[idx].done;
+  saveGame(); goalRender();
+}
+function goalRemove(id) {
+  GAME.localGoals = goalEnsure().filter(function (x) { return !x || x.id !== id; });
+  saveGame(); goalRender();
+}
+function goalAddStep(gid) {
+  const g = goalEnsure().find(function (x) { return x && x.id === gid; });
+  const inp = document.getElementById('goalStep_' + gid);
+  if (!g || !inp) return;
+  const t = String(inp.value || '').trim().slice(0, 120);
+  if (!t) return;
+  if (!Array.isArray(g.steps)) g.steps = [];
+  if (g.steps.length >= 12) return;
+  g.steps.push({ text: t, done: false });
+  inp.value = '';
+  saveGame(); goalRender();
+}
+function goalRender() {
+  const box = document.getElementById('localGoalsList');
+  if (!box) return;
+  const goals = goalEnsure().slice(0, 12);
+  if (!goals.length) {
+    box.textContent = bi('还没有本机目标。添加一个，由你自己管理进度。', 'No local goals yet. Add one and manage its progress yourself.');
+    return;
+  }
+  box.innerHTML = '';
+  goals.forEach(function (g) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'padding:7px 0;border-top:1px solid var(--border);';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!g.done;
+    cb.setAttribute('aria-label', bi('标记目标完成', 'Mark goal done'));
+    cb.onchange = function () { goalToggle(g.id); };
+    const ttl = document.createElement('span');
+    ttl.textContent = String(g.title || '').slice(0, 80);
+    if (g.done) ttl.style.textDecoration = 'line-through';
+    ttl.style.opacity = g.done ? '.6' : '1';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn btn-secondary btn-sm';
+    del.textContent = bi('删除', 'Delete');
+    del.onclick = function () { goalRemove(g.id); };
+    head.appendChild(cb); head.appendChild(ttl); head.appendChild(del);
+    wrap.appendChild(head);
+    const steps = Array.isArray(g.steps) ? g.steps : [];
+    steps.forEach(function (s, i) {
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex;gap:6px;align-items:center;margin:4px 0 0 18px;cursor:pointer;opacity:.9;';
+      const scb = document.createElement('input'); scb.type = 'checkbox'; scb.checked = !!s.done;
+      scb.onchange = function () { goalToggleStep(g.id, i); };
+      const st = document.createElement('span'); st.textContent = String(s.text || '').slice(0, 120);
+      if (s.done) st.style.textDecoration = 'line-through';
+      row.appendChild(scb); row.appendChild(st);
+      wrap.appendChild(row);
+    });
+    const addRow = document.createElement('div');
+    addRow.style.cssText = 'display:flex;gap:6px;margin:5px 0 0 18px;';
+    const si = document.createElement('input');
+    si.type = 'text'; si.id = 'goalStep_' + g.id; si.maxLength = 120;
+    si.placeholder = bi('加一个步骤…', 'Add a step…');
+    si.style.cssText = 'flex:1 1 150px;min-width:120px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:11px;';
+    const sb = document.createElement('button');
+    sb.type = 'button'; sb.className = 'btn btn-secondary btn-sm'; sb.textContent = '+';
+    sb.onclick = function () { goalAddStep(g.id); };
+    addRow.appendChild(si); addRow.appendChild(sb);
+    wrap.appendChild(addRow);
+    box.appendChild(wrap);
+  });
+}
+
+// 第82轮·资产入口：把本条回答铸成本机凭证，复用 AssetFoundry.mint 的白名单清洗 + SHA-256。
+// 宪法第三/四条：本机凭证、可哈希验真；非确权、非上链、非真实支付；明文只留本机。
+function chatMintAsset(btn) {
+  try {
+    const msg = btn && btn.closest ? btn.closest('.chat-msg') : null;
+    const bubble = msg && msg.querySelector ? msg.querySelector('.demo-msg') : null;
+    const raw = String((bubble && bubble.dataset && bubble.dataset.raw) || '').trim();
+    if (!raw) { showAchievement('!', bi('没有可铸造的内容', 'Nothing to mint'), ''); return; }
+    const title = String(msg && msg.dataset && msg.dataset.q ? msg.dataset.q : '').replace(/\s+/g, ' ').slice(0, 60)
+      || bi('对话产出', 'Chat deliverable');
+    if (typeof AssetFoundry === 'undefined' || typeof AssetFoundry.mint !== 'function') return;
+    Promise.resolve(AssetFoundry.mint(title, raw, 'chat')).then(function (r) {
+      if (r && r.ok) {
+        showAchievement('◈', r.dup ? bi('这段已铸造过', 'Already minted') : bi('已铸成本机凭证', 'Minted as a local credential'),
+          bi('SHA-256 可验；非确权、非上链、非真实收益', 'SHA-256 verifiable; not ownership, not on-chain, no real revenue'));
+      } else {
+        showAchievement('!', bi('铸造失败', 'Mint failed'), String((r && r.error) || ''));
+      }
+    }).catch(function () {});
+  } catch (e) {}
 }
 
 // change: 在自己的原话里检索——复用 rankRelevantMemories，纯本地、零 LLM、零上传。
@@ -17471,6 +17825,7 @@ function showApp() {
   updateUI();
   renderMemories();
   renderMemoryEcho(); // change: 回访记忆回声（真实原话，可验证）
+  if (typeof goalRender === 'function') goalRender(); // 第82轮：本机目标看板（由用户管理，非后台执行）
   if (typeof chatRestore === 'function') chatRestore(); // 第30轮：恢复历史对话与空态
   renderEarn();
   setupTabNav();
