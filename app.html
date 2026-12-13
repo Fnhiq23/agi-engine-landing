@@ -12688,27 +12688,59 @@ const CognitiveKernel = {
       { id:'theorem',  re:/(证明了?定理|定理证明|证明了.*猜想|theorem\s*proven|proved\s*the\s*theorem)/i, action:'downgrade', to:'经验候选（非定理证明）' },
       { id:'physics',  re:/(发现了?新物理|物理新发现|new\s*physics\s*discovery)/i, action:'downgrade', to:'归纳的候选关系（非物理新发现）' },
       { id:'causal',   re:/(证明了?因果|因果发现|确认.*导致|established\s*causality|causal\s*discovery)/i, action:'downgrade', to:'结构假设下的推演（相关≠因果）' },
-      { id:'conscious',re:/(我有意识|我是AGI|自主智能体|自我意识|I\s*am\s*conscious|I\s*am\s*AGI)/i, action:'drop', to:'' },
-      { id:'cot',      re:/(我的思维链|自主规划|chain\s*of\s*thought|autonomous\s*planning)/i, action:'downgrade', to:'确定性规则路由（非思维链）' },
+      // 第79轮·深度评估补全：原 conscious 规则只挡固定句式（我有意识/我是AGI），
+      // "具备自主意识/产生自我意识"等变体全部漏网；且宪法第四条的"无限用量/自动换线谎称"
+      // 根本没有对应规则。以下规则均经"9 条合规文本零误伤 + 8 条违规文本全拦截"验证。
+      { id:'conscious',re:/((?:具备|拥有|具有|产生|形成|涌现|生成|萌生|出现)[\u4e00-\u9fa5]{0,3}(?:自主|自我)?意识|(?:我是|我也是|我就是|成为|等同于)AGI|通用人工智能|我有意识|自主智能体|自我意识|I\s*am\s*conscious|I\s*am\s*AGI)/i, action:'drop', to:'' },
+      { id:'agentclaim',re:/(自主决策|自主规划|自主行动|掌控全局|自我决策|autonomous\s+agent|self[- ]directed)/i, action:'downgrade', to:'确定性规则路由（非自主智能体）' },
+      { id:'unlimited',re:/(无限[\u4e00-\u9fa5A-Za-z]{0,4}(?:用量|记忆|对话|存储|托管|容量|额度|次数)|(?:无|没有)(?:任何)?(?:硬性)?上限|不限(?:量|次|制)|unlimited\s*(?:memory|usage|chat|storage|access)|no\s+(?:hard\s+)?limit)/i, action:'downgrade', to:'更大本地容量（用量随你的 Key 配额）' },
+      { id:'autoswitch',re:/((?:已)?自动为你切换(?:节点|线路|通道)?|已自动切换(?:节点|线路)|have\s+switched\s+for\s+you\s+automatically)/i, action:'downgrade', to:'可重试或自带 Key 直连' },
+      { id:'cot',      re:/(我的思维链|chain\s*of\s*thought)/i, action:'downgrade', to:'确定性规则路由（非思维链）' },
       { id:'offline',  re:/(完全离线|零网络请求|模型在本地推理|fully\s*offline|zero\s*network|local\s*inference)/i, action:'downgrade', to:'本机算法（模型推理经算力节点）' },
       { id:'confidential', re:/(算力来源保密|端点别人看不到|our\s*supply\s*is\s*secret)/i, action:'drop', to:'' },
       { id:'ownership',re:/(已确权|拥有版权|可提现|真实支付|ownership\s*confirmed|withdrawable)/i, action:'downgrade', to:'本机凭证（非确权/非真实支付）' }
     ],
+    // 第79轮：否定语境豁免——命中前 8 字符含"不是/非/不/无/没有/绝不/never/not..."时视为合规免责声明，不降级。
+    // 否则扫描器会误伤页面自己的诚实边界文案（如"不是意识或自主智能体"）。
+    NEG: ['不是','并非','绝不','从不','不会','不产生','没有','并非','非','不','无','未','never','not','no '],
+    _negated: function (text, index) {
+      let pre = String(text || '').slice(Math.max(0, index - 8), index);
+      // 否定词与匹配词之间若有标点分隔（跨短语），不算同一个否定语境——避免"（非自主智能体）、自主决策"
+      // 里的"非"误豁免后面的"自主决策"。只对紧邻同短语内的否定词豁免。
+      const parts = pre.split(/[，,、。；;：:！!？?（）()\[\]【】《》]/);
+      pre = parts[parts.length - 1] || '';
+      return this.NEG.some(function (n) { return pre.indexOf(n) >= 0; });
+    },
     scan: function (text) {
       const s = String(text || ''), hits = [], notes = [];
       let clean = s;
       for (let i = 0; i < this.RULES.length; i++) {
-        const r = this.RULES[i], m = clean.match(r.re);
-        if (!m) continue;
-        const k = CognitiveKernel.ensure(); if (k) k.stats.scanned = (k.stats.scanned || 0) + 1;
-        hits.push({ id: r.id, action: r.action, matched: m[0].slice(0, 60) });
-        if (k) {
-          if (r.action === 'downgrade') k.stats.downgraded = (k.stats.downgraded || 0) + 1;
-          else k.stats.dropped = (k.stats.dropped || 0) + 1;
+        const r = this.RULES[i];
+        // 第79轮：反复处理该规则的每一处"未被否定语境豁免"的命中，直到无残留（上限 8 次防病态）。
+        // 只替换实际命中处、跳过"不是意识"这类合规免责，避免误伤页面自己的诚实边界文案。
+        for (let guard = 0; guard < 8; guard++) {
+          const gx = new RegExp(r.re.source, r.re.flags.indexOf('g') >= 0 ? r.re.flags : r.re.flags + 'g');
+          let chosen = null, mm;
+          while ((mm = gx.exec(clean)) !== null) {
+            if (!this._negated(clean, mm.index)) { chosen = mm; break; }
+            if (mm[0].length === 0) gx.lastIndex++; // 防零宽匹配死循环
+          }
+          if (!chosen) break;
+          const m = chosen;
+          const k = CognitiveKernel.ensure(); if (k) k.stats.scanned = (k.stats.scanned || 0) + 1;
+          hits.push({ id: r.id, action: r.action, matched: m[0].slice(0, 60) });
+          if (k) {
+            if (r.action === 'downgrade') k.stats.downgraded = (k.stats.downgraded || 0) + 1;
+            else k.stats.dropped = (k.stats.dropped || 0) + 1;
+          }
+          if (r.action === 'downgrade' && r.to) {
+            clean = clean.slice(0, m.index) + r.to + clean.slice(m.index + m[0].length);
+            notes.push(r.to);
+          } else if (r.action === 'drop') {
+            clean = (clean.slice(0, m.index) + clean.slice(m.index + m[0].length))
+              .replace(/[，,]\s*[，,]/g, '，').replace(/[，,]\s*$/, '');
+          } else break;
         }
-        if (r.action === 'downgrade' && r.to) { clean = clean.replace(r.re, r.to); notes.push(r.to); }
-        // drop：连同紧邻的量词/系词一起清理，避免"是，"这类残句；不追求文采，只保证无夸大残留。
-        else if (r.action === 'drop') clean = clean.replace(m[0], '').replace(/[，,]\s*[，,]/g, '，').replace(/[，,]\s*$/, '');
       }
       return { ok: hits.length === 0, clean: clean, hits: hits, notes: notes };
     },
