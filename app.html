@@ -4427,13 +4427,13 @@ var qrcode = function() {
 
             <div style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:10px;">
               <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="① 数学引擎 · 拟合 / 正反 / 验证|① Math engine · fit / forward-inverse / verify">① 数学引擎 · 拟合 / 正反 / 验证</div>
-              <textarea id="cbData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="每行一个 x,y 数据点，例如：&#10;1,2&#10;2,4.1&#10;3,5.9&#10;或 [[1,2],[2,4],[3,6]]" data-bi-ph="每行一个 x,y 数据点 / One x,y point per line"></textarea>
+              <textarea id="cbData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="每行一个 x,y 数据点，例如：&#10;1,2&#10;2,4.1&#10;3,5.9&#10;或 [[1,2],[2,4],[3,6]]" data-bi-ph="每行一个 x,y 数据点|One x,y point per line"></textarea>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                 <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiDiscover()" data-bi="∑ 拟合发现公式|∑ Fit & discover formula">∑ 拟合发现公式</button>
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiVerifyFormula()" data-bi="✓ 验证公式|✓ Verify formula">✓ 验证公式</button>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input type="number" id="cbScalar" class="demo-memory-input" style="width:130px;" placeholder="x 或 y 值 / x or y" data-bi-ph="x 或 y 值 / x or y">
+                <input type="number" id="cbScalar" class="demo-memory-input" style="width:130px;" placeholder="x 或 y 值 / x or y" data-bi-ph="x 或 y 值|x or y">
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiForward()" data-bi="→ 正向 f(x)|→ Forward f(x)">→ 正向 f(x)</button>
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiInverse()" data-bi="← 反解 f⁻¹(y)|← Inverse f⁻¹(y)">← 反解 f⁻¹(y)</button>
               </div>
@@ -4457,8 +4457,8 @@ var qrcode = function() {
                   <option value="waveSpeed">v = f·λ（波速）</option>
                   <option value="uniformAccel">v = v₀+a·t（匀加速）</option>
                 </select>
-                <input type="text" id="cbScalarVars" class="demo-memory-input" style="flex:1;min-width:130px;" placeholder='变量 JSON，如 {"m":2,"a":3}' data-bi-ph='变量 JSON / variables JSON'>
-                <input type="number" id="cbObserved" class="demo-memory-input" style="width:110px;" placeholder="观测值（可选）| observed" data-bi-ph="观测值（可选）/ observed">
+                <input type="text" id="cbScalarVars" class="demo-memory-input" style="flex:1;min-width:130px;" placeholder='变量 JSON，如 {"m":2,"a":3}' data-bi-ph='变量 JSON|variables JSON'>
+                <input type="number" id="cbObserved" class="demo-memory-input" style="width:110px;" placeholder="观测值（可选）| observed" data-bi-ph="观测值（可选）|observed">
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                 <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiCheckLaw()" data-bi="⚖ 用定律检验|⚖ Check with law">⚖ 用定律检验</button>
@@ -4470,7 +4470,7 @@ var qrcode = function() {
 
             <div style="background:var(--bg);border-radius:9px;padding:11px;">
               <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="③ 验证引擎 · 本机 × 外部 双交叉|③ Verify engine · device × external cross-check">③ 验证引擎 · 本机 × 外部 双交叉</div>
-              <textarea id="cbExternal" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="外部数据：粘贴另一组 x,y 数据点（由你提供，绝不自动抓取）… / External x,y points (pasted by you)…" data-bi-ph="外部数据：粘贴另一组 x,y 数据点 / External x,y points"></textarea>
+              <textarea id="cbExternal" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="外部数据：粘贴另一组 x,y 数据点（由你提供，绝不自动抓取）… / External x,y points (pasted by you)…" data-bi-ph="外部数据：粘贴另一组 x,y 数据点|External x,y points"></textarea>
               <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiCross()" data-bi="⇄ 双交叉验证|⇄ Cross-verify">⇄ 双交叉验证</button>
               <div id="cbVerifyResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
             </div>
@@ -4478,13 +4478,13 @@ var qrcode = function() {
             <div style="background:var(--bg);border-radius:9px;padding:11px;margin-top:10px;">
               <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="④ 多变量拟合 · 正反解|④ Multivariate fit · forward/inverse">④ 多变量拟合 · 正反解</div>
               <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:6px;" data-bi="每行 x1,x2,…,y（最后一项是因变量），≥4 行、≥2 个自变量。用多元最小二乘回归出 y=b+Σai·xi，可正向预测、可反解某个 xi。共线/病态数据会拒绝拟合，不虚构。|Each row x1,x2,…,y (last is outcome), ≥4 rows, ≥2 predictors. Multivariate least squares fits y=b+Σai·xi; predict forward or solve any xi. Collinear/singular data is refused.">每行 x1,x2,…,y（最后一项是因变量），≥4 行、≥2 个自变量。用多元最小二乘回归出 y=b+Σai·xi，可正向预测、可反解某个 xi。共线/病态数据会拒绝拟合，不虚构。</div>
-              <textarea id="cbMultiData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="1,2,5&#10;2,1,5&#10;3,3,9&#10;4,2,10&#10;（示例：y = 1·x1 + 2·x2）" data-bi-ph="每行 x1,x2,y / x1,x2,y per line"></textarea>
+              <textarea id="cbMultiData" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;font-family:monospace;margin-bottom:6px;" placeholder="1,2,5&#10;2,1,5&#10;3,3,9&#10;4,2,10&#10;（示例：y = 1·x1 + 2·x2）" data-bi-ph="每行 x1,x2,y|x1,x2,y per line"></textarea>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                 <button class="btn btn-primary btn-sm" onclick="CognitionBase.uiFitMulti()" data-bi="∑ 拟合多元公式|∑ Fit multivariate">∑ 拟合多元公式</button>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input type="text" id="cbMultiX" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="x 值，如 5,3 / 或用 ? 标未知" data-bi-ph="x 值 / x values">
-                <input type="number" id="cbMultiY" class="demo-memory-input" style="width:100px;" placeholder="目标 y（反解用）" data-bi-ph="目标 y / target y">
+                <input type="text" id="cbMultiX" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="x 值，如 5,3 / 或用 ? 标未知" data-bi-ph="x 值|x values">
+                <input type="number" id="cbMultiY" class="demo-memory-input" style="width:100px;" placeholder="目标 y（反解用）" data-bi-ph="目标 y|target y">
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiForwardMulti()" data-bi="→ 正向|→ Forward">→ 正向</button>
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiInverseMulti()" data-bi="← 反解 xi|← Solve xi">← 反解 xi</button>
               </div>
@@ -4507,8 +4507,8 @@ var qrcode = function() {
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiDimCheckAll()" data-bi="✓ 自检全部|✓ Check all">✓ 自检全部</button>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <input type="text" id="cbDimLhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="左式量纲，如 M·L·T⁻²" data-bi-ph="左式量纲 / LHS dim">
-                <input type="text" id="cbDimRhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="右式量纲，如 M·L/T²" data-bi-ph="右式量纲 / RHS dim">
+                <input type="text" id="cbDimLhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="左式量纲，如 M·L·T⁻²" data-bi-ph="左式量纲|LHS dim">
+                <input type="text" id="cbDimRhs" class="demo-memory-input" style="flex:1;min-width:100px;" placeholder="右式量纲，如 M·L/T²" data-bi-ph="右式量纲|RHS dim">
                 <button class="btn btn-secondary btn-sm" onclick="CognitionBase.uiDimCustom()" data-bi="⇄ 自定义校验|⇄ Custom check">⇄ 自定义校验</button>
               </div>
               <div id="cbDimResult" style="font-size:12px;line-height:1.7;margin-top:8px;color:var(--text);"></div>
@@ -4533,7 +4533,7 @@ var qrcode = function() {
                 <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiOrchestrate()" data-bi="⚡ 协同执行|⚡ Orchestrate">⚡ 协同执行</button>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                <input type="text" id="neData" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="可选：数据点 1,3↵2,5（数学神经元拟合用）" data-bi-ph="Optional: data points 1,3 / 2,5 (for math neuron)">
+                <input type="text" id="neData" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="可选：数据点 1,3↵2,5（数学神经元拟合用）" data-bi-ph="Optional: data points 1,3|2,5 (for math neuron)">
                 <select id="neLaw" class="demo-memory-input" style="width:auto;min-width:110px;" aria-label="law for physics neuron">
                   <option value="">— 物理定律 —</option><option value="newton2">F = m·a</option>
                   <option value="kinetic">Ek = ½·m·v²</option><option value="ohm">V = I·R</option>
@@ -4608,9 +4608,9 @@ var qrcode = function() {
 
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="① 链路引擎 · 前提→支撑/反驳→结论|① Link engine · premise→support/refute→conclusion">① 链路引擎 · 前提→支撑/反驳→结论</summary>
-                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行节点「id | kind | truth | 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to | rel | w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。|Node per line 'id | kind | truth | text' (kind=fact/claim/conclusion, truth=0~1); edge per line 'from > to | rel | w' (rel=supports/refutes/derives, w=0~1). Detects circular reasoning & dangling premises, propagates support.">每行节点「id | kind | truth | 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to | rel | w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。</div>
-                <textarea id="rsLinkNodes" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A | fact | 1 | 观察数据&#10;B | claim | 0 | 结论候选" data-bi-ph="节点：id | kind | truth | 文本 / Nodes"></textarea>
-                <textarea id="rsLinkEdges" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A > B | supports | 0.9" data-bi-ph="边：from > to | rel | w / Edges"></textarea>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行节点「id ｜ kind ｜ truth ｜ 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to ｜ rel ｜ w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。|Node per line 'id ｜ kind ｜ truth ｜ text' (kind=fact/claim/conclusion, truth=0~1); edge per line 'from > to ｜ rel ｜ w' (rel=supports/refutes/derives, w=0~1). Detects circular reasoning & dangling premises, propagates support.">每行节点「id ｜ kind ｜ truth ｜ 文本」，kind=fact/claim/conclusion，truth=0~1；每行边「from > to ｜ rel ｜ w」，rel=supports/refutes/derives，w=0~1。检测循环论证、悬空前提，沿边传播支撑度。</div>
+                <textarea id="rsLinkNodes" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A | fact | 1 | 观察数据&#10;B | claim | 0 | 结论候选" data-bi-ph="节点：id ｜ kind ｜ truth ｜ 文本|Nodes"></textarea>
+                <textarea id="rsLinkEdges" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="A > B | supports | 0.9" data-bi-ph="边：from > to ｜ rel ｜ w|Edges"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiLink()" data-bi="▶ 运行链路|▶ Run link">▶ 运行链路</button>
                   <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiLinkDemo()" data-bi="装载示例|Load demo">装载示例</button>
@@ -4620,9 +4620,9 @@ var qrcode = function() {
 
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="② 第一性原理引擎 · 递归拆解到原子事实|② First principles · recursive decomposition to atoms">② 第一性原理引擎 · 递归拆解到原子事实</summary>
-                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行「父 >> 子1 | 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。|Line 'parent >> child1 | child2'; prefix * marks your declared indivisible atom (e.g. *scope confirmed). Checks tree depth, grounding rate, suspended leaves (ungrounded) and cyclic definitions.">每行「父 >> 子1 | 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。</div>
-                <input type="text" id="rsFirstRoot" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="根节点（留空取第一条规则的父）" data-bi-ph="根节点 / Root node">
-                <textarea id="rsFirstRules" rows="5" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="目标 >> 子A | 子B&#10;子A >> *原子1 | *原子2" data-bi-ph="拆解规则 / Rules"></textarea>
+                <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行「父 >> 子1 ｜ 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。|Line 'parent >> child1 ｜ child2'; prefix * marks your declared indivisible atom (e.g. *scope confirmed). Checks tree depth, grounding rate, suspended leaves (ungrounded) and cyclic definitions.">每行「父 >> 子1 ｜ 子2」，用 * 前缀标记你声明的不可再分原子事实（如 *需求确认）。检查拆解树深度、触底率、悬空假设（未触底的叶子）与循环定义。</div>
+                <input type="text" id="rsFirstRoot" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="根节点（留空取第一条规则的父）" data-bi-ph="根节点|Root node">
+                <textarea id="rsFirstRules" rows="5" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="目标 >> 子A | 子B&#10;子A >> *原子1 | *原子2" data-bi-ph="拆解规则|Rules"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiFirst()" data-bi="▶ 运行拆解|▶ Run decomposition">▶ 运行拆解</button>
                   <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiFirstDemo()" data-bi="装载示例|Load demo">装载示例</button>
@@ -4634,8 +4634,8 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="③ 递进引擎 · 逐级逼近与收敛检查|③ Progressive · stepwise refinement & convergence">③ 递进引擎 · 逐级逼近与收敛检查</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="输入一串递增值（逗号/空格分隔）与目标，检查误差是否单调下降、是否停滞、是否收益递减。≥3 个值。|Enter a comma/space-separated series and a target; checks monotone error decrease, stagnation and diminishing returns. ≥3 values.">输入一串递增值（逗号/空格分隔）与目标，检查误差是否单调下降、是否停滞、是否收益递减。≥3 个值。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="rsProgSeries" class="demo-memory-input" style="flex:1;min-width:160px;" placeholder="100, 60, 40, 30, 25, 22" data-bi-ph="递增值序列 / Series">
-                  <input type="number" id="rsProgTarget" class="demo-memory-input" style="width:100px;" placeholder="目标值" data-bi-ph="目标 / Target">
+                  <input type="text" id="rsProgSeries" class="demo-memory-input" style="flex:1;min-width:160px;" placeholder="100, 60, 40, 30, 25, 22" data-bi-ph="递增值序列|Series">
+                  <input type="number" id="rsProgTarget" class="demo-memory-input" style="width:100px;" placeholder="目标值" data-bi-ph="目标|Target">
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiProgressive()" data-bi="▶ 运行递进|▶ Run progressive">▶ 运行递进</button>
@@ -4647,8 +4647,8 @@ var qrcode = function() {
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="④ 归因引擎 · 真值表 + Shapley 贡献分解|④ Attribution · truth table + Shapley decomposition">④ 归因引擎 · 真值表 + Shapley 贡献分解</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="因素列表（逗号分隔，≤6）；每行「因素子集 => 结果」，空集表示基线。穷举 Shapley 边际贡献（≤6 因素），给出各因素贡献占比。是确定性近似，非因果。|Factors (comma-separated, ≤6); each line 'subset => outcome', empty subset = baseline. Exhaustive Shapley marginal contributions (≤6 factors) with each factor's share. Deterministic approximation, NOT causal.">因素列表（逗号分隔，≤6）；每行「因素子集 => 结果」，空集表示基线。穷举 Shapley 边际贡献（≤6 因素），给出各因素贡献占比。是确定性近似，非因果。</div>
-                <input type="text" id="rsAttrFactors" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="A, B" data-bi-ph="因素列表 / Factors">
-                <textarea id="rsAttrTable" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="=> 2&#10;A => 6&#10;B => 4&#10;A,B => 8" data-bi-ph="真值表 / Truth table"></textarea>
+                <input type="text" id="rsAttrFactors" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="A, B" data-bi-ph="因素列表|Factors">
+                <textarea id="rsAttrTable" rows="4" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="=> 2&#10;A => 6&#10;B => 4&#10;A,B => 8" data-bi-ph="真值表|Truth table"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiAttribution()" data-bi="▶ 运行归因|▶ Run attribution">▶ 运行归因</button>
                   <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiAttributionDemo()" data-bi="装载示例|Load demo">装载示例</button>
@@ -4660,13 +4660,13 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="⑤ 因果引擎 · 观察 vs 干预对照|⑤ Causal · observational vs interventional contrast">⑤ 因果引擎 · 观察 vs 干预对照</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="每行「X Y 次数」（X/Y 取 0 或 1）。分别填观察数据与干预(do X)数据，对比效应差（提示混杂），并算必要性/充分性。只做确定性对照，相关≠因果，不声称发现因果。|Line 'X Y count' (X/Y ∈ {0,1}). Fill observational and interventional(do X) data separately; contrast effects (flags confounding), compute necessity/sufficiency. Deterministic contrast only — correlation≠causation, no causal discovery claim.">每行「X Y 次数」（X/Y 取 0 或 1）。分别填观察数据与干预(do X)数据，对比效应差（提示混杂），并算必要性/充分性。只做确定性对照，相关≠因果，不声称发现因果。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="rsCausalX" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="原因 X 名称" data-bi-ph="原因 X / Cause X">
-                  <input type="text" id="rsCausalY" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="结果 Y 名称" data-bi-ph="结果 Y / Outcome Y">
+                  <input type="text" id="rsCausalX" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="原因 X 名称" data-bi-ph="原因 X|Cause X">
+                  <input type="text" id="rsCausalY" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="结果 Y 名称" data-bi-ph="结果 Y|Outcome Y">
                 </div>
                 <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">观察数据 / observational：</div>
-                <textarea id="rsCausalObs" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 40&#10;1 0 60&#10;0 1 10&#10;0 0 90" data-bi-ph="X Y 次数 / X Y count"></textarea>
+                <textarea id="rsCausalObs" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 40&#10;1 0 60&#10;0 1 10&#10;0 0 90" data-bi-ph="X Y 次数|X Y count"></textarea>
                 <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">干预数据 / interventional（可留空）：</div>
-                <textarea id="rsCausalInter" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 25&#10;1 0 75&#10;0 1 15&#10;0 0 85" data-bi-ph="X Y 次数 / X Y count"></textarea>
+                <textarea id="rsCausalInter" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 25&#10;1 0 75&#10;0 1 15&#10;0 0 85" data-bi-ph="X Y 次数|X Y count"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiCausal()" data-bi="▶ 运行因果|▶ Run causal">▶ 运行因果</button>
                   <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiCausalDemo()" data-bi="装载示例|Load demo">装载示例</button>
@@ -4699,7 +4699,7 @@ var qrcode = function() {
                 <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="⛓ 整合推理 · 规则式串联|⛓ Integrated reasoning · rule-based chaining">⛓ 整合推理 · 规则式串联</div>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="按任务关键词选择相关引擎，只调用你在上面各引擎里已填入数据的引擎做串联。这是确定性规则路由，不是自主推理、思维链或规划智能体；没有数据的引擎不会被调用，绝不编造结果。|Selects relevant engines by task keywords, chaining only those with data you filled in above. Deterministic rule routing — NOT autonomous reasoning, chain-of-thought or planning agent; engines without data are never called, no fabrication.">按任务关键词选择相关引擎，只调用你在上面各引擎里已填入数据的引擎做串联。这是确定性规则路由，不是自主推理、思维链或规划智能体；没有数据的引擎不会被调用，绝不编造结果。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="rsSolveTask" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="任务描述，如：因果分析并归因，最后迭代求解" data-bi-ph="任务描述 / Task">
+                  <input type="text" id="rsSolveTask" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="任务描述，如：因果分析并归因，最后迭代求解" data-bi-ph="任务描述|Task">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiSolve()" data-bi="⚡ 整合推理|⚡ Integrate">⚡ 整合推理</button>
                   <button class="btn btn-secondary btn-sm" onclick="ReasoningEngine.uiSolveDemo()" data-bi="装载示例|Load demo">装载示例</button>
                 </div>
@@ -4722,7 +4722,7 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="① 认知总线 · 统一产物协议|① Cognitive bus · unified artifact protocol">① 认知总线 · 统一产物协议</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="把任意引擎产出标准化为带来源/置信度/确定性等级/声明的认知产物，供跨模块编排。confidence 只是排序权重，不是真理概率。|Normalizes any engine output into an artifact with source/confidence/determinism/claims for cross-module orchestration. Confidence is only a ranking weight, not a truth probability.">把任意引擎产出标准化为带来源/置信度/确定性等级/声明的认知产物，供跨模块编排。confidence 只是排序权重，不是真理概率。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="ckEmitText" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入一条认知产物文本" data-bi-ph="产物文本 / Artifact text">
+                  <input type="text" id="ckEmitText" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入一条认知产物文本" data-bi-ph="产物文本|Artifact text">
                   <button class="btn btn-primary btn-sm" onclick="CognitiveKernel.uiEmit()" data-bi="＋ 标准化|＋ Normalize">＋ 标准化</button>
                 </div>
                 <div id="ckEmitResult" style="font-size:11.5px;line-height:1.7;"></div>
@@ -4732,7 +4732,7 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="② 统一召回排序器 · 三因子打分|② Unified recall ranker · 3-factor scoring">② 统一召回排序器 · 三因子打分</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="一次聚合所有引擎召回，按 相关×新近×重要 统一重排、跨模块去重、经诚信门过滤——作为对话注入的唯一出口。|Aggregates all engine recalls at once, re-ranks by relevance×recency×importance, dedups across modules, filters through the integrity gate — the single exit for chat injection.">一次聚合所有引擎召回，按 相关×新近×重要 统一重排、跨模块去重、经诚信门过滤——作为对话注入的唯一出口。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="ckRecallQuery" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入查询词，看统一召回结果" data-bi-ph="查询词 / Query">
+                  <input type="text" id="ckRecallQuery" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入查询词，看统一召回结果" data-bi-ph="查询词|Query">
                   <button class="btn btn-primary btn-sm" onclick="CognitiveKernel.uiRecall()" data-bi="⇅ 统一召回|⇅ Unified recall">⇅ 统一召回</button>
                 </div>
                 <div id="ckRecallResult" style="font-size:11.5px;line-height:1.7;"></div>
@@ -4741,7 +4741,7 @@ var qrcode = function() {
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;" open>
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="③ 诚信门 · 宪法红线机器化（核心）|③ Integrity gate · machine-checked constitution (core)">③ 诚信门 · 宪法红线机器化（核心）</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="把宪法诚信边界变成机器可检查的静态扫描器：命中夸大措辞（定理证明/物理新发现/因果发现/意识/AGI/思维链/本地推理/保密端点/确权提现）即降级表述或剔除。只挡显性措辞，不保证语义诚实。|Turns constitutional integrity into a machine-checkable scanner: hits on exaggeration (theorem proof / physics discovery / causal discovery / consciousness / AGI / chain-of-thought / local inference / secret endpoints / ownership-withdrawal) are downgraded or dropped. Blocks overt wording only, not semantic honesty.">把宪法诚信边界变成机器可检查的静态扫描器：命中夸大措辞（定理证明/物理新发现/因果发现/意识/AGI/思维链/本地推理/保密端点/确权提现）即降级表述或剔除。只挡显性措辞，不保证语义诚实。</div>
-                <textarea id="ckIntegrityText" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;margin-bottom:6px;" placeholder="输入一段可能夸大的文本来扫描" data-bi-ph="待扫描文本 / Text to scan"></textarea>
+                <textarea id="ckIntegrityText" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;margin-bottom:6px;" placeholder="输入一段可能夸大的文本来扫描" data-bi-ph="待扫描文本|Text to scan"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="CognitiveKernel.uiIntegrityScan()" data-bi="⚑ 扫描诚信|⚑ Scan integrity">⚑ 扫描诚信</button>
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiIntegrityDemo()" data-bi="装载示例|Load demo">装载示例</button>
@@ -4756,7 +4756,7 @@ var qrcode = function() {
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiDynamics()" data-bi="⏱ 运行遗忘 tick|⏱ Run decay tick">⏱ 运行遗忘 tick</button>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="ckResonateText" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入新节点文本，看共现邻居共振" data-bi-ph="新节点文本 / New node text">
+                  <input type="text" id="ckResonateText" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入新节点文本，看共现邻居共振" data-bi-ph="新节点文本|New node text">
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiResonate()" data-bi="∼ 共振|∼ Resonate">∼ 共振</button>
                 </div>
                 <div id="ckDynamicsResult" style="font-size:11.5px;line-height:1.7;"></div>
@@ -4766,7 +4766,7 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:12px;font-weight:600;" data-bi="⑤ 确定性反思 · 产出→校验→修正|⑤ Deterministic reflection · produce→check→revise">⑤ 确定性反思 · 产出→校验→修正</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="Self-Refine 降级版：有限轮产出候选，用诚信门与结构不变量校验打分，分数不升即停。校验器是确定性规则，不是 LLM 自评；不是自我反省，无最优性保证。|Degraded Self-Refine: finite rounds of candidates, scored by integrity gate and structural invariants, stop when no improvement. Validators are deterministic rules, not LLM self-critique; not self-reflection, no optimality guarantee.">Self-Refine 降级版：有限轮产出候选，用诚信门与结构不变量校验打分，分数不升即停。校验器是确定性规则，不是 LLM 自评；不是自我反省，无最优性保证。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="ckReflectSeed" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="初始产出（留空用示例）" data-bi-ph="初始产出 / Seed output">
+                  <input type="text" id="ckReflectSeed" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="初始产出（留空用示例）" data-bi-ph="初始产出|Seed output">
                   <button class="btn btn-primary btn-sm" onclick="CognitiveKernel.uiReflect()" data-bi="⟳ 运行反思|⟳ Run reflection">⟳ 运行反思</button>
                 </div>
                 <div id="ckReflectResult" style="font-size:11.5px;line-height:1.7;"></div>
@@ -4790,19 +4790,20 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="① 确定性成本内核 · 到厂价 + DFM|① Deterministic costing · landed cost + DFM">① 确定性成本内核 · 到厂价 + DFM</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="格物报价思想的本地规则复刻。参数由你手动填写，本机按透明公式逐步复算到厂价，并按规则判定可制造性。不是真实报价、不含网络请求、不构成商业承诺。|Local rule-based replica of GeWu costing ideas. You fill in parameters; landed cost is recomputed on-device by transparent steps; manufacturability judged by rules. Not a real quote, no network, no commercial commitment.">格物报价思想的本地规则复刻。参数由你手动填写，本机按透明公式逐步复算到厂价，并按规则判定可制造性。不是真实报价、不含网络请求、不构成商业承诺。</div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="capCostInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="qty=1000,material=12.5,labor=3.2,overhead=1.8,yieldRate=0.95,freight=200,dutyRate=0.08" data-bi-ph="参数：数量,材料,工时,制造费,良率,物流,关税率">
+                  <input type="text" id="capCostInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="qty=1000,material=12.5,labor=3.2,overhead=1.8,yieldRate=0.95,freight=200,dutyRate=0.08" data-bi-ph="参数：数量,材料,工时,制造费,良率,物流,关税率|Params: qty,material,labor,overhead,yield,freight,duty">
                   <button class="btn btn-primary btn-sm" onclick="CostKernel.uiLanded()" data-bi="∑ 算到厂价|∑ Compute landed">∑ 算到厂价</button>
                   <button class="btn btn-secondary btn-sm" onclick="CostKernel.uiDfm()" data-bi="⚙ DFM 判定|⚙ DFM check">⚙ DFM 判定</button>
                   <button class="btn btn-secondary btn-sm" onclick="CostKernel.uiDemo()" data-bi="装载示例|Load sample">装载示例</button>
                 </div>
                 <div id="capCostOut" style="font-size:11px;line-height:1.6;"></div>
+                <div id="capCostStats" style="font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px;"></div>
               </details>
 
               <details style="background:var(--card);border-radius:9px;padding:10px;margin-bottom:8px;">
                 <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="② Agent 执行治理闸 · 完成判定 + 预算守门|② Agent governance gate · done-check + budget guard">② Agent 执行治理闸 · 完成判定 + 预算守门</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="sentinel 思想的本地降级：确定性不变量 + 固定轮上限闸，判定 CONTINUE/WARN/STOP/HALT/DONE，并检测 ABAB 循环。不跑外部网关、不产生真实扣费、tokenEst 由你提供只做阈值判定。|Local downgrade of sentinel ideas: deterministic invariants + fixed round caps, deciding CONTINUE/WARN/STOP/HALT/DONE and detecting ABAB loops. No external gateway, no real charges; tokenEst is yours, used only for threshold checks.">sentinel 思想的本地降级：确定性不变量 + 固定轮上限闸，判定 CONTINUE/WARN/STOP/HALT/DONE，并检测 ABAB 循环。不跑外部网关、不产生真实扣费、tokenEst 由你提供只做阈值判定。</div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="capGuardInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="round=12,steps=120,tokensEst=45000,maxRounds=20,maxSteps=200,maxTokens=60000" data-bi-ph="状态：轮次,步数,估算token,各上限">
+                  <input type="text" id="capGuardInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="round=12,steps=120,tokensEst=45000,maxRounds=20,maxSteps=200,maxTokens=60000" data-bi-ph="状态：轮次,步数,估算token,各上限|State: round,steps,tokenEst,limits">
                   <button class="btn btn-primary btn-sm" onclick="GuardKernel.uiGuard()" data-bi="⊘ 运行治理闸|⊘ Run gate">⊘ 运行治理闸</button>
                   <button class="btn btn-secondary btn-sm" onclick="GuardKernel.uiLoop()" data-bi="↻ 循环检测|↻ Loop check">↻ 循环检测</button>
                   <button class="btn btn-secondary btn-sm" onclick="GuardKernel.uiDemo()" data-bi="装载示例|Load sample">装载示例</button>
@@ -4821,12 +4822,13 @@ var qrcode = function() {
                   <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiMultisig()" data-bi="✍ 2-of-3|✍ 2-of-3">✍ 2-of-3</button>
                 </div>
                 <div id="capChainOut" style="font-size:11px;line-height:1.6;"></div>
+                <div id="capChainStats" style="font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px;"></div>
               </details>
 
               <details style="background:var(--card);border-radius:9px;padding:10px;">
                 <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="④ 知识编译管线 · 语料审计 + 规则编译|④ Knowledge compiler · corpus audit + rule compile">④ 知识编译管线 · 语料审计 + 规则编译</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="weftly 思想的本地复刻：你手动粘贴语料，本机做词频/共现的规则式编译，生成概念节点注入超图。不是语义理解、不是知识图谱抽取、不调用模型；语料零上传、原文不落盘（只存指纹与摘要）。|Local replica of weftly ideas: you paste corpus, on-device rule-based term-frequency/co-occurrence compilation generates concept nodes into the hypergraph. Not semantic understanding, not knowledge-graph extraction, no model; corpus never uploaded, raw text not stored (only fingerprint + summary).">weftly 思想的本地复刻：你手动粘贴语料，本机做词频/共现的规则式编译，生成概念节点注入超图。不是语义理解、不是知识图谱抽取、不调用模型；语料零上传、原文不落盘（只存指纹与摘要）。</div>
-                <textarea id="capCompileInput" class="demo-memory-input" rows="3" style="width:100%;min-height:56px;margin-bottom:6px;" placeholder="在此粘贴你想编译的语料（本机处理，不上传）…" data-bi-ph="粘贴语料 / Paste corpus"></textarea>
+                <textarea id="capCompileInput" class="demo-memory-input" rows="3" style="width:100%;min-height:56px;margin-bottom:6px;" placeholder="在此粘贴你想编译的语料（本机处理，不上传）…" data-bi-ph="粘贴语料|Paste corpus"></textarea>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="CompileKernel.uiAudit()" data-bi="🔍 审计语料|🔍 Audit corpus">🔍 审计语料</button>
                   <button class="btn btn-secondary btn-sm" onclick="CompileKernel.uiCompile()" data-bi="⚗ 编译注入|⚗ Compile & ingest">⚗ 编译注入</button>
@@ -4950,10 +4952,10 @@ var qrcode = function() {
           <div style="font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:10px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：SHA-256 只是内容凭证（可验不可看），不是法律确权、不是链上存证、不证明首创；量化是启发式打分、非 AI 真懂价值；授权/计价/调用/分成全部是本机演示记账——没有服务端账本、没有真实支付、没有跨用户结算。明文不落盘，零网络请求。|Honest limits: SHA-256 is a content receipt (verifiable, not viewable) — not legal title, not on-chain, not proof of first authorship. Scoring is heuristic, not real AI valuation. License/price/calls/split are all local demo bookkeeping — no server ledger, no real payment, no cross-user settlement. No plaintext at rest, zero network requests.">诚实边界：SHA-256 只是内容凭证（可验不可看），不是法律确权、不是链上存证、不证明首创；量化是启发式打分、非 AI 真懂价值；授权/计价/调用/分成全部是本机演示记账——没有服务端账本、没有真实支付、没有跨用户结算。明文不落盘，零网络请求。</div>
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input type="text" id="assetTitle" class="demo-memory-input" style="flex:1;min-width:140px;" placeholder="资产标题（可选）/ Asset title" data-bi-ph="资产标题（可选）/ Asset title" >
+            <input type="text" id="assetTitle" class="demo-memory-input" style="flex:1;min-width:140px;" placeholder="资产标题（可选）/ Asset title" data-bi-ph="资产标题（可选）|Asset title" >
             <button class="btn btn-primary btn-sm" onclick="AssetFoundry.mintFromChat()" data-bi="◈ 从最近对话铸造|◈ Mint from recent chat">◈ 从最近对话铸造</button>
           </div>
-          <textarea id="assetSource" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;margin-bottom:8px;" placeholder="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）… / Or paste a deliverable (redacted before minting, no plaintext at rest)…" data-bi-ph="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）… / Or paste a deliverable (redacted before minting, no plaintext at rest)…"></textarea>
+          <textarea id="assetSource" rows="3" class="demo-memory-input" style="width:100%;resize:vertical;font-size:12px;margin-bottom:8px;" placeholder="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）… / Or paste a deliverable (redacted before minting, no plaintext at rest)…" data-bi-ph="或粘贴一段你的产出（铸造前自动脱敏，明文不落盘）…|Or paste a deliverable (redacted before minting, no plaintext at rest)…"></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
             <button class="btn btn-secondary btn-sm" onclick="AssetFoundry.mintFromText()" data-bi="＋ 从文本铸造|＋ Mint from text">＋ 从文本铸造</button>
           </div>
@@ -4965,8 +4967,8 @@ var qrcode = function() {
           <!-- 第66轮 · 灵魂层（产物因子动态超图）正循环 -->
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
             <div class="card-title" data-bi="⚡ 灵魂层 · 产物因子动态超图|⚡ Soul Layer · Asset-Factor Hypergraph">⚡ 灵魂层 · 产物因子动态超图</div>
-            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。|Every deliverable auto-distills "idea factors" into the brain; factors collide across deliverables and even within one. Each chat recalls relevant factors to serve the answer — every use books a permanent royalty (demo) to its source, and the unit price rises with reuse heat (grows more valuable with use). You are both supplier and consumer, forming a positive loop.">每一份产出会自动提取"思想因子"织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。</div>
-            <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。|Honest limits: factors are deterministic token-overlap recombinations — not new thoughts or consciousness. "Royalty" is local demo bookkeeping into platform points (redeemable for local Pro); not real money, not withdrawable, not cross-user settlement. Zero network, zero fabrication.">诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；"分润"是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。</div>
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="每一份产出会自动提取「思想因子」织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。|Every deliverable auto-distills 「idea factors」 into the brain; factors collide across deliverables and even within one. Each chat recalls relevant factors to serve the answer — every use books a permanent royalty (demo) to its source, and the unit price rises with reuse heat (grows more valuable with use). You are both supplier and consumer, forming a positive loop.">每一份产出会自动提取「思想因子」织入 AI 大脑；不同产出的因子相遇、乃至同一产出内部的因子彼此激荡，都会碰撞组合出新因子。之后每次对话，大脑按相关性召回它们来服务回答——每被用到一次，就给来源产出永久记一次点数分润，且单次单价随复用热度递增（越用越值钱，演示）。你既是供方也是需求方，越用越多、越用越聪明，形成正循环。</div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；「分润」是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。|Honest limits: factors are deterministic token-overlap recombinations — not new thoughts or consciousness. 「Royalty」 is local demo bookkeeping into platform points (redeemable for local Pro); not real money, not withdrawable, not cross-user settlement. Zero network, zero fabrication.">诚实边界：因子是确定性 token 共现的结构化重组，不是 AI 的新思想或意识；「分润」是本机演示记账，计入平台内权益分（可兑本机 Pro 体验），非真实货币、不可提现、不可转让、非跨用户结算。零网络、零虚构、明文不出本机。</div>
             <div id="soulStats" style="margin-bottom:9px;"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button class="btn btn-primary btn-sm" onclick="SoulWeave.uiCollide()" data-bi="⚡ 触发思想碰撞|⚡ Trigger collision">⚡ 触发思想碰撞</button>
@@ -7975,7 +7977,7 @@ function chatMaybeGuide(text, trigger) {
     if (kind === 30) {
       card.innerHTML = '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" aria-label="' + bi('关闭', 'Close') + '">×</button>' +
         '<div class="chat-upgrade-title">' + bi('让思考不被打断', 'Keep your thinking uninterrupted') + '</div>' +
-        '<div>' + bi('当前通道繁忙，已自动为你切换节点。Pro 提供加密备份、更大本地容量与知识库增强。', 'Channels are busy and we have switched for you automatically. Pro provides encrypted backup, larger local capacity and knowledge-base enhancements.') + '</div>' +
+        '<div>' + bi('当前通道繁忙，可稍后重试或自带 Key 直连。Pro 提供加密备份、更大本地容量与知识库增强。', 'Channels are busy — retry later or connect with your own key. Pro provides encrypted backup, larger local capacity and knowledge-base enhancements.') + '</div>' +
         chatGuideActions();
     } else {
       card.innerHTML = '<button type="button" class="chat-upgrade-close" onclick="chatCloseGuide(this)" aria-label="' + bi('关闭', 'Close') + '">×</button>' +
@@ -14273,9 +14275,13 @@ const CapabilityAdapt = {
     if (!el) return;
     try {
       const s = this.stats(), zh = (typeof bi === 'function');
+      // 只累计"操作计数器"白名单，排除时间戳字段(lastAt/created/version/ts)，避免把毫秒时间戳当次数累加。
+      const WHITE = { cost: ['runs','landed','dfm','trace'], guard: ['runs','guard','budget','loop','halt'],
+        chain: ['append','verify','tamperDetected','multisig'], compile: ['audit','compile','ingest','rejected','jobs'] };
       const parts = this.MODULES.map(function (k) {
         const st = s[k] || {}; let n = 0;
-        if (st && typeof st === 'object') Object.keys(st).forEach(function (kk) { if (typeof st[kk] === 'number') n += st[kk]; });
+        const keys = WHITE[k] || [];
+        keys.forEach(function (kk) { if (st && typeof st[kk] === 'number') n += st[kk]; });
         const label = { cost: '成本', guard: '治理', chain: '审计链', compile: '编译' }[k] || k;
         return label + ' ' + n;
       });
@@ -14774,7 +14780,7 @@ function relayChannels() {
   // 放在 OVH 之后：真 DeepSeek 撞限流时，这是第一个接棒的免注册高速通道。
   if (!RELAY_CFG.disableKilo) {
     list.push({
-      id: 'kilo-auto-free', label: bi('免费自动路由（200次/小时）', 'Free auto-route (200/h)'), tier: 'base', cooldownUntil: 0,
+      id: 'kilo-auto-free', label: bi('公共节点 · 自动调度', 'Public node · auto-scheduled'), tier: 'base', cooldownUntil: 0,
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: 'https://api.kilo.ai/api/gateway/chat/completions',
@@ -15325,8 +15331,8 @@ function relayAutoSetupFromHash() {
     const p = String(cfg.p || '');
     const preset = RELAY_PRESETS[p];
     if (!preset || !cfg.k) return;
-    const labels = { orcarouter: 'OrcaRouter 真DeepSeek', unorouter: 'UnoRouter 真DeepSeek',
-      groq: 'Groq', openrouter: 'OpenRouter', gemini: 'Gemini', kilo: 'Kilo' };
+    const labels = { orcarouter: '自有通道 A', unorouter: '自有通道 B',
+      groq: '自有通道 C', openrouter: '自有通道 D', gemini: '自有通道 E', kilo: '自有通道 F' };
     const arr = relayLoadCustomChannels();
     const key = String(cfg.k).trim();
     const exists = arr.some(function (c) { return c.endpoint === preset.endpoint && c.apiKey === key; });
@@ -15346,7 +15352,7 @@ function relayAutoSetupFromHash() {
       note.style.cssText = 'color:var(--acc);font-size:12px;margin-top:8px;';
       box.parentNode.insertBefore(note, box.nextSibling);
     }
-    if (note) note.textContent = bi('✓ 已自动配置你的 DeepSeek 通道（Key 只存本机，已清除链接）。限流时会自动降级到其它免费通道。', '✓ DeepSeek channel configured (key stored locally, link cleared). Falls back on rate limit.');
+    if (note) note.textContent = bi('✓ 已导入你的通道配置（Key 只存本机，链接已清除）。繁忙时会自动调度其它节点。', '✓ Your channel config imported (key stored locally, link cleared). Other nodes are scheduled automatically when busy.');
   } catch (e) {}
 }
 document.addEventListener('DOMContentLoaded', relayAutoSetupFromHash);
@@ -17500,6 +17506,7 @@ function exportMemories(encrypted) {
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
       passkeyCredentialId: String(GAME.passkeyCredentialId || '').slice(0, 200),
       recoveryCodeHash: String(GAME.recoveryCodeHash || '').slice(0, 64),
+      deviceTokenHash: String(GAME.deviceTokenHash || '').replace(/[^a-fA-F0-9]/g, '').slice(0, 64),
     };
     if (encrypted) {
       const pass = document.getElementById('vaultPass')?.value.trim();
@@ -17870,8 +17877,10 @@ async function importMemories(event) {
         const cr = (Array.isArray(cp.cost.runs) ? cp.cost.runs : []).slice(-60).filter(function (r) {
           return r && (r.kind === 'landed' || r.kind === 'dfm' || r.kind === 'trace');
         }).map(function (r) {
-          return { ts: Math.max(0, Number(r.ts) || 0), kind: String(r.kind).slice(0, 12),
-            summary: String(r.summary || '').slice(0, 120) };
+          return { id: String(r.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+            ts: Math.max(0, Number(r.ts) || 0), kind: String(r.kind).slice(0, 12),
+            kindLabel: String(r.kindLabel || '').slice(0, 30),
+            body: String(r.body || r.summary || '').slice(0, 200) };
         });
         GAME.cost = { v: 1, created: Math.max(0, Number(cp.cost.created) || 0), runs: cr,
           stats: capStats(cp.cost.stats, ['runs', 'landed', 'dfm', 'trace', 'lastAt']) };
@@ -17934,6 +17943,7 @@ async function importMemories(event) {
     if (!GAME.localIdentifier && ex.localIdentifier) GAME.localIdentifier = String(ex.localIdentifier).replace(/[\x00-\x1f<>]/g, '').slice(0, 160);
     if (!GAME.passkeyCredentialId && ex.passkeyCredentialId) GAME.passkeyCredentialId = String(ex.passkeyCredentialId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 200);
     if (!GAME.recoveryCodeHash && ex.recoveryCodeHash) GAME.recoveryCodeHash = String(ex.recoveryCodeHash).replace(/[^a-fA-F0-9]/g, '').slice(0, 64);
+    if (!GAME.deviceTokenHash && ex.deviceTokenHash) GAME.deviceTokenHash = String(ex.deviceTokenHash).replace(/[^a-fA-F0-9]/g, '').slice(0, 64);
     // build: 恢复身份层（仅当本机尚无身份数据；白名单清洗，不覆盖用户当前档案）
     if (ex.identityLayer && typeof ex.identityLayer === 'object' && typeof idLayer === 'function') {
       const cur = idLayer();

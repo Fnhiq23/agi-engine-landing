@@ -100,4 +100,5 @@ async def main():
     print(f"\n==== {passed}/{len(results)} PASS ====")
     return passed==len(results)
 
-asyncio.run(main())
+if not asyncio.run(main()):
+    raise SystemExit(1)
