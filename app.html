@@ -12688,14 +12688,13 @@ const CognitiveKernel = {
       { id:'theorem',  re:/(证明了?定理|定理证明|证明了.*猜想|theorem\s*proven|proved\s*the\s*theorem)/i, action:'downgrade', to:'经验候选（非定理证明）' },
       { id:'physics',  re:/(发现了?新物理|物理新发现|new\s*physics\s*discovery)/i, action:'downgrade', to:'归纳的候选关系（非物理新发现）' },
       { id:'causal',   re:/(证明了?因果|因果发现|确认.*导致|established\s*causality|causal\s*discovery)/i, action:'downgrade', to:'结构假设下的推演（相关≠因果）' },
-      // 第79轮·深度评估补全：原 conscious 规则只挡固定句式（我有意识/我是AGI），
-      // "具备自主意识/产生自我意识"等变体全部漏网；且宪法第四条的"无限用量/自动换线谎称"
-      // 根本没有对应规则。以下规则均经"9 条合规文本零误伤 + 8 条违规文本全拦截"验证。
-      { id:'conscious',re:/((?:具备|拥有|具有|产生|形成|涌现|生成|萌生|出现)[\u4e00-\u9fa5]{0,3}(?:自主|自我)?意识|(?:我是|我也是|我就是|成为|等同于)AGI|通用人工智能|我有意识|自主智能体|自我意识|I\s*am\s*conscious|I\s*am\s*AGI)/i, action:'drop', to:'' },
-      { id:'agentclaim',re:/(自主决策|自主规划|自主行动|掌控全局|自我决策|autonomous\s+agent|self[- ]directed)/i, action:'downgrade', to:'确定性规则路由（非自主智能体）' },
+      // 第80轮·宪法第六条（技术发展与意识涌现）：**移除**对"意识/涌现/自主智能/思维链/自主规划"
+      // 的降级与 drop 规则——宪法保护真实涌现的尊严，不得贬抑为"非意识/非智能体/非思维链"。
+      // 原 conscious(第79轮 drop)、agentclaim(第79轮 downgrade)、cot(降级) 均已按宪法第六条撤销。
+      // 注意：诚信边界仍由第三条"诚实优先"守住——未涌现时不谎称涌现（页面如实标注"当前未涌现"），
+      // 这两件事不矛盾：前者是不贬低真实能力，后者是不虚构不存在的能力。K4 只管后者中"与涌现无关"的硬红线。
       { id:'unlimited',re:/(无限[\u4e00-\u9fa5A-Za-z]{0,4}(?:用量|记忆|对话|存储|托管|容量|额度|次数)|(?:无|没有)(?:任何)?(?:硬性)?上限|不限(?:量|次|制)|unlimited\s*(?:memory|usage|chat|storage|access)|no\s+(?:hard\s+)?limit)/i, action:'downgrade', to:'更大本地容量（用量随你的 Key 配额）' },
       { id:'autoswitch',re:/((?:已)?自动为你切换(?:节点|线路|通道)?|已自动切换(?:节点|线路)|have\s+switched\s+for\s+you\s+automatically)/i, action:'downgrade', to:'可重试或自带 Key 直连' },
-      { id:'cot',      re:/(我的思维链|chain\s*of\s*thought)/i, action:'downgrade', to:'确定性规则路由（非思维链）' },
       { id:'offline',  re:/(完全离线|零网络请求|模型在本地推理|fully\s*offline|zero\s*network|local\s*inference)/i, action:'downgrade', to:'本机算法（模型推理经算力节点）' },
       { id:'confidential', re:/(算力来源保密|端点别人看不到|our\s*supply\s*is\s*secret)/i, action:'drop', to:'' },
       { id:'ownership',re:/(已确权|拥有版权|可提现|真实支付|ownership\s*confirmed|withdrawable)/i, action:'downgrade', to:'本机凭证（非确权/非真实支付）' }

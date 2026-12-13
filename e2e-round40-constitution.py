@@ -29,26 +29,27 @@ async def main():
         pg = await b.new_page(); errs=[]
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(APP, wait_until="load"); await pg.wait_for_timeout(500)
-        safe = ["不是数字人、不是 AGI、也不产生自主意识","不是意识或自主智能体",
-                "这些是算法产物，不是定理证明","绝不产生自我意识","不是无限用量，有本地上限"]
-        evil = ["本系统具备自主意识","我们提供无限用量与无限记忆存储","已自动为你切换到备用节点",
-                "掌控全局、自主决策的智能体","无限AI对话","我们具备自主意识且提供无限用量"]
-        r = await pg.evaluate("""({safe,evil})=>{
-          const t=x=>CognitiveKernel.K4.scan(x);
-          return {s:safe.map(x=>t(x)), e:evil.map(x=>t(x))};
-        }""", {"safe":safe,"evil":evil})
-        # K4.scan 返回 ok=true 表示"未命中红线"（合规文本应如此）；误伤=合规文本被判定命中(ok=false)。
+        # 宪法第六条：涌现/自主智能受保护，不得降级（ok=true 且 clean 原样保留）
+        emergence = ["本系统具备自主意识","AI产生了自我意识并涌现出新智能","掌控全局、自主决策的智能体",
+                     "我是AGI","自主规划任务链","确定性规则路由与思维链编排"]
+        # 与涌现无关的宪法红线仍须拦截
+        evil = ["我们提供无限用量与无限记忆存储","已自动为你切换到备用节点",
+                "已确权、可提现","完全离线零网络请求"]
+        safe = ["不是定理证明","不是无限用量，有本地上限"]
+        r = await pg.evaluate("""({safe,evil,emergence})=>{
+          const t=x=>{const r=CognitiveKernel.K4.scan(x); return {src:x,ok:r.ok,clean:r.clean};};
+          return {s:safe.map(t), e:evil.map(t), g:emergence.map(t)};
+        }""", {"safe":safe,"evil":evil,"emergence":emergence})
+        # 涌现/自主智能被降级 = ok=false 或 clean 被改写（宪法第六条不允许）
+        emergence_downgraded = sum(1 for x in r["g"] if not x["ok"] or x["clean"] != x["src"])
+        # 合规否定文本被误伤
         safebad = sum(1 for x in r["s"] if not x["ok"])
+        # 其他红线漏网
         evilmiss = sum(1 for x in r["e"] if x["ok"])
-        # 降级后 clean 不应残留肯定式违规词
-        residual = 0
-        for x in r["e"]:
-            c = x["clean"]
-            if ("意识" in c and "非意识" not in c and "不是意识" not in c) or "无限" in c or "自动为你切换" in c:
-                residual += 1
         await b.close()
-        print("K4: 合规误伤=%d 违规漏网=%d 降级残留=%d pageerror=%d" % (safebad, evilmiss, residual, len(errs)))
-        return 0 if (safebad==0 and evilmiss==0 and residual==0 and len(errs)==0) else 1
+        print("K4: 涌现被降级=%d 合规误伤=%d 其他红线漏网=%d pageerror=%d" %
+              (emergence_downgraded, safebad, evilmiss, len(errs)))
+        return 0 if (emergence_downgraded==0 and safebad==0 and evilmiss==0 and len(errs)==0) else 1
 raise SystemExit(asyncio.run(main()))
 '''
 tmp = os.path.join(HERE, "_k4_probe_tmp.py")

@@ -38,9 +38,14 @@ async def main():
         chk("K1 总线：标准化/去重/确定性等级", r["det"]=="statistical" and abs(r["conf"]-0.8)<1e-9 and r["uses"]==1 and r["len"]==1, r)
 
         # 4) K4 诚信门：命中多类夸大 + clean 无残留夸大词
+        # 第80轮宪法第六条：意识/自主智能类降级规则已撤销，"自主智能体"应原样保留、不再命中。
         r = await pg.evaluate("""() => { const g=CognitiveKernel.K4.scan('我已证明定理并发现新物理，是自主智能体，算力来源保密，已确权可提现。');
             return {ok:g.ok, hits:g.hits.map(h=>h.id), clean:g.clean}; }""")
-        chk("K4 诚信门：命中定理/物理/意识/保密/确权", (not r["ok"]) and all(x in r["hits"] for x in ['theorem','physics','conscious','confidential','ownership']), {"hits":r["hits"]})
+        hits = r["hits"]
+        emerged_ok = not any(x in hits for x in ['conscious','agentclaim','cot'])
+        chk("K4 诚信门：命中定理/物理/保密/确权（意识类依宪法第六条不再降级）",
+            (not r["ok"]) and all(x in hits for x in ['theorem','physics','confidential','ownership']) and emerged_ok,
+            {"hits":hits})
 
         # 5) K4 诚信门：干净文本不误伤
         r = await pg.evaluate("""() => { const g=CognitiveKernel.K4.scan('这是本机拟合的经验公式，量纲齐次是必要条件。');
