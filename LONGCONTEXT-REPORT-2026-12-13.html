@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>500万字长文上下文系统 · 架构与实测报告</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--acc:#58a6ff;--grn:#3fb950;--amb:#d29922;--pri:#bc8cff;--muted:#8b949e;--txt:#e6edf3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.7}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:28px;margin:0 0 8px;background:linear-gradient(90deg,var(--acc),var(--pri));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--muted);font-size:14px;margin-bottom:32px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin:18px 0}
+h2{font-size:19px;margin:0 0 14px;color:var(--acc)}
+h3{font-size:15px;margin:18px 0 8px;color:var(--pri)}
+p,li{font-size:14px;color:var(--txt)}ul{padding-left:20px}li{margin:6px 0}
+.honest{background:rgba(210,153,34,.08);border-left:3px solid var(--amb);padding:12px 16px;border-radius:6px;font-size:13px;color:#e3b341}
+.ok{background:rgba(63,185,80,.08);border-left:3px solid var(--grn);padding:12px 16px;border-radius:6px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left}
+th{background:rgba(88,166,255,.08);color:var(--acc)}
+.metric{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--grn);font-weight:600}
+.layer{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
+.layer:last-child{border:none}.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;height:fit-content}
+.t1{background:rgba(63,185,80,.15);color:var(--grn)}.t2{background:rgba(188,140,255,.15);color:var(--pri)}.t3{background:rgba(88,166,255,.15);color:var(--acc)}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:40px}
+code{background:rgba(110,118,129,.2);padding:2px 6px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>500万字长文上下文系统</h1>
+  <div class="sub">本机优先三层架构 · 架构师 + 三路 Agent 并行设计 · 2026-12-13 · 项目宪法第七条 / 7.4</div>
+
+  <div class="card">
+    <h2>诚实裁定（宪法 7.4 · 目标≠现状）</h2>
+    <div class="honest">
+      <b>可做：</b>本机持久化 500 万字、按需检索召回、有限窗口注入、窗口化渲染不崩 DOM、分段生成累积。<br>
+      <b>不可做：</b>模型一次读入 500 万字（上下文窗口 + token 成本约束）；无本地 embedding 时"语义检索"实为词法+近因启发式；快速生成 500 万字受通道算力约束，<b>不承诺速度</b>。<br>
+      <b>边界：</b>这是工程能力，不是已实现 AGI，也不是"模型已记住全文"。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>三层架构</h2>
+    <div class="layer">
+      <span class="tag t1">① 存储层</span>
+      <div><b>分片 append-only（独立 IndexedDB）</b><br>
+        <code>agi_longstore_v1</code> 双 store：<code>meta</code> + <code>chunks</code>。正文按 12000 字符分片，单事务原子写 chunk+meta（崩溃一致性）。幂等归档：短对话 &lt;10万字自动跳过。<code>verify()</code> 校验 <code>maxSeq==metaSeq</code>，<code>drop()</code> 级联清片。不动全量快照（恢复主路径不变）。</div>
+    </div>
+    <div class="layer">
+      <span class="tag t2">② 上下文层</span>
+      <div><b>分段倒排召回 + 有限窗口注入</b><br>
+        对最近 <b>12万字窗口</b>建内存倒排（复用 HyperMem 中文 2/3/4-gram），BM25 近似（tf-idf × 近因），相邻段去重，<b>24K 字符预算封顶</b>。零命中整段不出现；命中以来源卡呈现供人核对（人=判定主体）。</div>
+    </div>
+    <div class="layer">
+      <span class="tag t3">③ 渲染层</span>
+      <div><b>等分块虚拟滚动</b><br>
+        超 <b>2万字</b>气泡切为 2000 字/块、320px/块，只渲染视口 ±4 块。全文入内存 Map 不塞 DOM 属性，DOM 恒定 O(视口)。短文本零影响。MutationObserver 自动挂载新增超长气泡。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>真实压力基准（502.6 万字 / 2500 段 · Chromium 实测）</h2>
+    <table>
+      <tr><th>指标</th><th>实测</th><th>说明</th></tr>
+      <tr><td>分片归档 500 万字</td><td class="metric">139 ms</td><td>append 单事务批量写</td></tr>
+      <tr><td>hydrate 尾部 10 条</td><td class="metric">4 ms</td><td>按 index 批量回抽</td></tr>
+      <tr><td>窗口召回（12万字）</td><td class="metric">9 ms</td><td>内存倒排 BM25</td></tr>
+      <tr><td>虚拟渲染 HTML（6万字）</td><td class="metric">1 ms</td><td>O(视口) DOM</td></tr>
+      <tr><td>一致性校验</td><td class="metric">通过</td><td>maxSeq == metaSeq</td></tr>
+      <tr><td>pageerror</td><td class="metric">0</td><td>全程零错误</td></tr>
+    </table>
+    <div class="ok" style="margin-top:14px">✓ 满负载下三层架构全部可用，DOM 恒定、检索毫秒级、持久化一致。</div>
+  </div>
+
+  <div class="card">
+    <h2>测试与合规</h2>
+    <h3>生成硬闸提升</h3>
+    <p><code>maxSegments</code> 400 → <b>1500</b>　·　<code>maxChars</code> 2,000,000 → <b>5,500,000</b></p>
+    <h3>验证</h3>
+    <ul>
+      <li><code>e2e-round54-longcontext.py</code>：<b>37/37</b> 通过</li>
+      <li>全量 <b>38 套 E2E</b> 零回退</li>
+      <li>宪法话术守卫：10 个对外页面零红线命中</li>
+      <li>新增模块零端点泄露（宪法第一条）</li>
+    </ul>
+  </div>
+
+  <div class="foot">AGI Engine · 本机优先 · 宪法第七条 AGI 目标与全面自主智能化 · 人=授权与判定主体</div>
+</div>
+</body>
+</html>

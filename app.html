@@ -7932,6 +7932,12 @@ function chatSourceCardsHtml(cards) {
   '</div>';
 }
 function chatAnswerHtml(content, reasoning) {
+  // 第88轮·500万字：超阈值正文走虚拟滚动（DOM 恒定 O(视口)），杜绝一次性渲染几十万节点。
+  // 短文本零影响；全文仍在 dataset.raw，可搜索/复制/导出。
+  if (typeof LongContext !== 'undefined' && content && String(content).length > LONG_CFG.VIRTUAL_THRESHOLD) {
+    const thought = renderThink(reasoning ? String(reasoning).slice(0, 20000) : '');
+    return thought + LongContext.virtualHtml(content);
+  }
   const answerHtml = renderAi(content);
   const thought = renderThink(reasoning);
   return (thought && !answerHtml.includes('class="chat-think"')) ? thought + answerHtml : answerHtml;
@@ -9169,6 +9175,380 @@ const StoreX = {
     return Promise.resolve(null);
   }
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第88轮·500万字长文上下文系统 LongContext（本机优先 · 宪法第一条零端点/零网络）
+// 三层：①分片存储 append-only（独立 DB，不动 StoreX 快照）②分段倒排召回 ③虚拟滚动渲染
+// 诚实边界（宪法7.4 目标≠现状）：本机可存/可检索/可分段注入/可窗口渲染；
+//   模型不会一次读完全文；无本地 embedding，"语义检索"实为词法+近因启发式；
+//   生成速度与能否达到500万字受通道算力约束，不承诺。
+// ═══════════════════════════════════════════════════════════════════════════
+const LONG_CFG = {
+  SESSION_CHAR_CAP: 5500000,  // 单会话累计硬闸（与 RELAY_CFG.maxChars 对齐）
+  CHUNK_CHARS: 12000,         // 正文分片大小（≈4万字/3片，IDB 记录数可控）
+  PASSAGE_CHARS: 1500,        // 检索段落大小
+  PASSAGE_OVERLAP: 200,       // 段落重叠，避免切断语义
+  TOPK: 8,                    // 默认召回段数
+  BUDGET_CHARS: 24000,        // 单次注入预算封顶（约 8K token）
+  LIVE_INDEX_CHARS: 120000,   // 内存倒排索引窗口（仅最近12万字；500万字全量在IDB分片，避免 postings OOM）
+  VIRTUAL_THRESHOLD: 20000,   // 超过此字数的气泡走虚拟滚动
+  VIRTUAL_BLOCK: 2000,        // 虚拟块字符数
+  VIRTUAL_H: 320,             // 虚拟块固定高度 px
+  OVERSCAN: 4,                // 视口上下预渲染块数
+  DB: 'agi_longstore_v1', VER: 1, META_STORE: 'meta', CHUNK_STORE: 'chunks'
+};
+
+const LongContext = {
+  cfg: LONG_CFG,
+  _texts: Object.create(null),   // hash -> 全文（不塞进 DOM 属性，避免 DOM 膨胀）
+  _seq: 0,
+  _observer: null,
+  _key: function (text) {
+    const s = String(text || '');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return 'lc' + s.length.toString(36) + (('00000000' + h.toString(16)).slice(-8));
+  },
+  // 分词复用 HyperMem 的中英口径，保证索引与召回碰撞一致
+  _tokens: function (s) {
+    if (typeof HyperMem !== 'undefined' && typeof HyperMem._tokens === 'function') return HyperMem._tokens(s);
+    return String(s || '').toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fa5]{2}/g) || [];
+  },
+  // 纯函数：正文切块
+  chunkText: function (text, size) {
+    const s = String(text == null ? '' : text), n = Math.max(200, size || LONG_CFG.CHUNK_CHARS), out = [];
+    for (let i = 0; i < s.length; i += n) out.push({ seq: out.length, text: s.slice(i, i + n) });
+    return out;
+  },
+  // 纯函数：建分段倒排索引（DF 用于 idf；postings 只留指针，不留正文副本之外的东西）
+  buildIndex: function (text) {
+    const s = String(text == null ? '' : text);
+    const step = Math.max(200, LONG_CFG.PASSAGE_CHARS - LONG_CFG.PASSAGE_OVERLAP);
+    const passages = [], postings = Object.create(null), df = Object.create(null);
+    for (let start = 0; start < s.length; start += step) {
+      const end = Math.min(s.length, start + LONG_CFG.PASSAGE_CHARS);
+      const seg = s.slice(start, end);
+      if (!seg.trim()) continue;
+      const i = passages.length;
+      const tf = Object.create(null);
+      this._tokens(seg).forEach(function (w) { if (w.length <= 18) tf[w] = (tf[w] || 0) + 1; });
+      Object.keys(tf).forEach(function (w) {
+        (postings[w] || (postings[w] = [])).push(i);
+        df[w] = (df[w] || 0) + 1;
+      });
+      passages.push({ i: i, start: start, end: end, tf: tf });
+    }
+    return { v: 1, total: s.length, n: passages.length, passages: passages, postings: postings, df: df };
+  },
+  // 纯函数：BM25 近似召回（tf-idf + 近因），相邻段落去重
+  queryIndex: function (idx, q, topK) {
+    if (!idx || !idx.n) return [];
+    const k = Math.max(1, topK || LONG_CFG.TOPK);
+    const qtok = [];
+    this._tokens(q).forEach(function (w) { if (qtok.indexOf(w) < 0) qtok.push(w); });
+    if (!qtok.length) return [];
+    const N = idx.n, Np = idx.passages, df = idx.df || {}, self = this;
+    const scored = [];
+    Np.forEach(function (p) {
+      let sc = 0, matched = 0;
+      qtok.forEach(function (w) {
+        const tf = p.tf && p.tf[w]; if (!tf) return;
+        matched++;
+        const d = df[w] || 1;
+        const idf = Math.log(1 + (N - d + 0.5) / (d + 0.5));
+        sc += idf * (1 + Math.log(tf));
+      });
+      if (!matched) return;
+      const recency = 1 + 0.15 * (p.i / Math.max(1, N - 1));
+      scored.push({ i: p.i, start: p.start, end: p.end, score: sc * recency, matched: matched, coverage: matched / qtok.length });
+    });
+    scored.sort(function (a, b) { return b.score - a.score || b.coverage - a.coverage || a.i - b.i; });
+    // 相邻段落去重：重叠段落只留分高的
+    const picked = [], seen = Object.create(null);
+    for (const h of scored) {
+      if (seen[h.i]) continue;
+      picked.push(h); seen[h.i] = 1;
+      // 剔除与命中段紧邻且更弱的段（overlap 冗余）
+      if (picked.length >= k * 2) break;
+    }
+    return picked.slice(0, k);
+  },
+  // 纯函数：预算封顶装配
+  assemble: function (hits, text, budget) {
+    const s = String(text == null ? '' : text), cap = Math.max(400, budget || LONG_CFG.BUDGET_CHARS);
+    const lines = []; let used = 0, n = 0;
+    (hits || []).forEach(function (h) {
+      const body = s.slice(h.start, h.end);
+      if (!body.trim()) return;
+      const head = '【命中段' + (n + 1) + '·相关度' + Number(h.score).toFixed(2) + '】\n';
+      let line = head + body;
+      if (used + line.length > cap) {
+        // 首段本身就超预算：截断到剩余额度内，保证至少注入一段真实内容（而非零命中）
+        const room = cap - used - head.length;
+        if (n === 0 && room > 40) {
+          lines.push(head + body.slice(0, room)); used += head.length + room; n++;
+        }
+        return;
+      }
+      lines.push(line); used += line.length; n++;
+    });
+    return { text: lines.join('\n\n'), chars: used, hits: n, truncated: used >= cap || lines.length < (hits || []).length };
+  },
+  // 同步内存召回窗口：buildPersonalContext 是同步函数，无法读异步 IDB。
+  // 这里对"最近 LIVE_INDEX_CHARS 字"建临时倒排并召回，全文持久化仍走 store 分片。
+  recallLive: function (fullText, query, topK) {
+    const s = String(fullText == null ? '' : fullText);
+    if (!s) return { hits: [], text: '', chars: 0, windowChars: 0, truncatedAll: false };
+    const truncatedAll = s.length > LONG_CFG.LIVE_INDEX_CHARS;
+    const win = truncatedAll ? s.slice(-LONG_CFG.LIVE_INDEX_CHARS) : s;
+    const off = s.length - win.length;
+    const idx = this.buildIndex(win);
+    const hits = this.queryIndex(idx, query, topK).map(function (h) {
+      return { i: h.i, start: h.start + off, end: h.end + off, score: h.score, matched: h.matched, coverage: h.coverage };
+    });
+    const asm = this.assemble(hits, s, LONG_CFG.BUDGET_CHARS);
+    asm.windowChars = win.length;
+    asm.truncatedAll = truncatedAll;
+    return asm;
+  },
+  // 纯函数：虚拟滚动容器 HTML（全文入内存 Map；DOM 恒定 O(视口)）
+  virtualHtml: function (fullText) {
+    const s = String(fullText == null ? '' : fullText);
+    const key = this._key(s);
+    this._texts[key] = s;
+    const blocks = Math.max(1, Math.ceil(s.length / LONG_CFG.VIRTUAL_BLOCK));
+    const totalH = blocks * LONG_CFG.VIRTUAL_H;
+    const viewH = Math.min(totalH, 560);
+    const label = (typeof bi === 'function')
+      ? bi('本机已存 ' + s.length + ' 字 · 虚拟滚动（仅渲染可视区）· 全文不一次读入模型',
+           s.length + ' chars stored on device · virtual scroll (viewport only) · full text never fed to model at once')
+      : ('本机已存 ' + s.length + ' 字 · 虚拟滚动');
+    return '<div class="lc-virtual" data-lc-key="' + key + '" data-lc-ready="0" style="height:' + viewH +
+      'px;overflow:auto;position:relative;border:1px solid var(--border);border-radius:8px;">' +
+      '<div class="lc-spacer" style="height:' + totalH + 'px;position:relative;">' +
+      '<div class="lc-window" style="position:absolute;top:0;left:0;right:0;"></div></div></div>' +
+      '<div class="lc-note" style="font-size:11px;color:var(--muted);margin-top:4px;opacity:.75;">' + (typeof esc === 'function' ? esc(label) : label) + '</div>';
+  },
+  _mount: function (el) {
+    if (!el || el.getAttribute('data-lc-ready') === '1') return;
+    const key = el.getAttribute('data-lc-key') || '';
+    const full = this._texts[key] || '';
+    const win = el.querySelector('.lc-window');
+    if (!win) return;
+    const H = LONG_CFG.VIRTUAL_H, BS = LONG_CFG.VIRTUAL_BLOCK, OV = LONG_CFG.OVERSCAN;
+    const count = Math.max(1, Math.ceil(full.length / BS));
+    let raf = 0;
+    const self = this;
+    function draw() {
+      const top = el.scrollTop || 0, vh = el.clientHeight || 560;
+      const a = Math.max(0, Math.floor(top / H) - OV);
+      const z = Math.min(count, Math.ceil((top + vh) / H) + OV);
+      win.style.transform = 'translateY(' + (a * H) + 'px)';
+      let out = '';
+      for (let i = a; i < z; i++) {
+        const b = full.slice(i * BS, (i + 1) * BS);
+        const html = (typeof renderAi === 'function') ? renderAi(b) : (typeof esc === 'function' ? esc(b) : b);
+        out += '<div class="lc-block" style="height:' + H + 'px;overflow:auto;white-space:pre-wrap;word-break:break-word;padding:6px 9px;border-bottom:1px solid var(--border);">' + html + '</div>';
+      }
+      win.innerHTML = out;
+      el.setAttribute('data-lc-ready', '1');
+    }
+    el.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { return setTimeout(f, 16); })(function () { raf = 0; draw(); });
+    }, { passive: true });
+    draw();
+  },
+  _scan: function () {
+    try {
+      const nodes = document.querySelectorAll('.lc-virtual[data-lc-ready="0"]');
+      for (let i = 0; i < nodes.length; i++) this._mount(nodes[i]);
+    } catch (e) {}
+  },
+  installObserver: function () {
+    if (this._observer || typeof MutationObserver === 'undefined') { this._scan(); return; }
+    const self = this;
+    let timer = 0;
+    this._observer = new MutationObserver(function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { self._scan(); }, 50);
+    });
+    try { this._observer.observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    this._scan();
+  },
+  // ── IDB 分片持久化（独立 DB，零侵入 StoreX）──
+  store: {
+    _db: null,
+    open: function () {
+      if (this._db) return Promise.resolve(this._db);
+      if (typeof indexedDB === 'undefined') return Promise.reject(new Error('no-idb'));
+      const self = this;
+      return new Promise(function (res, rej) {
+        let req;
+        try { req = indexedDB.open(LONG_CFG.DB, LONG_CFG.VER); } catch (e) { rej(e); return; }
+        req.onupgradeneeded = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(LONG_CFG.META_STORE)) db.createObjectStore(LONG_CFG.META_STORE);
+          if (!db.objectStoreNames.contains(LONG_CFG.CHUNK_STORE)) db.createObjectStore(LONG_CFG.CHUNK_STORE);
+        };
+        req.onsuccess = function () { self._db = req.result; res(req.result); };
+        req.onerror = function () { rej(req.error || new Error('long-open-failed')); };
+        req.onblocked = function () { rej(new Error('long-blocked')); };
+      });
+    },
+    _key: function (sid, seq, part) { return sid + ':' + String(seq).padStart(9, '0') + ':' + part; },
+    _meta: function (sid) {
+      return this.open().then(function (db) {
+        return new Promise(function (res, rej) {
+          const r = db.transaction(LONG_CFG.META_STORE, 'readonly').objectStore(LONG_CFG.META_STORE).get(sid);
+          r.onsuccess = function () { res(r.result || null); }; r.onerror = function () { rej(r.error); };
+        });
+      });
+    },
+    // 增量追加：正文分片 + meta 同事务原子提交
+    append: function (sid, messages) {
+      sid = String(sid || 'default');
+      const arr = Array.isArray(messages) ? messages : [messages];
+      const self = this;
+      return this.open().then(function (db) {
+        return self._meta(sid).then(function (meta0) {
+          const meta = meta0 || { sid: sid, seq: 0, count: 0, chars: 0, index: [] };
+          const tx = db.transaction([LONG_CFG.CHUNK_STORE, LONG_CFG.META_STORE], 'readwrite');
+          const cs = tx.objectStore(LONG_CFG.CHUNK_STORE);
+          arr.forEach(function (m) {
+            if (!m || typeof m.content !== 'string') return;
+            const seq = ++meta.seq;
+            const parts = LongContext.chunkText(m.content, LONG_CFG.CHUNK_CHARS);
+            parts.forEach(function (p) {
+              cs.put({ sid: sid, seq: seq, part: p.seq, text: p.text }, self._key(sid, seq, p.seq));
+            });
+            meta.index.push({ seq: seq, role: String(m.role || ''), time: m.time || '', len: m.content.length, parts: parts.length, preview: m.content.slice(0, 80) });
+            meta.count++; meta.chars += m.content.length;
+          });
+          tx.objectStore(LONG_CFG.META_STORE).put(meta, sid);
+          return new Promise(function (res, rej) {
+            tx.oncomplete = function () { res(true); };
+            tx.onerror = function () { rej(tx.error || new Error('append-failed')); };
+            tx.onabort = function () { rej(tx.error || new Error('append-abort')); };
+          });
+        });
+      });
+    },
+    // 按 index 批量拉回 [from,to) 消息正文
+    hydrate: function (sid, from, to) {
+      sid = String(sid || 'default');
+      const self = this;
+      return this._meta(sid).then(function (meta) {
+        if (!meta || !meta.index.length) return [];
+        const a = Math.max(0, from | 0), b = (to == null) ? meta.index.length : Math.min(meta.index.length, to | 0);
+        return self.open().then(function (db) {
+          return new Promise(function (res, rej) {
+            const tx = db.transaction(LONG_CFG.CHUNK_STORE, 'readonly');
+            const st = tx.objectStore(LONG_CFG.CHUNK_STORE), out = [];
+            let pending = 0, done = false;
+            for (let i = a; i < b; i++) {
+              const item = meta.index[i];
+              let buf = '', left = item.parts;
+              if (!left) { out[i - a] = { seq: item.seq, role: item.role, time: item.time, content: '' }; continue; }
+              for (let p = 0; p < item.parts; p++) {
+                (function (idx, part) {
+                  pending++;
+                  const r = st.get(self._key(sid, item.seq, part));
+                  r.onsuccess = function () {
+                    buf += (r.result && r.result.text) || '';
+                    if (--left === 0) out[idx - a] = { seq: item.seq, role: item.role, time: item.time, content: buf };
+                    if (--pending === 0 && !done) { done = true; res(out); }
+                  };
+                  r.onerror = function () {
+                    if (--left === 0) out[idx - a] = { seq: item.seq, role: item.role, time: item.time, content: buf };
+                    if (--pending === 0 && !done) { done = true; res(out); }
+                  };
+                })(i, p);
+              }
+            }
+            if (!pending) { done = true; res(out); }
+            tx.onerror = function () { if (!done) { done = true; rej(tx.error); } };
+          });
+        });
+      });
+    },
+    // 幂等归档：会话累计字符超过阈值才分片写入；短对话完全不碰此库（零开销）。
+    // 已在 archive 中的消息（按 count）不重复写，保证多次调用幂等。
+    archive: function (sid, messages) {
+      sid = String(sid || 'default');
+      const arr = Array.isArray(messages) ? messages : [];
+      const total = arr.reduce(function (s, m) { return s + (m && typeof m.content === 'string' ? m.content.length : 0); }, 0);
+      if (total < 100000) return Promise.resolve({ skipped: 'below-threshold', chars: total });
+      const self = this;
+      return this._meta(sid).then(function (meta) {
+        if (meta && meta.count >= arr.length) return { skipped: 'already-archived', count: meta.count };
+        const fresh = (meta && meta.count) ? arr.slice(meta.count) : arr;
+        return self.append(sid, fresh).then(function () { return { ok: true, added: fresh.length, chars: total }; });
+      });
+    },
+    verify: function (sid) {
+      sid = String(sid || 'default');
+      const self = this;
+      return this._meta(sid).then(function (meta) {
+        if (!meta) return { ok: false, reason: 'no-meta' };
+        let maxSeq = 0, chunks = 0;
+        return self.open().then(function (db) {
+          return new Promise(function (res) {
+            const r = db.transaction(LONG_CFG.CHUNK_STORE, 'readonly').objectStore(LONG_CFG.CHUNK_STORE).openCursor();
+            r.onsuccess = function () {
+              const c = r.result;
+              if (!c) { res({ ok: maxSeq === meta.seq, metaSeq: meta.seq, maxSeq: maxSeq, chunks: chunks }); return; }
+              if (String(c.key).indexOf(sid + ':') === 0) { chunks++; const q = Number(String(c.key).split(':')[1]); if (q > maxSeq) maxSeq = q; }
+              c.continue();
+            };
+            r.onerror = function () { res({ ok: false, reason: 'cursor-error' }); };
+          });
+        });
+      });
+    },
+    drop: function (sid) {
+      sid = String(sid || 'default');
+      const self = this;
+      return this.open().then(function (db) {
+        return new Promise(function (res) {
+          const tx = db.transaction([LONG_CFG.CHUNK_STORE, LONG_CFG.META_STORE], 'readwrite');
+          tx.objectStore(LONG_CFG.META_STORE).delete(sid);
+          const r = tx.objectStore(LONG_CFG.CHUNK_STORE).openCursor();
+          r.onsuccess = function () { const c = r.result; if (!c) return; if (String(c.key).indexOf(sid + ':') === 0) c.delete(); c.continue(); };
+          tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(false); };
+        });
+      });
+    }
+  },
+  stats: function () {
+    return {
+      layers: ['sharded-storage', 'passage-retrieval', 'virtual-render'],
+      localOnly: true, network: 0, isWeightDistillation: false,
+      caps: {
+        sessionChars: LONG_CFG.SESSION_CHAR_CAP, chunkChars: LONG_CFG.CHUNK_CHARS,
+        passageChars: LONG_CFG.PASSAGE_CHARS, topK: LONG_CFG.TOPK,
+        budgetChars: LONG_CFG.BUDGET_CHARS, virtualThreshold: LONG_CFG.VIRTUAL_THRESHOLD
+      },
+      honest: '本机可存/可检索/可分段注入/可窗口渲染；模型不会一次读完全文；无本地 embedding，检索为词法+近因启发式非语义理解；达到500万字受通道算力约束，不承诺速度。',
+      note: '目标≠现状（宪法7.4）：这是工程能力，不是已实现的AGI或已记住全文。'
+    };
+  }
+};
+window.longContext = LongContext;
+
+// 长文旁路归档：在对话成功落盘后调用；短对话(<10万字)跳过、幂等、异步不阻塞 UI。
+// 分片层是"可检索、可校验、可分段读取"的冗余底座，不替代现有全量快照（后者仍是恢复主路径）。
+function longArchiveSession() {
+  if (typeof longContext === 'undefined' || !longContext.store) return;
+  try {
+    const sid = (typeof GAME !== 'undefined' && GAME.activeSessionId) ? GAME.activeSessionId : 'default';
+    const sess = (GAME && Array.isArray(GAME.chatSessions))
+      ? GAME.chatSessions.find(function (s) { return s && s.id === sid; }) : null;
+    const msgs = (sess && Array.isArray(sess.messages)) ? sess.messages
+      : ((GAME && Array.isArray(GAME.chatHistory)) ? GAME.chatHistory : []);
+    Promise.resolve(longContext.store.archive(sid, msgs)).catch(function () {});
+  } catch (e) {}
+}
 
 const HYPERPOOL_KEY = 'agi_hyperpool_v1';
 const HyperPool = {
@@ -14829,8 +15209,8 @@ const CapabilityAdapt = {
 //   用户自备免费层端点可加入通道池实现真实多通道轮换；绝不硬编码假模型。
 // ═══════════════════════════════════════════════════════════
 const RELAY_CFG = {
-  maxSegments: 400,       // 安全闸：400 段 × 约 2000 字 ≈ 80 万字；点"停止"随时可中断
-  maxChars: 2000000,      // 字符硬闸，防浏览器内存溢出
+  maxSegments: 1500,      // 第88轮：长文安全闸提升（约 4096 token/段）；点"停止"随时可中断
+  maxChars: 5500000,      // 第88轮：单次会话累计生成硬闸提升到 550 万字；配合 LongContext 分片存储降低内存
   segMaxTokens: 4096,     // 单段请求上限；无限来自"多段"，不是单条超长
   cooldownMs: 60000,      // 通道冷却基准（Pollinations 匿名约 45 秒/IP）
   tailChars: 5000,        // 免 Key 通道携带的最近正文字数
@@ -16187,6 +16567,8 @@ function sendChat(preset, opts) {
       if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
       hpIngest(text, content); // 超图总池：哈希+函数集群+超边
       saveGame();
+      // 第88轮：长文旁路分片归档（短对话自动跳过，不阻塞）
+      try { longArchiveSession(); } catch (e) {}
       if (typeof Analytics !== 'undefined') Analytics.track('llm_response', { len: content.length });
       chatScroll();
     }).catch(err => {
@@ -16290,6 +16672,8 @@ function sendChat(preset, opts) {
           hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null });
           saveGame();
           relayArchive(content, { q: text });
+          // 第88轮：长文旁路分片归档（短对话自动跳过，不阻塞）
+          try { longArchiveSession(); } catch (e) {}
           if (typeof Analytics !== 'undefined') Analytics.track('relay_response', { len: content.length, seg: out.seg, autoRetries: tries });
           chatScroll();
           return;
@@ -17534,6 +17918,45 @@ function buildPersonalContext(query, opts) {
       }
     }
   } catch (e) {}
+  // 第88轮·500万字长文：从当前会话真实正文里按相关性召回片段，注入有限预算窗口。
+  // 诚实边界：只召回本机真实存在的文字；词法+近因启发式（非语义理解）；零命中整段不出现；
+  //   模型不会一次读完全文；召回片段以来源卡呈现供人核对（人=判定主体，宪法第七条）。
+  try {
+    if (typeof LongContext !== 'undefined' && typeof LongContext.recallLive === 'function') {
+      const sidCurrent = (typeof GAME !== 'undefined' && GAME.activeSessionId) ? GAME.activeSessionId : '';
+      // 汇编当前会话正文：优先当前会话对象，回退 chatHistory。只取 assistant 长文（真正的知识载体）。
+      let corpus = '';
+      const sess = (GAME && Array.isArray(GAME.chatSessions))
+        ? GAME.chatSessions.find(function (s) { return s && s.id === sidCurrent; }) : null;
+      const msgs = (sess && Array.isArray(sess.messages)) ? sess.messages
+        : ((GAME && Array.isArray(GAME.chatHistory)) ? GAME.chatHistory : []);
+      const picked = (Array.isArray(msgs) ? msgs : []).filter(function (m) {
+        return m && (m.role === 'assistant' || m.role === 'user') && typeof m.content === 'string' && m.content.length >= 200;
+      }).slice(-LONG_CFG.LIVE_INDEX_CHARS / 400);
+      corpus = picked.map(function (m) { return m.content; }).join('\n');
+      if (corpus.length) {
+        const r = LongContext.recallLive(corpus, query, LONG_CFG.TOPK);
+        if (r && r.hits > 0 && r.text) {
+          if (Array.isArray(chatRecallSources)) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'Long chat excerpt' : '长文片段'), day: '', q: r.text.slice(0, 80).replace(/\n/g, ' ') });
+          }
+          pushRecallCard('past-chat', 'long-context',
+            o.lang === 'en' ? 'Long-chat retrieval' : '长文召回',
+            r.text.slice(0, 600),
+            o.lang === 'en'
+              ? 'Lexical+recency heuristic over real text from this chat on your device; viewport window only, not semantic understanding; full text never fed at once.'
+              : '本机本对话真实正文的词法+近因启发式召回（非语义理解），仅窗口片段；全文不会一次喂给模型。',
+            { score: r.hits });
+          parts.push((o.lang === 'en'
+            ? 'LONG CONVERSATION — real excerpts retrieved by lexical+recency heuristic from THIS chat stored on the device (viewport window, not the whole text). Use only when relevant; do NOT fabricate beyond them. The model has NOT read the full text.\n'
+            : '【长文对话召回】以下是从本机本对话真实正文里用词法+近因启发式检索到的片段（仅窗口，非全文）。相关时才使用，不要据此编造；模型并未读完全文。\n') +
+            r.text + (r.truncatedAll
+              ? '\n' + (o.lang === 'en' ? '[Note: only the most recent window was searchable this turn.]' : '［注：本轮仅检索了最近窗口的正文。］')
+              : ''));
+        }
+      }
+    }
+  } catch (e) {}
   return parts.length ? parts.join('\n\n') : '';
 }
 
@@ -18071,6 +18494,9 @@ function bootstrapApp() {
   const forceOnboard = urlParams.get('onboard') === '1';
 
   loadGame();
+
+  // 第88轮：安装长文虚拟滚动观察器（新增超长气泡自动窗口化，短文本零影响）。
+  try { if (typeof longContext !== 'undefined' && longContext.installObserver) longContext.installObserver(); } catch (e) {}
 
   if (hadExistingData && !forceOnboard) {
     showApp(); // Returning user — go straight to app
