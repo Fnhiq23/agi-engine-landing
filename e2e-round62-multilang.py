@@ -29,8 +29,9 @@ async def main():
           btns:document.querySelectorAll('#langMenu button').length,
           names:[...document.querySelectorAll('#langMenu button')].map(b=>b.textContent)
         })""")
-        chk('菜单渲染14语言', menu['btns']==14, menu['btns'])
-        chk('语言名称正确', menu['names']==EXPECT_NAMES, menu['names'])
+        # 第63轮扩展到40语言后，旧断言改为前向兼容：至少含原14语言
+        chk('菜单至少14语言', menu['btns']>=14, menu['btns'])
+        chk('原14语言名称正确', all(n in menu['names'] for n in EXPECT_NAMES), menu['names'][:14])
         # 菜单可滚动（防小屏溢出）
         ov=await pg.evaluate("()=>getComputedStyle(document.getElementById('langMenu')).overflowY")
         chk('菜单可滚动', ov=='auto', ov)
