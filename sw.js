@@ -3,9 +3,10 @@
  *        静态资源 stale-while-revalidate；离线时回退缓存，无缓存回退 index/app。
  * 版本：CACHE 版本号递增即触发 activate 清理旧缓存（见 app.html 注册的 reg.update()）。
  *       v53：撤销第65轮"按需语言包"，官网恢复 60 语种全内联（一点即到，无下载延迟）。
+ *       v54：第68轮全项目 VI 迁移——Logo/图标/启动图/社交卡换新 VI 几何，配色归一到 VI token。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v53';
+const CACHE = 'agi-engine-v54';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

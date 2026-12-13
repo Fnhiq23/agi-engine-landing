@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" width="560" height="120" role="img" aria-label="AGI Engine 记忆只留在你的设备">
   <rect width="560" height="120" rx="18" fill="#071816"/>
   <g transform="translate(28,28)">
-    <rect width="64" height="64" rx="14" fill="#071816"/>
-    <rect x="7" y="7" width="50" height="50" rx="12" fill="none" stroke="#00e5a0" stroke-width="3"/>
-    <path d="M32 32L32 17M32 32L19 42M32 32L45 42" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
-    <circle cx="32" cy="32" r="8" fill="#00e5a0"/>
-    <circle cx="32" cy="32" r="3" fill="#071816"/>
-    <circle cx="32" cy="16" r="3.5" fill="#38bdf8"/>
-    <circle cx="19" cy="43" r="3.5" fill="#38bdf8"/>
-    <circle cx="45" cy="43" r="3.5" fill="#38bdf8"/>
+    <line x1="32.00" y1="22.50" x2="32.00" y2="17.00" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="40.23" y1="36.75" x2="44.99" y2="39.50" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <line x1="23.77" y1="36.75" x2="19.01" y2="39.50" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+  <circle cx="32.0" cy="32.0" r="10.0" fill="#00E5A0"/>
+  <circle cx="32.0" cy="32.0" r="4.5" fill="#071816"/>
+  <circle cx="32.0" cy="32.0" r="1.8" fill="#00E5A0"/>
+  <circle cx="32.00" cy="13.00" r="3.5" fill="#38BDF8"/>
+  <circle cx="48.45" cy="41.50" r="3.5" fill="#38BDF8"/>
+  <circle cx="15.55" cy="41.50" r="3.5" fill="#38BDF8"/>
   </g>
-  <text x="120" y="58" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="40" font-weight="700" letter-spacing="1">AGI <tspan fill="#00e5a0">Engine</tspan></text>
-  <text x="121" y="86" fill="#9fbdb6" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" letter-spacing="2">记忆只留在你的设备</text>
+  <text x="120" y="59" fill="#E8EEF4" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif" font-size="38" font-weight="750" letter-spacing="0.5">AGI <tspan fill="#00E5A0">Engine</tspan></text><text x="121" y="86" fill="#8B9BAB" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif" font-size="14" letter-spacing="2">MEMORY STAYS YOURS · 记忆只留在你的设备</text>
 </svg>
