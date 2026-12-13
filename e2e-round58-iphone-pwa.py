@@ -107,7 +107,9 @@ async def main():
 
         # ── E. SW 版本与缓存清单 ──
         sw = open(os.path.join(BASE, "sw.js"), encoding="utf-8").read()
-        chk("SW 版本升至 v51", "agi-engine-v51" in sw)
+        import re as _re
+        _mv = _re.search(r"agi-engine-v(\d+)", sw)
+        chk("SW 版本 >= v51", bool(_mv) and int(_mv.group(1)) >= 51, _mv.group(0) if _mv else "未找到版本")
         chk("SW 缓存主屏图标", "apple-touch-icon-180.png" in sw)
 
         # ── F. 宪法零端点：head 新增标签不含算力端点 ──

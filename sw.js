@@ -2,9 +2,11 @@
  * 策略：应用壳 network-first（保证更新即时，避免历史"锁在旧版"），
  *        静态资源 stale-while-revalidate；离线时回退缓存，无缓存回退 index/app。
  * 版本：CACHE 版本号递增即触发 activate 清理旧缓存（见 app.html 注册的 reg.update()）。
+ * 语言包：官网 60 语种改为按需加载（i18n/<code>.js，首屏仅内联 zh-CN/en）；这些同源 .js
+ *         走下方 stale-while-revalidate，用户访问过的语言自动缓存、离线可复用，未访问的不下载。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v51';
+const CACHE = 'agi-engine-v52';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

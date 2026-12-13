@@ -38,7 +38,8 @@ async def main():
         chk('菜单可滚动', menu['overflow']=='auto', menu['overflow'])
         await pg.evaluate("()=>toggleLang()")
 
-        # 2) I18N/LANGS 各40段、每段245key
+        # 2) I18N/LANGS 各40段、每段245key（按需加载：先经测试钩子加载全部段）
+        await pg.evaluate("()=>_ensureAll()")
         stats=await pg.evaluate("""()=>({langs:Object.keys(LANGS).length,i18n:Object.keys(I18N).length,
           bad:Object.keys(I18N).filter(k=>Object.keys(I18N[k]).length!==245)})""")
         chk('LANGS/I18N>=40', stats['langs']>=40 and stats['i18n']>=40, stats)
