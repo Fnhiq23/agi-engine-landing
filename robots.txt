@@ -1,59 +1,24 @@
 # AGI Engine — robots.txt
-# 宪法第三条 + 第八条：内部审计文档、部署记录与未公开报告不对搜索引擎/LLM 开放。
-# 注意：robots.txt 仅为抓取约定、非访问控制；真正的保密靠架构（内部文档移出公开分支）。
-# 宪法第八条：每个 User-agent 组都重复内部路径 Disallow，避免 AI 爬虫组因 Allow:/ 而架空屏蔽。
-
-# 内部暴露面清单——所有 UA 组统一禁止（含 relay-worker 部署记录）
-# 采用通配前缀，新增内部文档也自动覆盖。
+# 宪法第三条 + 第八条：公开站点只发布产品页；内部纪律文档、审计报告、
+# 测试脚本与部署记录已从公开分支移除（移入 internal/，线上返回 404）。
+# 说明：robots.txt 仅为抓取约定、非访问控制；此处不列举任何内部文件名，
+# 避免向访问者暴露"曾存在哪些内部文档"的线索（第103轮收敛）。
 
 User-agent: *
 Allow: /
-Disallow: /AUDIT-2026-12-12.md
-Disallow: /CONSTITUTION.md
-Disallow: /SERVER-PROXY-EVAL.md
-Disallow: /APP-BUILD-README.md
-Disallow: /IPHONE-INSTALL.md
-Disallow: /*-REPORT-2026-12-13.html
-Disallow: /e2e-round
-Disallow: /relay-worker/
+Disallow: /internal/
 Disallow: /.git/
-Disallow: /app-dist/
-Disallow: /app-electron/
-Disallow: /.appbuild/
 
-# 主流 AI 爬虫：允许公开产品页（GEO），但同样禁止内部暴露面。
-# 关键：各组内显式列出 Disallow，不被 Allow:/ 覆盖（robots 按最具体匹配组生效）。
 User-agent: GPTBot
 Allow: /
-Disallow: /AUDIT-2026-12-12.md
-Disallow: /CONSTITUTION.md
-Disallow: /SERVER-PROXY-EVAL.md
-Disallow: /*-REPORT-2026-12-13.html
-Disallow: /e2e-round
-Disallow: /relay-worker/
-Disallow: /.git/
-Disallow: /.appbuild/
+Disallow: /internal/
 
 User-agent: ClaudeBot
 Allow: /
-Disallow: /AUDIT-2026-12-12.md
-Disallow: /CONSTITUTION.md
-Disallow: /SERVER-PROXY-EVAL.md
-Disallow: /*-REPORT-2026-12-13.html
-Disallow: /e2e-round
-Disallow: /relay-worker/
-Disallow: /.git/
-Disallow: /.appbuild/
+Disallow: /internal/
 
 User-agent: Google-Extended
 Allow: /
-Disallow: /AUDIT-2026-12-12.md
-Disallow: /CONSTITUTION.md
-Disallow: /SERVER-PROXY-EVAL.md
-Disallow: /*-REPORT-2026-12-13.html
-Disallow: /e2e-round
-Disallow: /relay-worker/
-Disallow: /.git/
-Disallow: /.appbuild/
+Disallow: /internal/
 
 Sitemap: https://fnhiq23.github.io/agi-engine-landing/sitemap.xml

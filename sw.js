@@ -70,9 +70,13 @@
  *       v96：全站联系邮箱统一——80306495@qq.com→fnhiq23@qq.com（164处/6文件）；
  *            保留 ku- 前缀（祖鲁/科萨语介词"至"，非邮箱本地部分）与第三方LICENSE邮箱/
  *            E2E测试夹具邮箱不动；20处mailto统一。e2e-round102 固化。
+ *       v97：创始人视角暴露面收敛（宪法第八条）——内部作战文档(宪法/审计/架构)、
+ *            6份报告HTML、Worker源码、73个E2E脚本移入internal/并从公开分支移除(线上404)，
+ *            本地保留原件供尽调；robots.txt改通用/internal/屏蔽、不再逐条列名(防自曝索引)。
+ *            e2e-round103 固化。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v96';
+const CACHE = 'agi-engine-v97';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
