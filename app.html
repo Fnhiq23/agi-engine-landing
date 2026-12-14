@@ -1664,6 +1664,64 @@ html.chat-view:not(.kb-open) #tab-chat .chat-empty { padding: 14px 10px !importa
   html.chat-view:not(.kb-open) #tab-chat .chat-skill-mini select { max-width: 100% !important; width: 100% !important; min-width: 0 !important; }
   html.chat-view:not(.kb-open) #tab-chat .chat-skill-mini span { display: none !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   第75轮 · 深度 + 广度优化
+   深度：空状态建议卡片竖排 6 行(309px)→2 列 grid，首屏完整可见；
+        对话中"本机目标"折叠行降为极轻、会话头留白收紧，把像素还给消息。
+   广度：横屏矮视口(≤500px高)专项——旧版消息区被压到 16px、输入行被裁、
+        整页不可用。此处把非核心 chrome 全部折叠，保证消息流+输入行可用。
+   守卫：全部以 html.chat-view + :not(.kb-open) 限定，键盘与 tab 切换互不干扰。
+   ═══════════════════════════════════════════════════════════════════ */
+/* ── 深度1：空状态建议 2 列 grid，一屏放得下，不再是 6 行长龙 ── */
+html.chat-view:not(.kb-open) #tab-chat .chat-suggestions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-top: 14px !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .chat-suggest {
+  min-height: 42px !important;
+  padding: 9px 10px !important;
+  font-size: 12px !important;
+  text-align: left !important;
+  overflow: hidden;
+}
+html.chat-view:not(.kb-open) #tab-chat .chat-suggest span:last-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* ── 深度2：对话中顶部 chrome 收敛，把垂直像素还给消息区 ── */
+html.chat-view:not(.kb-open) #tab-chat .chat-head { padding: 2px 0 6px !important; }
+html.chat-view:not(.kb-open) #tab-chat .local-goals-panel { font-size: 10px !important; }
+html.chat-view:not(.kb-open) #tab-chat .local-goals-panel > summary { padding: 2px 0 !important; }
+/* ── 广度：横屏矮视口专项重构（≤500px 高，含大屏横屏手机 / 小平板横放） ── */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* 顶栏压缩：app-header 变薄，logo/额度保留但收紧；tab-nav 单行更高对比 */
+  html.chat-view:not(.kb-open) #screen-app .app-header { padding: 4px 16px !important; }
+  html.chat-view:not(.kb-open) #screen-app .tab-nav { overflow: hidden !important; }
+  html.chat-view:not(.kb-open) #screen-app .tab-btn { padding: 6px 4px !important; }
+  /* 对话 chrome 折叠：会话头留白、本机目标整行隐藏、free-hint 常隐 */
+  html.chat-view:not(.kb-open) #tab-chat .chat-head { padding: 0 0 3px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .local-goals-panel,
+  html.chat-view:not(.kb-open) #tab-chat .chat-free-hint { display: none !important; }
+  html.chat-view:not(.kb-open) #tab-chat .sess-cur,
+  html.chat-view:not(.kb-open) #tab-chat .chat-mode-badge { display: none !important; }
+  /* 输入行 + 工具行：横屏压缩为更矮，工具行与输入更紧凑 */
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { padding-top: 3px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-extras { margin-top: 3px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-send-btn,
+  html.chat-view:not(.kb-open) #tab-chat .chat-stop-btn,
+  html.chat-view:not(.kb-open) #tab-chat .chat-voice-btn { min-height: 38px !important; }
+  /* 消息气泡横屏更紧凑 */
+  html.chat-view:not(.kb-open) #tab-chat .demo-msg { padding: 8px 12px !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-msg { margin-bottom: 8px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-msg::before { width: 24px !important; height: 24px !important; font-size: 11px !important; }
+  /* 空状态横屏：引导内容(图标/标题/建议)在矮视口放不下会与输入框重叠，
+     第一性原理——横屏空态只保留输入框这个核心动作，引导交给竖屏。 */
+  html.chat-view:not(.kb-open) #tab-chat .chat-empty { display: none !important; }
+  /* 页脚横屏隐藏，不占对话高度 */
+  html.chat-view:not(.kb-open) .ip-credit { display: none !important; }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
