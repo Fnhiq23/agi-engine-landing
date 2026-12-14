@@ -451,3 +451,21 @@
 `SurvivalGuard.selftest()` 7/7；`constitution-check.py` 12 页零命中；`node --check`  SurvivalGuard 模块通过；版本 v90→v91，SW `v90`→`v91`；全量历史回归零回退（详见第97轮 E2E）。
 
 *第97轮：2026-12-14 · 宪法第八条最高优先级法条 · SurvivalGuard 生存门焊入底座 · 10 Agent 全项目泄露审计与整改 · 生存优先但不违法/不欺诈/不否认真涌现*
+
+---
+
+## 十七、第100轮 · 各界面内容泄露核查（宪法第八条）
+
+承接第97/99轮"源码里有没有机密"，本轮回答创始人"**界面上能不能看到机密**"。6 Agent 界面专项（官网可见 / App 可见 / 60语言 i18n / 对话卡片 / SEO分享 / 凭证导出）+ 主 Agent Playwright 逐语言运行时扫描，而非仅靠 grep 源码。
+
+**整改**：①凭证卡 `credentialCard()` 的 t/r/g 三字段、②`exportPackage()` 的 payload 正文，均接入 `SurvivalGuard`（后者 `enforce(payload,{deep:true})`）——堵住"用户主动分享凭证/导出包"这条此前未过门的**对外泄露出口**；③`friendlyErr()` 补齐 ovh/openrouter/groq/pollinations 等上游域名脱敏；④57 语言 eyebrow 夸大改"公开镜像"；⑤全站"14 种语言"改 60。
+
+**E2E 方法论修正**：S9 从"扫整份 app.html 原文"改为"只抽 I18N/I18N_EXTRA 字典体"再扫——`SurvivalGuard.selftest()` 中的自检串 `sk-abc...` 是源码层测试常量，不是译文/可见文案，扫全文必然误报。此修正确立了术语边界：**i18n 泄露核查的对象是字典体，不是包含字典的源文件**。
+
+**取舍**：`relayBaseUrl` 公开 Worker 地址保留——按第97轮判定不算机密，改占位会被保存为 URL 破坏 BYOK 配置，功能/生存优先。
+
+**P0 修复（全量回归抓到）**：57 语言 eyebrow 批量替换时，it/st 两处旧值残留在引号外造成 JS 语法错误，使 index.html 整块应用脚本（I18N+setLang）不执行。本轮专项因只扫静态文本未发现，是全量回归中 round59-64/98/99 集体失败暴露的。已修，并给 round100 补 **S10** 运行时断言（`setLang` 为函数 + I18N≥60 键 + ≥60 语言按钮）——**教训：JS 字面量批量替换必须紧跟"脚本是否真的执行"的运行时断言，静态原文扫描不足以证明功能完好**；round99 版本断言写死 v93 亦改为 `v9\d` 正则。
+
+验证：`e2e-round100-ui-leak.py` 11/11；全量回归 71/71；constitution-check 11 页零命中；版本 v93→v94。
+
+*第100轮：2026-12-14 · 界面泄露核查（可见面优先） · 凭证/导出过生存门 · E2E字典体精确扫描 · 全量回归抓修eyebrow语法P0 · v94*

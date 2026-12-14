@@ -24,10 +24,10 @@ async def main():
     sm=open(os.path.join(ROOT,'sitemap.xml'),encoding='utf-8').read()
     chk(res,'S3 sitemap 无killcriteria','killcriteria' not in sm)
 
-    # S4 SW SHELL 不含 killcriteria + 版本 v93
+    # S4 SW SHELL 不含 killcriteria + 版本 v9x（不写死具体版本，避免正常升级误报）
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
     shell=sw[sw.find('const SHELL'):sw.find('const SHELL')+900]  # 只看 SHELL 数组段，注释提及不算
-    chk(res,'S4 SW SHELL无killcriteria且v93','killcriteria' not in shell and 'agi-engine-v93' in sw)
+    chk(res,'S4 SW SHELL无killcriteria且v9x','killcriteria' not in shell and bool(re.search(r"agi-engine-v9\d",sw)))
 
     # S5 constitution-check PAGES 与 round98 PAGES 均不含 killcriteria
     cc=open(os.path.join(ROOT,'constitution-check.py'),encoding='utf-8').read()

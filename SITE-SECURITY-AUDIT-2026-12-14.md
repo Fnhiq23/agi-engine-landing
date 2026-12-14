@@ -115,3 +115,48 @@
 验证：`e2e-round99-strategic-redline.py` 9/9；全量回归零回退；SW `v92`→`v93`，全站 build 标记统一 v93。
 
 *第99轮：2026-12-14 · 战略页内部化 · 宪法第八条红线裁决 · 9/9 E2E · v93*
+
+---
+
+## 附录 · 第100轮：各界面内容泄露核查（宪法第八条）
+
+创始人要求"看看各界面内容有没有泄露的"——审计视角从"源码里有没有机密"转向"**用户在界面上实际能看到什么**"。6 个顶级 Agent 界面专项（官网可见文本 / App 可见文本 / 60语言 i18n / 对话卡片 / SEO 与分享元数据 / 凭证导出）+ 主 Agent 用 Playwright 逐语言运行时扫描 `body.innerText`、DOM 文本节点与字典原文。
+
+**判定边界（沿用宪法第八条第97/99轮裁决）**：公开 Worker 中继地址、公开联系邮箱、宪法1.1已承认的上游端点明文不算新泄密；真正风险是可见面主动暴露内部代号/文档/密钥/战略阈值，以及把第三方模型品牌当作能力宣称。
+
+### 发现与整改
+
+| 级别 | 面 | 问题 | 整改 |
+|---|---|---|---|
+| P1 | 凭证卡 | `AssetFoundry.credentialCard()` 把 title/redacted/tags 原样编入可分享链接与二维码 | 三个可见字段全部过 `SurvivalGuard.scan().clean` |
+| P1 | 导出包 | `AssetFoundry.exportPackage()` 仅按结构脱敏，payload 正文未过生存门 | 生成前 `enforce(payload,{deep:true})`，redacted 时用 `payload` 替换 |
+| P2 | 错误提示 | `friendlyErr()` detail 暴露 ovh/openrouter/groq/pollinations 等上游域名 | 脱敏词表补齐上述域名及 generativelanguage/v3/r1，统一替换为"节点/节点地址" |
+| P2 | i18n eyebrow | 57 语言 `gh_eyebrow` 写"唯一官方开源仓库/ONLY OFFICIAL…"夸大 | 统一改为中性 `GITHUB · PUBLIC MIRROR REPO`，保留 zh/en/zh-TW 已正确本地化三版 |
+| P2 | 一致性 | 全站仍称"14 种语言" | index/promo/privacy/terms/llms.txt 全部改 60 |
+
+**取舍（记录不改）**：`app.html` 的 `relayBaseUrl` 输入框保留公开 Worker 地址。按第97轮判定公开中继不算机密；改为占位字符串会被用户保存为 URL、破坏 BYOK 配置功能——生存优先、功能优先。
+
+### 正面确认（零命中）
+
+- 官网 10 种代表语言（含 RTL 阿语、CJK）运行时可见文本：CORE-SUPPLY / 上游域名 / 内部文档 / `sk-` 密钥 / 战略阈值全部 0 命中；
+- App 可见文本节点 0 命中；60 语言 `I18N` + `I18N_EXTRA` 字典体原文 0 命中；
+- 凭证卡字段与 `friendlyErr()` 脱敏实测有效（实测输出见 E2E S3/S4）。
+
+### E2E 断言修正（S9 误报）
+
+`e2e-round100-ui-leak.py` 初版 S9 扫整份 `app.html` 原文，误把 `SurvivalGuard.selftest()` 第 15846 行的纯本机自检串 `sk-abcdefghijklmnopqrstuvwxyz` 判为译文密钥泄露（与已豁免的 core/upstream/doc 同源）。改为**只抽 `I18N`/`I18N_EXTRA` 字典体**再扫描（正则 `const\s+(I18N_EXTRA|I18N)\s*=\s*\{(.*?)\};`）——既覆盖全部 60 语言译文，又排除源码层自检串/端点配置/规则词表。修正后 `dictBlocks: {index.html:1, app.html:2}`，零命中。
+
+### P0（全量回归抓到并已修）· eyebrow 批量替换引入 JS 语法错误
+
+本轮整改中把 57 语言 `gh_eyebrow` 批量改为 `GITHUB · PUBLIC MIRROR REPO` 时，**意大利语（it）、塞索托语（st）两处旧值残留在引号外**（`'GITHUB · PUBLIC MIRROR REPO'UNICO REPOSITORY...`），构成 JS 语法错误 `Unexpected identifier 'UNICO'`，导致 `index.html` 第二个 `<script>` 块（含全部 I18N 字典与 `setLang` 等函数）**整块不执行**——多语言与 UI 全失效。
+
+- **为何本轮专项没抓到**：S1/S7/S9 均不依赖 JS 执行（静态按钮 + Python 正则扫原文），语言按钮在 DOM 里存在、字典文本在源码里存在，故全部误判为通过。这是"界面泄露核查只扫静态文本"的结构性盲区。
+- **谁抓到**：全量回归中 `round59-64`（`setLang is not defined`）+ `round98/99`（`pageerror`）集体失败暴露。
+- **整改**：删除两处引号外残留值；给 `e2e-round100` 新增 **S10**——运行时校验 `setLang` 为函数、I18N ≥60 键、`#langMenu` ≥60 按钮，堵住"脚本整块不执行"盲区；`round99` S4 版本断言由写死 v93 改 `v9\d` 正则，避免正常升级误报。
+- **教训固化**：涉及 JS 字面量的批量文本替换，必须紧跟一次"运行时脚本是否真的执行"的断言，静态原文扫描不足以证明功能完好。
+
+### 验证
+
+`e2e-round100-ui-leak.py` **11/11 PASS**；全量回归 **71/71 PASS**（含 round59-64/98/99 由 P0 修复后恢复）；`constitution-check.py` 11 个对外页零红线命中；版本 v93→v94，SW CACHE `agi-engine-v93`→`v94`，全站 build 标记统一 v94。
+
+*第100轮：2026-12-14 · 各界面内容泄露核查 · 6 Agent 界面专项 + 运行时逐语言扫描 · 凭证/导出过生存门 · 全量回归抓修 eyebrow 语法 P0 · 11/11 E2E · 71/71 全量 · v94*
