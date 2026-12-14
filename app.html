@@ -5673,12 +5673,16 @@ var qrcode = function() {
         <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="快捷预设（可选，自动补全端点与模型）|Quick preset (optional, auto-fills endpoint and model)">快捷预设（可选，自动补全端点与模型）</label>
         <select id="relayPreset" onchange="relayApplyPreset()" aria-label="Relay preset" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
           <option value="">— 自定义节点 / Custom node —</option>
-          <option value="orcarouter">公共节点 A · 高速（自带 Key）</option>
-          <option value="unorouter">公共节点 B · 备用（自带 Key）</option>
-          <option value="groq">公共节点 C（自带 Key）</option>
-          <option value="openrouter">公共节点 D（自带 Key）</option>
-          <option value="gemini">公共节点 E（自带 Key）</option>
-          <option value="kilo">公共节点 F（自带 Key）</option>
+          <option value="zhipu">智谱 GLM · 中国直连永久免费（自带 Key）</option>
+          <option value="siliconflow">硅基流动 · 中国直连免费池（自带 Key）</option>
+          <option value="openrouter">OpenRouter · 20+ 免费模型路由（自带 Key）</option>
+          <option value="gemini">Google Gemini Flash 免费层（自带 Key）</option>
+          <option value="groq">Groq 高速免费层（自带 Key）</option>
+          <option value="nvidia">NVIDIA NIM 免费推理（自带 Key）</option>
+          <option value="cerebras">Cerebras 免费试用（自带 Key）</option>
+          <option value="orcarouter">聚合路由 A（自带 Key）</option>
+          <option value="unorouter">聚合路由 B（自带 Key）</option>
+          <option value="kilo">Kilo 免费网关（自带 Key）</option>
           <option value="custom">自定义 / Custom（下方手填）</option>
         </select>
         <input id="relayEp" type="url" placeholder="https://your-provider.example/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -18302,13 +18306,26 @@ function relayClearCustomChannels() {
 }
 // 免费层预设：一键补全端点/模型，用户只需粘自己的 Key。模型 ID 以各官方文档为准。
 const RELAY_PRESETS = {
-  // 真·DeepSeek 免费层（免费注册 Key，额度比 OVH 免 key 通道宽松；CORS:* 实测可浏览器直连）
+  // 第109轮 · 免费算力面扩容：全部为「官方长期免费层 / 免费注册 Key」，端点与模型 ID 均按各官方文档核对
+  // （核验日 2026-11~12）。自带 Key 直连、Key 只存本机，不经过代理、不写入任何仓库。免费层随时可变，
+  // 若某通道 401/429 属正常限流，接力引擎会自动换道；模型 ID 以各平台 /v1/models 实时列表为准。
+  // 中国直连永久免费（无 token 上限）——智谱 GLM-4.7-Flash，OpenAI 兼容 /api/paas/v4
+  zhipu:       { endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', model: 'glm-4.7-flash' },
+  // 中国直连永久免费——硅基流动免费模型池（实名后可用，模型以 /v1/models 为准）
+  siliconflow: { endpoint: 'https://api.siliconflow.cn/v1/chat/completions', model: 'THUDM/GLM-Z1-9B-0414' },
+  // OpenRouter 免费路由：一个 Key 覆盖 20+ 个 :free 模型，按可用性自动选（最省心）
+  openrouter:  { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' },
+  // Google Gemini 免费层 Flash（OpenAI 兼容端点）
+  gemini:      { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
+  // Groq 高速免费层（开源权重模型）
+  groq:        { endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b' },
+  // 以下为聚合路由 / 第三方免费层，可用性与限额波动较大，作为补充兜底
   orcarouter:  { endpoint: 'https://api.orcarouter.ai/v1/chat/completions', model: 'deepseek/deepseek-v4.1-flash-free' },
   unorouter:   { endpoint: 'https://api.unorouter.com/v1/chat/completions', model: 'deepseek-v4.1-flash-1017:free' },
-  groq:        { endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b' },
-  openrouter:  { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' },
-  gemini:      { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' },
-  kilo:        { endpoint: 'https://ai-gateway.kilo.ai/api/v1/chat/completions', model: 'nvidia/nemotron-3.5-lightning:free' }
+  kilo:        { endpoint: 'https://ai-gateway.kilo.ai/api/gateway/chat/completions', model: 'nvidia/nemotron-3.5-lightning:free' },
+  // NVIDIA NIM 免费推理（约 40 req/min）/ Cerebras 免费试用（$5·30天），需各自注册 Key
+  nvidia:      { endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' },
+  cerebras:    { endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' }
 };
 function relayApplyPreset() {
   const sel = document.getElementById('relayPreset');
@@ -18338,8 +18355,9 @@ function relayAutoSetupFromHash() {
     const p = String(cfg.p || '');
     const preset = RELAY_PRESETS[p];
     if (!preset || !cfg.k) return;
-    const labels = { orcarouter: '自有通道 A', unorouter: '自有通道 B',
-      groq: '自有通道 C', openrouter: '自有通道 D', gemini: '自有通道 E', kilo: '自有通道 F' };
+    const labels = { zhipu: '智谱 GLM', siliconflow: '硅基流动', openrouter: '免费模型路由',
+      gemini: 'Gemini Flash', groq: 'Groq 高速', nvidia: 'NVIDIA NIM', cerebras: 'Cerebras',
+      orcarouter: '自有通道 A', unorouter: '自有通道 B', kilo: '自有通道 F' };
     const arr = relayLoadCustomChannels();
     const key = String(cfg.k).trim();
     const exists = arr.some(function (c) { return c.endpoint === preset.endpoint && c.apiKey === key; });
