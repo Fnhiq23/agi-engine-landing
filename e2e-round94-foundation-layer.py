@@ -75,7 +75,7 @@ async def main():
         f11=await pg.evaluate("""()=>{
           return {fn:typeof cortexFoundation==='function',
             btn:!!document.querySelector('[onclick="cortexFoundation()"]'),
-            badge:document.body.innerHTML.indexOf('大脑 L0 底座层')>=0};
+            badge:document.body.innerHTML.indexOf('本机数据计算工具')>=0 || document.body.innerHTML.indexOf('大脑 L0 底座层')>=0};
         }""")
         chk('F11 UI 徽标+详情按钮+函数',f11['fn'] and f11['btn'] and f11['badge'],f11)
 

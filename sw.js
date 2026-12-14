@@ -62,10 +62,14 @@
  *       v94：第100轮各界面内容泄露核查（宪法第八条）——6 Agent 界面专项(官网可见/App可见/
  *            60语言i18n/对话卡片/SEO分享/凭证导出)+运行时逐语言扫描；修 friendlyErr 上游域名脱敏、
  *            凭证卡+exportPackage可见字段过生存门、57语言eyebrow"唯一官方"夸大改"公开镜像"、
- *            全站"14种语言"→60；E2E S9改为只抽I18N字典体(排除源码层自检串误报)。10/10 PASS。
+ *            全站"14种语言"→60；E2E S9改为只抽I18N字典体(排除源码层自检串误报)。11/11 PASS。
+ *       v95：第101轮界面文案过度暴露收敛（宪法第八条）——去内部编号M03-M20/代号R50/
+ *            架构代号(HyperPool/SkillMesh/TrustKernel/CognitionBase/brain L0/六化/超图)/
+ *            内部技能id/第三方仓库路径；技能下拉中英双语泛化展示、蒸馏列表改汇总；
+ *            保留宪法第三条诚实边界声明与官方公开仓库。e2e-round101 8/8 PASS。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v94';
+const CACHE = 'agi-engine-v95';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
