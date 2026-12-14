@@ -43,9 +43,13 @@
  *            ①知识边界自评闸(证据不足明说不编造)②多视角确定性校验(不变量/量纲/一致性/诚信四轴)
  *            ③反事实敏感性检查(翻前提看结论、相关≠因果)④双时态情景记忆(valid/ingest、冲突关旧边不删)。
  *            接入CortexBrain status/trace+UI；不追因果发现/意识/向量检索/形式化证明等噱头。诚实边界保留。
+ *       v90：第96轮全量审计+立体升级——5 Agent 全网扫描/代码/安全/全球化/可观测审计 + 创始人取舍，
+ *            落盘6项：①导出导入补cortex/trust(换设备不丢情景记忆，修Infinity开放区间丢失bug)②TrustKernel
+ *            四算子真正接入free/byok对话主链③六化耗时打点+派生指标(命中/弃答/预算利用率)+UI④RTL完整镜像
+ *            +onboarding多语⑤K2统一召回补SkillGraph/SkillMesh/Temporal⑥版本残留v85修正。67套全绿。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v89';
+const CACHE = 'agi-engine-v90';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

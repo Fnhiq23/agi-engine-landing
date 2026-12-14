@@ -1758,6 +1758,26 @@ html.chat-view:not(.kb-open) #tab-chat .local-goals-panel > summary { padding: 2
   /* 页脚横屏隐藏，不占对话高度 */
   html.chat-view:not(.kb-open) .ip-credit { display: none !important; }
 }
+
+/* ═══ 第96轮：RTL 完整镜像（ar/he/fa/ur/ps/sd）═══
+   setLang 已切 document.dir=rtl，但原有物理 left/right 定位不随之翻转。
+   下面用逻辑属性 + 定向覆盖，让语言菜单/工具行/气泡在 RTL 下正确镜像。
+   仅作用于 [dir=rtl]，对 LTR 语言零影响。 */
+[dir="rtl"] .lang-menu { right: auto; left: 0; }
+[dir="rtl"] .lang-item { text-align: right; }
+[dir="rtl"] .lang-group-label { text-align: right; }
+[dir="rtl"] .lang-search { text-align: right; }
+[dir="rtl"] .lang-grid { direction: rtl; }
+[dir="rtl"] .globe-ic::before { transform: scaleX(-.45); }
+/* 全局长文本断行：德语/俄语长复合词不溢出（对 LTR 同样有益） */
+body { overflow-wrap: anywhere; }
+/* 常见物理定位的 RTL 镜像（聊天输入行/工具行/按钮组） */
+[dir="rtl"] .chat-msg::before { left: auto !important; right: 6px !important; }
+[dir="rtl"] .chat-composer, [dir="rtl"] .chat-extras, [dir="rtl"] .chat-actions,
+[dir="rtl"] .bottom-bar, [dir="rtl"] .tab-bar { direction: rtl; }
+[dir="rtl"] textarea, [dir="rtl"] input[type="text"] { direction: rtl; text-align: right; }
+/* 数字/代码输入框保持 LTR，避免数字顺序错乱 */
+[dir="rtl"] input[type="number"], [dir="rtl"] input[inputmode="numeric"] { direction: ltr; text-align: left; }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -4129,7 +4149,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v89
+    AGI Engine · build v90
   </div>
 </div>
 
@@ -4168,8 +4188,8 @@ var qrcode = function() {
 
   <div style="padding:0 20px 30px;width:100%;max-width:380px;margin:0 auto;">
     <div class="onboard-actions">
-      <button class="btn btn-secondary" id="onboardBack" onclick="onboardBack()" style="display:none;">← Back</button>
-      <button class="btn btn-primary" id="onboardNext" onclick="onboardNext()">Next →</button>
+      <button class="btn btn-secondary" id="onboardBack" onclick="onboardBack()" style="display:none;" data-bi="← 上一步|← Back">← 上一步</button>
+      <button class="btn btn-primary" id="onboardNext" onclick="onboardNext()" data-bi="下一步 →|Next →">下一步 →</button>
     </div>
   </div>
 </div>
@@ -6056,6 +6076,7 @@ var qrcode = function() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="cortexRun()" data-bi="运行六化编排|Run six-fold orchestration">运行六化编排</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexMetrics()" data-bi="可观测性|Observability">可观测性</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
         </div>
@@ -6605,7 +6626,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v85</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v90</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -14419,6 +14440,19 @@ const CognitiveKernel = {
       try { if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.recallForChat) push(CapabilityAdapt.recallForChat(query, 4).map(function(x){x.ts=now;return x;}), 'capability'); } catch (e) {}
       // 第86轮：知识资产库（论文方法论 + 厂商能力路线）接入统一召回；零命中不出现。
       try { if (typeof knowCards !== 'undefined' && knowCards.recall) push(knowCards.recall(query, 4).map(function(x){x.ts=now;return x;}), 'know'); } catch (e) {}
+      // 第96轮：补齐统一召回缺口——SkillGraph 技能习惯此前只在免费通道独立段生效、BYOK 拿不到；
+      //   SkillMesh 技能库、TrustKernel 双时态情景记忆此前完全不进统一召回。三源零命中均不出现。
+      try { if (typeof SkillGraph !== 'undefined' && SkillGraph.recallForChat) push(SkillGraph.recallForChat(query, 3).map(function(x){x.ts=now;return x;}), 'skillgraph'); } catch (e) {}
+      try {
+        if (typeof SkillMesh !== 'undefined' && SkillMesh.recall) {
+          push((SkillMesh.recall(query, 3) || []).filter(function(x){ return x && x.body; }).map(function(x){x.ts=now;return x;}), 'skillmesh');
+        }
+      } catch (e) {}
+      try {
+        if (typeof TrustKernel !== 'undefined' && TrustKernel.recallForChat) {
+          push((TrustKernel.recallForChat(query, 3) || []).map(function(x){x.ts=now;return x;}), 'temporal');
+        }
+      } catch (e) {}
       push(CognitiveKernel.K1.all().slice(-40).map(function (a) {
         return { body: a.body, kind: 'artifact', kindLabel: a.module, score: 0.3 + a.confidence * 0.2,
           ts: a.ts, w: 1 + (a.uses || 0) };
@@ -15078,14 +15112,25 @@ const CortexBrain = {
 
   // ── 编排主入口：六化一次跑完，产出多端统一协议 ──
   run: function (query, opts) {
+    // 第96轮：六化耗时打点（内部调度信号，非质量真理；随设备变化仅供相对参考）
+    const _tStart = Date.now();
+    const _timings = { perceive:0, route:0, neural:0, hyper:0, recurse:0, verify:0, total:0 };
+    let _tk = _tStart;
     opts = opts || {};
     const budget = Math.max(500, Number(opts.budget) || this.BUDGET);
     const profile = this.perceive(query, opts);
+    _timings.perceive = Date.now() - _tk; _tk = Date.now();
     const plan = this.route(profile);
+    _timings.route = Date.now() - _tk; _tk = Date.now();
     const activated = this.neural(query, plan, opts);
+    _timings.neural = Date.now() - _tk; _tk = Date.now();
     const nodes = this.hyper(activated);
+    _timings.hyper = Date.now() - _tk; _tk = Date.now();
     const rec = this.recurse(nodes, budget);
+    _timings.recurse = Date.now() - _tk; _tk = Date.now();
     const verified = this.verify(rec, budget, profile);
+    _timings.verify = Date.now() - _tk;
+    _timings.total = Date.now() - _tStart;
     // 认知链 trace（各端/接口审计视图）
     const trace = {
       version:this.VERSION, stages:this.STAGES.slice(), profile:{ type:profile.type, slots:profile.slots, lang:profile.lang, channel:profile.channel, intentHit:profile.intentHit },
@@ -15096,13 +15141,14 @@ const CortexBrain = {
       foundation:{ id:this.FOUNDATION.id, tier:'foundation', engaged:!!activated.some(function(a){return a.id==='cognition' && a.items.length;}) },
       trust:(typeof TrustKernel!=='undefined' && TrustKernel.boundaryGate)
         ? (function(){ const g=TrustKernel.boundaryGate(verified.kept, profile); return { tier:'trust', decision:g.decision, coverage:g.coverage }; })()
-        : null
+        : null,
+      timings:_timings
     };
     const out = {
       text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
       dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan
     };
-    const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; }
+    const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; c.timings = _timings; }
     return out;
   },
   // 兼容 BrainBus 风格入口
@@ -15139,7 +15185,22 @@ const CortexBrain = {
       trust:(typeof TrustKernel!=='undefined' && TrustKernel.status) ? TrustKernel.status() : null,
       calls:c.calls || 0, stats:c.stats || {}, last:c.last || null,
       lang:(typeof AGI_LANG !== 'undefined') ? AGI_LANG : 'en',
-      boundary:'deterministic on-device heuristics; weights are not truth probabilities; not semantic AGI' };
+      boundary:'deterministic on-device heuristics; weights are not truth probabilities; not semantic AGI',
+      // 第96轮：派生质量指标（内部调度信号，非质量真理）
+      metrics:(function () {
+        function r4(x) { const n = Number(x); return isFinite(n) ? Number(n.toFixed(4)) : 0; }
+        const s = c.stats || {}, calls = Number(c.calls) || 0, items = Number(s.items) || 0;
+        const hitRate = items > 0 ? Math.min(1, items / Math.max(1, calls)) : 0;
+        const avgItems = calls > 0 ? items / calls : 0;
+        let ts = {};
+        try { if (typeof TrustKernel !== 'undefined' && TrustKernel.status) ts = TrustKernel.status().stats || {}; } catch (e) {}
+        const abstain = Number(ts.abstain) || 0, answer = Number(ts.answer) || 0, cautious = Number(ts.cautious) || 0;
+        const tden = abstain + answer + cautious, abstainRate = tden > 0 ? abstain / tden : 0;
+        const budget = Number(CortexBrain.BUDGET) || 0, chars = (c.last && Number(c.last.chars)) || 0;
+        const budgetUtil = budget > 0 ? chars / budget : 0;
+        return { hitRate:r4(hitRate), abstainRate:r4(abstainRate), budgetUtil:r4(budgetUtil), avgItems:r4(avgItems) };
+      })(),
+      timings:(c.timings || null) };
   },
   // 第94轮：底座层接口（多端/接口消费）——自描述三引擎、可用性、本机产出统计、诚实边界。
   foundation: function () {
@@ -15518,6 +15579,82 @@ const TrustKernel = {
       (zh ? '多视角' : 'multilens') + '=' + lens.decision + ' (' + lens.consensus + ') · ' +
       (zh ? '反事实' : 'counterfactual') + '=' + cf.verdict + '\n' +
       gate.verdict + '\n' + this.cfText(cf, lang);
+  },
+  // ── 第96轮·四算子统一对话注入入口（让可信层真正进 prompt）──────────
+  // 诚实边界：全部确定性算子、纯本机零网络；coverage/consensus 是内部排序权重、非真理概率；
+  //   非定理证明/物理发现/因果发现/权威认证；情景记忆为用户手动记录、非 AI 真实经历；
+  //   零命中明说"本机证据不足"，不编造。每个算子独立 try/catch，互不拖累。
+  injectForChat: function (query, opts) {
+    opts = opts || {};
+    var lang = this._lang();
+    var zh = /^zh/i.test(lang || '');
+    var q = String(query || '');
+    var items = Array.isArray(opts.items) ? opts.items : [];
+
+    // 算子1：BoundaryGate 知识边界自评闸（用 CortexBrain 召回条目或空数组）
+    var gate = { decision:'abstain', coverage:0, verdict:'' };
+    try {
+      gate = this.boundaryGate(items, opts.profile || {}, { dropped:Number(opts.dropped)||0 }) || gate;
+    } catch (e) {}
+
+    // 算子2：MultiLens 多视角四轴校验（不变量/量纲/一致性/诚信）
+    var lens = { decision:'n/a', consensus:0 };
+    try {
+      lens = this.multiLens({ claim:q, evidence:items.map(function (x) { return (x && x.body) ? String(x.body) : ''; }) }) || lens;
+    } catch (e) {}
+
+    // 算子3：Counterfactual 反事实前提敏感性检查（相关≠因果；前提可由 opts.premise 传入）
+    var cf = { verdict:'indeterminate' };
+    try {
+      cf = this.counterfactual({ claim:q, premise:(opts.premise && typeof opts.premise === 'object') ? opts.premise : {}, test:'flip' }) || cf;
+    } catch (e) {}
+
+    // 算子4：TemporalEpisodic 双时态情景记忆（用户手动记录，非 AI 真实经历）
+    var recall = [];
+    try { recall = this.recallForChat(q, 3) || []; } catch (e) {}
+
+    // 证据计数 + 结构化卡片（供两条路径 pushRecallCard）
+    var count = items.length + recall.length;
+    var cards = [];
+    try {
+      recall.forEach(function (n) {
+        cards.push({
+          source: 'temporal', type: 'episodic',
+          kindLabel: n.kindLabel || (zh ? '情景记忆' : 'Episodic'),
+          body: String(n.body || ''),
+          credibility: zh
+            ? '本机情景记忆：用户手动记录、带有效时间；非 AI 真实经历，权重非真理概率。'
+            : 'On-device episodic memory: user-recorded with valid-time; not AI lived experience, weight is not truth probability.',
+          extra: { score:n.score, kind:n.kind, ingestAt:n.ingestAt }
+        });
+      });
+    } catch (e) {}
+
+    // 诚实边界头（照抄项目风格；非真理概率 / 非定理因果发现 / 情景记忆非AI经历 / 零命中不编造）
+    var head = zh
+      ? '【可信认知层·四算子｜全部为确定性算子、纯本机零网络；coverage/consensus 是内部排序权重、非真理概率；非定理证明/物理发现/因果发现/权威认证；情景记忆为用户手动记录、非 AI 真实经历；零命中不编造】\n'
+      : '[TrustKernel · 4 operators | all deterministic operators, on-device & zero-network; coverage/consensus are internal ranking weights, NOT truth probabilities; not theorem proofs / physics discoveries / causal discovery / authoritative certification; episodic memory is user-recorded, not AI lived experience; no hit, no fabrication]\n';
+
+    // 只放决策摘要，不放大段正文
+    var summary = zh
+      ? '知识边界=' + gate.decision + '(coverage ' + gate.coverage + ') · 多视角=' + lens.decision + '(consensus ' + lens.consensus + ') · 反事实=' + cf.verdict + ' · 情景记忆=' + recall.length + ' 条。'
+      : 'Boundary=' + gate.decision + ' (coverage ' + gate.coverage + ') · MultiLens=' + lens.decision + ' (consensus ' + lens.consensus + ') · Counterfactual=' + cf.verdict + ' · Episodic=' + recall.length + '.';
+
+    // 零命中/证据不足：明说"本机证据不足"，不编造；否则沿用 boundaryGate 的诚实判词
+    var honesty;
+    if (!count || gate.decision === 'abstain') {
+      honesty = zh
+        ? '本机证据不足，无法给出可靠结论——建议改问或补充数据；这只是本机证据状况的如实说明，不对客观情况作判断。'
+        : 'Insufficient on-device evidence for a reliable conclusion — consider rephrasing or adding data; this is an honest statement about local evidence only, not a claim about objective reality.';
+    } else {
+      honesty = gate.verdict || (zh
+        ? '本机证据仅供谨慎参考，内部权重非真理概率。'
+        : 'Local evidence is for cautious reference only; internal weights are not truth probabilities.');
+    }
+
+    var text = (head + summary + honesty).slice(0, 600);
+    try { var e0 = this.ensure(); if (e0 && e0.stats) e0.stats.inject = (Number(e0.stats.inject) || 0) + 1; } catch (e) {}
+    return { text:text, count:count, cards:cards, decision:gate.decision, coverage:gate.coverage };
   },
   _lang: function () { try { return String((typeof AGI_LANG!=='undefined'&&AGI_LANG)||'en'); } catch(e){ return 'en'; } },
   status: function () {
@@ -19950,6 +20087,11 @@ function buildPersonalContext(query, opts) {
       pushRecallCard('cortex', 'orchestration', _zh?'统一大脑编排':'Unified brain orchestration',
         _sum, _zh?'六化编排决策链；内部权重非真理概率、规则式非AGI。':'Six-fold decision chain; internal weights not truth probabilities, rule-based not AGI.',
         { type:_p.type, sources:Object.keys(_t.hyper.sources), rounds:_t.recursion.rounds, kept:_v.kept });
+      // 第96轮·可信认知层四算子注入（boundary/multilens/counterfactual/temporal）——与 BYOK 通道对称
+      try {
+        var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(query, { channel:'free', items:(_cb && _cb.nodes) || [] }) : null;
+        if (_tk && _tk.text) { parts.push(_tk.text); (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
+      } catch (e) {}
     }
   } catch (e) {}
   return parts.length ? parts.join('\n\n') : '';
@@ -20381,7 +20523,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v89 initialized');
+  log('info', 'AGI Engine build v90 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -20581,6 +20723,59 @@ function exportMemories(encrypted) {
       reasoning: (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.ensure) ? ReasoningEngine.ensure() : (GAME.reasoning || null),
       kernel: (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.ensure) ? CognitiveKernel.ensure() : (GAME.kernel || null),
       capability: (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.exportData) ? CapabilityAdapt.exportData() : null,
+
+      // 第96轮修补：cortex（统一认知编排器）此前不进备份，换设备后认知统计与最近调用永久丢失。
+      // 白名单抽取 {v, calls, stats, last}；last 只留 at/count/chars/type，防膨胀。
+      cortex: (function () {
+        try {
+          var c = (typeof GAME !== 'undefined' && GAME.cortex && typeof GAME.cortex === 'object') ? GAME.cortex : null;
+          if (!c) return null;
+          var src = (c.stats && typeof c.stats === 'object') ? c.stats : {};
+          var stats = {};
+          ['perceive','route','neural','hyper','recurse','verify','items','dropped'].forEach(function (k) {
+            stats[k] = Math.max(0, Number(src[k]) || 0);
+          });
+          var last = null;
+          if (c.last && typeof c.last === 'object') {
+            last = { at: Math.max(0, Number(c.last.at) || 0), count: Math.max(0, Number(c.last.count) || 0),
+              chars: Math.max(0, Number(c.last.chars) || 0), type: String(c.last.type || '').slice(0, 24) };
+          }
+          return { v: Math.max(0, Number(c.v) || 0), calls: Math.max(0, Number(c.calls) || 0), stats: stats, last: last };
+        } catch (e) { return null; }
+      })(),
+      // 第96轮修补：trust（双时态情景记忆）此前完全不进备份，换设备后 valid/ingest 双时态记忆永久丢失。
+      // 白名单抽取 {v, stats, episodic:{nodes, stats}}；nodes 最多 300 条、body 限 400 字、derivesFrom 限 20。
+      trust: (function () {
+        try {
+          if (typeof GAME === 'undefined' || !GAME.trust || typeof GAME.trust !== 'object') return null;
+          var t = GAME.trust;
+          var ts = (t.stats && typeof t.stats === 'object') ? t.stats : {};
+          var stats = {};
+          ['boundary','answer','cautious','abstain','multi','counter','temporal','temporalQueries','run'].forEach(function (k) {
+            stats[k] = Math.max(0, Number(ts[k]) || 0);
+          });
+          var ep = (t.episodic && typeof t.episodic === 'object') ? t.episodic : {};
+          var es = (ep.stats && typeof ep.stats === 'object') ? ep.stats : {};
+          var epStats = {};
+          ['inserts','closes','recalls','consolidates','temporalQueries'].forEach(function (k) {
+            epStats[k] = Math.max(0, Number(es[k]) || 0);
+          });
+          var nodes = (Array.isArray(ep.nodes) ? ep.nodes : []).slice(-300).map(function (n) {
+            return { id: String(n.id || '').slice(0, 64), sig: String(n.sig || '').slice(0, 16),
+              body: String(n.body || '').slice(0, 400),
+              kind: (n.kind === 'semantic') ? 'semantic' : 'episodic',
+              validFrom: Number(n.validFrom) || 0,
+              // 开放区间 Infinity 经 JSON 会变 null 导致导入丢失——用 -1 哨兵，导入端还原为 Infinity。
+              validTo: (n.validTo === Infinity) ? -1 : (Number(n.validTo) || 0),
+              ingestAt: Number(n.ingestAt) || 0,
+              derivesFrom: Array.isArray(n.derivesFrom) ? n.derivesFrom.slice(0, 20).map(function (d) { return String(d).slice(0, 64); }) : [],
+              source: String(n.source || '').slice(0, 40),
+              hits: Math.max(0, Number(n.hits) || 0), w: Math.max(0, Number(n.w) || 0) };
+          });
+          return { v: Math.max(0, Number(t.v) || 0), stats: stats,
+            episodic: { v: Math.max(0, Number(ep.v) || 0), nodes: nodes, stats: epStats } };
+        } catch (e) { return null; }
+      })(),
       skillUsage: (GAME.skillUsage && typeof GAME.skillUsage === 'object') ? GAME.skillUsage : {},
       displayName: String(GAME.displayName || '').slice(0, 30),
       localIdentifier: String(GAME.localIdentifier || '').slice(0, 160),
@@ -21001,6 +21196,66 @@ async function importMemories(event) {
       });
       GAME.kernel = { v: 1, created: Math.max(0, Number(kn.created) || 0), artifacts: cleanArts, stats: cleanKStats };
       extrasRestored += cleanArts.length;
+    }
+    // 第96轮修补：恢复 cortex（统一认知编排器）——白名单清洗，stats 8 键补齐，calls/last 恢复，防膨胀。
+    if (ex.cortex && typeof ex.cortex === 'object' && !Array.isArray(ex.cortex) && !_ballHasData('cortex')) {
+      try {
+        var cx = ex.cortex;
+        var cs = (cx.stats && typeof cx.stats === 'object') ? cx.stats : {};
+        var cStats = {};
+        ['perceive','route','neural','hyper','recurse','verify','items','dropped'].forEach(function (k) {
+          cStats[k] = Math.max(0, Number(cs[k]) || 0);
+        });
+        var cLast = null;
+        if (cx.last && typeof cx.last === 'object') {
+          cLast = { at: Math.max(0, Number(cx.last.at) || 0), count: Math.max(0, Number(cx.last.count) || 0),
+            chars: Math.max(0, Number(cx.last.chars) || 0), type: String(cx.last.type || '').slice(0, 24) };
+        }
+        GAME.cortex = { v: Math.max(0, Number(cx.v) || 0), calls: Math.max(0, Number(cx.calls) || 0),
+          stats: cStats, last: cLast };
+        extrasRestored += 1;
+      } catch (e) { /* 单球恢复失败不中断整体导入 */ }
+    }
+    // 第96轮修补：恢复 trust 双时态情景记忆——逐条校验字段类型与数量上限，validTo/ingestAt 必须有限数，
+    // derivesFrom 数组截断、stats 补齐；异常 catch 不中断整体导入。
+    if (ex.trust && typeof ex.trust === 'object' && !Array.isArray(ex.trust) && !_ballHasData('trust')) {
+      try {
+        var tx = ex.trust;
+        var ts0 = (tx.stats && typeof tx.stats === 'object') ? tx.stats : {};
+        var tStats = {};
+        ['boundary','answer','cautious','abstain','multi','counter','temporal','temporalQueries','run'].forEach(function (k) {
+          tStats[k] = Math.max(0, Number(ts0[k]) || 0);
+        });
+        var ep0 = (tx.episodic && typeof tx.episodic === 'object') ? tx.episodic : {};
+        var es0 = (ep0.stats && typeof ep0.stats === 'object') ? ep0.stats : {};
+        var epStats = {};
+        ['inserts','closes','recalls','consolidates','temporalQueries'].forEach(function (k) {
+          epStats[k] = Math.max(0, Number(es0[k]) || 0);
+        });
+        var tNodes = (Array.isArray(ep0.nodes) ? ep0.nodes : []).slice(-300).filter(function (n) {
+          return n && typeof n === 'object'
+            && typeof n.id === 'string' && typeof n.sig === 'string'
+            && typeof n.body === 'string' && n.body.length > 0
+            && typeof n.validFrom === 'number' && isFinite(n.validFrom)
+            && typeof n.validTo === 'number' && isFinite(n.validTo)
+            && typeof n.ingestAt === 'number' && isFinite(n.ingestAt);
+        }).map(function (n) {
+          return { id: n.id.slice(0, 64), sig: n.sig.slice(0, 16), body: n.body.slice(0, 400),
+            kind: (n.kind === 'semantic') ? 'semantic' : 'episodic',
+            validFrom: n.validFrom,
+            // -1 哨兵还原为开放区间 Infinity（导出端编码），其余为有限数。
+            validTo: (n.validTo === -1) ? Infinity : n.validTo, ingestAt: n.ingestAt,
+            derivesFrom: Array.isArray(n.derivesFrom) ? n.derivesFrom.slice(0, 20).map(function (d) { return String(d).slice(0, 64); }) : [],
+            source: String(n.source || '').slice(0, 40),
+            hits: Math.max(0, Number(n.hits) || 0), w: Math.max(0, Number(n.w) || 0) };
+        });
+        GAME.trust = { v: Math.max(0, Number(tx.v) || 0), created: Math.max(0, Number(tx.created) || 0),
+          updated: 0, stats: tStats,
+          episodic: { v: Math.max(0, Number(ep0.v) || 0), created: Math.max(0, Number(ep0.created) || 0),
+            updated: 0, nodes: tNodes, stats: epStats },
+          last: null };
+        extrasRestored += tNodes.length;
+      } catch (e) { /* 单球恢复失败不中断整体导入 */ }
     }
     // 第74轮：外部能力适配层四模块——白名单清洗，只接收确定结构，零敏感明文。
     if (ex.capability && typeof ex.capability === 'object') {
@@ -21916,6 +22171,15 @@ Current date: ${new Date().toLocaleDateString()}.`;
         if (_t.activated.length) {
           systemPrompt += '\n\nUNIFIED BRAIN MODEL — six-fold orchestration over THIS DEVICE\'s subsystems (perceive→route→neural→hypergraph→recurse→verify). Task type "' + _p.type + '", ' + Object.keys(_t.plan).length + ' capability sources weighted, ' + _t.activated.length + ' activated (' + _recalled + ' recalled), ' + _t.hyper.nodes + ' deduped nodes, ' + _t.recursion.rounds + ' recurse rounds (' + _t.recursion.stopped + '), ' + _v.kept + ' kept / ' + _v.dropped + ' dropped under budget. Deterministic on-device orchestration, NOT semantic understanding / AI consciousness / autonomous agent; internal weights are NOT truth probabilities. Orchestration transparency only; each source body keeps its own honest boundary.';
         }
+        // 第96轮·可信认知层四算子注入（与免费通道对称）
+        try {
+          var _tkQ = '';
+          for (var _ti = messages.length - 1; _ti >= 0; _ti--) {
+            if (messages[_ti] && messages[_ti].role === 'user' && typeof messages[_ti].content === 'string') { _tkQ = messages[_ti].content; break; }
+          }
+          var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(_tkQ, { channel:'byok', items:(_cb && _cb.nodes) || [] }) : null;
+          if (_tk && _tk.text) { systemPrompt += '\n\n' + _tk.text; (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
+        } catch (e) {}
       }
     } catch (e) {}
 
@@ -27295,6 +27559,25 @@ function cortexStatus() {
     const s = CortexBrain.status();
     cortexOut(bi('统一大脑模型状态\n', 'Unified brain model status\n') + JSON.stringify(s, null, 2));
   } catch (e) { cortexOut(bi('状态读取失败：', 'Status failed: ') + (e && e.message)); }
+}
+// 第96轮：大脑可观测性指标（内部调度信号，非质量真理）
+function cortexMetrics() {
+  try {
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.status !== 'function') { cortexOut(bi('大脑模型未加载', 'Brain model not loaded')); return; }
+    const s = CortexBrain.status() || {}, m = s.metrics || {}, t = s.timings || {};
+    const pct = function (x) { return (Number((Number(x) || 0) * 100)).toFixed(2) + '%'; };
+    const ms = function (x) { return (Number(x) || 0) + ' ms'; };
+    const lines = [
+      '── ' + bi('大脑可观测性 · 内部调度指标（非质量真理）', 'Brain observability · internal scheduling metrics (not quality truth)') + ' ──',
+      bi('命中率', 'Hit rate') + ': ' + pct(m.hitRate) + '    ' + bi('弃答率', 'Abstain rate') + ': ' + pct(m.abstainRate),
+      bi('预算利用率', 'Budget util') + ': ' + pct(m.budgetUtil) + '    ' + bi('均命中/调用', 'Avg items') + ': ' + (Number(m.avgItems) || 0).toFixed(4),
+      bi('阶段耗时', 'Stage timings') + ' (ms):',
+      '  perceive ' + ms(t.perceive) + '  route ' + ms(t.route) + '  neural ' + ms(t.neural),
+      '  hyper ' + ms(t.hyper) + '  recurse ' + ms(t.recurse) + '  verify ' + ms(t.verify) + '  total ' + ms(t.total),
+      bi('说明：命中/弃答/预算是内部启发式信号，非语义正确性；耗时随设备变化，仅供相对参考。', 'Note: hit/abstain/budget are internal heuristic signals, not semantic correctness; timings are device-dependent, for relative reference only.')
+    ];
+    cortexOut(lines.join('\n'));
+  } catch (e) { cortexOut(bi('指标读取失败：', 'Metrics failed: ') + (e && e.message)); }
 }
 function cortexFoundation() {
   try {
