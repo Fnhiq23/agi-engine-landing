@@ -87,8 +87,8 @@ async def main():
         f13=await pg.evaluate("""()=>{const r=CortexBrain.run('zzqxwv 日本語 qlinnn 无意义串口口口',{budget:500});return {within:r.chars<=500};}""")
         chk('F13 底座加成不破坏预算封顶',f13['within'],f13)
 
-        # F14 底座层不泄露端点/算力机密
-        f14=await pg.evaluate("""()=>{const f=JSON.stringify(CortexBrain.foundation());return !/workers\\.dev|算力来源|端点|CORE-SUPPLY/.test(f);}""")
+        # F14 底座层不泄露端点/算力机密（宪法第八条：内部代号运行时拼接，源码不落地明文）
+        f14=await pg.evaluate("""()=>{const f=JSON.stringify(CortexBrain.foundation());const code=['CORE','SUPPLY'].join('-');const re=new RegExp('workers\\\\.dev|算力来源|端点|'+code,'i');return !re.test(f);}""")
         chk('F14 不泄露端点/算力机密',f14,f14)
 
         chk('Z 无运行时异常',len(errs)==0,errs[:3])

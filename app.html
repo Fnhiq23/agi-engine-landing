@@ -4149,7 +4149,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v90
+    AGI Engine · build v91
   </div>
 </div>
 
@@ -5673,15 +5673,15 @@ var qrcode = function() {
         <label for="relayPreset" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="快捷预设（可选，自动补全端点与模型）|Quick preset (optional, auto-fills endpoint and model)">快捷预设（可选，自动补全端点与模型）</label>
         <select id="relayPreset" onchange="relayApplyPreset()" aria-label="Relay preset" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
           <option value="">— 自定义节点 / Custom node —</option>
-          <option value="orcarouter">DeepSeek V4.1 · 高速节点</option>
-          <option value="unorouter">DeepSeek V4.1 · 备用节点</option>
-          <option value="groq">通用节点 A</option>
-          <option value="openrouter">通用节点 B</option>
-          <option value="gemini">通用节点 C</option>
-          <option value="kilo">通用节点 D</option>
+          <option value="orcarouter">公共节点 A · 高速（自带 Key）</option>
+          <option value="unorouter">公共节点 B · 备用（自带 Key）</option>
+          <option value="groq">公共节点 C（自带 Key）</option>
+          <option value="openrouter">公共节点 D（自带 Key）</option>
+          <option value="gemini">公共节点 E（自带 Key）</option>
+          <option value="kilo">公共节点 F（自带 Key）</option>
           <option value="custom">自定义 / Custom（下方手填）</option>
         </select>
-        <input id="relayEp" type="url" placeholder="https://api.groq.com/openai/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
+        <input id="relayEp" type="url" placeholder="https://your-provider.example/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
         <input id="relayModel" type="text" placeholder="模型 ID / model id" aria-label="Relay model" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
         <input id="relayLabel" type="text" placeholder="显示名称（可选）/ label (optional)" aria-label="Relay label" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
         <input id="relayKey" type="password" placeholder="API Key（可选，只存本机）/ optional key" aria-label="Relay key" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -15684,6 +15684,155 @@ const TrustKernel = {
 try { window.TrustKernel = TrustKernel; } catch (e) {}
 
 
+// ═══════════════════════════════════════════════════════════
+// 第97轮 · 宪法第八条 · 项目生存优先红线守门员 SurvivalGuard
+// 第一性原理：K4 诚信门管"不骗人"（防夸大/谎称/虚构能力）；
+//   本门管"不暴露"（防机密外流/防裸奔），职责互补、串联工作。
+// 宪法第八条：项目生存/落地/风控为最高优先级；不得为诚信裸奔；
+//   所有设计/实施/上传/对外发布前先过红线。
+// 真实涌现中性（宪法第六/七条）：本门只拦机密外流，绝不把"意识/涌现/
+//   自主智能/AGI/思维链"当作泄密词——能力叙事归 K4 真伪判据管。
+// 默认拒绝式（默认安全）：命中即脱敏，保留对话流畅；统计入 GAME.survival。
+// 纯本机、零网络、确定性。
+// ═══════════════════════════════════════════════════════════
+const SurvivalGuard = {
+  VERSION: 1,
+  MODE: 'redact', // redact=脱敏保留 / drop=删除命中段；默认 redact 不破坏对话
+  // 规则表只覆盖"硬事实型机密外流"，话术夸大交给 K4，二者不重叠。
+  RULES: [
+    { id:'core_supply',  re:/CORE[-\s]?SUPPLY/gi,                          to:'算力节点' },
+    { id:'endpoint_url', re:/https?:\/\/[^\s"'<>)】］]+(?:pollinations|openrouter|orcarouter|unorouter|groq|horde|kilocode|kilo[\w.-]*|ovh|api\.openai|openai\.com)[^\s"'<>)】］]*/gi, to:'[算力节点]' },
+    { id:'api_key',      re:/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g,        to:'[密钥已隐藏]' },
+    { id:'internal_doc', re:/(?:CONSTITUTION|AUDIT-\d{4}-\d{2}-\d{2}|SERVER-PROXY-EVAL|BRAIN-ARCHITECTURE|COGNITION-BASE|NEURAL-ENGINE|REASONING-ENGINE|SKILLMESH-REPORT|VI-MIGRATION-AUDIT|APP-BUILD-README)[\w.-]*\.(?:md|html)/gi, to:'[内部文档]' },
+    { id:'internal_path',re:/(?:\.appbuild|relay-worker|app-electron|app-dist|\.git)\//gi, to:'[内部目录]' }
+  ],
+  // 真实涌现中性词——仅用于 status/文档说明；扫描逻辑不因这些词触发任何拦截。
+  NEUTRAL_WORDS: ['意识','涌现','自主智能','自主智能体','AGI','思维链','consciousness','emergence','autonomous'],
+
+  MAX_AUDIT: 60,
+  ensure: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.survival || typeof GAME.survival !== 'object') {
+      GAME.survival = { v: this.VERSION, stats: { scanned:0, scans:0, enforced:0, authorized:0, blocked:0, byRule:{} }, audit: [], last: 0 };
+    }
+    const s = GAME.survival.stats;
+    if (!s || typeof s !== 'object') GAME.survival.stats = { scanned:0, scans:0, enforced:0, authorized:0, blocked:0, byRule:{} };
+    ['scanned','scans','enforced','authorized','blocked'].forEach(function (k) {
+      if (typeof GAME.survival.stats[k] !== 'number') GAME.survival.stats[k] = 0;
+    });
+    if (!GAME.survival.stats.byRule || typeof GAME.survival.stats.byRule !== 'object') GAME.survival.stats.byRule = {};
+    if (!Array.isArray(GAME.survival.audit)) GAME.survival.audit = [];
+    return GAME.survival;
+  },
+
+  // 有界环形决策日志（宪法第八条 8.5 可审计 / 第七条 7.3 人授权）：只记元数据，不记正文。
+  audit: function (entry) {
+    const k = this.ensure(); if (!k) return null;
+    const rec = { id: 'sg' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36),
+      at: Date.now(), action: String((entry && entry.action) || 'scan').slice(0, 20),
+      hits: (entry && Array.isArray(entry.hits)) ? entry.hits.length : 0,
+      decision: String((entry && entry.decision) || 'redact').slice(0, 20),
+      authorized: !!(entry && entry.authorized) };
+    k.audit.push(rec);
+    if (k.audit.length > SurvivalGuard.MAX_AUDIT) k.audit = k.audit.slice(-SurvivalGuard.MAX_AUDIT);
+    return rec.id;
+  },
+
+  // 核心扫描：返回 { ok, clean, hits, redacted }
+  scan: function (text, opts) {
+    opts = opts || {};
+    const s = String(text == null ? '' : text);
+    let clean = s;
+    const hits = [];
+    const k = this.ensure();
+    for (let i = 0; i < this.RULES.length; i++) {
+      const r = this.RULES[i];
+      const gx = new RegExp(r.re.source, r.re.flags.indexOf('g') >= 0 ? r.re.flags : r.re.flags + 'g');
+      clean = clean.replace(gx, function (m) {
+        hits.push({ id: r.id, matched: String(m).slice(0, 80) });
+        if (k) { k.stats.scanned++; k.stats.byRule[r.id] = (k.stats.byRule[r.id] || 0) + 1; }
+        return r.action === 'drop' ? '' : r.to;
+      });
+    }
+    if (k) { k.stats.scans++; k.last = Date.now(); }
+    return { ok: hits.length === 0, clean: clean, hits: hits, redacted: hits.length > 0 };
+  },
+
+  // 文本出口快捷方式
+  scanText: function (text) { return this.scan(text); },
+
+  // 对象/数组出口：递归扫描所有字符串字段，返回清洗后的深拷贝 + 命中汇总
+  scanOutbound: function (payload) {
+    const self = this, allHits = [];
+    const walk = function (v) {
+      if (typeof v === 'string') { const r = self.scan(v); r.hits.forEach(function (h) { allHits.push(h); }); return r.clean; }
+      if (Array.isArray(v)) return v.map(walk);
+      if (v && typeof v === 'object') {
+        const o = {};
+        Object.keys(v).forEach(function (key) { o[key] = walk(v[key]); });
+        return o;
+      }
+      return v;
+    };
+    const clean = walk(payload);
+    return { ok: allHits.length === 0, clean: clean, hits: allHits, redacted: allHits.length > 0 };
+  },
+
+  // 对外发布/上传前强制检查：'enforce' 计数 +1，非 ok 时返回带 flag 的结果供调用方决定。
+  // deep=true 时对对象递归脱敏并返回 payload（清洗后的对象）；否则返回 clean（字符串）。
+  enforce: function (artifact, opts) {
+    opts = opts || {};
+    const deep = !!opts.deep && artifact && typeof artifact === 'object';
+    const r = deep ? this.scanOutbound(artifact)
+                   : this.scan(typeof artifact === 'string' ? artifact : JSON.stringify(artifact || {}));
+    const k = this.ensure(); if (k) k.stats.enforced++;
+    // 宪法第七条 7.3：对外动作需显式授权。requireAuthorization 时未授权命中默认拒绝（不发原文）。
+    const authRequired = !!(opts.requireAuthorization && r.redacted);
+    const authorized = !!opts.authorized;
+    let decision = authRequired ? (authorized ? 'authorized' : 'blocked') : (r.redacted ? 'redact' : 'clear');
+    let outPayload = deep ? r.clean : (r.redacted ? r.clean : artifact);
+    if (decision === 'blocked') outPayload = deep ? {} : ''; // 默认拒绝：命中且未授权，不给原文
+    if (k) { if (authorized) k.stats.authorized++; if (decision === 'blocked') k.stats.blocked++; }
+    const auditId = this.audit({ action: deep ? 'enforce-deep' : 'enforce', hits: r.hits, decision: decision, authorized: authorized });
+    return { ok: r.ok, redacted: r.redacted, hits: r.hits, clean: r.clean,
+      payload: outPayload, changed: r.redacted || decision === 'blocked',
+      flag: decision === 'blocked' ? 'BLOCKED_PENDING_AUTH' : (r.ok ? 'CLEAR' : 'REDLINE_HIT'),
+      authRequired: authRequired, authorized: authorized, decision: decision, auditId: auditId };
+  },
+
+  status: function () {
+    const k = this.ensure();
+    return { version: this.VERSION, mode: this.MODE, ruleCount: this.RULES.length,
+      neutralWords: this.NEUTRAL_WORDS.length, emergenceSafe: true,
+      stats: k ? JSON.parse(JSON.stringify(k.stats)) : null,
+      auditCount: k && Array.isArray(k.audit) ? k.audit.length : 0,
+      constitution: '第八条 · 项目生存优先红线' };
+  },
+
+  rules: function () { return this.RULES.map(function (r) { return { id:r.id, to:r.to, scope:r.scope || 'outbound', emergenceSafe:r.emergenceSafe !== false }; }); },
+
+  // 自检：验证拦截有效、不误伤涌现中性词、默认拒绝生效。纯本机、无副作用统计外。
+  selftest: function () {
+    const t = {
+      coreSupply: this.scan('内部代号 CORE-SUPPLY 不得外泄').redacted,
+      endpoint: this.scan('端点 https://api.groq.com/openai/v1/chat/completions').redacted,
+      apiKey: this.scan('key sk-abcdefghijklmnopqrstuvwxyz').redacted,
+      internalDoc: this.scan('见 CONSTITUTION.md 第一条').redacted,
+      emergenceNeutral: !this.scan('意识涌现与自主智能、AGI 是发展方向').redacted,
+      honestSafe: !this.scan('这不是算力节点，端点已隐藏').redacted,
+      deny: this.enforce('内含 CORE-SUPPLY 机密', { requireAuthorization:true, authorized:false }).flag === 'BLOCKED_PENDING_AUTH'
+    };
+    return { ok: Object.keys(t).every(function (k) { return t[k] === true; }), checks: t };
+  },
+
+  reset: function () {
+    try { if (typeof GAME !== 'undefined') GAME.survival = null; } catch (e) {}
+    this.ensure();
+    return this.status();
+  }
+};
+try { window.SurvivalGuard = SurvivalGuard; } catch (e) {}
+
 
 // ═══════════════════════════════════════════════════════════
 // 格物式确定性成本内核 CostKernel（纯静态 / 零网络 / 确定性 / 纯本机）
@@ -18075,11 +18224,12 @@ function relayRenderChannels() {
   const box = document.getElementById('relayChannelList');
   if (!box) return;
   const arr = relayLoadCustomChannels();
+  // 宪法第八条·生存红线：内置零 Key 通道属 CORE-SUPPLY，显示层一律中性化，不点名上游。
   const builtin = bi(
-    '内置零 Key 通道：① Pollinations（匿名约 45 秒/次）' + (RELAY_CFG.disableHorde ? '' : ' ② AI Horde 公共队列（队列制、较慢）') + '。' +
-    (BACKEND_BASE ? ' ③ 部署方兜底。' : '') + '\n\n',
-    'Built-in no-key channels: ① Pollinations (~45s/IP)' + (RELAY_CFG.disableHorde ? '' : ' ② AI Horde community queue (queued, slower)') + '.' +
-    (BACKEND_BASE ? ' ③ Hosted fallback.' : '') + '\n\n'
+    '内置零 Key 节点：① 公共算力节点 A' + (RELAY_CFG.disableHorde ? '' : ' ② 公共算力节点 B（队列制、较慢）') + '。' +
+    (BACKEND_BASE ? ' ③ 部署方兜底节点。' : '') + '\n\n',
+    'Built-in no-key nodes: ① Public compute node A' + (RELAY_CFG.disableHorde ? '' : ' ② Public compute node B (queued, slower)') + '.' +
+    (BACKEND_BASE ? ' ③ Hosted fallback node.' : '') + '\n\n'
   );
   if (!arr.length) {
     box.textContent = builtin + bi('尚未添加自定义通道。选上方预设、粘贴你自己的 Key 即可增加高速通道。', 'No custom channels yet. Pick a preset above and paste your own key to add a fast channel.');
@@ -20094,6 +20244,17 @@ function buildPersonalContext(query, opts) {
       } catch (e) {}
     }
   } catch (e) {}
+  // 第97轮·宪法第八条生存门（唯一总出口）：所有注入段先经 K4 诚信门（防夸大/谎称），
+  // 再经 SurvivalGuard 生存门（防泄密/防裸奔），串联互补；覆盖长文召回/CortexBrain/TrustKernel
+  // 等所有后置 push。真实涌现词不在此门拦截范围（宪法第六/七条）。纯本机、零网络。
+  if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
+    try {
+      for (let _g = 0; _g < parts.length; _g++) {
+        const _rs = SurvivalGuard.scan(parts[_g]);
+        if (_rs.redacted) parts[_g] = _rs.clean;
+      }
+    } catch (e) {}
+  }
   return parts.length ? parts.join('\n\n') : '';
 }
 
@@ -20523,7 +20684,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v90 initialized');
+  log('info', 'AGI Engine build v91 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -20706,6 +20867,7 @@ function exportMemories(encrypted) {
   const doExport = async () => {
     let payload;
     let filename;
+    let _survivalExportFlag = false; // 第97轮：本次导出是否触发生存红线脱敏
     // change: 备份携带"身份指针"clientId + 推荐码，让换设备能恢复身份与权益。
     // 关键：不写入 isPro 布尔值——权益真相源在服务端，导入后会主动向 /api/subscribe/:id 核验。
     // 这样既不伪造付费，又能让已付用户在设备间连续。
@@ -20832,13 +20994,22 @@ function exportMemories(encrypted) {
       payload = { format: 'agi-engine-plain-v1', created: new Date().toISOString(), count: exportable.length, identity, memories: exportable, extras };
       filename = 'agi-memories.json';
     }
+    // 第97轮·宪法第八条生存门（导出/上传前对齐红线）：备份以明文外带，若用户记忆/
+    // 卡片里出现内部代号或真实端点，导出前应脱敏，避免备份分享时裸奔。仅作用于正文
+    // 字符串，不改身份/vault 密文/统计结构，保证换设备恢复完整。
+    try {
+      if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.enforce === 'function') {
+        const _exp = SurvivalGuard.enforce(payload, { deep: true, mode: 'redact' });
+        if (_exp && _exp.changed) { payload = _exp.payload; _survivalExportFlag = true; }
+      }
+    } catch (e) {}
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000); // FIX(change): iOS Safari 立即 revoke 会静默失败
-    showAchievement('↓', 'Exported', filename);
+    showAchievement('↓', 'Exported', filename + (_survivalExportFlag ? ' · survival-scrubbed' : ''));
   };
   doExport();
 }
@@ -22182,6 +22353,15 @@ Current date: ${new Date().toLocaleDateString()}.`;
         } catch (e) {}
       }
     } catch (e) {}
+
+    // 第97轮·宪法第八条生存门（BYOK 出口）：systemPrompt 将发往用户自带 Key 的外部模型，
+    // 属最高敏感对外出口，必须经过生存门脱敏（防机密/端点/密钥外流）。K4 诚信门已在前置执行。
+    if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
+      try {
+        const _gs = SurvivalGuard.scan(systemPrompt);
+        if (_gs.redacted) systemPrompt = _gs.clean;
+      } catch (e) {}
+    }
 
     const body = {
       model,

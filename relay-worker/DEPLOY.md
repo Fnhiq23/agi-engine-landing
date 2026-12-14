@@ -111,9 +111,9 @@ App 侧"启用服务端代理"开关可随时关闭，关闭后立即恢复原�
 | 项 | 值 |
 |---|---|
 | Worker 名称 | `agi-relay` |
-| Worker 地址 | `https://agi-relay.gewu-quote.workers.dev` |
-| 账号 | 80306495@qq.com（`897c42e071654e7a5f89f7fd299732db`） |
-| 版本 ID | `9a9fd96a-f7ca-4aa4-8ce7-8a5992abf3a0`（100% 在线） |
+| Worker 地址 | `https://agi-relay.gewu-quote.workers.dev`（公开中继地址，非机密） |
+| 账号 | `<部署方邮箱，按宪法第八条不外泄>`（Account ID 已脱敏，仅存部署方本机 Secret） |
+| 版本 ID | `<部署时生成，不写入公开文档>`（100% 在线） |
 | 已注入 Secret | `CHANNELS_JSON`、`AUTH_TOKEN`、`ALLOWED_ORIGINS` |
 | 环境变量 | `RATE_PER_MIN = 20` |
 | Origin 白名单 | `https://fnhiq23.github.io`、`http://localhost:8000`、`http://127.0.0.1:8000` |
@@ -132,7 +132,7 @@ App 侧"启用服务端代理"开关可随时关闭，关闭后立即恢复原�
 ```bash
 # 用有 All accounts / Workers Scripts:Edit 权限的 User API Token
 export CLOUDFLARE_API_TOKEN=<你的token>
-export CLOUDFLARE_ACCOUNT_ID=897c42e071654e7a5f89f7fd299732db
+export CLOUDFLARE_ACCOUNT_ID=<你的AccountID，从Cloudflare控制台复制，勿写入仓库>
 cd relay-worker && wrangler deploy
 # 改端点：echo '<新 CHANNELS_JSON>' | wrangler secret put CHANNELS_JSON
 # 改令牌：echo '<新令牌>' | wrangler secret put AUTH_TOKEN

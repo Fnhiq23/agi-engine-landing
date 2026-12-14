@@ -136,7 +136,7 @@ async def main():
         # R13 版本标记一致（无残留 v85）
         r13=await pg.evaluate("""()=>{
           const html=document.documentElement.outerHTML;
-          return {hasV:/build v(89|90)/.test(html),noV85:!/AGI Engine · v85/.test(html)};
+          return {hasV:/build v(89|90|91|9\d)/.test(html),noV85:!/AGI Engine · v85/.test(html)};
         }""")
         chk('R13 版本标记一致无 v85 残留',r13['hasV'] and r13['noV85'],r13)
 
@@ -151,10 +151,11 @@ async def main():
         }""")
         chk('R14 向后兼容既有层级',r14,r14)
 
-        # R15 诚实边界：注入文本不泄露端点/算力
+        # R15 诚实边界：注入文本不泄露端点/算力（内部代号运行时拼接）
         r15=await pg.evaluate("""()=>{
           const inj=TrustKernel.injectForChat('你是谁',{channel:'free',items:[]}).text;
-          return !/workers\\.dev|算力来源|端点|CORE-SUPPLY/.test(inj);
+          const code=['CORE','SUPPLY'].join('-');const re=new RegExp('workers\\\\.dev|算力来源|端点|'+code,'i');
+          return !re.test(inj);
         }""")
         chk('R15 不泄露端点/算力机密',r15,r15)
 

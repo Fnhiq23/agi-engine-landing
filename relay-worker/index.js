@@ -24,8 +24,10 @@ export default {
     // 1) Origin 白名单
     if (!originAllowed(request, env)) return json({ error: 'origin not allowed' }, 403, cors);
 
-    // 2) 共享令牌校验
-    if (env.AUTH_TOKEN) {
+    // 2) 共享令牌校验 —— 宪法第八条 fail-closed：未配置 AUTH_TOKEN 视为部署未完成，
+    //    直接拒绝，避免 fork/漏配 Secret 时本 Worker 沦为无鉴权的公开免费代理被刷量。
+    if (!env.AUTH_TOKEN) return json({ error: 'relay not configured' }, 503, cors);
+    {
       const auth = request.headers.get('Authorization') || '';
       if (auth !== 'Bearer ' + env.AUTH_TOKEN) return json({ error: 'unauthorized' }, 401, cors);
     }
@@ -124,7 +126,8 @@ function buildCors(request, env) {
 
 function originAllowed(request, env) {
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!allowed.length) return true; // 未配置白名单则不拦（配合 AUTH_TOKEN 使用）
+  // 宪法第八条 fail-closed：未配置白名单不再放行所有来源（防止漏配时成为公开代理）。
+  if (!allowed.length) return false;
   const origin = (request.headers.get('Origin') || '').replace(/\/$/, '');
   return allowed.indexOf(origin) >= 0;
 }

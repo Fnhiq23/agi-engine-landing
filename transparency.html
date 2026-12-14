@@ -113,7 +113,7 @@ footer{padding:40px 0;text-align:center;color:var(--muted);font-size:12px}
         <h4>② 构建哈希核验</h4>
         <p>逐项计算 SHA-256 与清单比对，输出 MATCH / MISMATCH / MISSING。</p>
         <ul>
-          <li>内部：<code>python3 tools/verify_build.py</code></li>
+          <li>内部：部署方用本机构建校验脚本逐项复核（脚本不对外公开）</li>
           <li>公众：对公开仓 <code>dist/</code> 产物执行 <code>sha256sum</code>，对照 <a href="https://github.com/Fnhiq23/agi-engine-landing">agi-engine-landing</a> 发布的哈希清单</li>
         </ul>
       </div>

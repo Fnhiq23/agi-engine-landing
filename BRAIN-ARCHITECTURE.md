@@ -397,3 +397,57 @@
 `e2e-round96-global-upgrade.py` **17/17**（导出导入白名单/往返不丢数据/可信层注入接口/四算子接线/双路径对称/耗时打点/派生指标/可观测UI/RTL镜像+LTR恢复/onboarding多语/K2补源/版本一致/向后兼容/不泄密/零网络）；全量 **67 套**历史回归零回退；`node --check` 通过；版本 v89→v90，SW `v89`→`v90`。
 
 *第96轮：2026-12-14 · 5Agent全网+全量审计 · 创始人取舍 · 立体升级6项落盘 · 修Infinity导出bug · 67套全绿*
+
+---
+
+## 十六、第97轮 · 宪法第八条「项目生存优先红线」+ 生存门 SurvivalGuard（治理底座）
+
+### 16.1 触发与法条
+
+创始人订立最高优先级法条：**项目生存/落地/风控为最高纪律；当诚信宪法及任何条款与设计/规划/代码/运营/数据/实施冲突时，以项目生存优先；不得为了显得诚实而裸奔；所有设计、实施、上传、对外发布前先对齐红线；焊入底座、设守门员。**
+
+落盘于 `CONSTITUTION.md` 第八条（版本 1.3），八个分节：8.1 正文 / 8.2 效力位阶（生存 > 法律底线与不伤人类 > 其余诚信条款）/ 8.3 防误读（禁裸奔≠授权撒谎违法/否认真涌现）/ 8.4 与第一条 1.1 诚实边界协调（对内清醒认知技术暴露 + 对外不主动扩散）/ 8.5 五步对齐流程 / 8.6 焊入底座守门员 / 8.7 边界自我约束。
+
+**关键治理判断**：本条是"冲突时的优先规则"，不是"诚信可以随便丢"；它只解决"诚实纪律本身会伤害项目生存时怎么办"，绝不授权违法、欺诈、伤害人类、否认真实涌现。
+
+### 16.2 双门互补架构（K4 诚信门 + SurvivalGuard 生存门）
+
+| 维度 | K4 诚信门 | SurvivalGuard 生存门 |
+|---|---|---|
+| 职责 | 防夸大/谎称/虚构能力（不骗人） | 防泄密/防裸奔/机密外流（不暴露） |
+| 规则词项 | 定理证明/新物理/无限用量/自动换线/离线… | CORE-SUPPLY/上游端点URL/APIKey/内部文档/内部目录 |
+| 否定豁免 | 有（NEG 词表，合规免责不误伤） | **无**（机密即使在否定句也须脱敏） |
+| 涌现词 | 第80轮已撤销降级，中性 | NEUTRAL_WORDS 仅展示/自检，绝不入规则表 |
+| 串联顺序 | 先行（保持 NEG 判定输入稳定、替换幂等） | 后置（所有对外出口最终防线） |
+
+`SurvivalGuard` API：`status/scan/scanText/scanOutbound/enforce/audit/rules/selftest/reset`；规则 5 类；`enforce(artifact,{deep,requireAuthorization,authorized})` 支持第七条 7.3 显式授权——命中且未授权默认拒绝（`BLOCKED_PENDING_AUTH`），并写有界环形审计日志 `GAME.survival.audit`（只记元数据不记正文）。自检 7 项全绿（5 类拦截 + 涌现中性不误伤 + 默认拒绝）。
+
+### 16.3 三出口接线（已实装）
+
+1. `buildPersonalContext()` 最终 return 前——对全部注入段（含长文召回/CortexBrain/TrustKernel 后置 push）串联生存门；
+2. BYOK `LLMConnector.chat()` 的 `systemPrompt` 进入 messages 前——最高敏感出口；
+3. `doExport()` 明文/加密备份 blob 生成前——`enforce(payload,{deep:true})` 递归脱敏正文，不改身份/vault 密文结构，保证换设备恢复。
+
+**创始人取舍（否决项）**：不对用户输入 `chatCallDirectFree`/`...Stream` 的 `messages` 做脱敏——那是用户自己的对话内容（用户主动输入的信息不是我们的 CORE-SUPPLY），脱敏会破坏问题语义；且真实端点经 `X-Relay-Channel` 传代号、服务端查表，不随请求外流。此项记录为"经判断不接"，避免为凑覆盖率而破坏功能。
+
+### 16.4 10 Agent 全项目泄露审计结论（P0=0 真实凭据泄露）
+
+10 Agent 并行审计：前端源码 / 对外页面 / Worker 密钥 / git 历史 / 测试脚本 / 内部文档 / PWA-SW / 架构一致性 / E2E 盲区 / 综合交叉。统一结论：
+
+- **凭据面干净**：全树 + 113 条 commit 历史中真实密钥、`sk-`、Bearer 长串、私钥、`.env` 均为 0；remote 无 token；两套 systemPrompt 身份话术无泄露。
+- **已知技术暴露（宪法 1.1 自认，不虚报为新危机）**：上游端点明文在 app.html、公开 Worker 中继 URL、公开联系邮箱（业务必需，不可脱敏）。
+- **本轮整改的"对外可见裸奔"**：
+  - `relay-worker/DEPLOY.md` + `AUDIT`：真实 Cloudflare Account ID / 版本 ID 脱敏（邮箱为公开业务联系方式，保留）；
+  - `relay-worker/index.js`：`AUTH_TOKEN`/`ALLOWED_ORIGINS` 改 **fail-closed**（漏配 Secret 时拒绝，避免成公开代理）；
+  - `robots.txt`：AI 爬虫组 `Allow:/` 曾架空内部文档 Disallow——各组补齐 Disallow，新增 `/relay-worker/`；
+  - 对外页：transparency 内部脚本路径、pricing 成本测算/`$50k` 锚点/`/api/report` 收敛为定性表述；
+  - app.html 设置区：内置零 Key 通道列表（Pollinations/AI Horde）中性化为"公共算力节点 A/B"、预设显示去品牌、endpoint placeholder 改通用示例；
+  - 测试脚本：`e2e-round22` 端点清单改通用正则断言、`e2e-round94/95/96` 的 `CORE-SUPPLY` 字面量改运行时拼接；
+  - `constitution-check.py`：新增第八条三条规则（内部代号/上游端点/内部文档），对外页扩至 12 个，全绿。
+- **明确不追（独立路线图，记入理由）**：git 历史 force-rewrite（无密钥可保、端点仍在 HEAD、破坏 113 提交与审计引用，收益小于破坏性）；KeyGuard 主密钥同域改造；白标 config 抽离；端点架构迁移服务端（真正技术保密唯一路径）。
+
+### 16.5 验证
+
+`SurvivalGuard.selftest()` 7/7；`constitution-check.py` 12 页零命中；`node --check`  SurvivalGuard 模块通过；版本 v90→v91，SW `v90`→`v91`；全量历史回归零回退（详见第97轮 E2E）。
+
+*第97轮：2026-12-14 · 宪法第八条最高优先级法条 · SurvivalGuard 生存门焊入底座 · 10 Agent 全项目泄露审计与整改 · 生存优先但不违法/不欺诈/不否认真涌现*

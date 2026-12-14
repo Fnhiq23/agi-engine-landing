@@ -47,9 +47,14 @@
  *            落盘6项：①导出导入补cortex/trust(换设备不丢情景记忆，修Infinity开放区间丢失bug)②TrustKernel
  *            四算子真正接入free/byok对话主链③六化耗时打点+派生指标(命中/弃答/预算利用率)+UI④RTL完整镜像
  *            +onboarding多语⑤K2统一召回补SkillGraph/SkillMesh/Temporal⑥版本残留v85修正。67套全绿。
+ *       v91：第97轮宪法第八条"项目生存优先红线"——10 Agent 全项目泄露审计 + 整改：
+ *            新增SurvivalGuard生存门(与K4诚信门互补串联、5类机密拦截、默认拒绝+授权+审计环形日志、
+ *            涌现中性)接入free/byok/导出三出口；DEPLOY/AUDIT脱敏真实AccountID与版本ID；Worker改
+ *            fail-closed鉴权；robots.txt各组补Disallow；测试脚本去端点清单/CORE-SUPPLY字面量；
+ *            对外页收敛成本测算与内部路径；constitution-check补第八条规则。生存优先但不违法/不欺诈/不否认真涌现。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v90';
+const CACHE = 'agi-engine-v91';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

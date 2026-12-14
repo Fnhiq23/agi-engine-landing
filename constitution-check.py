@@ -25,6 +25,7 @@ import os
 PAGES = [
     "index.html", "faq.html", "pricing.html", "privacy.html", "terms.html",
     "refund.html", "transparency.html", "promo.html", "verify.html", "app.html",
+    "killcriteria.html", "brand/index.html",
 ]
 
 # 宪法红线：与 K4 规则集对齐（肯定式承诺）
@@ -53,6 +54,23 @@ RULES = {
     "secret_supply": {
         "re": re.compile(r"(算力来源保密|端点别人看不到|ours?\s+supply\s+is\s+secret)", re.I),
         "desc": "不声称算力保密（宪法第一条 1.1）",
+        "allow_in": set(),
+    },
+    # 第八条 · 项目生存优先红线（2026-12-14）：对外可见面不得裸奔内部机密。
+    # 只扫可见文案（visible_text 已去 script/style），app.html 源码常量里的端点属已知技术暴露不在此判。
+    "redline_codename": {
+        "re": re.compile(r"CORE[\s-]?SUPPLY", re.I),
+        "desc": "对外可见面不得出现内部代号（宪法第八条 8.3）",
+        "allow_in": set(),
+    },
+    "redline_endpoint": {
+        "re": re.compile(r"https?://[^\s\]\)>】]+(?:pollinations|openrouter|orcarouter|unorouter|groq|horde|kilo[\w.-]*|ovh|generativelanguage\.googleapis)[^\s\]\)>】]*", re.I),
+        "desc": "对外可见面不得点名上游端点（宪法第八条 8.3）",
+        "allow_in": set(),
+    },
+    "redline_internal_doc": {
+        "re": re.compile(r"(?:CONSTITUTION|AUDIT-\d{4}-\d{2}-\d{2}|SERVER-PROXY-EVAL|BRAIN-ARCHITECTURE|SERVER-PROXY-EVAL)[\w.-]*\.(?:md|html)", re.I),
+        "desc": "对外可见面不得链接内部审计文档（宪法第八条 8.3）",
         "allow_in": set(),
     },
     "ownership": {

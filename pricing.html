@@ -182,9 +182,9 @@ details.disclosure>summary .sum-note{font-size:12px;font-weight:400;color:var(--
 <section>
   <div class="sec-h"><span class="sec-n">03</span><h2>BYOK 与成本说明</h2></div>
   <ul style="margin-left:20px">
-    <li><b>成本归属</b>：BYOK 下模型调用费由用户直接结算给模型商；运营方只承担静态托管、订阅验签和少量事件存储。若把"免费无限模型"写进 Pro，运营方就要代付推理费，Heavy user 的成本会迅速超过 $8.33/月的订阅收入。</li>
+    <li><b>成本归属</b>：BYOK 下模型调用费由用户直接结算给模型商；运营方只承担静态托管、订阅验签和少量事件存储。若把"免费无限模型"写进 Pro，运营方就要代付推理费，重度用户的推理成本会超过订阅收入，难以持续——这正是本产品不做代付的原因。</li>
     <li><b>同步不是免费的</b>：端到端加密同步需要服务端存储与带宽；当前只做加密包导出/导入，正因如此才不把同步写进"已实现"。</li>
-    <li><b>企业交付是人力成本</b>：私有部署、SSO、DLP、审计导出都需要实施与维护；$50,000 只是 POC 报价锚点，不能据此推算规模化毛利。</li>
+    <li><b>企业交付是人力成本</b>：私有部署、SSO、DLP、审计导出都需要实施与维护；企业方案按范围单独报价，公开价格不作为规模化毛利的推算依据。</li>
     <li><b>免费位不等于旗舰</b>：公开免费模型位多为小模型/Flash 版；若平台代付，必须显著告知对话内容会转发给模型商，且不能宣称等于付费旗舰。</li>
     <li><b>不做的事</b>：不承诺无限托管、不承诺代付模型费、不承诺固定成本下的无限用量、不碰代币/收益叙事。</li>
   </ul>
@@ -193,7 +193,7 @@ details.disclosure>summary .sum-note{font-size:12px;font-weight:400;color:var(--
 
 <section>
   <div class="sec-h"><span class="sec-n">04</span><h2>付费入口与核验</h2></div>
-  <p class="sec-sub">年付 $100 / 月付 $15 的 PayPal 订阅计划与 Webhook 签名验签链路已在生产账户配置并实测。本页不读取订单数据，也不展示未经核验的付费人数或收入。真实订阅数、收入与转化率以服务端 <code>/api/report</code> 和 PayPal 后台为准。</p>
+  <p class="sec-sub">年付 $100 / 月付 $15 的 PayPal 订阅计划与 Webhook 签名验签链路已在生产账户配置并实测。本页不读取订单数据，也不展示未经核验的付费人数或收入。真实订阅数、收入与转化率以部署方服务端统计和 PayPal 后台为准。</p>
 </section>
 
 </div>

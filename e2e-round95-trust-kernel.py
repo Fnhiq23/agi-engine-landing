@@ -129,9 +129,10 @@ async def main():
           return {len:t.length,hasGate:/边界|boundary/i.test(t),has4:/多视角|反事实|情景/.test(t)};}""")
         chk('T16 可信层运行输出',t16['len']>40 and t16['hasGate'],t16)
 
-        # T17 诚实边界：不泄露端点/算力机密
+        # T17 诚实边界：不泄露端点/算力机密（内部代号运行时拼接）
         t17=await pg.evaluate("""()=>{const s=JSON.stringify(TrustKernel.status())+TrustKernel.verdictText('abstain','en');
-          return !/workers\\.dev|算力来源|端点|CORE-SUPPLY/.test(s);}""")
+          const code=['CORE','SUPPLY'].join('-');const re=new RegExp('workers\\\\.dev|算力来源|端点|'+code,'i');
+          return !re.test(s);}""")
         chk('T17 不泄露端点/算力机密',t17,t17)
 
         # T18 零网络：模块源码无 fetch/XHR
