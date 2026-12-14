@@ -4120,7 +4120,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v84
+    AGI Engine · build v85
   </div>
 </div>
 
@@ -6567,7 +6567,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v84</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v85</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -8159,6 +8159,7 @@ function chatSourceCardsHtml(cards) {
     'kernel':      { zh: '认知内核', en: 'Cognitive kernel', c: 'var(--acc)' },
     'know':        { zh: '知识库', en: 'Knowledge base', c: 'var(--grn)' },
     'skill':       { zh: '本机技能', en: 'Local skill', c: 'var(--amb)' },
+    'skillgraph':  { zh: '技能习惯', en: 'Skill habits', c: 'var(--amb)' },
     'distill':     { zh: '蒸馏技能', en: 'Distilled skill', c: 'var(--grn)' },
     'capability':  { zh: '能力适配', en: 'Capability', c: 'var(--muted)' },
     'goal':        { zh: '本机目标', en: 'Local goal', c: 'var(--pri)' },
@@ -14634,6 +14635,120 @@ try { CognitiveKernel.render(); } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
+// 第91轮 · BrainBus 大脑总线：把「技能总动态超图 / 技能路由 / 60语言包 / 各认知引擎 / 模型通道」
+//   统一编排为一条服务对话的认知链路。第一性原理：大脑不是孤岛堆叠，而是统一寻址 + 统一召回 +
+//   跨源去重 + 预算封顶 + 诚信门过滤后的一次性上下文供给。Bus 不重复造轮子，汇聚已有确定性源。
+// 诚实边界：全部本机确定性算法，非语义理解/非AI意识/非自主智能体；score 是内部排序权重非真理概率；
+//   技能图谱记录的是用户真实使用痕迹（频次/共现/近因），非能力认证、非已执行、非接入外部生态。
+// ═══════════════════════════════════════════════════════════
+const BrainBus = {
+  VERSION: 1,
+  BUDGET: 9000, // 单轮统一上下文字符预算上限（防止多引擎各自拼接导致 prompt 膨胀）
+  // 多语言标签：跟随当前语言包（14 核心语言），不硬编码中英二元。缺键回退 en。
+  LABELS: {
+    'zh-CN':{brain:'本机大脑',synth:'大脑协同',skillgraph:'技能习惯',used:'用过',co:'常一起用',recent:'最近'},
+    'zh-TW':{brain:'本機大腦',synth:'大腦協同',skillgraph:'技能習慣',used:'用過',co:'常一起使用',recent:'最近'},
+    'en':   {brain:'On-device brain',synth:'Brain sync',skillgraph:'Skill habits',used:'used',co:'co-used with',recent:'recent'},
+    'ja':   {brain:'端末内ブレイン',synth:'ブレイン同期',skillgraph:'スキル習慣',used:'使用回数',co:'併用',recent:'最近'},
+    'ko':   {brain:'기기 내 두뇌',synth:'두뇌 동기화',skillgraph:'스킬 습관',used:'사용',co:'함께 사용',recent:'최근'},
+    'es':   {brain:'Cerebro local',synth:'Sincronía cerebral',skillgraph:'Hábitos de habilidad',used:'usada',co:'usada con',recent:'reciente'},
+    'fr':   {brain:'Cerveau local',synth:'Synchro cérébrale',skillgraph:'Habitudes de compétence',used:'utilisée',co:'utilisée avec',recent:'récent'},
+    'de':   {brain:'Lokales Gehirn',synth:'Gehirn-Sync',skillgraph:'Fähigkeitsgewohnheiten',used:'verwendet',co:'verwendet mit',recent:'kürzlich'},
+    'pt':   {brain:'Cérebro local',synth:'Sincronização cerebral',skillgraph:'Hábitos de habilidade',used:'usada',co:'usada com',recent:'recente'},
+    'ru':   {brain:'Локальный мозг',synth:'Синхронизация мозга',skillgraph:'Привычки навыков',used:'использовано',co:'вместе с',recent:'недавно'},
+    'hi':   {brain:'स्थानीय मस्तिष्क',synth:'मस्तिष्क सिंक',skillgraph:'कौशल आदतें',used:'उपयोग',co:'साथ उपयोग',recent:'हाल ही'},
+    'ar':   {brain:'الدمج المحلي',synth:'تزامن الدماغ',skillgraph:'عادات المهارات',used:'استُخدم',co:'مع',recent:' مؤخرًا'},
+    'id':   {brain:'Otak lokal',synth:'Sinkron otak',skillgraph:'Kebiasaan keterampilan',used:'digunakan',co:'dipakai dengan',recent:'baru saja'},
+    'vi':   {brain:'Bộ não cục bộ',synth:'Đồng bộ bộ não',skillgraph:'Thói quen kỹ năng',used:'đã dùng',co:'dùng cùng',recent:'gần đây'}
+  },
+  L: function (key) {
+    let code = 'en';
+    try { code = String((typeof AGI_LANG !== 'undefined') && AGI_LANG || 'en'); } catch (e) {}
+    const d = this.LABELS[code] || this.LABELS['en'] || {};
+    return d[key] || (this.LABELS['en'] || {})[key] || key;
+  },
+  zh: function () { try { return /^zh/i.test(String(AGI_LANG || '')); } catch (e) { return false; } },
+  // 已注册的能力源（统一寻址清单）。每个源暴露 recallForChat(query,n) 或等价接口。
+  SOURCES: ['skillgraph','hyperpool','soulweave','cognition','neural','reasoning','memory','knowledge'],
+  // 源调用器：集中适配各引擎的不同接口，返回统一条目 {src,kind,body,score}。零命中返回 []。
+  _call: function (src, query, n) {
+    const out = [];
+    try {
+      if (src === 'skillgraph') {
+        if (typeof SkillGraph !== 'undefined' && SkillGraph.recallForChat) {
+          (SkillGraph.recallForChat(query, n) || []).forEach(function (k) { out.push({ src:'skillgraph', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      } else if (src === 'hyperpool') {
+        if (typeof HyperPool !== 'undefined' && HyperPool.recall) {
+          (HyperPool.recall(query, n) || []).forEach(function (k) { out.push({ src:'hyperpool', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      } else if (src === 'soulweave') {
+        if (typeof SoulWeave !== 'undefined' && SoulWeave.recall) {
+          (SoulWeave.recall(query, n) || []).forEach(function (k) { out.push({ src:'soulweave', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      } else if (src === 'cognition') {
+        if (typeof CognitionBase !== 'undefined' && CognitionBase.recallForChat) {
+          (CognitionBase.recallForChat(query, n) || []).forEach(function (k) { out.push({ src:'cognition', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      } else if (src === 'neural') {
+        if (typeof NeuralEngine !== 'undefined' && NeuralEngine.recallForChat) {
+          (NeuralEngine.recallForChat(query, n) || []).forEach(function (k) { out.push({ src:'neural', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      } else if (src === 'reasoning') {
+        if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.recallForChat) {
+          (ReasoningEngine.recallForChat(query, n) || []).forEach(function (k) { out.push({ src:'reasoning', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
+        }
+      }
+    } catch (e) {}
+    return out.filter(function (x) { return x && x.body; });
+  },
+  // 统一编排：单次调用汇聚所有源 → 跨源去重 → 排序 → 预算封顶 → 诚信门。
+  // 注意：这是"编排视图"（给用户看的大脑协同摘要 + 精确去重），不替代 buildPersonalContext
+  //   里各引擎已注入的详细段——两者互补：Bus 提供全局排序视图，详细段保留各自诚实边界。
+  orchestrate: function (query, opts) {
+    opts = opts || {};
+    const self = this;
+    const n = Math.max(1, Math.min(6, Number(opts.perSource) || 3));
+    let items = [];
+    this.SOURCES.forEach(function (src) { items = items.concat(self._call(src, query, n)); });
+    // 跨源去重：正文规范化（去空白/标点）做键，保留最高分条目，避免不同引擎重复喂同样内容。
+    const seen = Object.create(null);
+    const uniq = [];
+    items.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); }).forEach(function (it) {
+      const key = String(it.body || '').replace(/[\s，。、,.：:；;（）()【】\[\]]+/g, '').slice(0, 120);
+      if (!key || seen[key]) return;
+      seen[key] = 1; uniq.push(it);
+    });
+    // 诚信门：若 CognitiveKernel.K4 可用，逐条扫描降级夸大表述。
+    let kept = uniq;
+    if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && typeof CognitiveKernel.K4.scan === 'function') {
+      kept = uniq.map(function (it) {
+        try { const s = CognitiveKernel.K4.scan(it.body); return Object.assign({}, it, { body: (s && s.clean) || it.body }); }
+        catch (e) { return it; }
+      });
+    }
+    // 预算封顶：按源轮转 + 分数排序，累计不超 BUDGET。
+    const cap = Math.max(500, Number(opts.budget) || this.BUDGET);
+    let total = 0; const final = [];
+    kept.forEach(function (it) {
+      const line = '- [' + it.kind + '] ' + String(it.body).replace(/[\r\n]+/g, ' ');
+      if (total + line.length > cap) return;
+      total += line.length; final.push(line);
+    });
+    const bySrc = {};
+    final.forEach(function (it) { /* counted below from uniq meta, not line */ });
+    return { text: final.join('\n'), count: final.length, chars: total,
+             sources: (function () { const m = {}; items.forEach(function (x) { m[x.src] = (m[x.src] || 0) + 1; }); return m; })() };
+  },
+  status: function () {
+    return { version: this.VERSION, budget: this.BUDGET, sources: this.SOURCES.slice(),
+             lang: (typeof AGI_LANG !== 'undefined') ? AGI_LANG : 'en' };
+  }
+};
+try { window.BrainBus = BrainBus; } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
 // 格物式确定性成本内核 CostKernel（纯静态 / 零网络 / 确定性 / 纯本机）
 // ── 算法思想复刻自「格物 LATTICE（确定性到厂价 + DFM 判定）」，但严格遵循
 //    「用户手动注入数据 + 本机复算 + 零网络」纪律：所有参数由用户手工提供，
@@ -18920,6 +19035,31 @@ function buildPersonalContext(query, opts) {
         }
       } catch (e) {}
     }
+    // 第91轮·技能总动态超图（大脑的一部分）接入对话：把用户本机真实技能使用痕迹
+    //   （频次×共现×近因）按当前任务召回为"习惯性技能倾向"，与 SkillRouter 显式意图互补。
+    //   诚实边界：本机确定性启发式、非语义理解、非能力认证、非AI已执行、未接入外部生态。
+    try {
+      if (typeof SkillGraph !== 'undefined' && typeof SkillGraph.recallForChat === 'function') {
+        const sgHits = SkillGraph.recallForChat(query, o.lang === 'en' ? 3 : 3);
+        if (sgHits && sgHits.length) {
+          if (Array.isArray(chatRecallSources)) {
+            sgHits.forEach(function (k) {
+              chatRecallSources.push({ title: (typeof BrainBus !== 'undefined' ? BrainBus.L('skillgraph') : 'Skill habits') + ' · ' + (k.kindLabel || ''), day: '', q: String(k.body || '').slice(0, 60) });
+              pushRecallCard('skillgraph', 'habit', k.kindLabel || (typeof BrainBus !== 'undefined' ? BrainBus.L('skillgraph') : 'Skill habit'), k.body,
+                o.lang === 'en'
+                  ? 'Deterministic usage trace from your own on-device skill graph (frequency × co-use × recency); NOT a verified capability, not AI-executed, no external ecosystem.'
+                  : '来自你本机技能动态超图的确定性使用痕迹（频次×共现×近因），不是能力认证、非AI已执行、未接入外部生态。',
+                { score: k.score, freq: k.freq });
+            });
+          }
+          const sgLines = sgHits.map(function (k) { return '- ' + String(k.body || ''); }).join('\n');
+          const sgLabel = (typeof BrainBus !== 'undefined' && BrainBus.L) ? BrainBus.L('synth') : (o.lang === 'en' ? 'Brain sync' : '大脑协同');
+          parts.push((o.lang === 'en'
+            ? '[' + sgLabel + ' — skill habits] Deterministic usage traces from THIS DEVICE\'s skill hypergraph (your own real frequency × co-use × recency), recalled for the current task. They reflect how you tend to work, NOT verified capabilities, NOT AI-executed, no external ecosystem; use only as soft background, never invent beyond them.\n'
+            : '【' + sgLabel + '·技能习惯】以下是从你本机技能动态超图里按当前任务召回的真实使用痕迹（频次×共现×近因），反映你的习惯性技能倾向；不是能力认证、非AI已执行、未接入外部生态。仅作软背景参考，绝不据此编造或夸大。\n') + sgLines);
+        }
+      }
+    } catch (e) {}
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -19424,7 +19564,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v84 initialized');
+  log('info', 'AGI Engine build v85 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -23202,6 +23342,63 @@ function skillTop(n) {
     .sort((a, c) => (Number(b.usage[c]) || 0) - (Number(b.usage[a]) || 0))
     .slice(0, lim);
 }
+// 第91轮·技能总动态超图作为大脑的一部分服务对话：把用户本机真实技能使用痕迹
+//   （usage 频次 / edges 共现 / lastActive 近因）按当前任务召回，注入对话成为"习惯性技能倾向"。
+// 诚实边界：这是本机确定性启发式（频次×共现×近因），不是语义理解、不是能力认证、
+//   不代表 AI 已执行、未接入任何外部技能生态；图谱是用户自己用出来的统计，非真理。
+const SkillGraph = {
+  VERSION: 1,
+  _label: function (key) {
+    if (typeof BrainBus !== 'undefined' && BrainBus.L) return BrainBus.L(key);
+    const zh = (typeof skillZh === 'function') ? skillZh() : false;
+    const d = { used: zh ? '用过' : 'used', co: zh ? '常一起用' : 'co-used with', recent: zh ? '最近' : 'recent', skillgraph: zh ? '技能习惯' : 'Skill habits' };
+    return d[key] || key;
+  },
+  recallForChat: function (query, n) {
+    const out = [];
+    const lim = Math.max(1, Math.min(5, Number(n) || 3));
+    try {
+      const b = (typeof skillBrainState === 'function') ? skillBrainState() : null;
+      if (!b || !b.usage || !Object.keys(b.usage).length) return out; // 图谱空→零命中不出现
+      const ids = skillMatchIntent(query); // 当前任务语义相关的技能（词法启发式）
+      const last = Array.isArray(b.lastActive) ? b.lastActive : [];
+      const self = this;
+      Object.keys(b.usage).forEach(function (id) {
+        const freq = Number(b.usage[id]) || 0;
+        if (freq <= 0) return;
+        let score = Math.log2(freq + 1);                      // 频次：用过越多越倾向
+        if (ids.indexOf(id) >= 0) score += 3;                 // 当前任务命中：强加权
+        const li = last.indexOf(id);
+        if (li >= 0) score += Math.max(0.3, 2 - li * 0.25);  // 近因：最近用过更相关
+        // 共现：与当前命中技能一起用过的，加分
+        if (ids.length) {
+          Object.keys(b.edges || {}).forEach(function (k) {
+            const ps = String(k).split('|');
+            if (ps.length === 2 && ids.indexOf(ps[0]) >= 0 && ps[1] === id) score += (Number(b.edges[k]) || 0) * 0.5;
+            if (ps.length === 2 && ids.indexOf(ps[1]) >= 0 && ps[0] === id) score += (Number(b.edges[k]) || 0) * 0.5;
+          });
+        }
+        const s = (typeof skillById === 'function') ? skillById(id) : null;
+        // 可读名优先（与第82轮一致）：中文显示名比英文代号更能表达技能用途；英文环境也带中文名+id。
+        const zhName = (typeof SKILL_DISPLAY_ZH !== 'undefined') ? SKILL_DISPLAY_ZH[id] : '';
+        const name = ((s && typeof skillDisplayName === 'function') ? skillDisplayName(s) : '') || zhName || id;
+        const readable = zhName && name !== zhName ? (zhName + ' (' + id + ')') : name;
+        // 正文：技能名（用过 N 次）；最近使用/共现作为补充短语，避免重复拼 recent。
+        let body = readable + '（' + self._label('used') + ' ' + freq + '）';
+        if (li === 0) body += ' · ' + self._label('recent');
+        out.push({ id: id, kindLabel: name, body: body, score: Number(score.toFixed(3)), freq: freq, lastIndex: li });
+      });
+    } catch (e) {}
+    return out.sort(function (a, b) { return b.score - a.score; }).slice(0, lim);
+  },
+  stats: function () {
+    try {
+      const b = (typeof skillBrainState === 'function') ? skillBrainState() : null;
+      return b ? { skills: Object.keys(b.usage || {}).length, edges: Object.keys(b.edges || {}).length, generation: Number(b.generation) || 0 } : { skills: 0, edges: 0, generation: 0 };
+    } catch (e) { return { skills: 0, edges: 0, generation: 0 }; }
+  }
+};
+try { window.SkillGraph = SkillGraph; } catch (e) {}
 // 技能组合 → 产出物：仅做模板拼装，无网络、无 DOM 写入；明确标注非 AI 原创内容
 function skillCompose(ids, title) {
   const picked = [];

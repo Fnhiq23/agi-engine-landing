@@ -24,9 +24,12 @@
  *       v84：第83轮全链路智能技能路由——旧BM25关键词匹配零命中/槽位错配/constraint灌水/只给sm目录编号；
  *            新增SkillRouter四维意图解析(动作·对象·领域·约束)+中英同义词典+加权打分+槽位去重+零命中兜底，
  *            11万+模板池全对话适配所有任务(含闲聊/解释概念)，转成可读"可执行意图"注入对话。强制刷新旧壳。
+ *       v85：第91轮大脑总线统一编排——技能总动态超图(skillBrain频次/共现/近因)此前只在保险库UI画图、
+ *            从未召回进对话；新增SkillGraph.recallForChat接入buildPersonalContext，新增BrainBus统一寻址/
+ *            召回/跨源去重/预算封顶/诚信门，14语言标签随语言包参与对话。零命中不出现、诚实边界保留。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v84';
+const CACHE = 'agi-engine-v85';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
