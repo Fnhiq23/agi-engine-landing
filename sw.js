@@ -5,9 +5,12 @@
  *       v53：撤销第65轮"按需语言包"，官网恢复 60 语种全内联（一点即到，无下载延迟）。
  *       v54：第68轮全项目 VI 迁移——Logo/图标/启动图/社交卡换新 VI 几何，配色归一到 VI token。
  *       v55：第72轮修复真机软键盘判定失效（基准高度 + layout 坐标定位），强制刷新任何旧壳缓存。
+ *       v56：第73-75轮对话深度/广度优化（操作条收纳/单视口自洽/横屏适配/空态grid）——
+ *            旧版缓存自 v55 未变，已安装 PWA 在离线/弱网会回退到旧 app.html 看不到这些修复；
+ *            升版本触发 activate 清理旧缓存、install 重新预缓存最新壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v55';
+const CACHE = 'agi-engine-v56';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
@@ -17,6 +20,11 @@ const SHELL = [
   './assets/apple-touch-icon-180.png'
   // 启动画面首屏用不到（仅 iOS 安装后由系统读取），按需 stale-while-revalidate 缓存，不进 SHELL 以免拖慢安装
 ];
+
+// 第76轮：接收页面 postMessage，主动 skipWaiting（与 install 内的 skipWaiting 双保险）
+self.addEventListener('message', function (e) {
+  if (e && e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();

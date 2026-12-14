@@ -23641,22 +23641,57 @@ var DistillAssets = {
 
 <script>
 /* change: 注册 Service Worker —— 兑现"本地优先 / 断网可用 / 可安装"承诺。
- * 失败不影响主应用（http 或不支持时静默跳过）。 */
+ * 失败不影响主应用（http 或不支持时静默跳过）。
+ * 第76轮·部署一致性（第一性原理）：修复"已安装 PWA 离线/弱网回退旧壳"漏洞——
+ *   旧逻辑仅在 !controller（首次安装）时提示 waiting，回访老用户的 waiting SW 永不 activate，
+ *   于是被永久锁在旧版 app.html（看不到对话去噪/单视口/横屏等修复）。
+ *   新逻辑：waiting SW 一律 skipWaiting 自动接管；controllerchange 后一次性 reload 生效；
+ *   sessionStorage 标记防止 reload 循环；用户正在输入(焦点在输入框/textarea)时延后，不打断。 */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // 关键：只有"原本已被旧 SW 控制"的回访用户更新时才自动刷新；
+  // 首次安装(原本无 controller)不刷新，避免新用户第一次打开就白白重载一次。
+  var hadController = !!navigator.serviceWorker.controller;
+  // 新 SW 接管后自动刷新一次，让最新壳生效（同一会话只刷一次，避免循环）
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    try {
+      if (!hadController) return; // 首次安装：controller 从无到有，不刷新
+      if (sessionStorage.getItem('agi_sw_reloaded') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded', '1');
+      var ae = document.activeElement;
+      var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+      if (typing) {
+        // 用户正在输入：监听 blur 后再刷新，绝不打断当前输入
+        var doReload = function () { window.removeEventListener('focusin', checkIdle); location.reload(); };
+        var checkIdle = function () {
+          var a = document.activeElement;
+          if (!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable))) doReload();
+        };
+        window.addEventListener('focusin', checkIdle);
+        document.addEventListener('focusout', function once() { document.removeEventListener('focusout', once); setTimeout(checkIdle, 300); });
+      } else {
+        location.reload();
+      }
+    } catch (e) {}
+  });
+
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
-      // change: 每次加载主动检查 sw.js 是否更新。版本号递增后，新 SW 会在
-      // activate 阶段清理旧缓存（如 v20），避免老用户被锁在旧版界面看不到新功能。
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
-      // 若检测到等待中的新 SW，提示用户刷新一次即可看到最新版。
-      if (reg && reg.waiting && !navigator.serviceWorker.controller) {
-        try {
-          var tip = document.createElement('div');
-          tip.setAttribute('role', 'status');
-          tip.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9999;background:#14141F;color:#E8E8F0;border:1px solid #222233;border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);';
-          tip.textContent = 'A new version is ready — refresh once to see the latest features.';
-          document.body.appendChild(tip);
-        } catch (e) {}
+      // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
+      if (reg && reg.waiting) {
+        try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+      }
+      // 安装完成进入 waiting 的情况（本次更新在后台下载完）
+      if (reg) {
+        reg.onupdatefound = function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.onstatechange = function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+            }
+          };
+        };
       }
     }).catch(function () {});
   });
