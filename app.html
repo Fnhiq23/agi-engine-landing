@@ -1588,6 +1588,82 @@ h1, h2, h3 { line-height: 1.25; }
 .relay-done { border-style: solid; }
 .relay-done .relay-dot { animation: none; background: var(--grn, var(--pri)); }
 .relay-done .chat-icon-btn { border-color: var(--pri) !important; color: var(--pri) !important; font-weight: 700; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   第74轮 · 对话页第一性原理重构（单一视口自洽 / single-viewport app shell）
+   第一性原理：对话是「读回答 → 输入」的闭环。手机上，用户一次只该看到
+   一屏——固定会话头、可滚动消息流、吸底输入行。整页滚动 + 多层 !important
+   覆盖会让控件钻到导航下、输入框消失（历史反复踩坑）。
+   结构：chat tab 激活时，#screen-app 用 flex 列锁满 100dvh；唯一的滚动容器
+        是 .demo-chat；输入行与工具行 flex 吸底，永远在拇指区、导航之上。
+   守卫：所有规则以 html.chat-view(:not(.kb-open)) 限定，键盘弹起时完全交还
+         第71/72轮的 fixed 适配逻辑，二者互不干扰。
+   ═══════════════════════════════════════════════════════════════════ */
+html.chat-view:not(.kb-open) #screen-app {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  bottom: auto !important;
+}
+html.chat-view:not(.kb-open) #screen-app .main-content {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+html.chat-view:not(.kb-open) #tab-chat {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .chat-card {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+  overflow: hidden !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .chat-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .chat-stage {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .demo-chat {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+/* 输入行、工具行、会话头、辅助条：固定高度，不参与伸缩 */
+html.chat-view:not(.kb-open) #tab-chat .chat-head,
+html.chat-view:not(.kb-open) #tab-chat .chat-free-hint,
+html.chat-view:not(.kb-open) #tab-chat .local-goals-panel,
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row,
+html.chat-view:not(.kb-open) #tab-chat .chat-extras { flex: 0 0 auto !important; }
+html.chat-view:not(.kb-open) #tab-chat .chat-suggestions { margin-top: 12px !important; }
+html.chat-view:not(.kb-open) #tab-chat .chat-empty { padding: 14px 10px !important; }
+/* 工具行单行化：技能下拉不再 margin-left:auto 换行独占第二行，把垂直空间还给消息区。 */
+@media (max-width: 520px) {
+  html.chat-view:not(.kb-open) #tab-chat .chat-extras { gap: 6px !important; flex-wrap: nowrap !important; margin-top: 6px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-extras-toggle { padding: 6px 8px !important; flex: 0 0 auto !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-skill-mini { margin-left: 0 !important; flex: 1 1 auto !important; min-width: 0 !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-skill-mini select { max-width: 100% !important; width: 100% !important; min-width: 0 !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-skill-mini span { display: none !important; }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -6881,6 +6957,9 @@ function switchTab(tab) {
   document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById(`tab-${tab}`)?.classList.add('active');
+  // 第74轮：对话页单视口自洽——仅 chat tab 激活时挂 chat-view，
+  // 让 app 屏锁满一屏、只有消息流滚动（键盘弹起时由 :not(.kb-open) 自动让位）。
+  document.documentElement.classList.toggle('chat-view', tab === 'chat');
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
