@@ -10,9 +10,11 @@
  *            升版本触发 activate 清理旧缓存、install 重新预缓存最新壳。
  *       v57：第77轮恢复「内容操作选项」常驻可见 + 修复会话抽屉竖排——升版本强制刷新旧壳。
  *       v58：第78轮对话极简——回答下方7按钮默认隐藏(点气泡展开)、输入下方工具行默认收起(点⚙展开)。
+ *       v59：第79轮修复——话筒拒绝/出错后卡"死键"(error/onend/timeout/start失败全收敛复位)、
+ *            停止且一字未成给"重试"出路替代"已停止生成"死胡同；强制刷新旧壳缓存。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v58';
+const CACHE = 'agi-engine-v59';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

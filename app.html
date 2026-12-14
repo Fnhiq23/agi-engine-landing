@@ -6544,6 +6544,8 @@ function showTokenInfo() {
     const msg = (typeof GAME !== 'undefined' && GAME.isPro)
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
+    // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v59</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -8564,23 +8566,44 @@ function chatSpeakSupported() {
   try { return typeof window !== 'undefined' && 'speechSynthesis' in window; } catch (e) { return false; }
 }
 // 第47轮：语音状态反馈并入按钮自身（title 悬停 + 出错短暂 ⚠），不再用常驻提示行占屏。
+// 第79轮修复「话筒无效」：旧逻辑的 onerror 不清 recognizing/按钮态——iOS 拒绝授权或出错后
+// onend 常不触发，按钮永久卡 ⏹、recognizing 恒为 true，再点只会走 stop，麦克风像「死键」。
+// 第一性原理：任何结束路径（error/end/stop/timeout/start 失败）都必须收敛到同一个复位函数。
+function chatVoiceUIReset() {
+  const btn = document.getElementById('chatVoiceBtn');
+  chatSpeech.recognizing = false;
+  if (chatSpeech.watchdog) { try { clearTimeout(chatSpeech.watchdog); } catch (e) {} chatSpeech.watchdog = null; }
+  if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; }
+}
+function chatVoiceHardReset() {
+  chatVoiceUIReset();
+  if (chatSpeech.rec) { try { chatSpeech.rec.abort(); } catch (e) {} chatSpeech.rec = null; }
+}
 function chatVoiceFeedback(zh, en, warn) {
   const btn = document.getElementById('chatVoiceBtn');
   if (!btn) return;
   setBiTitle(btn, zh, en);
   if (warn) {
-    const old = btn.textContent;
+    // 错误要看得见：⚠ 停留 3 秒，且期间不再显示录音态
+    btn.classList.remove('recording');
     btn.textContent = '⚠';
-    setTimeout(() => { btn.textContent = old; }, 2000);
+    if (chatSpeech._warnT) { try { clearTimeout(chatSpeech._warnT); } catch (e) {} }
+    chatSpeech._warnT = setTimeout(function () {
+      if (!chatSpeech.recognizing) btn.textContent = '🎤';
+    }, 3000);
   }
 }
 function chatToggleVoice() {
   const btn = document.getElementById('chatVoiceBtn');
   if (!chatVoiceSupported()) {
-    chatVoiceFeedback('当前浏览器不支持语音输入（可试 Chrome/Edge）；请打字', 'Voice input unsupported here, please type', true);
+    chatVoiceFeedback('此浏览器不支持语音输入（微信/网页预览常见），请用 Safari 打开或打字', 'Voice input unavailable here (common in in-app browsers) — use Safari or type', true);
     return;
   }
-  if (chatSpeech.recognizing) { chatStopVoice(); return; }
+  // 防御：若上一次异常遗留 recognizing=true 却无 rec，直接复位后再允许重试
+  if (chatSpeech.recognizing) {
+    if (chatSpeech.rec) chatStopVoice(); else chatVoiceHardReset();
+    return;
+  }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec;
   try { rec = new SR(); } catch (e) {
@@ -8608,28 +8631,34 @@ function chatToggleVoice() {
     if (input) { input.value = finalText + interim; if (typeof chatAutoGrow === 'function') chatAutoGrow(input); }
   };
   rec.onerror = (e) => {
+    // 关键修复：错误即复位，绝不让按钮卡在录音态
+    chatVoiceHardReset();
     const msg = (e && e.error === 'not-allowed')
-      ? ['麦克风被拒绝，请在浏览器授权', 'Mic permission denied']
+      ? ['麦克风被拒绝，请在浏览器设置里允许后重试', 'Mic denied — allow it in browser settings, then retry']
       : (e && e.error === 'no-speech')
-        ? ['未听到语音，请重试', 'No speech detected']
-        : ['语音识别出错，请打字', 'Voice error, please type'];
+        ? ['未听到语音，请重试或直接打字', 'No speech detected — retry or type']
+        : ['语音识别出错，请重试或打字', 'Voice error — retry or type'];
     chatVoiceFeedback(msg[0], msg[1], true);
   };
   rec.onend = () => {
-    chatSpeech.recognizing = false;
-    if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; }
+    chatVoiceUIReset();
     chatVoiceFeedback('语音输入 · 浏览器处理，可能联网', 'Voice input · browser processed, may use network', false);
   };
+  // 看门狗：iOS 上 error 后 onend 可能永不触发，15 秒无结果强制复位，杜绝「死键」
+  chatSpeech.watchdog = setTimeout(function () {
+    if (chatSpeech.recognizing) {
+      chatVoiceHardReset();
+      chatVoiceFeedback('语音超时，请重试或打字', 'Voice timed out — retry or type', true);
+    }
+  }, 15000);
   try { rec.start(); } catch (e) {
-    chatSpeech.recognizing = false;
-    if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; }
+    chatVoiceHardReset();
+    chatVoiceFeedback('语音服务启动失败，请打字', 'Voice service failed, please type', true);
   }
 }
 function chatStopVoice() {
   if (chatSpeech.rec && chatSpeech.recognizing) { try { chatSpeech.rec.stop(); } catch (e) {} }
-  chatSpeech.recognizing = false;
-  const btn = document.getElementById('chatVoiceBtn');
-  if (btn) { btn.classList.remove('recording'); btn.textContent = '🎤'; }
+  chatVoiceUIReset();
 }
 // 朗读：只朗读回答正文（data-raw），不含思考链与隐藏元数据；再点一次停止。
 function chatSpeak(btn) {
@@ -8852,10 +8881,21 @@ function settleStoppedChat(pending, out) {
   // 已固化且本次没有更完整内容（第一次往往发生在点停止瞬间，只有流式片段）——直接跳过
   if (already && content.length <= prevLen) return true;
   if (!String(content).trim()) {
-    // 真的一字未成：保留停止提示 + 回填问题便于重试
+    // 第79轮：一字未成时旧逻辑只写「已停止生成」+回填问题，用户看到的是死胡同，
+    // 以为「发出对话不生成」。改为明确的失败说明 + 一键重试，给客户可行动的出路。
     if (!already) {
-      try { b.innerHTML = bi('已停止生成', 'Generation stopped'); } catch (e) {}
-      if (pending.dataset) { pending.dataset.settled = '1'; pending.dataset.settledLen = '0'; }
+      const retryBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
+        "<button type='button' class='chat-icon-btn' data-action='retry' onclick='chatRetryStopped(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
+        '</div>';
+      try {
+        b.innerHTML = '<div>' + esc(bi('这次没能生成内容（可能网络不稳或节点繁忙），你的问题已保留在下方，点重试即可再试。', 'No content this time (unstable network or busy node). Your question is kept below — tap Retry to try again.')) + '</div>' + retryBar;
+      } catch (e) {
+        try { b.innerHTML = bi('生成未成功，请重试', 'Generation failed — please retry') + retryBar; } catch (e2) {}
+      }
+      if (pending.dataset) {
+        pending.dataset.settled = '1'; pending.dataset.settledLen = '0';
+        if (!pending.dataset.q && chatLastUserText) pending.dataset.q = String(chatLastUserText);
+      }
       try { chatRestoreText(chatLastUserText); } catch (e) {}
     }
     chatScroll();
@@ -8907,6 +8947,34 @@ function settleStoppedChat(pending, out) {
   if (typeof sessUpdateTitle === 'function') { try { sessUpdateTitle(); } catch (e) {} }
   chatScroll();
   return true;
+}
+// 第79轮：停止且一字未成时的「重试」——把该空回答连同紧邻的 user 问题从 DOM/历史里清掉，
+// 用原问题重新发一轮。避免重试时把空的「生成失败」气泡当成上文越堆越多。
+function chatRetryStopped(btn) {
+  const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+  let q = (wrap && wrap.dataset && wrap.dataset.q) || '';
+  if (!q) q = String(chatLastUserText || '');
+  const input = document.getElementById('chatInput');
+  if (!q && input && input.value.trim()) q = input.value.trim();
+  if (!q) return;
+  // 清掉紧邻的失败气泡与其前面的 user 气泡（同一轮问答），不留残留
+  if (wrap) {
+    const prev = wrap.previousElementSibling;
+    if (prev && prev.classList.contains('chat-msg-user')) prev.remove();
+    wrap.remove();
+  }
+  // 同步历史：移除末条可能已写入的空 assistant/user（停止空路径本就不落盘，但兜底）
+  try {
+    if (Array.isArray(GAME.chatHistory)) {
+      const last = GAME.chatHistory[GAME.chatHistory.length - 1];
+      if (last && last.role === 'assistant' && !String(last.content || '').trim()) GAME.chatHistory.pop();
+      const last2 = GAME.chatHistory[GAME.chatHistory.length - 1];
+      if (last2 && last2.role === 'user' && String(last2.content) === String(q)) GAME.chatHistory.pop();
+      saveGame();
+    }
+  } catch (e) {}
+  if (input) { input.value = ''; }
+  sendChat(q, { reuseUser: false });
 }
 // 解析用户文本里明确的字数目标：一万字 / 10000字 / 1万字 / 两千字 / 5000 汉字 → 数字
 function cnNumToInt(s) {
@@ -19093,7 +19161,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v57 initialized');
+  log('info', 'AGI Engine build v59 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
