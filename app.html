@@ -17497,15 +17497,25 @@ const RELAY_CFG = {
 // 默认关闭——关闭时行为与历史完全一致；用户部署 Worker 并在设置页启用后，免费通道请求
 // 统一改写发往 Worker（URL/令牌仅存本机），浏览器里不再出现任何第三方端点。
 const RELAY_PROXY_KEY = 'agi_relay_proxy_cfg';
+// 第108轮：默认启用服务端代理。Worker 已取消 Bearer 令牌鉴权（仅 Origin 白名单+IP限流），
+// 故前端无需令牌；这里只内置公开的中继地址（非机密），用户零输入即可用。私域 Key 通道仍直连。
+const RELAY_PROXY_DEFAULT = { enabled: true, url: 'https://agi-relay.gewu-quote.workers.dev', token: '' };
 const RELAY_PROXY = { enabled: false, url: '', token: '', loaded: false };
 function relayProxyLoad() {
   if (RELAY_PROXY.loaded) return;
   RELAY_PROXY.loaded = true;
+  // 默认启用：仅当用户显式保存过配置（含主动关闭）时才覆盖默认值。
+  RELAY_PROXY.enabled = RELAY_PROXY_DEFAULT.enabled;
+  RELAY_PROXY.url = RELAY_PROXY_DEFAULT.url;
+  RELAY_PROXY.token = RELAY_PROXY_DEFAULT.token;
   try {
-    const s = JSON.parse(localStorage.getItem(RELAY_PROXY_KEY) || '{}') || {};
-    RELAY_PROXY.enabled = !!s.enabled;
-    RELAY_PROXY.url = (typeof s.url === 'string' && /^https:\/\//i.test(s.url)) ? s.url.replace(/\/$/, '') : '';
-    RELAY_PROXY.token = typeof s.token === 'string' ? s.token : '';
+    const raw = localStorage.getItem(RELAY_PROXY_KEY);
+    if (raw) {
+      const s = JSON.parse(raw || '{}') || {};
+      RELAY_PROXY.enabled = !!s.enabled;
+      RELAY_PROXY.url = (typeof s.url === 'string' && /^https:\/\//i.test(s.url)) ? s.url.replace(/\/$/, '') : RELAY_PROXY_DEFAULT.url;
+      RELAY_PROXY.token = typeof s.token === 'string' ? s.token : '';
+    }
   } catch (e) {}
 }
 function relayProxyActive() {
