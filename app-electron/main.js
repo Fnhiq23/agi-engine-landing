@@ -1,6 +1,6 @@
 /* AGI Engine — Electron 桌面壳
  * 职责：把本机优先的单文件应用（app.html）包装为可安装的桌面 APP。
- * 纪律（宪法第一条）：壳层零端点、零遥测、零网络注入；所有联网行为由 app.html 内部用户主动触发的算力节点承担，
+ * 纪律：壳层零端点、零遥测、零网络注入；所有联网行为由用户主动触发。
  *   壳层不新增任何外部请求、不读取/上传用户数据、不暴露任何算力来源。
  * 离线：加载本地 app.html，sw.js 在 http(s) 下由应用自身注册；file:// 下应用走本地文件直读，同样可用。
  */
@@ -21,7 +21,7 @@ const APP_TITLE = 'AGI Engine — 本地优先 AI 记忆助手';
 let mainWindow = null;
 
 function resolveIndex() {
-  // 打包后 app.html 位于 resources/app/app-electron/../app.html；开发时位于上一目录
+  // 按候选路径查找本地 app.html（打包态与开发态）
   const candidates = [
     path.join(__dirname, '..', 'app.html'),
     path.join(process.resourcesPath || '', 'app', 'app.html'),

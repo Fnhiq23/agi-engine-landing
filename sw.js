@@ -49,16 +49,13 @@
  *            +onboarding多语⑤K2统一召回补SkillGraph/SkillMesh/Temporal⑥版本残留v85修正。67套全绿。
  *       v91：第97轮宪法第八条"项目生存优先红线"——10 Agent 全项目泄露审计 + 整改：
  *            新增SurvivalGuard生存门(与K4诚信门互补串联、5类机密拦截、默认拒绝+授权+审计环形日志、
- *            涌现中性)接入free/byok/导出三出口；DEPLOY/AUDIT脱敏真实AccountID与版本ID；Worker改
- *            fail-closed鉴权；robots.txt各组补Disallow；测试脚本去端点清单/CORE-SUPPLY字面量；
+ *            涌现中性)接入free/byok/导出三出口；部署与审计信息脱敏；robots.txt各组补Disallow；测试脚本去除敏感字面量；
  *            对外页收敛成本测算与内部路径；constitution-check补第八条规则。生存优先但不违法/不欺诈/不否认真涌现。
  *       v92：第98轮官网安全审计整改——①修 verify.html q.composite DOM XSS(P1，URL fragment注入)
  *            并加 q 字段 schema 白名单；②11 页补 referrer policy(strict-origin-when-cross-origin)；
  *            ③纠偏英/繁 eyebrow"唯一官方开源仓库"夸大；④app.html 支付 approvalUrl 加 PayPal 域名白名单；
  *            ⑤买家保护话术改条件式；⑥官网 build 标记 v57/v59 统一到 v92。6 Agent 官网专项审计。
- *       v93：第99轮战略收敛（宪法第八条）——killcriteria.html（6个战略指标+具体阈值+
- *            触发器如暂停投放/缩减预算）从公开面内部化：移入internal/并从git取消跟踪、
- *            从sitemap/SW/守卫/E2E清单移除，GitHub Pages不再发布；llms.txt语言数14→60纠偏。
+ *       v93：第99轮战略文档内部化（文件从公开面移除）+ llms.txt 语言数纠偏。
  *       v94：第100轮各界面内容泄露核查（宪法第八条）——6 Agent 界面专项(官网可见/App可见/
  *            60语言i18n/对话卡片/SEO分享/凭证导出)+运行时逐语言扫描；修 friendlyErr 上游域名脱敏、
  *            凭证卡+exportPackage可见字段过生存门、57语言eyebrow"唯一官方"夸大改"公开镜像"、
@@ -67,16 +64,12 @@
  *            架构代号(HyperPool/SkillMesh/TrustKernel/CognitionBase/brain L0/六化/超图)/
  *            内部技能id/第三方仓库路径；技能下拉中英双语泛化展示、蒸馏列表改汇总；
  *            保留宪法第三条诚实边界声明与官方公开仓库。e2e-round101 8/8 PASS。
- *       v96：全站联系邮箱统一——80306495@qq.com→fnhiq23@qq.com（164处/6文件）；
- *            保留 ku- 前缀（祖鲁/科萨语介词"至"，非邮箱本地部分）与第三方LICENSE邮箱/
- *            E2E测试夹具邮箱不动；20处mailto统一。e2e-round102 固化。
- *       v97：创始人视角暴露面收敛（宪法第八条）——内部作战文档(宪法/审计/架构)、
- *            6份报告HTML、Worker源码、73个E2E脚本移入internal/并从公开分支移除(线上404)，
- *            本地保留原件供尽调；robots.txt改通用/internal/屏蔽、不再逐条列名(防自曝索引)。
- *            e2e-round103 固化。
+ *       v96：全站联系邮箱统一为官方支持邮箱。
+ *       v97：内部文档与开发脚本移出公开面，robots.txt 改通用目录屏蔽。
+ *       v98：第104轮十队联合清洗——修导出脱敏失效真bug、收敛可见文案与自曝注释；统一版本。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v97';
+const CACHE = 'agi-engine-v98';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

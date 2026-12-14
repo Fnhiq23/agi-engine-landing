@@ -19,7 +19,7 @@ MIT License 仅授予**软件代码**的使用权，**不授予**项目名称、
 
 ## 官方渠道（唯一授权清单）
 
-以下为唯一经所有者授权的官方渠道（2026-12-08 校正，与 README / IP_BOUNDARY.md 一致）：
+以下为唯一经所有者授权的官方渠道（2026-12-08 校正）：
 
 - **GitHub 账号**：`https://github.com/Fnhiq23`（账号下全部仓库在此，可点 "Repositories" 查看）
 - **公开镜像仓**：`https://github.com/Fnhiq23/agi-engine-landing`（构建产物 + SDK/API；唯一可公开 clone 的官方来源）
@@ -28,14 +28,13 @@ MIT License 仅授予**软件代码**的使用权，**不授予**项目名称、
 
 主仓 `agi-engine-v3` 已转私有，不再是公众可 clone 的官方来源，任何声称从其获取官方源码的说法均不成立。
 
-**账号下其他仓库（红线说明）**：`agi-engine`、`agi-engine-v2`、`sentinel-guard`、`lattice-demo`、`gitwrapped`、`low-altitude-app`、`Iow-altitude-app` 为历史版本、演示或个人实验项目，**不是 AGI Engine 官方产品分发渠道**，不提供官方订阅与权益，不应被当作当前官方版本。官方身份只认上方清单。
+**账号下其他仓库（红线说明）**：账号下其它仓库为历史版本、演示或个人实验项目，**不是 AGI Engine 官方产品分发渠道**，不提供官方订阅与权益，不应被当作当前官方版本。官方身份只认上方清单。
 
 任何未在本清单中列出的域名、账号、仓库或分发渠道自称官方，均属未经授权。
 
 ## 安全披露
 
-发现安全漏洞请**私下**联系 fnhiq23@qq.com，不要开公开 issue；详见 [SECURITY.md](SECURITY.md)。
-开源边界与防克隆说明见 [IP_BOUNDARY.md](IP_BOUNDARY.md)。
+发现安全漏洞请**私下**联系 fnhiq23@qq.com，不要开公开 issue。
 
 ---
 
