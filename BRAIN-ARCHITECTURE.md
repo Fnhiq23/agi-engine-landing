@@ -302,3 +302,48 @@
 **诚实边界**：三引擎是确定性算法产物而非定理证明/物理发现/权威认证；底座是定位与调度的升格，不是新增能力，也不是 LLM 语义理解或 AGI；数据由用户手动注入、零网络。
 
 *第94轮：2026-12-14 · 三引擎正式升格为大脑 L0 底座层 · 五处一致接线 · 全量回归通过*
+
+---
+
+## 十四、第95轮 · 全网扫描诊断 + 可信认知层 TrustKernel（缺口补充）
+
+> 用户诉求：以顶级架构师视角、全网数据扫描分析，看大脑模型还缺什么，并补充、协同顶级 Agent 团队落盘。
+
+### 14.1 诊断方法（三 Agent 并行全网扫描 + 第一手代码审计）
+
+分派 3 个 Agent 分维度检索 2025–2026 前沿实践，并逐项对照项目现状：
+
+| 维度 | 检索到的前沿参照 | 诊断结论 |
+|---|---|---|
+| 认知架构 | CoALA、MemGPT/Letta 分层记忆、Generative Agents、C3 一致性校准、Divide-Then-Align | 记忆分层/一致性校验有确定性降级价值 |
+| 可信 AI | Conformal/Abstention、ECE、DTA 弃答、KalshiBench、No Red Lines、C2PA | 知识边界闸/弃答/保形降级可端侧实现；形式化证明/真实确权不可追 |
+| 记忆/世界模型 | Zep/Graphiti 双时态、MaRS 设计式遗忘、MOSS 可审计记忆、AriGraph | 双时态情景记忆/巩固/来源可追溯完全确定、贴合现有超图 |
+
+### 14.2 一致认定"不该追"的噱头（与宪法边界一致）
+
+因果发现 / do 演算、意识 / 语义 AGI / 自主智能体（无确定性实现）；向量 embedding 语义检索（需网络、相似度不可审计）；随机 self-consistency / MARL debate（破坏零网络确定性）；形式化证明 LLM 正确、真实密码学确权 / 权威认证、无限不遗忘记忆（反隐私 / 反经济）。这些要么违背宪法 1.1，要么无法在"确定性 + 零网络 + 可审计"约束下诚实实现。
+
+### 14.3 一致的真缺口 → TrustKernel 四算子
+
+取三报告交集 × 价值 × 可落地 × 贴合现有架构，补充一个统一的可信认知层 `TrustKernel`，4 个确定性算子，全部接入 CortexBrain：
+
+| 算子 | 来源共识 | 确定性端侧实现 | 诚实边界 |
+|---|---|---|---|
+| ① BoundaryGate 知识边界自评闸 | 报告1/2 共同 Top1 | coverage = 0.35·条目饱和 + 0.30·最高分 + 0.20·来源多样 + 0.15·诚信留存；≥0.6 作答 / 0.3–0.6 谨慎 / <0.3 弃答；空证据强制 abstain | coverage 是内部排序信号不是真理概率；"本机证据不足"不对客观情况作判断 |
+| ② MultiLens 多视角校验 | 报告2 Top2 | 四轴并联（invariant 数值有限/符号、dimension 量纲区间表、consistency 词项重合、integrity 复用 K4）；诚信命中强制 reject；consensus≥0.75 通过 | 规则式多轴校验，非定理证明 / 已证伪 |
+| ③ Counterfactual 反事实敏感性 | 报告1/3 | 前提 key 出现在 claim 才算相关；flip/perturb/dimension 确定性扰动；相关前提结论有响应→sensitive；无关→indeterminate | 相关≠因果、观察≠干预，敏感性检查非因果发现 |
+| ④ TemporalEpisodic 双时态情景记忆 | 报告3 Top1 | typed 节点带 valid-time/ingest-time；同签名冲突「关闭旧边」(validTo=now) 而非删除，可答"过去某时点为真"；derivesFrom 可溯源；priority-decay 确定性巩固 | 用户手动记录的本机结构化记忆，非 AI 真实经历 / 情景意识 |
+
+**与现有能力的关系**：causal 分级、ECE 校准、弃答、产物溯源在 `techDistill` / ReasoningEngine / ChainKernel 已有基础，本轮不是重复造轮子，而是把它们之上的**高阶算子补进大脑主链**——BoundaryGate 用召回证据做端到端门控、MultiLens 把 K5 单 validator 扩成四轴并联、Counterfactual 补上现有因果引擎缺失的"敏感性"维度、TemporalEpisodic 给无时间维度的超图记忆加双时态。
+
+### 14.4 接线与向后兼容
+
+- `CortexBrain.status()` 增 `trust` 字段、`run().trace` 增 `trust{decision,coverage}`（多端审计可见）；
+- 治理中心新增「◇ 可信认知层 · 四算子」面板（运行/状态/重置 + 诚实边界）；
+- 不改 STAGES 六化顺序、不删既有接口、不破坏第92轮六化与第94轮底座层断言。
+
+### 14.5 验证
+
+`e2e-round95-trust-kernel.py` **19/19**（四算子接口/空证据弃答/覆盖分级/确定性/双语诚实边界/四轴诚信拒绝/不夸大/反事实敏感与无关判别/相关≠因果/双时态冲突关闭不删除/非AI经历边界/相关性召回/CortexBrain接入/向后兼容/UI/不泄密/零网络）；全量 **66 套**历史回归零回退；`node --check` 通过；版本 v88→v89，SW `v88`→`v89`。
+
+*第95轮：2026-12-14 · 三Agent全网扫描诊断 · 可信认知层四算子落盘 · 不追噱头补真缺口 · 全量回归通过*

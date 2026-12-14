@@ -39,9 +39,13 @@
  *       v88：第94轮三引擎升格为显式底座层——数学公式/微物理/验证三引擎此前仅是cognition注册源，
  *            现正式标记为大脑 L0 FOUNDATION：foundation()自描述接口、REGISTRY.tier+route加权调度、
  *            status/trace/认知链暴露底座、UI底座徽标+详情按钮。唯一确定性定量计算底座，诚实边界保留。
+ *       v89：第95轮全网扫描诊断后补 TrustKernel 可信认知层——3 Agent 前沿扫描 converge 出4个确定性算子：
+ *            ①知识边界自评闸(证据不足明说不编造)②多视角确定性校验(不变量/量纲/一致性/诚信四轴)
+ *            ③反事实敏感性检查(翻前提看结论、相关≠因果)④双时态情景记忆(valid/ingest、冲突关旧边不删)。
+ *            接入CortexBrain status/trace+UI；不追因果发现/意识/向量检索/形式化证明等噱头。诚实边界保留。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v88';
+const CACHE = 'agi-engine-v89';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
