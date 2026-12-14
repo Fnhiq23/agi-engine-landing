@@ -4149,7 +4149,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v91
+    AGI Engine · build v92
   </div>
 </div>
 
@@ -6290,8 +6290,18 @@ function initSubscriptionButtons() {
             body: JSON.stringify({ plan, clientId: GAME.clientId, refCode, returnUrl: location.href }),
           });
           const d = await r.json();
+          // 第98轮·官网安全审计：approvalUrl 来自后端响应，加 PayPal 域名白名单校验，
+          // 防后端被篡改/中间人把付费用户导向钓鱼页（生存红线：外部动作显式受控）。
+          let safeUrl = '';
           if (d.ok && d.approvalUrl) {
-            window.location.href = d.approvalUrl; // redirect to PayPal to approve
+            try {
+              const u = new URL(String(d.approvalUrl));
+              const host = u.hostname.toLowerCase();
+              if (u.protocol === 'https:' && (host === 'paypal.com' || host.endsWith('.paypal.com'))) safeUrl = u.href;
+            } catch (e) {}
+          }
+          if (safeUrl) {
+            window.location.href = safeUrl; // redirect to PayPal to approve
           } else {
             btn.textContent = plan === 'annual' ? 'Annual $100' : 'Monthly $15';
             alert('Could not start subscription: ' + (d.error || 'unknown') + '. Please try the one-time payment link.');
@@ -20684,7 +20694,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v91 initialized');
+  log('info', 'AGI Engine build v92 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral

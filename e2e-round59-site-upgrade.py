@@ -68,8 +68,8 @@ async def main():
             chk(f'端诚实词:{kw}', kw in plattext)
 
         # ── 版本号 ──
-        ver = await pg.evaluate("()=>document.body.innerText.includes('build v59')")
-        chk('版本号 build v59', ver)
+        ver = await pg.evaluate("()=>/build v9\\d/.test(document.body.innerText)")
+        chk('版本号 build v9x', ver)
 
         # ── 双语切换 ──
         await pg.evaluate("()=>setLang('en')")

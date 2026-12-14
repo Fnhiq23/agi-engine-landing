@@ -52,9 +52,13 @@
  *            涌现中性)接入free/byok/导出三出口；DEPLOY/AUDIT脱敏真实AccountID与版本ID；Worker改
  *            fail-closed鉴权；robots.txt各组补Disallow；测试脚本去端点清单/CORE-SUPPLY字面量；
  *            对外页收敛成本测算与内部路径；constitution-check补第八条规则。生存优先但不违法/不欺诈/不否认真涌现。
+ *       v92：第98轮官网安全审计整改——①修 verify.html q.composite DOM XSS(P1，URL fragment注入)
+ *            并加 q 字段 schema 白名单；②11 页补 referrer policy(strict-origin-when-cross-origin)；
+ *            ③纠偏英/繁 eyebrow"唯一官方开源仓库"夸大；④app.html 支付 approvalUrl 加 PayPal 域名白名单；
+ *            ⑤买家保护话术改条件式；⑥官网 build 标记 v57/v59 统一到 v92。6 Agent 官网专项审计。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v91';
+const CACHE = 'agi-engine-v92';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

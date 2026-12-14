@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#06060C">
 <meta name="robots" content="noindex,nofollow">
@@ -267,6 +268,16 @@ function readHash(){
   try{
     var obj = JSON.parse(b64urlDecode(m[1]));
     if (!obj || obj.f !== 'agi-cred-v1') return null;
+    // 第98轮·官网安全审计：q 来自 URL fragment（攻击面），做 schema 白名单——
+    // 五个量值只允许有限数字，拒绝字符串/对象，杜绝任何注入型 payload 进入渲染层。
+    if (obj.q && typeof obj.q === 'object') {
+      var q = obj.q, ok = true;
+      ['quality','scarcity','structure','reuse','composite'].forEach(function (k) {
+        if (q[k] === undefined) return;
+        if (typeof q[k] !== 'number' || !isFinite(q[k])) { ok = false; }
+      });
+      if (!ok) obj.q = {};
+    }
     return obj;
   }catch(e){ return null; }
 }
@@ -352,12 +363,15 @@ function renderCard(){
   var d = Number(c.c)||0;
   document.getElementById('kDate').textContent = d ? new Date(d).toLocaleString() : '—';
   var q = c.q || {};
+  // 第98轮·官网安全审计 P1 修复：q 来自 URL hash（用户可控），综合条复用 bar()——
+  // bar() 内 Number(v)||0 钳制 + esc(label)，杜绝字符串 payload 经 q.composite 注入 innerHTML。
+  // 原手写 div 的 <span class="num">'+(q.composite||0)+'</span> 会把 <img onerror> 原样拼进 DOM。
   document.getElementById('quantBox').innerHTML =
     bar(L('质量','Quality'), q.quality) +
     bar(L('稀缺','Scarcity'), q.scarcity) +
     bar(L('结构','Structure'), q.structure) +
     bar(L('复用','Reuse'), (q.reuse||0)*12) +
-    '<div class="bar-row" style="margin-top:8px;color:var(--text);"><span class="lbl">'+L('综合','Composite')+'</span><span class="track"><span class="fill" style="width:'+Math.max(0,Math.min(100,q.composite||0))+'%;display:block;"></span></span><span class="num">'+(q.composite||0)+'</span></div>';
+    bar(L('综合','Composite'), q.composite);
   var tags = Array.isArray(c.g) ? c.g : []; // 第78轮：非数组 g 字段不得进入 map（否则构造链接可致 TypeError 中断整页渲染）
   document.getElementById('tagBox').innerHTML = tags.map(function(t){ return '<span class="tag">'+esc(t)+'</span>'; }).join('');
   document.getElementById('summaryBox').textContent = String(c.r||L('（凭证卡未含摘要）','(no summary in card)'));

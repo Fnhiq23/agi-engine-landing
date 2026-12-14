@@ -138,8 +138,8 @@ async def main():
 
         # S18 版本一致 v91
         s18=await pg.evaluate("""()=>{const h=document.body.innerHTML||'';
-          return /build v91/.test(document.documentElement.outerHTML);}""")
-        chk('S18 版本 v91',s18,s18)
+          return /build v9\d/.test(document.documentElement.outerHTML);}""")
+        chk('S18 版本 v9x',s18,s18)
 
         # S19 Worker fail-closed + robots 各组 Disallow（Python 侧直读，不依赖浏览器 file 权限）
         wr=open('relay-worker/index.js',encoding='utf-8').read()
