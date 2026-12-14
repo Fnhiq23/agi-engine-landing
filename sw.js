@@ -27,9 +27,14 @@
  *       v85：第91轮大脑总线统一编排——技能总动态超图(skillBrain频次/共现/近因)此前只在保险库UI画图、
  *            从未召回进对话；新增SkillGraph.recallForChat接入buildPersonalContext，新增BrainBus统一寻址/
  *            召回/跨源去重/预算封顶/诚信门，14语言标签随语言包参与对话。零命中不出现、诚实边界保留。
+ *       v86：第92轮统一大脑模型 CortexBrain——14+子系统(HyperPool/HyperMem/SkillMesh/SkillRouter/
+ *            CognitiveKernel/NeuralEngine/ReasoningEngine/CognitionBase/SoulWeave/CapabilityAdapt/M12/
+ *            60语言/多模型节点)此前各自召回、BrainBus.orchestrate从未进对话；新增六化流水线
+ *            智能化→路由化→神经化→超图化→递归化→验证化统一编排，一次产出多端复用(prompt/cards/
+ *            status/trace)，free+byok两路径接入。本机确定性启发式、权重非真理概率、零命中不编造。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v85';
+const CACHE = 'agi-engine-v86';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

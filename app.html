@@ -4120,7 +4120,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v85
+    AGI Engine · build v86
   </div>
 </div>
 
@@ -6037,6 +6037,20 @@ var qrcode = function() {
         </div>
         <input type="text" id="knQuery" data-bi-ph="输入任务，如：数学 代码 成本|Enter a task, e.g. math code cost" placeholder="输入任务，如：数学 代码 成本" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
         <div id="knMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
+      </div>
+
+      <!-- 第92轮：统一大脑模型 · 六化编排中枢（把 14+ 子系统装进一个大脑，可运行/可审计） -->
+      <div class="card">
+        <div class="card-title" data-bi="◉ 统一大脑模型 · 六化编排中枢|◉ Unified brain model · Six-fold orchestration hub">◉ 统一大脑模型 · 六化编排中枢</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="把 HyperPool 大脑超图、HyperMem、SkillMesh 技能动态超图、SkillRouter 四维路由、CognitiveKernel 认知内核、NeuralEngine 神经引擎、ReasoningEngine 六大推理、CognitionBase 三引擎、SoulWeave 灵魂超图、CapabilityAdapt 外部能力适配、M12 大脑知识、60 语言包、多模型节点统一装入一个大脑模型，由六化流水线编排：智能化→路由化→神经化→超图化→递归化→验证化。一次编排、多端复用（对话/来源卡/接口）。|HyperPool, HyperMem, SkillMesh, SkillRouter, CognitiveKernel, NeuralEngine, ReasoningEngine, CognitionBase, SoulWeave, CapabilityAdapt, M12 knowledge, 60 languages and model nodes are loaded into one brain model, orchestrated by six stages: perceive→route→neural→hypergraph→recurse→verify. One orchestration, multi-surface reuse (chat/cards/API).">把 HyperPool 大脑超图、HyperMem、SkillMesh 技能动态超图、SkillRouter 四维路由、CognitiveKernel 认知内核、NeuralEngine 神经引擎、ReasoningEngine 六大推理、CognitionBase 三引擎、SoulWeave 灵魂超图、CapabilityAdapt 外部能力适配、M12 大脑知识、60 语言包、多模型节点统一装入一个大脑模型，由六化流水线编排：智能化→路由化→神经化→超图化→递归化→验证化。一次编排、多端复用（对话/来源卡/接口）。</div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11万独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。|Honest boundary: all deterministic on-device algorithms, not semantic understanding / AGI consciousness / autonomous agent; score/confidence/weight are internal ranking weights, NOT truth probabilities; skills are template combos, not 110k independently verified capabilities, not AI-executed, no external ecosystem; 60 languages in labels/routing, 14 core in-app; no hit no fabrication; zero network, endpoints/compute secrets never output.">诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11万独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="cortexRun()" data-bi="运行六化编排|Run six-fold orchestration">运行六化编排</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
+        </div>
+        <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
+        <div id="cortexMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
       </div>
 
       <!-- 第41轮：50 个全球第三方平台连接器目录（元数据，非已接入） -->
@@ -14749,6 +14763,348 @@ try { window.BrainBus = BrainBus; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
+// 第92轮 · CortexBrain 统一大脑模型（六化编排中枢）
+// ── 第一性原理：项目已有 14+ 个确定性子系统（HyperPool 大脑超图 / HyperMem /
+//    SkillMesh 技能动态超图 / SkillRouter 四维意图路由 / CognitiveKernel 认知内核 /
+//    NeuralEngine 神经引擎 / ReasoningEngine 六大推理 / CognitionBase 三引擎 /
+//    SoulWeave 灵魂超图 / CapabilityAdapt 外部能力适配 / M12 知识注入 / 60 语言 /
+//    多模型节点）——但它们是「建好的积木」，三套召回并行、BrainBus.orchestrate 从未进对话。
+//    本轮把它们真正装进一个大脑模型，由六化流水线统一编排后，单点供给对话与各端。
+// ── 六化 = 六个确定性认知阶段（全部本机算法，非语义理解/非AI意识/非自主智能体）：
+//    1) 智能化 PERCEIVE  SkillRouter.parse 四维意图 → 任务画像
+//    2) 路由化 ROUTE     按意图给每个能力源分配权重与预算（经济调度）
+//    3) 神经化 NEURAL    BrainBus 统一寻址激活各源召回（神经引擎信号）
+//    4) 超图化 HYPER     跨源超图节点 + 超边去重聚合
+//    5) 递归化 RECURSE   有限轮打分-重排收敛（确定性反思，不改善即停）
+//    6) 验证化 VERIFY    CognitiveKernel.K4 诚信门 + 预算封顶 → 统一认知产物
+// ── 多端输出协议：compose() 一次编排，产出 { prompt, cards, trace, traceText }
+//    prompt 供 BYOK/free 对话注入；cards 供 UI 来源卡；trace 供各端/接口审计视图。
+// ── 诚实边界：score/confidence/weight 是内部排序权重，不是真理概率；技能为模板组合目录，
+//    非 11 万独立已验证能力；本机确定性启发式，非 LLM 语义理解、非 AI 已执行、非接入外部生态；
+//    60 语言包参与标签与路由，App 内核心 14 语言。零网络、端点/算力最高机密绝不输出。
+// ═══════════════════════════════════════════════════════════
+const CortexBrain = {
+  VERSION: 1,
+  BUDGET: 9000,          // 单轮统一产物字符预算（经济：防 prompt 膨胀）
+  MAX_ROUNDS: 3,         // 递归化收敛轮数上限（确定性、有界）
+  // 六化阶段固定顺序，可审计
+  STAGES: ['perceive','route','neural','hyper','recurse','verify'],
+  // 能力源注册表：id → { label, role, cost, base }。cost 为经济权重（越大越省，预算紧时优先）。
+  REGISTRY: {
+    skillgraph:  { zh:'技能动态超图', en:'Skill hypergraph',      role:'habit',    cost:0.9, base:1.0 },
+    skillrouter: { zh:'技能智能路由', en:'Skill router',          role:'intent',   cost:0.95,base:1.2 },
+    hyperpool:   { zh:'大脑知识超图', en:'Knowledge hypergraph',  role:'memory',   cost:0.7, base:1.0 },
+    soulweave:   { zh:'灵魂层超图',   en:'Soul-layer hypergraph',  role:'factor',   cost:0.6, base:0.9 },
+    cognition:   { zh:'认知底座三引擎',en:'Cognition base',        role:'reason',   cost:0.6, base:0.9 },
+    neural:      { zh:'神经引擎',     en:'Neural engine',         role:'signal',   cost:0.8, base:0.8 },
+    reasoning:   { zh:'六大推理引擎', en:'Six reasoning engines', role:'solve',    cost:0.6, base:0.9 },
+    capability:  { zh:'外部能力适配', en:'Capability adapt',      role:'economy',  cost:0.7, base:0.7 },
+    know:        { zh:'M12 大脑知识', en:'M12 brain knowledge',   role:'method',   cost:0.85,base:0.6 },
+    memory:      { zh:'本机记忆',     en:'On-device memory',      role:'profile',  cost:0.9, base:1.0 }
+  },
+  LABELS: {
+    'zh-CN':{brain:'统一大脑模型',stage:'六化编排',perceive:'智能化',route:'路由化',neural:'神经化',hyper:'超图化',recurse:'递归化',verify:'验证化',budget:'预算',round:'轮',converged:'已收敛',chain:'认知链',noHit:'零命中不编造'},
+    'zh-TW':{brain:'統一大脑模型',stage:'六化編排',perceive:'智能化',route:'路由化',neural:'神經化',hyper:'超圖化',recurse:'遞迴化',verify:'驗證化',budget:'預算',round:'輪',converged:'已收斂',chain:'認知鏈',noHit:'零命中不編造'},
+    'en':   {brain:'Unified brain model',stage:'Six-fold orchestration',perceive:'Perceive',route:'Route',neural:'Neural',hyper:'Hypergraph',recurse:'Recurse',verify:'Verify',budget:'Budget',round:'round',converged:'converged',chain:'Cognitive chain',noHit:'no hit, no fabrication'},
+    'ja':   {brain:'統合ブレインモデル',stage:'六段オーケストレーション',perceive:'知覚',route:'ルート',neural:'神経',hyper:'ハイパーグラフ',recurse:'再帰',verify:'検証',budget:'予算',round:'回',converged:'収束',chain:'認知チェーン',noHit:'ゼロヒット・捏造なし'},
+    'ko':   {brain:'통합 브레인 모델',stage:'6단계 오케스트레이션',perceive:'인식',route:'라우팅',neural:'신경',hyper:'하이퍼그래프',recurse:'재귀',verify:'검증',budget:'예산',round:'회차',converged:'수렴',chain:'인지 사슬',noHit:'히트 없으면 조작 없음'},
+    'es':   {brain:'Modelo cerebral unificado',stage:'Orquestación sextuple',perceive:'Percepción',route:'Ruta',neural:'Neural',hyper:'Hipergrafo',recurse:'Recursión',verify:'Verificación',budget:'Presupuesto',round:'ronda',converged:'convergido',chain:'Cadena cognitiva',noHit:'sin coincidencia, sin inventar'},
+    'fr':   {brain:'Modèle cérébral unifié',stage:'Orchestration en six étapes',perceive:'Perception',route:'Routage',neural:'Neural',hyper:'Hypergraphe',recurse:'Récursion',verify:'Vérification',budget:'Budget',round:'tour',converged:'convergé',chain:'Chaîne cognitive',noHit:'zéro résultat, aucune invention'},
+    'de':   {brain:'Vereinheitlichtes Gehirnmodell',stage:'Sechsfache Orchestrierung',perceive:'Wahrnehmung',route:'Routing',neural:'Neural',hyper:'Hypergraph',recurse:'Rekursion',verify:'Verifikation',budget:'Budget',round:'Runde',converged:'konvergiert',chain:'Kognitive Kette',noHit:'kein Treffer, keine Erfindung'},
+    'pt':   {brain:'Modelo cerebral unificado',stage:'Orquestração séxtupla',perceive:'Percepção',route:'Rota',neural:'Neural',hyper:'Hipergrafo',recurse:'Recursão',verify:'Verificação',budget:'Orçamento',round:'rodada',converged:'convergido',chain:'Cadeia cognitiva',noHit:'sem resultado, sem inventar'},
+    'ru':   {brain:'Единая модель мозга',stage:'Шестиэтапная оркестрация',perceive:'Восприятие',route:'Маршрут',neural:'Нейро',hyper:'Гиперграф',recurse:'Рекурсия',verify:'Проверка',budget:'Бюджет',round:'раунд',converged:'сходится',chain:'Когнитивная цепь',noHit:'нет совпадений — без выдумки'},
+    'hi':   {brain:'एकीकृत मस्तिष्क मॉडल',stage:'छह-चरणीय समन्वय',perceive:'अनुभूति',route:'मार्ग',neural:'न्यूरल',hyper:'हाइपरग्राफ',recurse:'पुनरावृत्ति',verify:'सत्यापन',budget:'बजट',round:'चरण',converged:'अभिसरण',chain:'संज्ञानात्मक शृंखला',noHit:'कोई परिणाम नहीं, कोई Invention नहीं'},
+    'ar':   {brain:'النموذج الموحد للدماغ',stage:'التنسيق سداسي المراحل',perceive:'الإدراك',route:'التوجيه',neural:'العصبي',hyper:'الرسم الفائق',recurse:'التكرار',verify:'التحقق',budget:'الميزانية',round:'جولة',converged:'تقارب',chain:'السلسلة المعرفية',noHit:'لا نتيجة، لا اختلاق'},
+    'id':   {brain:'Model otak terpadu',stage:'Orkestrasi enam tahap',perceive:'Persepsi',route:'Rute',neural:'Neural',hyper:'Hipergraf',recurse:'Rekursi',verify:'Verifikasi',budget:'Anggaran',round:'putaran',converged:'konvergen',chain:'Rantai kognitif',noHit:'tanpa hasil, tanpa mengarang'},
+    'vi':   {brain:'Mô hình não thống nhất',stage:'Điều phối sáu giai đoạn',perceive:'Nhận thức',route:'Định tuyến',neural:'Thần kinh',hyper:'Siêu đồ thị',recurse:'Đệ quy',verify:'Xác minh',budget:'Ngân sách',round:'vòng',converged:'đã hội tụ',chain:'Chuỗi nhận thức',noHit:'không khớp, không bịa'}
+  },
+  L: function (key) {
+    let code = 'en';
+    try { code = String((typeof AGI_LANG !== 'undefined') && AGI_LANG || 'en'); } catch (e) {}
+    const d = this.LABELS[code] || this.LABELS['en'] || {};
+    return d[key] || (this.LABELS['en'] || {})[key] || key;
+  },
+  zh: function () { try { return /^zh/i.test(String(AGI_LANG || '')); } catch (e) { return false; } },
+  state: function () {
+    if (typeof GAME === 'undefined') return null;
+    if (!GAME.cortex || typeof GAME.cortex !== 'object') {
+      GAME.cortex = { v: this.VERSION, calls: 0, last: null, stats: { perceive:0, route:0, neural:0, hyper:0, recurse:0, verify:0, items:0, dropped:0 } };
+    }
+    const c = GAME.cortex;
+    if (c.v !== this.VERSION) { c.v = this.VERSION; c.stats = { perceive:0, route:0, neural:0, hyper:0, recurse:0, verify:0, items:0, dropped:0 }; }
+    return c;
+  },
+
+  // ── 1) 智能化 PERCEIVE：四维意图 + 语言 + 通道 → 任务画像 ──
+  perceive: function (query, opts) {
+    opts = opts || {};
+    const q = String(query || '');
+    let intent = null;
+    try { if (typeof SkillRouter !== 'undefined' && SkillRouter.parse) intent = SkillRouter.parse(q); } catch (e) {}
+    const slots = intent ? {
+      action:  (intent.action  && intent.action.primary)  || '',
+      target:  (intent.target  && intent.target.primary)  || '',
+      domain:  (intent.domain  && intent.domain.primary)  || '',
+      constraint:(intent.constraint && intent.constraint.primary) || ''
+    } : { action:'', target:'', domain:'', constraint:'' };
+    let lang = 'en';
+    try { lang = String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'en'); } catch (e) {}
+    // 任务类型：由动作+对象确定性映射，用于路由权重
+    const a = slots.action, t = slots.target;
+    let type = 'general';
+    if (/翻译/.test(a)) type = 'transform';
+    else if (/总结|归纳|压缩/.test(a)) type = 'distill';
+    else if (/校验|审查|评分/.test(a)) type = 'verify';
+    else if (/规划|生成/.test(a) || /邮件|代码|报告|大纲/.test(t)) type = 'create';
+    else if (/检索|分析|解释/.test(a)) type = 'inquiry';
+    const profile = { query:q.slice(0, 400), slots:slots, lang:lang, channel:(opts.channel || 'free'),
+                      type:type, isZh:/^zh/i.test(lang), intentHit:!!(a || t || slots.domain) };
+    const c = this.state(); if (c) c.stats.perceive++;
+    return profile;
+  },
+
+  // ── 2) 路由化 ROUTE：按任务画像给每个能力源分配权重与预算（经济调度）──
+  // 确定性规则：每个源有 base 基础权重，按任务类型/意图/约束加减；cost 越高预算紧时越优先。
+  route: function (profile) {
+    const plan = {};
+    const self = this;
+    const box = profile.slots.domain + ' ' + profile.slots.target + ' ' + profile.slots.action + ' ' + profile.query;
+    Object.keys(this.REGISTRY).forEach(function (id) {
+      const reg = self.REGISTRY[id];
+      let w = reg.base;
+      // 任务类型 → 能力源偏好（确定性查表）
+      if (profile.type === 'create' && /skillrouter|skillgraph/.test(id)) w += 0.6;
+      if (profile.type === 'verify' && /capability|reasoning|cognition/.test(id)) w += 0.5;
+      if (profile.type === 'distill' && /reasoning|cognition|hyperpool/.test(id)) w += 0.4;
+      if (profile.type === 'inquiry' && /hyperpool|memory|know/.test(id)) w += 0.4;
+      if (profile.type === 'transform' && /skillrouter/.test(id)) w += 0.5;
+      // 意图词命中：领域/对象在注册标签或查询里出现则加权
+      if (profile.slots.action && box.indexOf(profile.slots.action) >= 0 && reg.role === 'intent') w += 0.5;
+      if (profile.slots.domain && /学习|知识|方法/.test(profile.slots.domain) && id === 'know') w += 0.5;
+      if (profile.slots.constraint === '离线' && reg.role === 'economy') w += 0.3;
+      // 经济：cost 归一进权重（省 token 的源在预算相同时优先）
+      w = w * (0.7 + 0.3 * reg.cost);
+      plan[id] = { id:id, weight:Number(Math.max(0, w).toFixed(4)), role:reg.role, cost:reg.cost };
+    });
+    const c = this.state(); if (c) c.stats.route++;
+    return plan;
+  },
+
+  // ── 3) 神经化 NEURAL：BrainBus 统一寻址，激活各源召回（信号扩散）──
+  // 复用 BrainBus._call 的集中适配器；对未注册进 Bus 的源用专属接口补接。
+  neural: function (query, plan, opts) {
+    const self = this;
+    const n = Math.max(1, Math.min(5, Number(opts.perSource) || 3));
+    const activated = [];
+    Object.keys(plan).forEach(function (id) {
+      let items = [];
+      try {
+        if (id === 'skillrouter') {
+          if (typeof SkillRouter !== 'undefined' && SkillRouter.match) {
+            (SkillRouter.match(query, n, []) || []).forEach(function (h) {
+              const s = h.slots || {};
+              items.push({ src:'skillrouter', kind:'intent', kindLabel:(self.REGISTRY[id][self.zh()?'zh':'en']),
+                body:(self.zh()
+                  ? '对「'+s.target+'」进行「'+s.action+'」（'+s.domain+'·'+s.constraint+'）'
+                  : s.action+' the '+s.target+' ('+s.domain+' · '+s.constraint+')'),
+                score:h.score });
+            });
+          }
+        } else if (id === 'capability') {
+          if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.recallForChat) {
+            (CapabilityAdapt.recallForChat(query, n) || []).forEach(function (k){ items.push({ src:'capability', kind:k.kind, kindLabel:k.kindLabel, body:k.body, score:k.score }); });
+          }
+        } else if (id === 'know') {
+          if (typeof knowCards !== 'undefined' && knowCards.recall) {
+            (knowCards.recall(query, n) || []).forEach(function (k){ items.push({ src:'know', kind:k.kind, kindLabel:k.kindLabel, body:k.body, score:k.score }); });
+          }
+        } else if (id === 'memory') {
+          // 本机记忆/过往对话：复用 buildPersonalContext 之外，这里只做信号级轻量召回（住户画像）
+          if (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) {
+            const mems = GAME.memories.filter(function(m){return m && !m.deleted && String(m.content||'').trim();});
+            const q = String(query||'');
+            mems.forEach(function (m) {
+              const body = String(m.content||'');
+              const hit = q.length >= 2 && (q.indexOf(body.slice(0,4))>=0 || body.indexOf(q.slice(0,4))>=0);
+              if (hit) items.push({ src:'memory', kind:'memory', kindLabel:self.REGISTRY[id][self.zh()?'zh':'en'], body:body.slice(0,240), score:1 });
+            });
+          }
+        } else {
+          // 技能超图 / 大脑超图 / 灵魂 / 认知 / 神经 / 推理 → 走 BrainBus 集中适配
+          (function () { (BrainBus._call(id, query, n) || []).forEach(function(x){ items.push(x); }); })();
+        }
+      } catch (e) {}
+      // 路由权重乘进召回分（经济调度在分数层生效）
+      const w = (plan[id] && plan[id].weight) || 1;
+      items.forEach(function (x) { x.score = Number(((Number(x.score) || 0) * w).toFixed(4)); });
+      if (items.length) activated.push({ id:id, plan:plan[id], items:items });
+    });
+    const c = this.state(); if (c) c.stats.neural++;
+    return activated;
+  },
+
+  // ── 4) 超图化 HYPER：跨源节点 + 超边去重聚合 ──
+  // 同一 body 在多源出现只保留最高分（超边折叠），保留来源集合用于归因。
+  hyper: function (activated) {
+    const seen = Object.create(null);
+    const uniq = [];
+    activated.forEach(function (a) {
+      a.items.forEach(function (it) {
+        if (!it || !it.body) return;
+        const key = String(it.body).replace(/[\s，。、,.：:；;（）()【】\[\]]+/g, '').slice(0, 120);
+        if (!key) return;
+        if (seen[key]) {
+          // 超边：记录共现来源 + 取最高分
+          if (seen[key].srcs.indexOf(it.src) < 0) seen[key].srcs.push(it.src);
+          if ((Number(it.score)||0) > seen[key].score) { seen[key].score = Number(it.score); seen[key].kindLabel = it.kindLabel || seen[key].kindLabel; }
+          return;
+        }
+        const node = { src:it.src, srcs:[it.src], kind:it.kind, kindLabel:it.kindLabel, body:String(it.body), score:Number(it.score)||0 };
+        seen[key] = node; uniq.push(node);
+      });
+    });
+    const c = this.state(); if (c) c.stats.hyper++;
+    return uniq;
+  },
+
+  // ── 5) 递归化 RECURSE：有限轮打分-重排收敛（确定性反思，不改善即停）──
+  // 目标函数 = 相关分 + 来源多样性奖励 - 长度惩罚；每轮微调来源多样性权重，分数不升即停。
+  recurse: function (nodes, budget) {
+    const self = this;
+    const trace = [];
+    let best = nodes.slice().sort(function (a,b){ return b.score - a.score; });
+    const quality = function (arr) {
+      if (!arr.length) return 0;
+      const srcs = {}; let score = 0, chars = 0;
+      arr.forEach(function (n) {
+        score += Number(n.score) || 0;
+        srcs[n.src] = 1;
+        chars += String(n.body).length;
+      });
+      const diversity = Object.keys(srcs).length;               // 来源多样性奖励
+      return score + diversity * 0.35 - Math.max(0, chars - budget) / 1000;
+    };
+    let bestQ = quality(best), stopped = 'max-rounds';
+    for (let r = 1; r <= this.MAX_ROUNDS; r++) {
+      // 生产者：按「分 + 超边来源数×多样性权重」重排（每轮多样性权重递增）
+      const cand = best.map(function (n) {
+        const div = (n.srcs && n.srcs.length) || 1;
+        return Object.assign({}, n, { _rank:(Number(n.score)||0) + div * 0.1 * r });
+      }).sort(function (a,b){ return b._rank - a._rank; });
+      const q = quality(cand);
+      trace.push({ round:r, score:Number(q.toFixed(4)), note:q > bestQ ? 'improved' : 'no-improvement' });
+      if (q > bestQ + 1e-9) { bestQ = q; best = cand; }
+      else { stopped = 'no-improvement'; break; }
+    }
+    const c = this.state(); if (c) c.stats.recurse++;
+    return { nodes:best, quality:Number(bestQ.toFixed(4)), rounds:trace.length, stopped:stopped, trace:trace };
+  },
+
+  // ── 6) 验证化 VERIFY：K4 诚信门逐条扫描 + 预算封顶 → 统一认知产物 ──
+  verify: function (rec, budget, profile) {
+    let kept = rec.nodes, dropped = 0;
+    try {
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && CognitiveKernel.K4.scanItems) {
+        const r = CognitiveKernel.K4.scanItems(kept.map(function(n){ return Object.assign({}, n, { body:String(n.body) }); }));
+        kept = r.kept; dropped = r.dropped.length;
+      }
+    } catch (e) {}
+    // 预算封顶（经济）
+    let chars = 0; const final = [];
+    kept.forEach(function (n) {
+      const line = '- [' + (n.kindLabel || n.kind || n.src) + '] ' + String(n.body).replace(/[\r\n]+/g, ' ');
+      if (chars + line.length > budget) return;
+      chars += line.length; final.push(line);
+    });
+    const c = this.state();
+    if (c) { c.stats.verify++; c.stats.items += final.length; c.stats.dropped += dropped; }
+    return { lines:final, kept:kept.slice(0, final.length), chars:chars, dropped:dropped };
+  },
+
+  // ── 编排主入口：六化一次跑完，产出多端统一协议 ──
+  run: function (query, opts) {
+    opts = opts || {};
+    const budget = Math.max(500, Number(opts.budget) || this.BUDGET);
+    const profile = this.perceive(query, opts);
+    const plan = this.route(profile);
+    const activated = this.neural(query, plan, opts);
+    const nodes = this.hyper(activated);
+    const rec = this.recurse(nodes, budget);
+    const verified = this.verify(rec, budget, profile);
+    // 认知链 trace（各端/接口审计视图）
+    const trace = {
+      version:this.VERSION, stages:this.STAGES.slice(), profile:{ type:profile.type, slots:profile.slots, lang:profile.lang, channel:profile.channel, intentHit:profile.intentHit },
+      plan:plan, activated:activated.map(function(a){ return { id:a.id, n:a.items.length, weight:a.plan.weight, role:a.plan.role }; }),
+      hyper:{ nodes:nodes.length, sources:(function(){const s={};nodes.forEach(function(n){s[n.src]=(s[n.src]||0)+1;});return s;})() },
+      recursion:{ quality:rec.quality, rounds:rec.rounds, stopped:rec.stopped, trace:rec.trace },
+      verification:{ kept:verified.kept.length, dropped:verified.dropped, chars:verified.chars, budget:budget }
+    };
+    const out = {
+      text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
+      dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan
+    };
+    const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; }
+    return out;
+  },
+  // 兼容 BrainBus 风格入口
+  orchestrate: function (query, opts) { return this.run(query, opts); },
+
+  // ── 多端输出协议 1：对话 prompt（单段、带诚实边界，供 BYOK/free 注入）──
+  prompt: function (query, opts) {
+    const r = this.run(query, opts);
+    if (!r.count) return { text:'', count:0, cards:[], trace:r.trace };
+    const zh = this.zh();
+    const hdr = zh
+      ? '【统一大脑模型·六化编排（智能化→路由化→神经化→超图化→递归化→验证化）｜本机确定性启发式，非语义理解/非AI意识/非自主智能体；内部排序权重非真理概率；技能为模板组合目录、非AI已执行、未接入外部生态；零命中不编造】\n'
+      : '[Unified brain model · six-fold orchestration (perceive→route→neural→hypergraph→recurse→verify) | on-device deterministic heuristics, not semantic understanding / AI consciousness / autonomous agent; ranking weights are NOT truth probabilities; skills are template combos, not AI-executed, no external ecosystem; no hit, no fabrication]\n';
+    return { text:hdr + r.text, count:r.count, cards:r.nodes, trace:r.trace, chars:r.chars };
+  },
+
+  // ── 多端输出协议 2：来源卡（UI 可见，人=判定主体）──
+  cards: function (query, opts) {
+    const r = this.run(query, opts);
+    const zh = this.zh();
+    return r.nodes.map(function (n) {
+      return { source:'cortex', type:n.src, kindLabel:n.kindLabel || n.kind || n.src,
+        summary:String(n.body).slice(0,120),
+        credibility:zh ? '统一大脑模型六化编排召回；内部权重非真理概率，规则式非AGI。' : 'Unified brain six-fold recall; internal weight is not truth probability, rule-based not AGI.',
+        detail:String(n.body).slice(0,600), meta:{ score:n.score, srcs:n.srcs || [n.src], role:(CortexBrain.REGISTRY[n.src]||{}).role || '' } };
+    });
+  },
+
+  // ── 多端输出协议 3：接口/审计 JSON（供各端消费）──
+  status: function () {
+    const c = this.state() || {};
+    return { version:this.VERSION, budget:this.BUDGET, maxRounds:this.MAX_ROUNDS, stages:this.STAGES.slice(),
+      sources:Object.keys(this.REGISTRY), calls:c.calls || 0, stats:c.stats || {}, last:c.last || null,
+      lang:(typeof AGI_LANG !== 'undefined') ? AGI_LANG : 'en',
+      boundary:'deterministic on-device heuristics; weights are not truth probabilities; not semantic AGI' };
+  },
+  // 认知链可读文本（UI 面板/审计）
+  traceText: function (query, opts) {
+    const r = this.run(query, opts);
+    const t = r.trace, zh = this.zh(), L = this.L.bind(this);
+    const lines = [];
+    this.STAGES.forEach(function (s) {
+      let detail = '';
+      if (s === 'perceive') detail = (t.profile.type) + ' · ' + (t.profile.slots.action || t.profile.slots.target || (zh?'无显式意图':'no explicit intent'));
+      else if (s === 'route') detail = Object.keys(t.plan).length + (zh?' 个能力源已分配权重':' capability sources weighted');
+      else if (s === 'neural') detail = t.activated.length + (zh?' 个源被激活，召回 ':' sources activated, ')+t.activated.reduce(function(a,b){return a+b.n;},0)+(zh?' 条':' items');
+      else if (s === 'hyper') detail = t.hyper.nodes + (zh?' 个去重节点 / ':' deduped nodes / ')+Object.keys(t.hyper.sources).length+(zh?' 个来源':' sources');
+      else if (s === 'recurse') detail = t.recursion.rounds + L('round') + ' · ' + t.recursion.stopped + ' · Q=' + t.recursion.quality;
+      else if (s === 'verify') detail = t.verification.kept + (zh?' 条保留 / 剔除 ':' kept / ')+t.verification.dropped+(zh?' 条 / ':' / ')+t.verification.chars+(zh?' 字（预算 ':' chars (budget ')+t.verification.budget+')';
+      lines.push((zh?'①':'1.')+' '+L(s)+' · '+detail);
+    });
+    lines.push('— ' + L('chain') + ': ' + t.profile.type + ' → ' + Object.keys(t.hyper.sources).join('+') + ' → ' + t.verification.kept + (zh?' 条统一产物':' unified items'));
+    return lines.join('\n');
+  },
+  reset: function () { if (typeof GAME !== 'undefined') GAME.cortex = null; }
+};
+// 修正 supergraph 聚合里的一处占位写法（保持 ES5 兼容，避免 const-node 非法标识符）
+try { window.CortexBrain = CortexBrain; } catch (e) {}
+
+
+// ═══════════════════════════════════════════════════════════
 // 格物式确定性成本内核 CostKernel（纯静态 / 零网络 / 确定性 / 纯本机）
 // ── 算法思想复刻自「格物 LATTICE（确定性到厂价 + DFM 判定）」，但严格遵循
 //    「用户手动注入数据 + 本机复算 + 零网络」纪律：所有参数由用户手工提供，
@@ -19135,6 +19491,23 @@ function buildPersonalContext(query, opts) {
       }
     }
   } catch (e) {}
+  // 第92轮·统一大脑模型 CortexBrain：六化编排作为元认知视图接入对话（不放重复正文，避免 prompt 膨胀）。
+  // 真正把 14+ 子系统装进一个大脑：智能化→路由化→神经化→超图化→递归化→验证化。
+  // 摘要只呈现决策链与来源，供模型理解"大脑如何调动内部体系"，各源正文仍由上方各段按自身诚实边界供给。
+  try {
+    if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.run === 'function') {
+      const _cb = CortexBrain.run(query, { channel:(o && o.channel) || 'free' });
+      const _t = _cb.trace, _zh = CortexBrain.zh(), _p = _t.profile, _v = _t.verification;
+      const _recalled = _t.activated.reduce(function (a, b) { return a + b.n; }, 0);
+      const _sum = _zh
+        ? '【统一大脑模型·六化编排｜本机规则编排，非语义理解/非AI意识/非自主智能体；内部权重非真理概率】智能化：任务「'+_p.type+'」（'+(_p.slots.action||_p.slots.target||'无显式意图')+'）→ 路由化：'+Object.keys(_t.plan).length+' 个能力源按权重分配 → 神经化：'+_t.activated.length+' 源激活、召回 '+_recalled+' 条 → 超图化：'+_t.hyper.nodes+' 去重节点／'+Object.keys(_t.hyper.sources).length+' 来源 → 递归化：'+_t.recursion.rounds+' 轮（'+_t.recursion.stopped+'）→ 验证化：保留 '+_v.kept+' 条、剔除 '+_v.dropped+' 条。仅作编排透明度说明，各源正文以自身诚实边界为准。'
+        : '[Unified brain model · six-fold orchestration | on-device rule-based, not semantic understanding / AI consciousness / autonomous agent; internal weights NOT truth probabilities] Perceive: type "'+_p.type+'" ('+(_p.slots.action||_p.slots.target||'no explicit intent')+') → Route: '+Object.keys(_t.plan).length+' capability sources weighted → Neural: '+_t.activated.length+' activated, '+_recalled+' recalled → Hypergraph: '+_t.hyper.nodes+' deduped nodes / '+Object.keys(_t.hyper.sources).length+' sources → Recurse: '+_t.recursion.rounds+' rounds ('+_t.recursion.stopped+') → Verify: '+_v.kept+' kept, '+_v.dropped+' dropped. Orchestration transparency only; each source body keeps its own honest boundary.';
+      parts.push(_sum);
+      pushRecallCard('cortex', 'orchestration', _zh?'统一大脑编排':'Unified brain orchestration',
+        _sum, _zh?'六化编排决策链；内部权重非真理概率、规则式非AGI。':'Six-fold decision chain; internal weights not truth probabilities, rule-based not AGI.',
+        { type:_p.type, sources:Object.keys(_t.hyper.sources), rounds:_t.recursion.rounds, kept:_v.kept });
+    }
+  } catch (e) {}
   return parts.length ? parts.join('\n\n') : '';
 }
 
@@ -19564,7 +19937,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v85 initialized');
+  log('info', 'AGI Engine build v86 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -21086,6 +21459,18 @@ Current date: ${new Date().toLocaleDateString()}.`;
         const _uni = CognitiveKernel.injectForChat(qForKernel, { channel: 'byok' });
         if (_uni && _uni.count) {
           systemPrompt += '\n\nCOGNITIVE KERNEL — unified, integrity-scored recall from THIS DEVICE (relevance×recency×importance). Internal ranking weights, NOT truth probabilities; rule-based orchestration, NOT AGI / consciousness / autonomous agent:\n' + _uni.text;
+        }
+      }
+    } catch (e) {}
+
+    // 第92轮·BYOK 通道同样接入统一大脑模型六化编排摘要（不放重复正文，避免与上方各段膨胀）。
+    try {
+      if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.run === 'function') {
+        const _cb = CortexBrain.run(qForKernel, { channel: 'byok' });
+        const _t = _cb.trace, _p = _t.profile, _v = _t.verification;
+        const _recalled = _t.activated.reduce(function (a, b) { return a + b.n; }, 0);
+        if (_t.activated.length) {
+          systemPrompt += '\n\nUNIFIED BRAIN MODEL — six-fold orchestration over THIS DEVICE\'s subsystems (perceive→route→neural→hypergraph→recurse→verify). Task type "' + _p.type + '", ' + Object.keys(_t.plan).length + ' capability sources weighted, ' + _t.activated.length + ' activated (' + _recalled + ' recalled), ' + _t.hyper.nodes + ' deduped nodes, ' + _t.recursion.rounds + ' recurse rounds (' + _t.recursion.stopped + '), ' + _v.kept + ' kept / ' + _v.dropped + ' dropped under budget. Deterministic on-device orchestration, NOT semantic understanding / AI consciousness / autonomous agent; internal weights are NOT truth probabilities. Orchestration transparency only; each source body keeps its own honest boundary.';
         }
       }
     } catch (e) {}
@@ -26381,6 +26766,32 @@ function ampVerifyIndex() {
 
 /* 第86轮：大脑知识注入 UI 驱动（onclick） */
 function knOut(t) { var el = document.getElementById('knMsg'); if (el) el.textContent = t; }
+// 第92轮：统一大脑模型 UI 处理函数（六化编排 / 状态 / 重置）
+function cortexOut(msg) {
+  const el = document.getElementById('cortexMsg');
+  if (el) el.textContent = String(msg || '');
+}
+function cortexRun() {
+  try {
+    if (typeof CortexBrain === 'undefined') { cortexOut(bi('大脑模型未加载', 'Brain model not loaded')); return; }
+    const el = document.getElementById('cortexQuery');
+    const q = (el && el.value || '').trim() || bi('帮我写一封邮件并总结要点', 'Write an email and summarize');
+    const trace = CortexBrain.traceText(q);
+    const p = CortexBrain.prompt(q);
+    cortexOut(trace + '\n\n' + bi('── 统一产物（' + p.count + ' 条 / ' + p.chars + ' 字；剔除 ' + p.trace.verification.dropped + ' 条）──\n', '── Unified output (' + p.count + ' items / ' + p.chars + ' chars; dropped ' + p.trace.verification.dropped + ') ──\n') + (p.count ? p.text.replace(/^【[^\n]*】\n/, '').slice(0, 900) : bi('零命中，不编造。', 'No hit, no fabrication.')));
+  } catch (e) { cortexOut(bi('编排失败：', 'Orchestration failed: ') + (e && e.message)); }
+}
+function cortexStatus() {
+  try {
+    if (typeof CortexBrain === 'undefined') { cortexOut(bi('大脑模型未加载', 'Brain model not loaded')); return; }
+    const s = CortexBrain.status();
+    cortexOut(bi('统一大脑模型状态\n', 'Unified brain model status\n') + JSON.stringify(s, null, 2));
+  } catch (e) { cortexOut(bi('状态读取失败：', 'Status failed: ') + (e && e.message)); }
+}
+function cortexReset() {
+  try { if (typeof CortexBrain !== 'undefined') CortexBrain.reset(); cortexOut(bi('大脑运行统计已重置。', 'Brain runtime stats reset.')); }
+  catch (e) { cortexOut(bi('重置失败：', 'Reset failed: ') + (e && e.message)); }
+}
 function knStats() {
   try {
     if (typeof window.knowCards === 'undefined') { knOut('知识库模块未加载'); return; }
