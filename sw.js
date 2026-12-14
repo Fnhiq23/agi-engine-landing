@@ -9,9 +9,10 @@
  *            旧版缓存自 v55 未变，已安装 PWA 在离线/弱网会回退到旧 app.html 看不到这些修复；
  *            升版本触发 activate 清理旧缓存、install 重新预缓存最新壳。
  *       v57：第77轮恢复「内容操作选项」常驻可见 + 修复会话抽屉竖排——升版本强制刷新旧壳。
+ *       v58：第78轮对话极简——回答下方7按钮默认隐藏(点气泡展开)、输入下方工具行默认收起(点⚙展开)。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v57';
+const CACHE = 'agi-engine-v58';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

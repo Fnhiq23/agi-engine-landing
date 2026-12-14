@@ -28,21 +28,17 @@ async def main():
         }""")
         await pg.wait_for_timeout(250)
 
-        # 1) 操作条常驻可见（第77轮：用户反馈"没见内容选项了"，恢复默认可见）
+        # 1) 操作条按钮始终在DOM(功能不删)。显示状态由第77/78轮专测，此处只验结构。
         init=await pg.evaluate("""()=>{const m=document.querySelector('.chat-msg-ai');return {
-          disp:getComputedStyle(m.querySelector('.chat-msg-actions')).display,
-          btns:m.querySelectorAll('.chat-msg-actions button').length
+          btns:m.querySelectorAll('.chat-msg-actions button').length,
+          allClick:[...m.querySelectorAll('.chat-msg-actions button')].every(b=>!!b.getAttribute('onclick'))
         }}""")
-        chk('AI操作条常驻可见', init['disp']=='flex', init)
         chk('操作按钮保留在DOM(7个)', init['btns']>=7, init['btns'])
+        chk('操作按钮均可点击', init['allClick'], init['allClick'])
 
         # 2) 用户消息无操作条
         um=await pg.evaluate("()=>document.querySelectorAll('.chat-msg-user .chat-msg-actions').length")
         chk('用户消息无操作条', um==0, um)
-
-        # 3) 内容选项真实可点（复制按钮存在且有onclick）
-        act=await pg.evaluate("""()=>{const b=document.querySelector('.chat-msg-ai .chat-msg-actions button');return {txt:(b.textContent||'').trim(),click:!!b.getAttribute('onclick'),h:Math.round(b.getBoundingClientRect().height)}}""")
-        chk('内容选项可点且有触控尺寸', act['click'] and act['h']>=28, act)
 
         # 4) 手机端顶部收敛：free-hint 隐藏
         fh=await pg.evaluate("()=>getComputedStyle(document.querySelector('.chat-free-hint')).display")

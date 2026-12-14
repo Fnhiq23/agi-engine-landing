@@ -455,14 +455,14 @@ body {
   display: flex; align-items: center; gap: 8px; margin-top: 4px;
   font-size: 10.5px; color: var(--muted); min-height: 18px; padding: 0 4px;
 }
-/* 第77轮：恢复「内容操作选项」常驻可见——用户反馈"没见内容选项了"。
-   第一性原理：选项必须可发现；藏在点按交互之后，等于不存在。
-   兼顾清爽：按钮去边框、缩小、降对比，一排紧凑呈现，不再喧宾夺主。 */
+/* 第78轮：按用户明确要求隐藏回答下方的 7 个内容操作按钮——默认不显示，
+   点气泡才展开（保留功能，绝不删除）；第一性原理：对话区 = 读回答 + 输入，
+   低频工具不该常驻刷屏。展开后按钮紧凑、可点，随时可用。 */
 .chat-msg-actions {
-  display: flex; gap: 5px; margin-left: auto; flex-wrap: wrap;
+  display: none; gap: 5px; margin-left: auto; flex-wrap: wrap;
 }
 .chat-msg-ai.actions-open .chat-msg-actions { display: flex; }
-.chat-msg-ai .demo-msg { cursor: default; }
+.chat-msg-ai .demo-msg { cursor: pointer; }
 .chat-icon-btn {
   min-height: 34px; min-width: 34px; padding: 3px 8px;
   border: 1px solid var(--border); border-radius: 8px;
@@ -1650,6 +1650,16 @@ html.chat-view:not(.kb-open) #tab-chat .chat-free-hint,
 html.chat-view:not(.kb-open) #tab-chat .local-goals-panel,
 html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row,
 html.chat-view:not(.kb-open) #tab-chat .chat-extras { flex: 0 0 auto !important; }
+/* 第78轮·对话极简：工具行默认收起（低频辅助不常驻），点输入行的 ⚙ 才展开；
+   输入框下方不再常驻三个带框按钮，视觉焦点还给对话。 */
+html.chat-view:not(.kb-open) #tab-chat .chat-extras { display: none !important; }
+html.chat-view.tools-shown:not(.kb-open) #tab-chat .chat-extras { display: flex !important; }
+html.chat-view:not(.kb-open) #tab-chat .chat-tools-fab {
+  flex: 0 0 auto; min-height: 44px; min-width: 34px; padding: 0 8px;
+  border: none; background: transparent; color: var(--muted);
+  font-size: 16px; cursor: pointer; border-radius: 10px; opacity: .7;
+}
+html.chat-view.tools-shown:not(.kb-open) #tab-chat .chat-tools-fab { color: var(--pri); opacity: 1; background: var(--surface2); }
 html.chat-view:not(.kb-open) #tab-chat .chat-suggestions { margin-top: 12px !important; }
 html.chat-view:not(.kb-open) #tab-chat .chat-empty { padding: 14px 10px !important; }
 /* 工具行单行化：技能下拉不再 margin-left:auto 换行独占第二行，把垂直空间还给消息区。 */
@@ -4310,6 +4320,7 @@ var qrcode = function() {
               onblur="if(typeof chatScroll==='function')chatScroll()"
               placeholder="问我任何问题…" data-bi-ph="问我任何问题…|Ask me anything…"></textarea>
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
+            <button type="button" id="chatToolsFab" class="chat-tools-fab" onclick="chatToolsShowToggle()" aria-label="工具" aria-expanded="false" title="工具箱 / 分享 / 技能" data-bi-title="工具箱 / 分享 / 技能|Tools / Share / Skill">⚙</button>
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="sendChat()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
           </div>
@@ -17624,6 +17635,14 @@ function chatToolsInit() {
   });
 }
 // 第35轮：工具箱展开/收起（网格），不打开具体工具
+// 第78轮：切换工具行显示（默认收起，点输入行 ⚙ 展开）。只切 class，不动工具内部逻辑。
+function chatToolsShowToggle() {
+  const root = document.documentElement;
+  const on = !root.classList.contains('tools-shown');
+  root.classList.toggle('tools-shown', on);
+  const fab = document.getElementById('chatToolsFab');
+  if (fab) fab.setAttribute('aria-expanded', String(on));
+}
 function chatToolsTogglePanel() {
   chatToolsInit();
   const row = document.getElementById('chatToolsRow');

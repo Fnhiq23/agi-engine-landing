@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # 第77轮：恢复"内容选项"常驻可见 + 修复会话抽屉竖排。
-# 用户反馈"没见：私密对话的内容选项了"——第73轮把回答下方的 7 个操作按钮
-# （复制/重生成/赞踩/朗读/分享/铸造）改成"点气泡才展开"，真机上过于隐蔽=不存在。
-# 另截图显示会话抽屉"我的对话"被挤成竖排：display:flex 未设 flex-direction（默认 row）。
+# 会话抽屉"我的对话"被挤成竖排：display:flex 未设 flex-direction（默认 row）——此项已修复保持验证。
+# 第78轮按用户明确要求：回答下方 7 个操作按钮默认隐藏、点气泡才展开（功能不删）。
 import asyncio, os
 from playwright.async_api import async_playwright
 URL = "file://" + os.path.abspath("app.html")
@@ -17,7 +16,7 @@ async def main():
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto(URL,wait_until='load',timeout=60000);await pg.wait_for_timeout(400)
 
-        # --- A. 内容选项（AI 消息操作按钮）常驻可见 ---
+        # --- A. 内容选项（AI 消息操作按钮）：第78轮按用户明确要求默认隐藏，点气泡展开 ---
         await pg.evaluate("""()=>{
           showApp(); switchTab('chat');
           document.getElementById('chatEmpty').style.display='none';
@@ -29,18 +28,20 @@ async def main():
           const m=document.querySelector('.chat-msg-ai');
           const bar=m.querySelector('.chat-msg-actions');
           const btns=[...bar.querySelectorAll('button')];
-          const cs=getComputedStyle(bar);
-          return {disp:cs.display, n:btns.length,
+          return {disp:getComputedStyle(bar).display, n:btns.length,
             labels:btns.map(x=>(x.textContent||'').trim()),
             allClick:btns.every(x=>!!x.getAttribute('onclick')),
-            visible:btns.filter(x=>x.getBoundingClientRect().height>0).length,
             h:Math.round(btns[0].getBoundingClientRect().height)};
         }""")
-        chk('A1 操作条无点击即常驻可见', a['disp']=='flex' and a['visible']==a['n'], a)
-        chk('A2 七个内容操作选项齐全', a['n']>=7, a['labels'])
+        chk('A1 操作条默认隐藏(用户要求)', a['disp']=='none', a['disp'])
+        chk('A2 七个内容操作选项仍在DOM(功能不删)', a['n']>=7, a['n'])
         chk('A3 选项按钮均可点击', a['allClick'], a['allClick'])
-        chk('A4 选项保留触控尺寸>=28px', a['h']>=28, a['h'])
-        # 无 ::after ⋯ 残留提示（恢复常驻后不应再有）
+        # 点气泡展开
+        await pg.evaluate("()=>document.querySelector('.chat-msg-ai .demo-msg').click()")
+        await pg.wait_for_timeout(120)
+        op=await pg.evaluate("()=>getComputedStyle(document.querySelector('.chat-msg-ai .chat-msg-actions')).display")
+        chk('A4 点气泡可展开操作条', op=='flex', op)
+        # 无 ::after ⋯ 残留提示
         aft=await pg.evaluate("()=>getComputedStyle(document.querySelector('.chat-msg-ai .demo-msg'),'::after').content")
         chk('A5 无⋯残留提示', (not aft) or aft=='none', aft)
 
