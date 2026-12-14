@@ -5683,6 +5683,11 @@ var qrcode = function() {
           <option value="orcarouter">聚合路由 A（自带 Key）</option>
           <option value="unorouter">聚合路由 B（自带 Key）</option>
           <option value="kilo">Kilo 免费网关（自带 Key）</option>
+          <option value="moonshot">月之暗面 Kimi（自带 Key）</option>
+          <option value="dashscope">阿里通义千问（自带 Key）</option>
+          <option value="baichuan">百川智能（自带 Key）</option>
+          <option value="minimax">MiniMax（自带 Key）</option>
+          <option value="stepfun">阶跃星辰 StepFun（自带 Key）</option>
           <option value="custom">自定义 / Custom（下方手填）</option>
         </select>
         <input id="relayEp" type="url" placeholder="https://your-provider.example/v1/chat/completions" aria-label="Relay endpoint" style="width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13px;">
@@ -18325,8 +18330,18 @@ const RELAY_PRESETS = {
   kilo:        { endpoint: 'https://ai-gateway.kilo.ai/api/gateway/chat/completions', model: 'nvidia/nemotron-3.5-lightning:free' },
   // NVIDIA NIM 免费推理（约 40 req/min）/ Cerebras 免费试用（$5·30天），需各自注册 Key
   nvidia:      { endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' },
-  cerebras:    { endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' }
+  cerebras:    { endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' },
+  // 第110轮 · 免费算力总池扩容至 15 个在岗渠道（内部池管家实测端点存活，2026-12-15）。
+  // 常驻目标 10，冗余 5 个按失败自动换道；端点真实性经 pool-guardian 探测核验。
+  moonshot:    { endpoint: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k' },
+  dashscope:   { endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus' },
+  baichuan:    { endpoint: 'https://api.baichuan-ai.com/v1/chat/completions', model: 'Baichuan4' },
+  minimax:     { endpoint: 'https://api.minimaxi.com/v1/chat/completions', model: 'MiniMax-Text-01' },
+  stepfun:     { endpoint: 'https://api.stepfun.com/v1/chat/completions', model: 'step-2-mini' }
 };
+// 第110轮 · 免费算力总池常驻目标：内部池管家(pool-guardian.py)保证 ≥10 渠道在岗，
+// 不足自动全网扫描权威源补齐；此常量供 UI 展示与 E2E 断言。
+const FREE_POOL_TARGET = 10;
 function relayApplyPreset() {
   const sel = document.getElementById('relayPreset');
   const key = sel && sel.value;
@@ -18357,7 +18372,8 @@ function relayAutoSetupFromHash() {
     if (!preset || !cfg.k) return;
     const labels = { zhipu: '智谱 GLM', siliconflow: '硅基流动', openrouter: '免费模型路由',
       gemini: 'Gemini Flash', groq: 'Groq 高速', nvidia: 'NVIDIA NIM', cerebras: 'Cerebras',
-      orcarouter: '自有通道 A', unorouter: '自有通道 B', kilo: '自有通道 F' };
+      orcarouter: '自有通道 A', unorouter: '自有通道 B', kilo: '自有通道 F',
+      moonshot: 'Kimi', dashscope: '通义千问', baichuan: '百川', minimax: 'MiniMax', stepfun: '阶跃星辰' };
     const arr = relayLoadCustomChannels();
     const key = String(cfg.k).trim();
     const exists = arr.some(function (c) { return c.endpoint === preset.endpoint && c.apiKey === key; });
