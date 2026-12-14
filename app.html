@@ -5760,14 +5760,33 @@ var qrcode = function() {
         </details>
       </div>
 
-      <!-- 实验 POC：默认关闭，不加载任何模块；不宣称零网络请求或完全离线 -->
+      <!-- L0 端侧推理：opt-in，默认关闭；不宣称零网络请求或完全离线 -->
       <div class="card">
-        <div class="card-title">◌ 实验性：浏览器内模型（POC） / Experimental in-browser model (POC)</div>
+        <div class="card-title">◌ L0 浏览器内模型 / On-device model (opt-in)</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.7;margin:0 0 10px;border-left:2px solid var(--acc);padding-left:8px;">
+          L0 端侧推理，<strong style="color:var(--acc);">默认关闭</strong>；需你手动加载才会接管新对话。推理在本机、内容不出设备，但首次需联网下载权重（按模型约 90MB~1GB）；需 WebGPU；冷启动约 3-10 秒；小模型能力不等同云端旗舰；Function Calling 未就绪。<br>
+          <span style="opacity:.8;">L0 on-device inference, OFF by default. Load manually to take over new chats. Inference stays on this device, but first load downloads weights (~90MB-1GB) over the network. Requires WebGPU; cold start ~3-10s; small models are not equivalent to flagship cloud models; Function Calling not ready.</span>
+        </div>
+        <div id="l0Status" style="font-size:12px;color:var(--amb);margin-bottom:10px;">状态 / Status: 未加载 / not loaded</div>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">模型 / Model（自检后自动推荐 / auto-suggested after self-check）</label>
+        <select id="l0Model" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;min-height:44px;margin-bottom:10px;">
+          <option value="">自动（按设备档位）/ Auto (by device tier)</option>
+          <option value="SmolLM2-135M-Instruct-q0f16-MLC">SmolLM2-135M · ~90MB · 最低配</option>
+          <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5-0.5B · ~350MB · 均衡</option>
+          <option value="SmolLM2-1.7B-Instruct-q4f16_1-MLC">SmolLM2-1.7B · ~1GB · 较强</option>
+          <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama-3.2-1B · ~800MB · 较强</option>
+        </select>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;flex:1;" onclick="l0CheckDevice()">① 设备自检 / Check</button>
+          <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;flex:1;" onclick="l0Load()">② 加载并启用 / Load & enable</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;flex:1;" onclick="l0Unload()">③ 卸载关闭 / Unload</button>
+        </div>
+        <pre id="l0Result" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0 0 10px;">尚未操作 / No action yet</pre>
         <details id="pocDetails">
-          <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:13px;">展开实验说明 / Expand experimental notice</summary>
+          <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:13px;">更多实验说明 / More experimental notes</summary>
           <div style="font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0;border-left:2px solid var(--acc);padding-left:8px;">
-            实验功能 / 默认关闭；推理在本机，但首次需联网下载权重（约 1GB）；需 WebGPU；冷启动约 3-10 秒；Function Calling 未就绪。<br>
-            <span style="opacity:.8;">Experimental / off by default. Inference runs on this device, but the first load downloads weights (~1GB) over the network. Requires WebGPU; cold start ~3-10s; Function Calling not ready.</span>
+            为什么是 L0：1 亿并发下免费共享池物理上限仅约 14 QPS、覆盖不足 0.005%；端侧算力随设备线性扩展，是唯一零边际成本的扩展层。许可按具体 checkpoint 核对；Llama 有 7 亿 MAU 门槛、Gemma 有使用政策限制。<br>
+            <span style="opacity:.8;">Why L0: at 100M concurrent users the free shared pool caps at ~14 QPS (<0.005% coverage); on-device compute scales linearly with devices — the only zero-marginal-cost layer. Licenses apply per checkpoint.</span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;margin-bottom:10px;" onclick="poolPocCheck()">go/no-go 自检 / Self-check</button>
           <pre id="pocCheckResult" style="white-space:pre-wrap;word-break:break-word;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0 0 10px;">尚未自检 / Not checked yet</pre>
@@ -18781,12 +18800,14 @@ function sendChat(preset, opts) {
   chatScroll(true); // 用户主动发消息：强制跟随到最新
 
   // change: BYOK 判定前置——自带 Key 的用户自己付费，不受演示额度引导打扰。
-  const useLLM = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
-  const useFree = !useLLM && FREE_MODEL.available;
+  // L0 端侧引擎：仅显式加载且设备支持时接管；否则完全走既有链路（默认关闭，零影响）。
+  const useLocal = (typeof LOCAL_ENGINE !== 'undefined') && LOCAL_ENGINE.isActive();
+  const useLLM = !useLocal && typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
+  const useFree = !useLocal && !useLLM && FREE_MODEL.available;
   chatRefreshMode();
 
-  // 第31轮：自带 Key 或平台免费模型都能真实聊天，不再对这两类用户做付费引导。
-  if (!GAME.isPro && !useLLM && !useFree) chatMaybeGuide(text, 'milestone');
+  // 第31轮：自带 Key / 端侧引擎 / 平台免费模型都能真实聊天，不再对这三类用户做付费引导。
+  if (!GAME.isPro && !useLocal && !useLLM && !useFree) chatMaybeGuide(text, 'milestone');
 
   // 统一的游戏化收尾（真实/演示两条路径都执行）
   const finishTurn = () => {
@@ -18804,6 +18825,72 @@ function sendChat(preset, opts) {
         '【背景资料 ' + (i + 1) + '｜' + (x.kind === 'file' ? '文件' : '文本') + '：' + String(x.name || '').slice(0, 120) + '】\n' + x.text
       ).join('\n\n') + '\n\n────────\n我的问题是：\n'
     : '');
+
+  if (useLocal) {
+    // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
+    const messages = [
+      ...(GAME.chatHistory || []).filter(function (m) { return !m.demo; }).slice(-CHAT_HISTORY_TURNS * 2),
+      { role: 'user', content: ctxPrefix + text }
+    ];
+    const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
+    if (!pending) return;
+    pending.classList.add('chat-pending');
+    chatSetBusy(true); chatStopped = false;
+    const myGen = ++chatGen;
+    chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const myAbort = chatAbort;
+    let acc = ''; // 流式累积正文
+    const fallback = function (reason) {
+      // 引擎异常：卸载关闭 L0，恢复用户文本，重走既有链路（reuseUser 避免重复追加用户气泡）。
+      try { LOCAL_ENGINE.unload(); } catch (e) {}
+      try { l0RefreshStatus(); } catch (e) {}
+      if (!pending.isConnected) { chatRestoreText(text); }
+      else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      chatGen++; // 作废本轮后续回调
+      try { chatRestoreText(text); } catch (e) {}
+      // 重新分派到 BYOK 或免费池；若两者都不可用则给出诚实提示。
+      const llmOn = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
+      const freeOn = FREE_MODEL.available;
+      if (llmOn || freeOn) { try { sendChat(text, { reuseUser: true }); } catch (e) {} }
+      else { appendChatMsg('ai', esc(bi('端侧引擎失败，且无其它可用通道。请在设置里配置 Key 或开启免费模型。', 'On-device engine failed and no other channel is available. Configure a key or enable free models in Settings.'))); }
+    };
+    Promise.resolve(LOCAL_ENGINE.chat(messages, {
+      signal: chatAbort ? chatAbort.signal : null,
+      onChunk: function (c) {
+        if (!pending.isConnected || myGen !== chatGen) return;
+        if (c && c.content) {
+          acc += c.content;
+          const b = pending.querySelector('.demo-msg');
+          if (b) { b.innerHTML = chatAnswerHtml(acc, ''); b.dataset.raw = acc; chatScroll(); }
+        }
+      }
+    })).then(function (result) {
+      if (!pending.isConnected || myGen !== chatGen) return;
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      pending.classList.remove('chat-pending');
+      if (result && result.error && !acc) { fallback(result.error); return; }
+      const content = acc || ((result && result.content) || bi('（空回复）', '(Empty reply)'));
+      const b = pending.querySelector('.demo-msg');
+      if (b) { b.innerHTML = chatAnswerHtml(content, '') + '<div style="font-size:10px;color:var(--muted);margin-top:8px;">◌ 本机端侧推理 · 内容未离开设备 / On-device · content stayed local</div>'; b.dataset.raw = content; }
+      const iso = new Date().toISOString();
+      GAME.chatHistory.push({ role: 'user', content: text, time: iso });
+      GAME.chatHistory.push({ role: 'assistant', content: content, time: iso, local: true });
+      if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
+      addXP(XP.sendChat); updateUI(); checkAchievements();
+      try { saveGame(); } catch (e) {}
+      try { if (typeof Analytics !== 'undefined') Analytics.track('l0_local_response', { len: content.length }); } catch (e) {}
+      chatScroll();
+    }).catch(function (err) {
+      if (!pending.isConnected || myGen !== chatGen) return;
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      if (acc) { // 已生成部分内容则固化，不因异常丢弃
+        const b = pending.querySelector('.demo-msg');
+        if (b) b.innerHTML = chatAnswerHtml(acc, '');
+      } else { fallback(String((err && err.message) || err)); }
+    });
+    return;
+  }
 
   if (useLLM) {
     // 第82轮：BYOK 来源卡可见化。注意 LLMConnector.chat() 内部已独立构建含 8 大引擎召回的
@@ -22780,6 +22867,168 @@ async function poolRefreshDevice() {
   ];
   poolSetText('poolRecommendResult', lines.join('\n'));
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   L0 端侧推理引擎（opt-in，默认关闭，不进入默认链路）
+   第一性原理：1 亿并发下免费共享池固定上限 ~14 QPS，覆盖不足 0.005%；
+   端侧推理算力随用户设备线性扩展，是唯一零边际成本的容量层（L0）。
+   诚实边界：小模型能力不等同云端旗舰；首次需联网下载权重；需 WebGPU；
+   推理不出设备；许可按 checkpoint；默认关闭，仅显式 opt-in 才加载。
+   ═══════════════════════════════════════════════════════════════ */
+const LOCAL_ENGINE = (function () {
+  const CFG_KEY = 'agi_local_engine_cfg';
+  // 设备档位 → 官方预构建模型 ID（mlc-ai/web-llm prebuiltAppConfig，2026-12 核验）
+  const MODEL_BY_TIER = {
+    low: 'SmolLM2-135M-Instruct-q0f16-MLC',
+    unknown: 'SmolLM2-135M-Instruct-q0f16-MLC',
+    mid: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
+    high: 'Llama-3.2-1B-Instruct-q4f16_1-MLC'
+  };
+  // 官方预构建 ID 白名单——非白名单 ID 拒绝加载，绝不硬编码未经核验的模型
+  const OFFICIAL_IDS = new Set([
+    'SmolLM2-135M-Instruct-q0f16-MLC', 'SmolLM2-135M-Instruct-q0f32-MLC',
+    'SmolLM2-360M-Instruct-q0f16-MLC', 'SmolLM2-360M-Instruct-q0f32-MLC',
+    'SmolLM2-360M-Instruct-q4f16_1-MLC', 'SmolLM2-360M-Instruct-q4f32_1-MLC',
+    'SmolLM2-1.7B-Instruct-q4f16_1-MLC', 'SmolLM2-1.7B-Instruct-q4f32_1-MLC',
+    'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
+    'Qwen2.5-0.5B-Instruct-q0f16-MLC', 'Qwen2.5-0.5B-Instruct-q0f32-MLC',
+    'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',
+    'Llama-3.2-1B-Instruct-q4f16_1-MLC', 'Llama-3.2-1B-Instruct-q4f32_1-MLC',
+    'Llama-3.2-1B-Instruct-q0f16-MLC', 'Llama-3.2-1B-Instruct-q0f32-MLC'
+  ]);
+  let engine = null, activeModelId = '', loading = false, lastError = '';
+  function cfg() {
+    try { return Object.assign({ enabled: false, modelId: '' }, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); }
+    catch (e) { return { enabled: false, modelId: '' }; }
+  }
+  function save(o) { try { localStorage.setItem(CFG_KEY, JSON.stringify(o)); } catch (e) {} }
+  function setEnabled(on) { const c = cfg(); c.enabled = !!on; save(c); return c; }
+  function isEnabled() { return cfg().enabled === true; }
+  function isReady() { return !!(engine && activeModelId); }
+  // 只有"显式开启且引擎已加载"才接管对话——默认链路绝不受影响
+  function isActive() { return isEnabled() && isReady(); }
+  function suggestModel(profile) {
+    const p = profile || (typeof MODEL_POOL !== 'undefined' && MODEL_POOL.lastDeviceProfile) || { memTier: 'unknown' };
+    return MODEL_BY_TIER[p.memTier] || MODEL_BY_TIER.unknown;
+  }
+  async function load(modelId, onProgress) {
+    if (loading) return { error: '正在加载中 / already loading' };
+    const id = String(modelId || cfg().modelId || suggestModel());
+    if (!OFFICIAL_IDS.has(id)) return { error: '模型 ID 不在官方预构建白名单 / model ID not in official prebuilt whitelist: ' + id };
+    if (typeof navigator === 'undefined' || !navigator.gpu) {
+      return { error: '当前浏览器无 WebGPU / no WebGPU (需 Chrome/Edge 113+ 或支持 WebGPU 的浏览器)' };
+    }
+    loading = true; lastError = '';
+    try {
+      const mod = await import('https://esm.run/@mlc-ai/web-llm');
+      const initProgressCallback = function (p) { if (typeof onProgress === 'function') { try { onProgress(p); } catch (e) {} } };
+      engine = await mod.CreateMLCEngine(id, { initProgressCallback: initProgressCallback });
+      activeModelId = id;
+      const c = cfg(); c.enabled = true; c.modelId = id; save(c);
+      loading = false;
+      return { ok: true, modelId: id };
+    } catch (e) {
+      loading = false; engine = null; activeModelId = '';
+      lastError = String((e && e.message) || e);
+      return { error: '加载失败 / load failed: ' + lastError };
+    }
+  }
+  async function unload() {
+    if (engine && typeof engine.unload === 'function') { try { await engine.unload(); } catch (e) {} }
+    engine = null; activeModelId = ''; lastError = '';
+    const c = cfg(); c.enabled = false; save(c);
+    return { ok: true };
+  }
+  // 对齐既有流式协议 onChunk({content, reasoning, done})；返回 {content, reasoning} 或 {error}
+  async function chat(messages, options) {
+    const opts = options || {};
+    if (!isReady()) return { error: 'L0 引擎未加载 / L0 engine not loaded' };
+    const safe = (Array.isArray(messages) ? messages : []).slice(-12).map(function (m) {
+      return {
+        role: (m && m.role === 'assistant') ? 'assistant' : (m && m.role === 'system') ? 'system' : 'user',
+        content: String((m && m.content) || '').slice(0, 6000)
+      };
+    });
+    let content = '', reasoning = '';
+    try {
+      const chunks = await engine.chat.completions.create({ messages: safe, stream: true, max_tokens: 1024, temperature: 0.7 });
+      for await (const ch of chunks) {
+        if (opts.signal && opts.signal.aborted) break;
+        const d = (ch && ch.choices && ch.choices[0]) || {};
+        const delta = d.delta || {};
+        const c = String(delta.content || '');
+        const r = String(delta.reasoning_content || delta.reasoning || '');
+        if (c) { content += c; if (typeof opts.onChunk === 'function') opts.onChunk({ content: c, reasoning: '', done: false }); }
+        if (r) { reasoning += r; }
+      }
+      if (typeof opts.onChunk === 'function') opts.onChunk({ content: '', reasoning: '', done: true });
+      return { content: content, reasoning: reasoning };
+    } catch (e) {
+      return { error: '端侧推理失败 / on-device inference failed: ' + String((e && e.message) || e), content: content, reasoning: reasoning };
+    }
+  }
+  function status() {
+    const c = cfg();
+    return { enabled: c.enabled, ready: isReady(), loading: loading, modelId: activeModelId || c.modelId, lastError: lastError, suggested: suggestModel() };
+  }
+  return { CFG_KEY: CFG_KEY, MODEL_BY_TIER: MODEL_BY_TIER, OFFICIAL_IDS: OFFICIAL_IDS,
+    cfg: cfg, save: save, setEnabled: setEnabled, isEnabled: isEnabled, isReady: isReady, isActive: isActive,
+    suggestModel: suggestModel, load: load, unload: unload, chat: chat, status: status };
+})();
+
+function l0RefreshStatus() {
+  const s = LOCAL_ENGINE.status();
+  const el = document.getElementById('l0Status');
+  if (!el) return;
+  const label = s.ready ? ('已就绪 / ready · ' + s.modelId) : (s.loading ? '加载中 / loading…' : '未加载 / not loaded');
+  el.textContent = '状态 / Status: ' + label + (s.lastError ? ' · ' + s.lastError.slice(0, 120) : '');
+  el.style.color = s.ready ? 'var(--acc)' : 'var(--amb)';
+}
+
+async function l0CheckDevice() {
+  poolSetText('l0Result', '检测中 / Detecting...');
+  let p;
+  try { p = await MODEL_POOL.detectDevice(); }
+  catch (e) { poolSetText('l0Result', '检测失败 / Detection failed: ' + String((e && e.message) || e)); return; }
+  const rec = LOCAL_ENGINE.suggestModel(p);
+  const sel = document.getElementById('l0Model');
+  if (sel) sel.value = rec;
+  const lines = [
+    'WebGPU: ' + (p.webgpu ? '可用 / available' : '不可用 / unavailable') + ' · ' + p.webgpuReason,
+    '内存档位 / memory tier: ' + p.memTier,
+    '推荐模型 / suggested model: ' + rec,
+    '提示 / note: 模型越大越强，但下载更慢、占用更多显存 / larger = stronger but slower download & more VRAM.'
+  ];
+  poolSetText('l0Result', lines.join('\n'));
+  l0RefreshStatus();
+}
+
+async function l0Load() {
+  const sel = document.getElementById('l0Model');
+  const id = sel && sel.value ? sel.value : LOCAL_ENGINE.suggestModel();
+  poolSetText('l0Result', '加载中（首次需联网下载权重，请勿关闭页面）/ Loading (first run downloads weights, keep this page open)…');
+  l0RefreshStatus();
+  const out = await LOCAL_ENGINE.load(id, function (p) {
+    const pct = (p && typeof p.progress === 'number') ? Math.round(p.progress * 100) + '%' : '';
+    poolSetText('l0Result', '加载中 / Loading ' + pct + '\n' + String((p && p.text) || ''));
+  });
+  if (out && out.error) {
+    poolSetText('l0Result', '加载失败 / Load failed:\n' + out.error +
+      '\n\n常见原因 / common causes: 浏览器无 WebGPU、网络无法访问 esm.run/HuggingFace、显存不足。');
+  } else {
+    poolSetText('l0Result', '已加载 / Loaded: ' + out.modelId +
+      '\n现在开始的新对话将在本机推理，内容不出设备 / New chats now run on this device; content does not leave it.');
+  }
+  l0RefreshStatus();
+}
+
+async function l0Unload() {
+  await LOCAL_ENGINE.unload();
+  poolSetText('l0Result', '已卸载并关闭 / Unloaded and disabled。后续对话回到默认链路 / Future chats return to the default channels.');
+  l0RefreshStatus();
+}
+
+document.addEventListener('DOMContentLoaded', function () { try { l0RefreshStatus(); } catch (e) {} });
 
 async function poolPocCheck() {
   poolSetText('pocCheckResult', '检测中 / Detecting...');
