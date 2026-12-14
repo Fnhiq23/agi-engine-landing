@@ -36,9 +36,12 @@
  *            14→60，46扩展语言=英文兜底+30个核心界面key(首屏/导航/付费墙)真实译文(源自官网60语言
  *            桥接+多语词典)，深层专业面板诚实回退英文不编造；菜单双列+搜索+分组(核心14/更多46)，
  *            detectLang支持60语言+地区码，6种RTL语言自动dir=rtl。首屏零可见中文残留，诚实标注。
+ *       v88：第94轮三引擎升格为显式底座层——数学公式/微物理/验证三引擎此前仅是cognition注册源，
+ *            现正式标记为大脑 L0 FOUNDATION：foundation()自描述接口、REGISTRY.tier+route加权调度、
+ *            status/trace/认知链暴露底座、UI底座徽标+详情按钮。唯一确定性定量计算底座，诚实边界保留。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v87';
+const CACHE = 'agi-engine-v88';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

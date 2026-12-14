@@ -4129,7 +4129,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v87
+    AGI Engine · build v88
   </div>
 </div>
 
@@ -4676,7 +4676,7 @@ var qrcode = function() {
 
           <!-- 第67轮 · 认知底座：数学 / 微物理 / 验证 三引擎 -->
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-            <div class="card-title" data-bi="∑ 认知底座 · 三引擎|∑ Cognition Base · 3 Engines">∑ 认知底座 · 三引擎</div>
+            <div class="card-title" data-bi="∑ 认知底座 · 三引擎【大脑 L0 底座层】|∑ Cognition Base · 3 Engines [brain L0 foundation]">∑ 认知底座 · 三引擎 <span style="font-size:10px;color:var(--pri);border:1px solid var(--pri);border-radius:6px;padding:1px 6px;margin-left:4px;" data-bi="大脑 L0 底座层|brain L0 foundation">大脑 L0 底座层</span></div>
             <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="大脑的底座：把数据数学化、拟合候选公式（可正反推演、可验证），以真实物理定律为基准检验，再用本机数据与外部数据双交叉验证。三引擎的产出会织入上方超图，在对话中被召回。全部确定性算法、纯本机、零网络。|The brain's base: turn data into math, fit candidate formulas (forward/inverse, verifiable), check against real physical laws, then cross-verify device data with external data. Outputs are woven into the hypergraph above and recalled in chat. All deterministic, on-device, zero network.">大脑的底座：把数据数学化、拟合候选公式（可正反推演、可验证），以真实物理定律为基准检验，再用本机数据与外部数据双交叉验证。三引擎的产出会织入上方超图，在对话中被召回。全部确定性算法、纯本机、零网络。</div>
             <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:10px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：拟合公式是经验候选、不是数学定理证明；归纳的幂律是候选关系、不是物理新发现；一致性检验不是权威认证。外部数据由你手动粘贴、绝不自动抓取。|Honest limits: fitted formulas are empirical candidates, not theorem proofs; induced power laws are candidate relations, not physics discoveries; consistency checks are not authoritative certification. External data is pasted by you, never auto-fetched.">诚实边界：拟合公式是经验候选、不是数学定理证明；归纳的幂律是候选关系、不是物理新发现；一致性检验不是权威认证。外部数据由你手动粘贴、绝不自动抓取。</div>
             <div id="cbStats" style="margin-bottom:10px;"></div>
@@ -6056,6 +6056,7 @@ var qrcode = function() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="cortexRun()" data-bi="运行六化编排|Run six-fold orchestration">运行六化编排</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
         </div>
         <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
@@ -14798,13 +14799,38 @@ const CortexBrain = {
   MAX_ROUNDS: 3,         // 递归化收敛轮数上限（确定性、有界）
   // 六化阶段固定顺序，可审计
   STAGES: ['perceive','route','neural','hyper','recurse','verify'],
+  // 第94轮：显式底座层 FOUNDATION —— 数学公式 / 微物理 / 验证 三引擎。
+  // 它们是大脑里唯一提供「确定性定量计算」的底座：其余能力源只做召回/排序/编排，
+  // 只有底座能从用户本机真实数据拟合公式、以物理定律为基准检验、做双源一致性判定。
+  // 诚实边界：拟合公式是经验候选非定理证明；定律检验非物理新发现；一致性判定非权威认证。
+  FOUNDATION: {
+    id: 'cognition',
+    engines: [
+      { id:'math',    en:'Math & formula engine', ability:'fit / forward-inverse / verify formula' },
+      { id:'physics', en:'Micro-physics engine',   ability:'real-law baseline / candidate relation' },
+      { id:'verify',  en:'Verification engine',    ability:'on-device × external cross-consistency' }
+    ],
+    labels: {
+      'zh-CN':'数学公式 / 微物理 / 验证 · 三引擎底座', 'zh-TW':'數學公式 / 微物理 / 驗證 · 三引擎底座',
+      'en':'Math / micro-physics / verification · 3-engine base', 'ja':'数学公式 / 微物理 / 検証 · 3エンジン基盤',
+      'ko':'수학 공식 / 미세물리 / 검증 · 3엔진 기반', 'es':'Matemáticas / microfísica / verificación · base de 3 motores',
+      'fr':'Mathématiques / microphysique / vérification · base à 3 moteurs', 'de':'Mathematik / Mikrophysik / Verifikation · 3-Engine-Basis',
+      'pt':'Matemática / microfísica / verificação · base de 3 motores', 'ru':'Математика / микrophизика / проверка · база из 3 движков',
+      'hi':'गणित / सूक्ष्म-भौतिकी / सत्यापन · तीन-इंजन आधार', 'ar':'الرياضيات / الفيزياء الدقيقة / التحقق · أساس ثلاثي المحركات',
+      'id':'Matematika / mikrofisika / verifikasi · basis 3 mesin', 'vi':'Toán học / vi vật lý / xác minh · nền tảng 3 động cơ'
+    },
+    boundary: {
+      en:'Deterministic quantitative base only: fitted formulas are empirical candidates not theorem proofs; law checks are not physics discoveries; consistency verdicts are not authoritative certifications. On-device, zero network, user-injected data.',
+      zh:'仅确定性定量底座：拟合公式是经验候选、非定理证明；定律检验非物理新发现；一致性判定非权威认证。纯本机、零网络、数据由用户手动注入。'
+    }
+  },
   // 能力源注册表：id → { label, role, cost, base }。cost 为经济权重（越大越省，预算紧时优先）。
   REGISTRY: {
     skillgraph:  { zh:'技能动态超图', en:'Skill hypergraph',      role:'habit',    cost:0.9, base:1.0 },
     skillrouter: { zh:'技能智能路由', en:'Skill router',          role:'intent',   cost:0.95,base:1.2 },
     hyperpool:   { zh:'大脑知识超图', en:'Knowledge hypergraph',  role:'memory',   cost:0.7, base:1.0 },
     soulweave:   { zh:'灵魂层超图',   en:'Soul-layer hypergraph',  role:'factor',   cost:0.6, base:0.9 },
-    cognition:   { zh:'认知底座三引擎',en:'Cognition base',        role:'reason',   cost:0.6, base:0.9 },
+    cognition:   { zh:'认知底座三引擎',en:'Cognition base',        role:'reason',   cost:0.6, base:0.9, tier:'foundation' },
     neural:      { zh:'神经引擎',     en:'Neural engine',         role:'signal',   cost:0.8, base:0.8 },
     reasoning:   { zh:'六大推理引擎', en:'Six reasoning engines', role:'solve',    cost:0.6, base:0.9 },
     capability:  { zh:'外部能力适配', en:'Capability adapt',      role:'economy',  cost:0.7, base:0.7 },
@@ -14887,13 +14913,19 @@ const CortexBrain = {
       if (profile.type === 'distill' && /reasoning|cognition|hyperpool/.test(id)) w += 0.4;
       if (profile.type === 'inquiry' && /hyperpool|memory|know/.test(id)) w += 0.4;
       if (profile.type === 'transform' && /skillrouter/.test(id)) w += 0.5;
+      // 第94轮：底座层（cognition 三引擎）作为定量计算底座，基础权重加成；
+      //   verify/create 类任务定量底座优先——让用户"算/验"的请求先走公式与定律检验。
+      if (reg.tier === 'foundation') {
+        w += 0.15;
+        if (profile.type === 'verify' || profile.type === 'create') w += 0.25;
+      }
       // 意图词命中：领域/对象在注册标签或查询里出现则加权
       if (profile.slots.action && box.indexOf(profile.slots.action) >= 0 && reg.role === 'intent') w += 0.5;
       if (profile.slots.domain && /学习|知识|方法/.test(profile.slots.domain) && id === 'know') w += 0.5;
       if (profile.slots.constraint === '离线' && reg.role === 'economy') w += 0.3;
       // 经济：cost 归一进权重（省 token 的源在预算相同时优先）
       w = w * (0.7 + 0.3 * reg.cost);
-      plan[id] = { id:id, weight:Number(Math.max(0, w).toFixed(4)), role:reg.role, cost:reg.cost };
+      plan[id] = { id:id, weight:Number(Math.max(0, w).toFixed(4)), role:reg.role, cost:reg.cost, tier:reg.tier || 'source' };
     });
     const c = this.state(); if (c) c.stats.route++;
     return plan;
@@ -15046,7 +15078,8 @@ const CortexBrain = {
       plan:plan, activated:activated.map(function(a){ return { id:a.id, n:a.items.length, weight:a.plan.weight, role:a.plan.role }; }),
       hyper:{ nodes:nodes.length, sources:(function(){const s={};nodes.forEach(function(n){s[n.src]=(s[n.src]||0)+1;});return s;})() },
       recursion:{ quality:rec.quality, rounds:rec.rounds, stopped:rec.stopped, trace:rec.trace },
-      verification:{ kept:verified.kept.length, dropped:verified.dropped, chars:verified.chars, budget:budget }
+      verification:{ kept:verified.kept.length, dropped:verified.dropped, chars:verified.chars, budget:budget },
+      foundation:{ id:this.FOUNDATION.id, tier:'foundation', engaged:!!activated.some(function(a){return a.id==='cognition' && a.items.length;}) }
     };
     const out = {
       text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
@@ -15085,9 +15118,41 @@ const CortexBrain = {
   status: function () {
     const c = this.state() || {};
     return { version:this.VERSION, budget:this.BUDGET, maxRounds:this.MAX_ROUNDS, stages:this.STAGES.slice(),
-      sources:Object.keys(this.REGISTRY), calls:c.calls || 0, stats:c.stats || {}, last:c.last || null,
+      sources:Object.keys(this.REGISTRY), foundation:this.foundation(), calls:c.calls || 0, stats:c.stats || {}, last:c.last || null,
       lang:(typeof AGI_LANG !== 'undefined') ? AGI_LANG : 'en',
       boundary:'deterministic on-device heuristics; weights are not truth probabilities; not semantic AGI' };
+  },
+  // 第94轮：底座层接口（多端/接口消费）——自描述三引擎、可用性、本机产出统计、诚实边界。
+  foundation: function () {
+    const F = this.FOUNDATION, zh = this.zh();
+    let stats = { formulas:0, laws:0, verifications:0, checks:0 };
+    try {
+      if (typeof GAME !== 'undefined' && GAME.cognition) {
+        const cg = GAME.cognition;
+        stats.formulas = (cg.formulas && cg.formulas.length) || 0;
+        stats.laws = (cg.laws && cg.laws.length) || 0;
+        stats.verifications = (cg.verifications && cg.verifications.length) || 0;
+        stats.checks = (cg.stats && cg.stats.checks) || 0;
+      }
+    } catch (e) {}
+    const label = F.labels[(typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'en'] || F.labels['en'];
+    return {
+      id: F.id,
+      tier: 'foundation',
+      label: (zh && F.labels['zh-CN']) || label,
+      engines: F.engines.map(function (e) {
+        return { id:e.id, en:e.en, ability:e.ability,
+          zh: e.id==='math' ? '数学公式引擎' : (e.id==='physics' ? '微物理引擎' : '验证引擎') };
+      }),
+      available: (typeof CognitionBase !== 'undefined' && typeof CognitionBase.recallForChat === 'function'),
+      localStats: stats,
+      wired: {
+        registry: (this.REGISTRY[F.id] && this.REGISTRY[F.id].tier) === 'foundation',
+        brainBus: !!(typeof BrainBus !== 'undefined' && BrainBus._call),
+        chatRecall: !!(typeof CognitionBase !== 'undefined' && typeof CognitionBase.recallForChat === 'function')
+      },
+      boundary: zh ? F.boundary.zh : F.boundary.en
+    };
   },
   // 认知链可读文本（UI 面板/审计）
   traceText: function (query, opts) {
@@ -15105,6 +15170,11 @@ const CortexBrain = {
       lines.push((zh?'①':'1.')+' '+L(s)+' · '+detail);
     });
     lines.push('— ' + L('chain') + ': ' + t.profile.type + ' → ' + Object.keys(t.hyper.sources).join('+') + ' → ' + t.verification.kept + (zh?' 条统一产物':' unified items'));
+    // 第94轮：底座层（三引擎）在认知链里显式可见
+    const f = this.foundation();
+    lines.push('◇ ' + (zh ? '底座层 · ' + f.label : 'Foundation · ' + f.label) +
+      ' [' + f.engines.map(function(e){ return zh ? e.zh : e.en; }).join(' / ') + ']' +
+      (zh ? '（确定性定量计算；非定理/非发现/非认证）' : ' (deterministic quantitative; not theorem/discovery/certification)'));
     return lines.join('\n');
   },
   reset: function () { if (typeof GAME !== 'undefined') GAME.cortex = null; }
@@ -19946,7 +20016,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v87 initialized');
+  log('info', 'AGI Engine build v88 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -26860,6 +26930,21 @@ function cortexStatus() {
     const s = CortexBrain.status();
     cortexOut(bi('统一大脑模型状态\n', 'Unified brain model status\n') + JSON.stringify(s, null, 2));
   } catch (e) { cortexOut(bi('状态读取失败：', 'Status failed: ') + (e && e.message)); }
+}
+function cortexFoundation() {
+  try {
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.foundation !== 'function') { cortexOut(bi('底座层未加载', 'Foundation not loaded')); return; }
+    const f = CortexBrain.foundation();
+    const zh = CortexBrain.zh();
+    const head = bi('大脑底座层 · 认知计算三引擎（L0）\n', 'Brain foundation · cognition engines (L0)\n');
+    const eng = f.engines.map(function (e) {
+      return '  · ' + (zh ? e.zh : e.en) + ' — ' + e.ability;
+    }).join('\n');
+    const wire = bi('接线：', 'Wiring: ') + JSON.stringify(f.wired) + '\n' +
+      bi('本机产出：', 'On-device output: ') + JSON.stringify(f.localStats) + '\n' +
+      bi('可用性：', 'Available: ') + f.available + '\n';
+    cortexOut(head + eng + '\n\n' + wire + '\n' + f.boundary);
+  } catch (e) { cortexOut(bi('底座层读取失败：', 'Foundation failed: ') + (e && e.message)); }
 }
 function cortexReset() {
   try { if (typeof CortexBrain !== 'undefined') CortexBrain.reset(); cortexOut(bi('大脑运行统计已重置。', 'Brain runtime stats reset.')); }
