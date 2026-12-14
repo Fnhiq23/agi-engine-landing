@@ -19,7 +19,8 @@ async def main():
         chk(f'{fn} 存在', os.path.exists(os.path.join(BASE, fn)))
     sm = open(os.path.join(BASE,'sitemap.xml'),encoding='utf-8').read()
     chk('sitemap 含首页与应用', 'agi-engine-landing/</loc>' in sm and 'app.html</loc>' in sm)
-    chk('sitemap 页面数≥12', sm.count('<loc>') >= 12, sm.count('<loc>'))
+    # 第99轮：killcriteria 战略页内部化，sitemap 由12→11，无 killcriteria 条目
+    chk('sitemap 页面数≥11且无killcriteria', sm.count('<loc>') >= 11 and 'killcriteria' not in sm, sm.count('<loc>'))
     rb = open(os.path.join(BASE,'robots.txt'),encoding='utf-8').read()
     chk('robots 指向 sitemap', 'Sitemap:' in rb and 'sitemap.xml' in rb)
     chk('robots 屏蔽内部报告', 'REPORT-2026-12-13.html' in rb)
@@ -28,7 +29,7 @@ async def main():
     chk('llms 无端点', not any(b in ll.lower() for b in BANNED))
 
     # canonical 全站
-    for f in ['app','faq','pricing','privacy','terms','refund','transparency','killcriteria','promo','verify']:
+    for f in ['app','faq','pricing','privacy','terms','refund','transparency','promo','verify']:
         s=open(os.path.join(BASE,f+'.html'),encoding='utf-8').read()
         chk(f'{f}.html 自引用 canonical', f'<link rel="canonical" href="https://fnhiq23.github.io/agi-engine-landing/{f}.html">' in s)
 

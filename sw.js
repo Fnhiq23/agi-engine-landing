@@ -56,13 +56,16 @@
  *            并加 q 字段 schema 白名单；②11 页补 referrer policy(strict-origin-when-cross-origin)；
  *            ③纠偏英/繁 eyebrow"唯一官方开源仓库"夸大；④app.html 支付 approvalUrl 加 PayPal 域名白名单；
  *            ⑤买家保护话术改条件式；⑥官网 build 标记 v57/v59 统一到 v92。6 Agent 官网专项审计。
+ *       v93：第99轮战略收敛（宪法第八条）——killcriteria.html（6个战略指标+具体阈值+
+ *            触发器如暂停投放/缩减预算）从公开面内部化：移入internal/并从git取消跟踪、
+ *            从sitemap/SW/守卫/E2E清单移除，GitHub Pages不再发布；llms.txt语言数14→60纠偏。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v92';
+const CACHE = 'agi-engine-v93';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
-  './refund.html', './transparency.html', './killcriteria.html', './promo.html',
+  './refund.html', './transparency.html', './promo.html',
   './assets/logo.svg', './assets/icon-192.png', './assets/icon-512.png',
   './assets/icon-maskable-192.png', './assets/icon-maskable-512.png',
   './assets/apple-touch-icon-180.png'

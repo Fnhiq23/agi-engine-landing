@@ -25,7 +25,7 @@ import os
 PAGES = [
     "index.html", "faq.html", "pricing.html", "privacy.html", "terms.html",
     "refund.html", "transparency.html", "promo.html", "verify.html", "app.html",
-    "killcriteria.html", "brand/index.html",
+    "brand/index.html",
 ]
 
 # 宪法红线：与 K4 规则集对齐（肯定式承诺）

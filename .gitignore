@@ -9,3 +9,7 @@ app-dist/*.zip
 node_modules/
 .DS_Store
 *.log
+
+# 内部战略文档（Kill Criteria 等 Tier-1 机密，宪法第八条：不对外发布）
+internal/
+

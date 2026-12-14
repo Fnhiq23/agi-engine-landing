@@ -10,7 +10,7 @@ import asyncio, os, base64, json, re
 from playwright.async_api import async_playwright
 ROOT=os.path.abspath('.')
 PAGES=["index.html","faq.html","pricing.html","privacy.html","terms.html","refund.html",
-       "transparency.html","promo.html","verify.html","killcriteria.html","brand/index.html"]
+       "transparency.html","promo.html","verify.html","brand/index.html"]
 
 def chk(res,n,c,d=""):
     res.append((n,bool(c))); print(("PASS " if c else "FAIL ")+n+(" | "+str(d) if d else ""))
