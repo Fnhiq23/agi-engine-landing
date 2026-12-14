@@ -4365,11 +4365,21 @@ var qrcode = function() {
             </div>
           </div>
           <div id="chatVoiceTip" class="chat-voice-tip" role="status" aria-live="polite" hidden></div>
+          <!-- MMAttach：多模态附件（文档/图/视频），本机处理，原件不上传 -->
+          <div id="mmAttachList" style="display:none;flex-wrap:wrap;gap:6px;padding:6px 2px;"></div>
+          <div id="mmVisionRow" style="display:none;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:2px 2px 6px;">
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="mmVisionChk" onchange="MMAttach.setSendVision(this.checked)" style="width:auto;">
+              <span>把画面发给模型看图（仅对支持视觉的模型有效，会上传图片数据）</span>
+            </label>
+          </div>
           <div class="demo-chat-input-row">
             <textarea id="chatInput" rows="1" maxlength="8000" aria-label="Message"
               onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
               onblur="if(typeof chatScroll==='function')chatScroll()"
               placeholder="问我任何问题…" data-bi-ph="问我任何问题…|Ask me anything…"></textarea>
+            <button type="button" id="mmAttachBtn" class="chat-voice-btn" onclick="document.getElementById('mmFileInput').click()" aria-label="附加文档/图片/视频" title="附加文档 / 图片 / 视频（本机处理，原件不上传）" data-bi-title="附加文档 / 图片 / 视频（本机处理，原件不上传）|Attach document / image / video (on-device, originals not uploaded)">📎</button>
+            <input type="file" id="mmFileInput" accept=".txt,.md,.markdown,.csv,.json,.log,.js,.py,.html,.css,.xml,.yaml,.yml,.tsv,.ini,.conf,.sql,.sh,text/*,application/pdf,image/*,video/*" style="display:none;" multiple onchange="mmAttachInput(event)">
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
             <button type="button" id="chatToolsFab" class="chat-tools-fab" onclick="chatToolsShowToggle()" aria-label="工具" aria-expanded="false" title="工具箱 / 分享 / 技能" data-bi-title="工具箱 / 分享 / 技能|Tools / Share / Skill">⚙</button>
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="sendChat()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
@@ -18817,14 +18827,18 @@ function sendChat(preset, opts) {
 
   // change: 用户主动附加的资料 + 技能上下文，两条真实模型路径共用（仅本地内容）。
   const contextItems = (GAME.chatContext || []).filter(x => x && x.text);
+  // MMAttach：多模态附件的本机文本描述（文档正文/图与视频的元数据）；所有通道都可读，原件不上传。
+  const mmText = (typeof MMAttach !== 'undefined') ? MMAttach.describeText() : '';
+  const mmUseVision = (typeof MMAttach !== 'undefined') && MMAttach.hasPixels() && MMAttach.getSendVision();
   // 第32轮：把用户消息传入技能编排，支持内脑本地意图匹配（自动激活）+ 共现归因记录
   const skillCtx = (typeof buildSkillContext === 'function') ? buildSkillContext(text) : '';
-  const ctxPrefix = skillCtx + (contextItems.length
+  const ctxPrefix = skillCtx + ((contextItems.length || mmText)
     ? '以下是我主动提供的本地背景资料，请参考它回答我的问题（若与问题无关可忽略）：\n\n' +
-      contextItems.map((x, i) =>
+      (contextItems.map((x, i) =>
         '【背景资料 ' + (i + 1) + '｜' + (x.kind === 'file' ? '文件' : '文本') + '：' + String(x.name || '').slice(0, 120) + '】\n' + x.text
-      ).join('\n\n') + '\n\n────────\n我的问题是：\n'
+      ).concat(mmText ? ['【多模态附件（本机提取）】\n' + mmText] : [])).join('\n\n') + '\n\n────────\n我的问题是：\n'
     : '');
+  const mmVisionContent = mmUseVision ? MMAttach.buildVisionContent(ctxPrefix + text) : null;
 
   if (useLocal) {
     // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
@@ -18908,6 +18922,16 @@ function sendChat(preset, opts) {
       ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-CHAT_HISTORY_TURNS * 2),
       { role: 'user', content: ctxPrefix + text },
     ];
+    // MMAttach：仅当用户勾选"发图给模型"且当前模型确为 vision 模型时，
+    // 才把最后一轮 user content 换成 OpenAI 多模态数组；否则保持纯文本（诚实边界）。
+    let visionUsed = false;
+    try {
+      const st = LLMConnector.getStatus();
+      if (mmVisionContent && typeof MMAttach.isVisionModel === 'function' && MMAttach.isVisionModel(st.model)) {
+        messages[messages.length - 1] = { role: 'user', content: mmVisionContent };
+        visionUsed = true;
+      }
+    } catch (e) {}
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     if (!pending) return;
     pending.classList.add('chat-pending');
@@ -22439,7 +22463,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // 第66轮·灵魂层：BYOK 通道也享受"大脑服务对话"，但用户自带 key → 不计平台分润(noCredit)。
     try {
       if (typeof SoulWeave !== 'undefined' && typeof SoulWeave.recall === 'function') {
-        const qForSoul = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const qForSoul = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u ? ((typeof u.content === 'string' ? u.content : (Array.isArray(u.content) ? ((u.content.find(function(p){return p&&p.type==='text';})||{}).text||'') : '')) || '') : ''); })();
         const sf = SoulWeave.recall(qForSoul, 3, { noCredit: true });
         if (sf && sf.length) {
           systemPrompt += '\n\nIDEA FACTORS — deterministic recombinations of deliverables you created on this device (from your local asset-factor hypergraph; not new thoughts or consciousness). Use as background only when relevant; never fabricate beyond them:\n' +
@@ -22451,7 +22475,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // 第67轮·认知底座：BYOK 通道同样享受推理底座召回（自带 key，仅召回不涉平台分润）。
     try {
       if (typeof CognitionBase !== 'undefined' && typeof CognitionBase.recallForChat === 'function') {
-        const qForBase = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const qForBase = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u ? ((typeof u.content === 'string' ? u.content : (Array.isArray(u.content) ? ((u.content.find(function(p){return p&&p.type==='text';})||{}).text||'') : '')) || '') : ''); })();
         const bn = CognitionBase.recallForChat(qForBase, 3);
         if (bn && bn.length) {
           systemPrompt += '\n\nREASONING BASE — deterministic results from THIS DEVICE\'s cognition base (empirical fitted formulas, checked physical laws, two-source verdicts). Algorithmic candidates only — not theorem proofs / physics discoveries / authoritative certifications. Use as quantitative background when relevant; never fabricate or overstate:\n' +
@@ -22463,7 +22487,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // 第69轮·类神经元网络：BYOK 通道同样召回神经协同节点（规则式图算法，非深度学习/意识）。
     try {
       if (typeof NeuralEngine !== 'undefined' && typeof NeuralEngine.recallForChat === 'function') {
-        const qForNet = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const qForNet = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u ? ((typeof u.content === 'string' ? u.content : (Array.isArray(u.content) ? ((u.content.find(function(p){return p&&p.type==='text';})||{}).text||'') : '')) || '') : ''); })();
         const nn = NeuralEngine.recallForChat(qForNet, 2);
         if (nn && nn.length) {
           systemPrompt += '\n\nNEURAL SYNC — deterministic coordination records from THIS DEVICE\'s neural-like network (a weighted graph of your own knowledge/factors/reasoning nodes activated by signal diffusion). Rule-based graph algorithm, NOT deep learning / consciousness / autonomous agent. Use as background only when relevant; never fabricate:\n' +
@@ -22475,7 +22499,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // 第72轮·推理引擎组：BYOK 通道同样召回六引擎产出（自带 key，仅召回不涉平台分润）。
     try {
       if (typeof ReasoningEngine !== 'undefined' && typeof ReasoningEngine.recallForChat === 'function') {
-        const qForRE = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const qForRE = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u ? ((typeof u.content === 'string' ? u.content : (Array.isArray(u.content) ? ((u.content.find(function(p){return p&&p.type==='text';})||{}).text||'') : '')) || '') : ''); })();
         const rln = ReasoningEngine.recallForChat(qForRE, 2);
         if (rln && rln.length) {
           systemPrompt += '\n\nREASONING ENGINES — deterministic outputs from THIS DEVICE\'s six solvers (link / first-principles / progressive / attribution / causal / iteration), run only on data you supplied. Rule-based graph & numeric algorithms, NOT theorem provers / causal discovery / autonomous reasoning / consciousness. Use as background only when relevant; never fabricate:\n' +
@@ -22489,7 +22513,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
       if (typeof CognitiveKernel !== 'undefined' && typeof CognitiveKernel.injectForChat === 'function') {
         const _scan = CognitiveKernel.K4.scan(systemPrompt);
         if (!_scan.ok && _scan.clean !== systemPrompt) systemPrompt = _scan.clean;
-        const qForKernel = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u && u.content) || ''; })();
+        const qForKernel = (function () { const u = [...messages].reverse().find(x => x && x.role === 'user'); return (u ? ((typeof u.content === 'string' ? u.content : (Array.isArray(u.content) ? ((u.content.find(function(p){return p&&p.type==='text';})||{}).text||'') : '')) || '') : ''); })();
         const _uni = CognitiveKernel.injectForChat(qForKernel, { channel: 'byok' });
         if (_uni && _uni.count) {
           systemPrompt += '\n\nCOGNITIVE KERNEL — unified, integrity-scored recall from THIS DEVICE (relevance×recency×importance). Internal ranking weights, NOT truth probabilities; rule-based orchestration, NOT AGI / consciousness / autonomous agent:\n' + _uni.text;
@@ -23642,6 +23666,225 @@ function socRenderContext() {
     '<span style="font-size:10px;color:var(--muted);">' + Math.round((x.size || 0) / 1024) + 'KB</span>' +
     '<span class="chip-x" onclick="socRemoveContext(\'' + escAttr(x.id) + '\')" aria-label="移除">×</span></span>'
   ).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MMAttach — 对话多模态附件（文档 / 图 / 视频），第一性原理设计
+   ───────────────────────────────────────────────────────────────
+   约束（服务端能力边界，代码实证）：
+     · agi-relay Worker 的 sanitizeMessages 把 content 强制 String()——
+       它是纯文本代理，看不懂图/视频；CF 免费层也不适合重计算。
+     · 产品红线：记忆/原件不上服务器。
+     · 视觉理解只有 vision 模型具备；免费通道几乎都是纯文本模型。
+   设计（本机提取为主，能力诚实分层）：
+     · 文档：本机 File.text() 抽文本 → 作为背景注入；不上传原件。
+     · 图片：本机压缩成缩略 dataURL；像素仅当用户用 BYOK vision 模型且
+       勾选"发给模型看图"时才进 image_url content；否则只注入描述文字。
+     · 视频：本机 <video> 读元数据 + canvas 抽 1 帧；不上传原视频；
+       只注入元数据描述（+可选抽帧给 vision 模型）。
+   诚实边界：免费通道不会"看懂"图片/视频，只有 vision 模型能理解像素；
+   本模块绝不假装非视觉模型具备视觉能力。
+   ═══════════════════════════════════════════════════════════════ */
+const MMAttach = (function () {
+  const MAX_ITEMS = 6;
+  const MAX_TEXT = 120 * 1024;      // 单文档抽取文本上限
+  const MAX_IMG_EDGE = 1024;        // 图片压缩最长边
+  const MAX_IMG_BYTES = 700 * 1024; // 图片 dataURL 近似上限（vision token 成本考量）
+  let items = [];
+  let sendVision = false;           // 是否把像素发给 vision 模型（用户显式勾选）
+
+  function uid() { return 'mm_' + Math.random().toString(36).slice(2, 10); }
+  function esc0(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function kindOf(file) {
+    const n = String(file.name || '').toLowerCase(), t = String(file.type || '').toLowerCase();
+    if (t.indexOf('image/') === 0) return 'image';
+    if (t.indexOf('video/') === 0) return 'video';
+    if (t === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
+    if (/\.(txt|md|markdown|csv|json|log|js|py|html|css|xml|ya?ml|tsv|ini|conf|sql|sh)$/.test(n) || t.indexOf('text/') === 0) return 'doc';
+    return 'doc'; // 未知类型按文档尝试纯文本抽取，失败会诚实提示
+  }
+
+  // 图片：本机压缩为缩略 dataURL（零网络）；超出成本上限则只留描述不留像素
+  function compressImage(file) {
+    return new Promise(function (resolve) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          let w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+          const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
+          w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          let q = 0.82, data = cv.toDataURL('image/jpeg', q);
+          // jpeg dataURL 约 4/3 体积；超上限则逐步降质
+          while (data.length > MAX_IMG_BYTES && q > 0.35) { q -= 0.15; data = cv.toDataURL('image/jpeg', q); }
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: data.length <= MAX_IMG_BYTES * 1.4 ? data : '', w: w, h: h, bytes: file.size });
+        } catch (e) { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size }); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size }); };
+      img.src = url;
+    });
+  }
+
+  // 视频：本机读取元数据 + canvas 抽 1 帧；不上传原视频
+  function probeVideo(file) {
+    return new Promise(function (resolve) {
+      const url = URL.createObjectURL(file);
+      const v = document.createElement('video');
+      v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+      let done = false;
+      const finish = function (frame) {
+        if (done) return; done = true;
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        resolve(frame);
+      };
+      v.onloadeddata = function () {
+        try {
+          const w = v.videoWidth || 0, h = v.videoHeight || 0;
+          if (!w || !h) return finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size });
+          const t = Math.min(0.1, (v.duration || 1) / 2);
+          const seek = function () {
+            try {
+              const cv = document.createElement('canvas');
+              const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
+              cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
+              cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+              let data = cv.toDataURL('image/jpeg', 0.7);
+              if (data.length > MAX_IMG_BYTES * 1.4) data = '';
+              finish({ w: w, h: h, dur: Math.round((v.duration || 0) * 10) / 10, dataUrl: data, bytes: file.size });
+            } catch (e) { finish({ w: w, h: h, dur: v.duration || 0, dataUrl: '', bytes: file.size }); }
+          };
+          if (v.readyState >= 2) seek(); else { v.onseeked = seek; try { v.currentTime = t; } catch (e) { seek(); } }
+        } catch (e) { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size }); }
+      };
+      v.onerror = function () { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size }); };
+      v.src = url;
+    });
+  }
+
+  // PDF 轻量文本抽取：仅解析未压缩/FlateDecode 流式文本的常见情况，不引外部库；
+  // 失败时返回空串并由调用方诚实提示（不假装读懂扫描件/复杂 PDF）。
+  async function pdfText(file) {
+    try {
+      const buf = new Uint8Array(await file.slice(0, 2 * 1024 * 1024).arrayBuffer());
+      let s = ''; for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
+      // 抽取 Text Show 操作符里的字符串：(...) Tj / [(...)...] TJ
+      const chunks = [];
+      const re = /\((?:\\.|[^()\\])*\)\s*Tj|\[(?:\\.|[^\]\\])*\]\s*TJ/g;
+      let m, n = 0;
+      while ((m = re.exec(s)) !== null && n < 4000) {
+        const seg = m[0];
+        const texts = seg.match(/\((?:\\.|[^()\\])*\)/g) || [];
+        texts.forEach(function (t) { chunks.push(t.slice(1, -1).replace(/\\([()\\])/g, '$1')); });
+        n++;
+      }
+      return chunks.join(' ').replace(/\s+/g, ' ').slice(0, MAX_TEXT).trim();
+    } catch (e) { return ''; }
+  }
+
+  async function addFiles(fileList) {
+    const files = Array.from(fileList || []);
+    let added = 0, skipped = 0, notes = [];
+    for (const f of files) {
+      if (items.length >= MAX_ITEMS) { skipped++; continue; }
+      const kind = kindOf(f);
+      const base = { id: uid(), kind: kind, name: String(f.name || '附件').slice(0, 120), bytes: f.size, addedAt: new Date().toISOString(), visionData: '' };
+      try {
+        if (kind === 'image') {
+          const r = await compressImage(f);
+          base.w = r.w; base.h = r.h; base.visionData = r.dataUrl;
+          base.text = '[图片附件 ' + base.name + '：' + r.w + '×' + r.h + '，' + Math.round(f.size / 1024) + 'KB。' + (r.dataUrl ? '可发给支持视觉的模型看图。' : '过大，仅保留描述。') + ']';
+          base.preview = r.dataUrl;
+        } else if (kind === 'video') {
+          const r = await probeVideo(f);
+          base.w = r.w; base.h = r.h; base.dur = r.dur; base.visionData = r.dataUrl;
+          base.text = '[视频附件 ' + base.name + '：' + (r.w ? r.w + '×' + r.h + '，' : '') + '时长 ' + (r.dur || '未知') + ' 秒，' + Math.round(f.size / 1024) + 'KB。模型只能看到元数据' + (r.dataUrl ? '与首帧画面' : '') + '，无法理解视频内容。]';
+          base.preview = r.dataUrl;
+        } else if (kind === 'pdf') {
+          const t = await pdfText(f);
+          base.text = t ? ('[PDF 附件 ' + base.name + ' 抽取文本]\n' + t) : ('[PDF 附件 ' + base.name + '：本机无法抽取可读文本（可能是扫描版或加密），未注入内容。]');
+          base.preview = '';
+          if (!t) notes.push(base.name + ' 未能抽取文本（扫描版/加密/复杂排版）');
+        } else {
+          const t = await f.text();
+          base.text = '[文档附件 ' + base.name + ']\n' + String(t).slice(0, MAX_TEXT);
+          base.preview = '';
+        }
+        items.unshift(base); added++;
+      } catch (e) { skipped++; notes.push(base.name + ' 读取失败'); }
+    }
+    render();
+    return { added: added, skipped: skipped, notes: notes };
+  }
+
+  function setSendVision(on) { sendVision = !!on; render(); }
+  function getSendVision() { return sendVision; }
+
+  // 注入对话的文本描述（供 ctxPrefix 使用）——所有通道都可读
+  function describeText() {
+    if (!items.length) return '';
+    return items.map(function (x) { return x.text || ('[' + x.kind + ' 附件 ' + x.name + ']'); }).join('\n\n');
+  }
+
+  // 构造 OpenAI 多模态 content 数组：仅当有像素且用户允许且模型是 vision。
+  // 非 vision 通道绝不要调用此函数——返回 null 表示应退回纯文本。
+  function buildVisionContent(baseText) {
+    const withPixels = items.filter(function (x) { return x.visionData && (x.kind === 'image' || x.kind === 'video'); });
+    if (!sendVision || !withPixels.length) return null;
+    const parts = [{ type: 'text', text: String(baseText || '') + '\n\n[以下为 ' + withPixels.length + ' 个附件的画面，请结合图片回答]' }];
+    withPixels.slice(0, 2).forEach(function (x) {
+      parts.push({ type: 'text', text: '【' + x.name + '】' });
+      parts.push({ type: 'image_url', image_url: { url: x.visionData, detail: 'low' } });
+    });
+    return parts;
+  }
+
+  function hasPixels() { return items.some(function (x) { return !!x.visionData; }); }
+
+  function remove(id) { items = items.filter(function (x) { return x.id !== id; }); render(); }
+  function clear() { items = []; sendVision = false; render(); }
+  function count() { return items.length; }
+
+  function render() {
+    const box = document.getElementById('mmAttachList');
+    if (!box) return;
+    if (!items.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    box.innerHTML = items.map(function (x) {
+      const ic = x.kind === 'image' ? '🖼' : x.kind === 'video' ? '▶' : x.kind === 'pdf' ? '▤' : '📄';
+      const thumb = x.preview ? '<img src="' + x.preview + '" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px;">' : '<span style="font-size:20px;">' + ic + '</span>';
+      return '<span class="mm-chip" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:10px;font-size:11px;max-width:220px;">' +
+        thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc0(x.name) + '">' + esc0(x.name) + '</span>' +
+        '<span onclick="MMAttach.remove(\'' + x.id + '\')" style="cursor:pointer;color:var(--muted);font-weight:bold;" aria-label="移除">×</span></span>';
+    }).join('');
+    const cb = document.getElementById('mmVisionChk');
+    if (cb) cb.checked = sendVision;
+    const vrow = document.getElementById('mmVisionRow');
+    if (vrow) vrow.style.display = hasPixels() ? '' : 'none';
+  }
+
+  // 保守 vision 模型判定：仅在模型名明确包含已知视觉族时返回 true，避免假装纯文本模型能看图。
+  function isVisionModel(model) {
+    const m = String(model || '').toLowerCase();
+    if (!m) return false;
+    return /(gpt-4o|gpt-4\.1|gpt-4-turbo|o[134]-|gemini|claude-3|claude-sonnet-4|claude-opus-4|qwen.*vl|qwen2-vl|llava|vision|gemma.*it|phi-4.*vision|pixtral|mistral.*large)/i.test(m);
+  }
+
+  return { addFiles: addFiles, describeText: describeText, buildVisionContent: buildVisionContent,
+    hasPixels: hasPixels, setSendVision: setSendVision, getSendVision: getSendVision,
+    isVisionModel: isVisionModel,
+    remove: remove, clear: clear, count: count, render: render, MAX_ITEMS: MAX_ITEMS };
+})();
+
+async function mmAttachInput(event) {
+  const out = await MMAttach.addFiles(event.target.files || []);
+  try { event.target.value = ''; } catch (e) {}
+  let msg = out.added ? ('已附加 ' + out.added + ' 项（本机处理，原件未上传）') : '';
+  if (out.skipped) msg += (msg ? '；' : '') + out.skipped + ' 项被跳过（超过 ' + MMAttach.MAX_ITEMS + ' 项或读取失败）';
+  if (out.notes && out.notes.length) msg += ' · ' + out.notes.join('；').slice(0, 160);
+  if (typeof socToast === 'function' && msg) socToast(msg, out.added ? 'success' : 'error');
 }
 
 /* ═══════════════════════════════════════════════════════════════
