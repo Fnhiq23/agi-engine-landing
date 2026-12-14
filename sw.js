@@ -18,9 +18,12 @@
  *       v61：第81轮——用户截图证实是 App 内 webview(标题 app.html+分享)打开的，既无网页语音
  *            也无键盘听写键，旧引导"点键盘🎤"在此环境无效；新增环境检测，第三方 webview 明确
  *            引导"点···→用 Safari 打开/添加到主屏"，Safari/主屏仍走键盘听写。强制刷新旧壳。
+ *       v83：第82轮修复"技能没真正接入对话"——历史因复述事故把技能描述删成英文代号+空话；
+ *            现改为注入可读技能名+公开用途说明(desc,剥元标记)，保留并强化"勿复述本段"指令，
+ *            BYOK/免费两路径共用 ctxPrefix 均生效。强制刷新旧壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v61';
+const CACHE = 'agi-engine-v83';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
