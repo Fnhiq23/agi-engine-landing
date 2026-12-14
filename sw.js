@@ -21,9 +21,12 @@
  *       v83：第82轮修复"技能没真正接入对话"——历史因复述事故把技能描述删成英文代号+空话；
  *            现改为注入可读技能名+公开用途说明(desc,剥元标记)，保留并强化"勿复述本段"指令，
  *            BYOK/免费两路径共用 ctxPrefix 均生效。强制刷新旧壳。
+ *       v84：第83轮全链路智能技能路由——旧BM25关键词匹配零命中/槽位错配/constraint灌水/只给sm目录编号；
+ *            新增SkillRouter四维意图解析(动作·对象·领域·约束)+中英同义词典+加权打分+槽位去重+零命中兜底，
+ *            11万+模板池全对话适配所有任务(含闲聊/解释概念)，转成可读"可执行意图"注入对话。强制刷新旧壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v83';
+const CACHE = 'agi-engine-v84';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

@@ -150,7 +150,7 @@ async def main():
           const ctx=buildSkillContext('帮我做代码审查和安全检查');
           const empty=buildSkillContext('');
           return {hasHeader:ctx.indexOf('技能编排')>=0||ctx.indexOf('Skill orchestration')>=0,
-                  hasMesh:ctx.indexOf('可扩展技能建议')>=0||ctx.indexOf('Extendable skill')>=0,
+                  hasMesh:ctx.indexOf('技能智能路由')>=0||ctx.indexOf('Skill intelligent routing')>=0||ctx.indexOf('可扩展技能建议')>=0||ctx.indexOf('Extendable skill')>=0,
                   honestInCtx:ctx.indexOf('非10万独立')>=0||ctx.indexOf('not 100k')>=0,
                   emptySafe:typeof empty==='string', noLeak:ctx.indexOf('五视角')<0};
         }""")

@@ -4120,7 +4120,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v83
+    AGI Engine · build v84
   </div>
 </div>
 
@@ -6567,7 +6567,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v83</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v84</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -10073,6 +10073,195 @@ const SkillMesh = {
   }
 };
 window.skillMesh = SkillMesh;
+
+// ═══ 第83轮 · 全链路智能技能路由 SkillRouter ═══
+// 第一性原理：旧召回是"关键词碰运气"（零命中/槽位错配/constraint 灌水/只给目录建议）。
+// 智能路由 = 解析用户任务的「动作·对象·领域·约束」四维意图 → 精确映射到 11万+ 模板池 →
+// 多维加权打分 + 同义扩展 + 槽位去重 + 零命中兜底 → 任何对话任务都能适配到最相关技能，
+// 并把技能变成"可执行意图"注入对话（非目录编号）。
+// 诚实边界：本机确定性意图路由（词法+结构映射），非 LLM 语义理解、非 AI 已执行、非接入外部工具。
+const SkillRouter = (function () {
+  const M = SkillMesh, C = M.cfg;
+  // 意图词典：词 → 命中的槽位（一个词可同时命中多个维度）。覆盖中英常见对话任务措辞。
+  const LEX = {
+    // ── 动作 action ──
+    '写':{action:'生成'},'撰写':{action:'生成'},'起草':{action:'生成'},'生成':{action:'生成'},
+    '创作':{action:'生成'},'编写':{action:'生成'},'拟':{action:'生成'},'write':{action:'生成'},
+    'draft':{action:'生成'},'generate':{action:'生成'},'create':{action:'生成'},
+    '检查':{action:'审查'},'审查':{action:'审查'},'审阅':{action:'审查'},'排查':{action:'审查'},
+    '看看':{action:'审查'},'review':{action:'审查'},'check':{action:'审查'},
+    '分析':{action:'分析'},'解释':{action:'分析'},'说明':{action:'分析',target:'说明'},
+    '解读':{action:'分析'},'剖析':{action:'分析'},'讲讲':{action:'分析'},
+    'analyze':{action:'分析'},'explain':{action:'分析'},
+    '优化':{action:'优化'},'改进':{action:'优化'},'提升':{action:'优化'},'性能':{action:'优化'},
+    'optimize':{action:'优化'},'improve':{action:'优化'},
+    '转换':{action:'转换'},'转成':{action:'转换'},'换成':{action:'转换'},'转为':{action:'转换'},
+    '导出':{action:'转换'},'convert':{action:'转换'},'transform':{action:'转换'},
+    '总结':{action:'总结'},'概括':{action:'总结'},'归纳':{action:'总结'},'摘要':{action:'总结',target:'摘要'},
+    '提炼':{action:'总结'},'summarize':{action:'总结'},'summary':{action:'总结'},
+    '翻译':{action:'翻译'},'译成':{action:'翻译'},'翻成':{action:'翻译'},'translate':{action:'翻译'},
+    '规划':{action:'规划'},'制定':{action:'规划'},'安排':{action:'规划'},'plan':{action:'规划'},
+    '可视化':{action:'可视化'},'画成图':{action:'可视化'},'visualize':{action:'可视化'},
+    '搜索':{action:'检索'},'检索':{action:'检索'},'查找':{action:'检索'},'search':{action:'检索'},'find':{action:'检索'},
+    '对比':{action:'对比'},'比较':{action:'对比'},'区别':{action:'对比'},'差异':{action:'对比'},'compare':{action:'对比'},
+    '修复':{action:'修复'},'修正':{action:'修复'},'修':{action:'修复'},'fix':{action:'修复'},
+    '校验':{action:'校验'},'验证':{action:'校验'},'核对':{action:'校验'},'verify':{action:'校验'},
+    '提取':{action:'提取'},'抽取':{action:'提取'},'extract':{action:'提取'},
+    '分类':{action:'归类'},'归类':{action:'归类'},'整理':{action:'归类'},'classify':{action:'归类'},
+    '格式化':{action:'格式化'},'排版':{action:'格式化'},'format':{action:'格式化'},
+    '拆分':{action:'拆分'},'拆解':{action:'拆分'},'split':{action:'拆分'},
+    '合并':{action:'合并'},'整合':{action:'合并'},'merge':{action:'合并'},
+    '评分':{action:'评分'},'打分':{action:'评分'},'评估':{action:'评分'},'rate':{action:'评分'},
+    '压缩':{action:'压缩'},'精简':{action:'压缩'},'compress':{action:'压缩'},
+    '展开':{action:'展开'},'扩写':{action:'展开'},'详细':{action:'展开'},'expand':{action:'展开'},
+    '标注':{action:'标注'},'标记':{action:'标注'},'annotate':{action:'标注'},
+    // ── 对象 target ──
+    '邮件':{target:'邮件',domain:'写作与表达'},'email':{target:'邮件',domain:'写作与表达'},'信函':{target:'邮件'},
+    '代码':{target:'代码',domain:'代码与工程'},'code':{target:'代码',domain:'代码与工程'},
+    'python':{target:'代码',domain:'代码与工程'},'javascript':{target:'代码',domain:'代码与工程'},
+    '函数':{target:'代码'},'程序':{target:'代码'},'bug':{domain:'代码与工程'},
+    '图表':{target:'图表',domain:'图形与可视化'},'chart':{target:'图表'},'graph':{target:'图表'},
+    'csv':{target:'CSV',domain:'数据与检索'},'表格':{target:'表格'},'excel':{target:'表格'},'table':{target:'表格'},
+    '配置':{target:'配置',domain:'文件格式'},'config':{target:'配置',domain:'文件格式'},'配置文件':{target:'配置'},
+    '文档':{target:'文档'},'document':{target:'文档'},'报告':{target:'报告'},'report':{target:'报告'},
+    '大纲':{target:'大纲'},'outline':{target:'大纲'},'计划':{action:'规划',target:'大纲'},
+    '简历':{target:'简历'},'resume':{target:'简历'},'数据':{target:'数据',domain:'数据与检索'},'data':{target:'数据'},
+    '清单':{target:'清单'},'列表':{target:'清单'},'list':{target:'清单'},
+    '规则':{target:'规则'},'规范':{target:'规则'},'rule':{target:'规则'},
+    '文本':{target:'文本'},'文字':{target:'文本'},'这段话':{target:'文本'},'段':{target:'文本'},
+    '脚本':{target:'脚本'},'script':{target:'脚本'},'日志':{target:'日志'},'log':{target:'日志'},
+    '正则':{target:'正则'},'regex':{target:'正则'},'json':{target:'JSON'},'markdown':{target:'Markdown'},'html':{target:'HTML'},
+    '概念':{target:'说明'},
+    // ── 领域 domain ──
+    '安全':{domain:'安全与合规'},'风险':{domain:'安全与合规'},'漏洞':{domain:'安全与合规'},
+    '合规':{domain:'安全与合规'},'权限':{domain:'安全与合规'},'security':{domain:'安全与合规'},
+    '学习':{domain:'学习与思考'},'教育':{domain:'学习与思考'},'孩子':{domain:'学习与思考'},
+    '复习':{domain:'学习与思考'},'知识':{domain:'学习与思考'},
+    '产品':{domain:'产品与增长'},'增长':{domain:'产品与增长'},'营销':{domain:'产品与增长'},'转化':{domain:'产品与增长'},
+    '文案':{domain:'写作与表达'},'文章':{domain:'写作与表达'},'措辞':{domain:'写作与表达'},'润色':{domain:'写作与表达'},'写作':{domain:'写作与表达'},
+    '数学':{domain:'数学计算'},'计算':{domain:'数学计算'},'公式':{domain:'数学计算'},
+    '文件':{domain:'文件格式'},'格式':{domain:'文件格式'},'pdf':{domain:'文件格式'},
+    '开发':{domain:'代码与工程'},'工程':{domain:'代码与工程'},
+    '设计':{domain:'图形与可视化'},'海报':{domain:'图形与可视化'},'图像':{domain:'图形与可视化'},
+    // ── 约束 constraint ──
+    '离线':{constraint:'离线'},'本地':{constraint:'离线'},'不联网':{constraint:'离线'},
+    '来源':{constraint:'保留来源'},'引用':{constraint:'保留来源'},'出处':{constraint:'保留来源'},
+    '核验':{constraint:'可核验'},'证据':{constraint:'可核验'},
+    '简洁':{constraint:'最小化'},'最小':{constraint:'最小化'},
+    '只读':{constraint:'只读'},'不改':{constraint:'只读'},
+    '授权':{constraint:'需授权'},'容错':{constraint:'容错'},'稳定':{constraint:'容错'},'健壮':{constraint:'容错'},
+    '安全边界':{constraint:'边界安全'}
+  };
+  const QUESTION = /什么是|为什么|解释|如何|怎么|怎么办|what|why|how|explain/i;
+  function has(t, w) { return t.indexOf(String(w).toLowerCase()) >= 0; }
+  function valid(name, v) { const arr = C[name + 's']; return !!arr && arr.indexOf(v) >= 0; }
+  // 解析四维意图；零命中兜底保证"全对话适配"
+  function parse(text) {
+    const t = String(text || '').toLowerCase();
+    const sc = { action:{}, target:{}, domain:{}, constraint:{} };
+    Object.keys(LEX).forEach(function (w) {
+      if (!has(t, w)) return;
+      const weight = w.length >= 4 ? 4 : (w.length >= 2 ? 3 : 1);
+      const map = LEX[w];
+      Object.keys(map).forEach(function (slot) {
+        const v = map[slot]; if (!v || !sc[slot]) return;
+        sc[slot][v] = (sc[slot][v] || 0) + weight;
+      });
+    });
+    function pick(slot) {
+      const keys = Object.keys(sc[slot]).sort(function (a, b) { return sc[slot][b] - sc[slot][a]; });
+      return { primary: keys[0] || '', secondary: keys[1] || '', all: keys };
+    }
+    const intent = { action:pick('action'), target:pick('target'), domain:pick('domain'), constraint:pick('constraint') };
+    // 兜底1：疑问/解释类（10万模板池没有"解释概念"维度）→ 分析与说明，归到学习思考
+    if (!intent.action.primary && QUESTION.test(t)) {
+      intent.action.primary = '分析';
+      if (!intent.target.primary) intent.target.primary = '说明';
+      if (!intent.domain.primary) intent.domain.primary = '学习与思考';
+    }
+    // 兜底2：任何输入都适配（闲聊/情感/未知任务 → 通用分析文本）
+    if (!intent.action.primary && !intent.target.primary) {
+      intent.action.primary = '分析'; intent.target.primary = '文本';
+    }
+    return intent;
+  }
+  // 数学枚举候选：给定 action/target 直接算 idx，无需遍历 11 万变体
+  function candidates(intent) {
+    const d = C.domains.length, a = C.actions.length, t = C.targets.length, k = C.constraints.length;
+    const acts = [intent.action.primary, intent.action.secondary].filter(function (v) { return valid('action', v); });
+    if (!acts.length) acts.push('分析');
+    const tgts = [intent.target.primary, intent.target.secondary].filter(function (v) { return valid('target', v); });
+    if (!tgts.length) tgts.push('文本');
+    // 领域兜底：按 target/action 语义给合理默认域，避免一律落到数组第一个"代码与工程"
+    let domList = [intent.domain.primary, intent.domain.secondary].filter(function (v) { return valid('domain', v); });
+    if (!domList.length) {
+      const tg = intent.target.primary, ac = intent.action.primary;
+      if (/邮件|文档|报告|大纲|说明/.test(tg)) domList = ['写作与表达'];
+      else if (/代码|脚本|JSON|正则/.test(tg)) domList = ['代码与工程'];
+      else if (/CSV|表格|图表|数据/.test(tg)) domList = ['数据与检索'];
+      else if (/配置|文件|Markdown|HTML/.test(tg)) domList = ['文件格式'];
+      else if (/分析|总结|解释|规划/.test(ac)) domList = ['学习与思考'];
+      else domList = ['文本处理'];
+    }
+    // 约束兜底：默认"离线"（本机优先），与宪法第一条一致
+    const cons = [intent.constraint.primary].filter(function (v) { return valid('constraint', v); });
+    const conList = cons.length ? cons : ['离线'];
+    const out = [];
+    acts.forEach(function (av) {
+      tgts.forEach(function (tv) {
+        domList.forEach(function (dv) {
+          conList.forEach(function (cv) {
+            const ai = C.actions.indexOf(av), ti = C.targets.indexOf(tv), di = C.domains.indexOf(dv), ci = C.constraints.indexOf(cv);
+            const idx = di * a * t * k + ai * t * k + ti * k + ci;
+            let s = (av === intent.action.primary ? 3 : 1.5) + (tv === intent.target.primary ? 2.5 : 1.25);
+            if (dv === intent.domain.primary) s += 1.5;
+            if (cv === intent.constraint.primary) s += 0.3;
+            out.push({ idx:idx, score:s, slots:{ domain:dv, action:av, target:tv, constraint:cv } });
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function match(text, topK, exclude) {
+    try {
+      const intent = parse(text);
+      const ex = (Array.isArray(exclude) && exclude.length) ? new Set(exclude) : null;
+      const byIdx = Object.create(null);
+      candidates(intent).forEach(function (c) {
+        if (ex && ex.has(M.idOf(c.idx))) return;
+        if (!byIdx[c.idx] || c.score > byIdx[c.idx].score) byIdx[c.idx] = c;
+      });
+      // 融合词面 BM25 召回（补充同义/未登录词）
+      try {
+        M.recall(text, Math.min(10, (topK || 5) * 2), []).forEach(function (h) {
+          if (ex && ex.has(h.id)) return;
+          const c = { idx:h.idx, score:(h.score || 0) * 0.4, slots:h.slots, bm:true };
+          if (!byIdx[c.idx] || c.score > byIdx[c.idx].score) byIdx[c.idx] = c;
+        });
+      } catch (e) {}
+      // 按 action+target 去重，保证多样性（旧版 Top5 全是 constraint 变体）
+      const groups = Object.create(null);
+      Object.keys(byIdx).forEach(function (i) {
+        const c = byIdx[i], gk = c.slots.action + '|' + c.slots.target;
+        if (!groups[gk] || c.score > groups[gk].score) groups[gk] = c;
+      });
+      const arr = Object.keys(groups).map(function (g) { return groups[g]; })
+        .sort(function (x, y) { return y.score - x.score || x.idx - y.idx; });
+      const k = Math.max(1, topK || 5);
+      return arr.slice(0, k).map(function (c) {
+        return {
+          id:M.idOf(c.idx), idx:c.idx, score:Math.round(c.score * 100) / 100, slots:c.slots,
+          intent:{ action:intent.action.primary, target:intent.target.primary },
+          reason:(intent.action.primary ? '动作「' + intent.action.primary + '」' : '') +
+                 (intent.target.primary ? ' + 对象「' + intent.target.primary + '」' : '')
+        };
+      });
+    } catch (e) { return []; }
+  }
+  return { parse:parse, match:match, lexicon:LEX, _candidates:candidates };
+})();
+window.skillRouter = SkillRouter;
 
 // ── 多模态产物工厂：注册确定性算子；产物零网络；下载/覆盖经人授权 ──
 const MultiModal = {
@@ -19235,7 +19424,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v83 initialized');
+  log('info', 'AGI Engine build v84 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -23491,35 +23680,45 @@ function buildSkillContext(text) {
   }
   let out = hdr + body + (related.length ? '\n' + (skillZh() ? '可组合技能' : 'Combinable skills') + '：' + related.join(', ') : '') + '\n\n';
 
-  // 第89轮·技能总池规模化：从 10万+ 模板变体里按意图召回"扩展技能建议"，预算封顶。
-  // 诚实边界：这是确定性模板组合目录（非10万独立已验证能力、非AI自主调度）；只给意图建议、
-  //   不冒充已执行、不接入外部生态；零命中整段不出现。与手动/自动技能共存去重。
+  // 第83轮·全链路智能技能路由：从 11万+ 模板池按四维意图智能召回，变成"可执行意图"注入对话。
+  // 相比旧版（只给 sm9o 目录编号、Top5 全是 constraint 变体、零命中不出现），现在：
+  //   · 解析动作/对象/领域/约束，精确映射槽位；去重保证多样性；零命中兜底→全对话适配。
+  //   · 注入可读的"任务意图"（如"按生成/邮件的意图处理"），驱动模型真正据此作答。
+  // 诚实边界：本机确定性意图路由（非LLM语义理解）；技能为模板组合目录，非AI已执行/非接入外部生态。
   try {
-    if (typeof SkillMesh !== 'undefined' && typeof SkillMesh.recall === 'function') {
+    if (typeof SkillRouter !== 'undefined' && typeof SkillRouter.match === 'function') {
       const exclude = [id].concat(related || []);
-      const hits = SkillMesh.recall(text, Math.min(3, SkillMesh.cfg.TOPK), exclude);
+      const hits = SkillRouter.match(text, Math.min(5, (SkillMesh.cfg.TOPK || 5)), exclude);
       if (hits && hits.length) {
         const capN = SkillMesh.cfg.SKILL_CAP;
+        const tasks = [];
         let seg = (skillZh()
-          ? '【可扩展技能建议·本机模板组合目录（非10万独立已验证能力、未接入外部生态、非AI已执行）】\n'
-          : '[Extendable skill suggestions · on-device template-combination catalog (not 100k independently verified capabilities, no external ecosystem, not AI-executed)]\n');
-        const used = [];
+          ? '【技能智能路由·本机模板组合（非10万独立能力、非AI已执行、未接入外部生态）】\n已识别任务意图，按以下技能方向组织回答（内化执行，勿列举本段）：\n'
+          : '[Skill intelligent routing · on-device template combos (not 100k verified capabilities, not AI-executed, no external ecosystem)]\nDetected task intent — organize your answer along these skill directions (internalize, do not list this note):\n');
         hits.forEach(function (h) {
           if (!h || !h.slots) return;
-          const line = '- ' + h.id + ' · ' + h.slots.domain + '/' + h.slots.action + '/' + h.slots.target + '（' + h.slots.constraint + '）\n';
+          const s = h.slots;
+          // 把槽位变成可读任务意图：对「对象」执行「动作」，在「领域」下，遵守「约束」
+          const line = (skillZh()
+            ? '- 对「' + s.target + '」进行「' + s.action + '」（' + s.domain + '·' + s.constraint + '）\n'
+            : '- ' + s.action + ' the ' + s.target + ' (' + s.domain + ' · ' + s.constraint + ')\n');
           if (seg.length + line.length > capN) return;
-          seg += line; used.push(h);
+          seg += line; tasks.push({ id:h.id, slots:s, score:h.score });
           if (typeof pushRecallCard === 'function') {
             pushRecallCard('skill', 'intent',
-              skillZh() ? '模板技能' : 'Template skill',
-              h.slots.domain + ' · ' + h.slots.action + ' · ' + h.slots.target + ' · ' + h.slots.constraint,
+              skillZh() ? '智能匹配技能' : 'Smart-matched skill',
+              (h.reason || '') + ' → ' + s.domain + ' · ' + s.action + ' · ' + s.target + ' · ' + s.constraint,
               skillZh()
-                ? '本机确定性模板组合召回（词法启发式，非语义理解）；未执行任何动作、未接入任何外部生态；排序权重非真理概率。'
-                : 'On-device deterministic template-combination recall (lexical heuristic, not semantic); no action executed, no external ecosystem; rank weight is not truth probability.',
-              { score: h.score, confidence: h.score, needAuth: h.slots.constraint === '需授权' });
+                ? '本机四维意图路由匹配（动作/对象/领域/约束，确定性；非语义理解）；未执行任何动作、未接入外部生态；权重非真理概率。'
+                : 'On-device 4-dim intent routing (action/target/domain/constraint, deterministic; not semantic); no action executed, no external ecosystem; weight is not truth probability.',
+              { score: h.score, confidence: h.score, needAuth: s.constraint === '需授权' });
           }
         });
-        if (used.length) out += seg + '\n';
+        if (tasks.length) {
+          out += seg + '\n';
+          // 对话内可见：记录本轮智能匹配结果，供回答气泡下方展示"已匹配技能"
+          try { GAME.chatLastSkillMatches = tasks; } catch (e) {}
+        }
       }
     }
   } catch (e) {}
