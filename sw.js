@@ -32,9 +32,13 @@
  *            60语言/多模型节点)此前各自召回、BrainBus.orchestrate从未进对话；新增六化流水线
  *            智能化→路由化→神经化→超图化→递归化→验证化统一编排，一次产出多端复用(prompt/cards/
  *            status/trace)，free+byok两路径接入。本机确定性启发式、权重非真理概率、零命中不编造。
+ *       v87：第93轮 App 60语言一键切换（布局全球）——此前App内仅14语言、官网60语言；扩展LANG_META
+ *            14→60，46扩展语言=英文兜底+30个核心界面key(首屏/导航/付费墙)真实译文(源自官网60语言
+ *            桥接+多语词典)，深层专业面板诚实回退英文不编造；菜单双列+搜索+分组(核心14/更多46)，
+ *            detectLang支持60语言+地区码，6种RTL语言自动dir=rtl。首屏零可见中文残留，诚实标注。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v86';
+const CACHE = 'agi-engine-v87';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
