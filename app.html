@@ -1437,6 +1437,27 @@ html.kb-open #tab-chat .demo-chat-input-row {
   flex: 0 0 auto;
 }
 .chat-voice-btn { min-height: 46px !important; min-width: 46px; border-radius: 14px !important; font-size: 18px !important; }
+/* 第80轮：话筒反馈条——手机上真正可见（替代 title 与一闪而过的 ⚠）。浮在输入行上方、自适应键盘。 */
+.chat-voice-tip {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 2px 6px; padding: 9px 12px;
+  border-radius: 12px; font-size: 12.5px; line-height: 1.5;
+  color: var(--text); background: var(--card-bg, var(--surface));
+  border: 1px solid var(--border, rgba(255,255,255,.16));
+  box-shadow: 0 4px 18px rgba(0,0,0,.18);
+}
+.chat-voice-tip[hidden] { display: none !important; }
+.chat-voice-tip.warn { border-color: var(--amber, #e0a52a); color: var(--amber, #e0a52a); }
+.chat-voice-tip.ok   { border-color: var(--pri); color: var(--pri); }
+.chat-voice-tip .chat-voice-tip-close {
+  margin-left: auto; flex: 0 0 auto; min-width: 30px; min-height: 30px;
+  border: 0; background: transparent; color: inherit; font-size: 16px;
+}
+/* 键盘弹起时提示条随输入行一起 fixed，避免被键盘盖住或留在屏幕中部 */
+html.kb-open #tab-chat .chat-voice-tip {
+  position: fixed; z-index: 31; left: 12px; right: 12px;
+  bottom: calc(var(--kb-h, 0px) + env(safe-area-inset-bottom, 0px) + 62px);
+}
 .chat-extras { gap: 8px; margin-top: 10px; }
 .chat-extras-toggle { border-radius: 11px !important; font-size: 12.5px !important; }
 .chat-skill-mini select, .chat-extras-toggle { min-height: 44px; }
@@ -4099,7 +4120,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v57
+    AGI Engine · build v60
   </div>
 </div>
 
@@ -4314,6 +4335,7 @@ var qrcode = function() {
               </div>
             </div>
           </div>
+          <div id="chatVoiceTip" class="chat-voice-tip" role="status" aria-live="polite" hidden></div>
           <div class="demo-chat-input-row">
             <textarea id="chatInput" rows="1" maxlength="8000" aria-label="Message"
               onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
@@ -6545,7 +6567,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v59</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v60</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -8579,12 +8601,39 @@ function chatVoiceHardReset() {
   chatVoiceUIReset();
   if (chatSpeech.rec) { try { chatSpeech.rec.abort(); } catch (e) {} chatSpeech.rec = null; }
 }
+// 第80轮·第一性原理重做：话筒反馈必须「手机上看得见」——用输入行上方的可见提示条，
+// 取代 title（手机无 hover，永远看不到）与一闪 3 秒的 ⚠（用户只感觉「闪一下没反应」）。
+// 关键出路：iOS 独立 PWA / 微信 / 国内网络下网页 SpeechRecognition 常不可用（平台限制，改 JS 救不活），
+// 此时引导用户用「系统键盘自带的 🎤 听写」——系统级、支持中文、无需网页授权，是唯一可靠路径。
+function chatVoiceTipShow(zh, en, kind) {
+  const tip = document.getElementById('chatVoiceTip');
+  if (!tip) return;
+  tip.className = 'chat-voice-tip' + (kind ? ' ' + kind : '');
+  try { tip.textContent = bi(zh, en); } catch (e) { tip.textContent = zh; }
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'chat-voice-tip-close';
+  close.setAttribute('aria-label', '关闭'); close.textContent = '×';
+  close.onclick = function (ev) { ev.stopPropagation(); chatVoiceTipHide(); };
+  tip.appendChild(close);
+  tip.hidden = false;
+  if (chatSpeech._tipT) { try { clearTimeout(chatSpeech._tipT); } catch (e) {} }
+}
+function chatVoiceTipHide() {
+  const tip = document.getElementById('chatVoiceTip');
+  if (!tip) return;
+  tip.hidden = true; tip.textContent = '';
+}
+// 可靠出路：调出输入框（尝试弹系统键盘）+ 常驻可见提示，引导用键盘 🎤 听写
+function chatVoiceGuideSystem(zh, en) {
+  const input = document.getElementById('chatInput');
+  if (input && document.activeElement !== input) { try { input.focus(); } catch (e) {} }
+  chatVoiceTipShow(zh, en, 'warn');
+}
 function chatVoiceFeedback(zh, en, warn) {
   const btn = document.getElementById('chatVoiceBtn');
-  if (!btn) return;
   setBiTitle(btn, zh, en);
-  if (warn) {
-    // 错误要看得见：⚠ 停留 3 秒，且期间不再显示录音态
+  chatVoiceTipShow(zh, en, warn ? 'warn' : '');
+  if (warn && btn) {
     btn.classList.remove('recording');
     btn.textContent = '⚠';
     if (chatSpeech._warnT) { try { clearTimeout(chatSpeech._warnT); } catch (e) {} }
@@ -8595,19 +8644,22 @@ function chatVoiceFeedback(zh, en, warn) {
 }
 function chatToggleVoice() {
   const btn = document.getElementById('chatVoiceBtn');
-  if (!chatVoiceSupported()) {
-    chatVoiceFeedback('此浏览器不支持语音输入（微信/网页预览常见），请用 Safari 打开或打字', 'Voice input unavailable here (common in in-app browsers) — use Safari or type', true);
-    return;
-  }
-  // 防御：若上一次异常遗留 recognizing=true 却无 rec，直接复位后再允许重试
+  const input = document.getElementById('chatInput');
+  // 正在听 → 停止
   if (chatSpeech.recognizing) {
     if (chatSpeech.rec) chatStopVoice(); else chatVoiceHardReset();
+    chatVoiceTipHide();
+    return;
+  }
+  // 环境不支持网页语音：不再只闪一下，而是可见提示 + 聚焦输入框引导系统键盘听写
+  if (!chatVoiceSupported()) {
+    chatVoiceGuideSystem('此环境不支持网页语音（微信/App 内预览常见）。已调出输入框，请点手机键盘上的 🎤 听写，或直接打字。', 'Web voice is unavailable here (common in in-app browsers). Input focused — tap the 🎤 on your phone keyboard, or just type.');
     return;
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec;
   try { rec = new SR(); } catch (e) {
-    chatVoiceFeedback('语音服务启动失败，请打字', 'Voice service failed, please type', true);
+    chatVoiceGuideSystem('语音服务启动失败。请点手机键盘上的 🎤 听写，或直接打字。', 'Voice service failed to start. Tap the 🎤 on your keyboard, or type.');
     return;
   }
   chatSpeech.rec = rec;
@@ -8618,7 +8670,6 @@ function chatToggleVoice() {
   chatSpeech.recognizing = true;
   if (btn) { btn.classList.add('recording'); btn.textContent = '⏹'; }
   chatVoiceFeedback('聆听中…再次点击停止', 'Listening… tap again to stop', false);
-  const input = document.getElementById('chatInput');
   const base = input ? String(input.value || '') : '';
   let finalText = base;
   rec.onresult = (e) => {
@@ -8629,31 +8680,33 @@ function chatToggleVoice() {
       else interim += String(r[0].transcript || '');
     }
     if (input) { input.value = finalText + interim; if (typeof chatAutoGrow === 'function') chatAutoGrow(input); }
+    chatVoiceTipShow('已识别，可继续说或点发送', 'Recognized — keep talking or send', 'ok');
   };
   rec.onerror = (e) => {
-    // 关键修复：错误即复位，绝不让按钮卡在录音态
+    // 任何错误都收敛复位，并给出「系统键盘听写」这条可靠出路
     chatVoiceHardReset();
     const msg = (e && e.error === 'not-allowed')
       ? ['麦克风被拒绝，请在浏览器设置里允许后重试', 'Mic denied — allow it in browser settings, then retry']
       : (e && e.error === 'no-speech')
-        ? ['未听到语音，请重试或直接打字', 'No speech detected — retry or type']
-        : ['语音识别出错，请重试或打字', 'Voice error — retry or type'];
+        ? ['未听到语音，请重试', 'No speech detected — retry']
+        : ['语音识别出错', 'Voice recognition error'];
     chatVoiceFeedback(msg[0], msg[1], true);
+    chatVoiceGuideSystem(msg[0] + '。也可点手机键盘上的 🎤 听写，或直接打字。', msg[1] + '. Or tap the 🎤 on your keyboard, or type.');
   };
   rec.onend = () => {
     chatVoiceUIReset();
-    chatVoiceFeedback('语音输入 · 浏览器处理，可能联网', 'Voice input · browser processed, may use network', false);
+    // 识别到内容时 onresult 已显示 ok 提示；无内容时不强行覆盖错误信息
   };
-  // 看门狗：iOS 上 error 后 onend 可能永不触发，15 秒无结果强制复位，杜绝「死键」
+  // 看门狗：iOS 上 error 后 onend 可能永不触发，15 秒无结果强制复位
   chatSpeech.watchdog = setTimeout(function () {
     if (chatSpeech.recognizing) {
       chatVoiceHardReset();
-      chatVoiceFeedback('语音超时，请重试或打字', 'Voice timed out — retry or type', true);
+      chatVoiceGuideSystem('语音超时，请重试。也可点手机键盘上的 🎤 听写，或直接打字。', 'Voice timed out — retry. Or tap the 🎤 on your keyboard, or type.');
     }
   }, 15000);
   try { rec.start(); } catch (e) {
     chatVoiceHardReset();
-    chatVoiceFeedback('语音服务启动失败，请打字', 'Voice service failed, please type', true);
+    chatVoiceGuideSystem('语音服务启动失败。请点手机键盘上的 🎤 听写，或直接打字。', 'Voice service failed to start. Tap the 🎤 on your keyboard, or type.');
   }
 }
 function chatStopVoice() {
@@ -19161,7 +19214,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v59 initialized');
+  log('info', 'AGI Engine build v60 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral

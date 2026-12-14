@@ -12,9 +12,12 @@
  *       v58：第78轮对话极简——回答下方7按钮默认隐藏(点气泡展开)、输入下方工具行默认收起(点⚙展开)。
  *       v59：第79轮修复——话筒拒绝/出错后卡"死键"(error/onend/timeout/start失败全收敛复位)、
  *            停止且一字未成给"重试"出路替代"已停止生成"死胡同；强制刷新旧壳缓存。
+ *       v60：第80轮话筒重做——根因是旧反馈只放 title(手机看不到)+闪3秒⚠(一闪而过)=像没反应；
+ *            改为输入行上方"可见常驻提示条" + 环境不支持/报错时聚焦输入框并明确引导
+ *            "点系统键盘🎤听写"(iOS PWA/微信/国内网络下唯一可靠路径)；强制刷新旧壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v59';
+const CACHE = 'agi-engine-v60';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
