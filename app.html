@@ -455,18 +455,14 @@ body {
   display: flex; align-items: center; gap: 8px; margin-top: 4px;
   font-size: 10.5px; color: var(--muted); min-height: 18px; padding: 0 4px;
 }
-/* 第73轮·对话去噪：AI 消息操作条默认收起，点气泡才展开（微信/iMessage 范式）。
-   第一性原理：对话区核心是「读回答 + 输入」，工具按钮是低频辅助，默认不该霸占每一条消息。 */
+/* 第77轮：恢复「内容操作选项」常驻可见——用户反馈"没见内容选项了"。
+   第一性原理：选项必须可发现；藏在点按交互之后，等于不存在。
+   兼顾清爽：按钮去边框、缩小、降对比，一排紧凑呈现，不再喧宾夺主。 */
 .chat-msg-actions {
-  display: none; gap: 6px; margin-left: auto; flex-wrap: wrap;
+  display: flex; gap: 5px; margin-left: auto; flex-wrap: wrap;
 }
 .chat-msg-ai.actions-open .chat-msg-actions { display: flex; }
-.chat-msg-ai .demo-msg { cursor: pointer; }
-.chat-msg-ai .demo-msg::after {
-  /* 未展开时给一个极轻的"可点按"提示，不喧宾夺主 */
-  content: "⋯"; float: right; margin-left: 8px; color: var(--muted); opacity: .35; font-size: 13px; line-height: 1;
-}
-.chat-msg-ai.actions-open .demo-msg::after { content: none; }
+.chat-msg-ai .demo-msg { cursor: default; }
 .chat-icon-btn {
   min-height: 34px; min-width: 34px; padding: 3px 8px;
   border: 1px solid var(--border); border-radius: 8px;
@@ -6728,6 +6724,8 @@ function sessToggleList() {
   if (!box) return;
   const open = box.style.display !== 'flex';
   box.style.display = open ? 'flex' : 'none';
+  // 第77轮：显式纵向排列——否则 display:flex 默认 row，会把「我的对话」头部挤成竖排（真机已复现）。
+  if (open) box.style.flexDirection = 'column';
   if (open) sessRenderList();
 }
 function sessRenderList() {

@@ -17,8 +17,12 @@ async def main():
     sw=open(SW,encoding='utf-8').read()
     app=open(os.path.abspath("app.html"),encoding='utf-8').read()
 
-    chk('SW版本升v56', "agi-engine-v56" in sw)
-    chk('SW不再用v55作当前缓存', "const CACHE = 'agi-engine-v55'" not in sw)
+    # 前向兼容：当前缓存版本号 >= 56 即可（第77轮已升 v57，后续升级不应破坏此测试）
+    import re as _re
+    _m = _re.search(r"const CACHE\s*=\s*'agi-engine-v(\d+)'", sw)
+    _ver = int(_m.group(1)) if _m else 0
+    chk('SW版本>=v56', _ver >= 56, f'v{_ver}')
+    chk('SW不再用v55作当前缓存', _ver > 55)
     chk('SW处理SKIP_WAITING消息', "'SKIP_WAITING'" in sw and 'addEventListener' in sw and 'message' in sw)
     chk('install预缓存含app.html', "'./app.html'" in sw)
 

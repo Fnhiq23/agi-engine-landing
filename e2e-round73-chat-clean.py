@@ -4,8 +4,9 @@
 #   (1) 每条 AI 消息常驻 7 个小按钮（复制/重生成/赞踩/朗读/分享/铸造），刷屏；
 #   (2) 顶部 free-hint(去设置) + 本机目标面板挤占对话首屏；
 #   (3) 消息头像+时间戳碎片感强。
-# 方案：操作条默认收起、点气泡展开（微信/iMessage 范式）；手机端隐藏 free-hint、
-#   本机目标 summary 压成一行小字；操作按钮不删（合规/导出/E2E 依赖保留）。
+# 方案：第77轮起操作条恢复常驻可见（用户反馈"没见内容选项了"，藏在点按后等于不存在），
+#   按钮紧凑化不喧宾夺主；手机端隐藏 free-hint、本机目标 summary 压成一行小字；
+#   操作按钮不删（合规/导出/E2E 依赖保留）。
 import asyncio, os
 from playwright.async_api import async_playwright
 URL = "file://" + os.path.abspath("app.html")
@@ -27,30 +28,21 @@ async def main():
         }""")
         await pg.wait_for_timeout(250)
 
-        # 1) 操作条默认收起
+        # 1) 操作条常驻可见（第77轮：用户反馈"没见内容选项了"，恢复默认可见）
         init=await pg.evaluate("""()=>{const m=document.querySelector('.chat-msg-ai');return {
-          open:m.classList.contains('actions-open'),
           disp:getComputedStyle(m.querySelector('.chat-msg-actions')).display,
-          btns:m.querySelectorAll('.chat-msg-actions button').length,
-          hasAfter:getComputedStyle(m.querySelector('.demo-msg'),'::after').content
+          btns:m.querySelectorAll('.chat-msg-actions button').length
         }}""")
-        chk('AI操作条默认隐藏', init['open'] is False and init['disp']=='none', init)
+        chk('AI操作条常驻可见', init['disp']=='flex', init)
         chk('操作按钮保留在DOM(7个)', init['btns']>=7, init['btns'])
-        chk('未展开有...提示', init['hasAfter'] and '⋯' in init['hasAfter'], init['hasAfter'])
 
         # 2) 用户消息无操作条
         um=await pg.evaluate("()=>document.querySelectorAll('.chat-msg-user .chat-msg-actions').length")
         chk('用户消息无操作条', um==0, um)
 
-        # 3) 点按展开/收起
-        await pg.evaluate("()=>document.querySelector('.chat-msg-ai .demo-msg').click()")
-        await pg.wait_for_timeout(100)
-        op=await pg.evaluate("()=>{const m=document.querySelector('.chat-msg-ai');return {open:m.classList.contains('actions-open'),disp:getComputedStyle(m.querySelector('.chat-msg-actions')).display}}")
-        chk('点按展开操作条', op['open'] and op['disp']=='flex', op)
-        await pg.evaluate("()=>document.querySelector('.chat-msg-ai .demo-msg').click()")
-        await pg.wait_for_timeout(100)
-        cl=await pg.evaluate("()=>{const m=document.querySelector('.chat-msg-ai');return {open:m.classList.contains('actions-open'),disp:getComputedStyle(m.querySelector('.chat-msg-actions')).display}}")
-        chk('再点收起操作条', (not cl['open']) and cl['disp']=='none', cl)
+        # 3) 内容选项真实可点（复制按钮存在且有onclick）
+        act=await pg.evaluate("""()=>{const b=document.querySelector('.chat-msg-ai .chat-msg-actions button');return {txt:(b.textContent||'').trim(),click:!!b.getAttribute('onclick'),h:Math.round(b.getBoundingClientRect().height)}}""")
+        chk('内容选项可点且有触控尺寸', act['click'] and act['h']>=28, act)
 
         # 4) 手机端顶部收敛：free-hint 隐藏
         fh=await pg.evaluate("()=>getComputedStyle(document.querySelector('.chat-free-hint')).display")

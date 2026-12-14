@@ -8,9 +8,10 @@
  *       v56：第73-75轮对话深度/广度优化（操作条收纳/单视口自洽/横屏适配/空态grid）——
  *            旧版缓存自 v55 未变，已安装 PWA 在离线/弱网会回退到旧 app.html 看不到这些修复；
  *            升版本触发 activate 清理旧缓存、install 重新预缓存最新壳。
+ *       v57：第77轮恢复「内容操作选项」常驻可见 + 修复会话抽屉竖排——升版本强制刷新旧壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v56';
+const CACHE = 'agi-engine-v57';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
