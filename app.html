@@ -4120,7 +4120,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v60
+    AGI Engine · build v61
   </div>
 </div>
 
@@ -6567,7 +6567,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 第79轮：轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v60</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v61</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -8584,6 +8584,21 @@ function chatVoiceSupported() {
     return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
   } catch (e) { return false; }
 }
+// 第81轮：识别 iOS 内置浏览器环境（Safari / 主屏PWA vs 微信/QQ/App内预览）。
+// 关键：只有 Safari 或主屏 PWA 才提供 webkitSpeechRecognition 与系统键盘听写；
+// 第三方 webview（含本预览面板）两者都没有——此时让用户"点键盘🎤"是无效引导。
+function chatInBuiltinBrowser() {
+  try {
+    const ua = String(navigator.userAgent || '');
+    if (/MicroMessenger|QQ\/|Weibo|DingTalk|AlipayClient|WeChat/i.test(ua)) return 'thirdparty';
+    // iOS Safari / 主屏 PWA 都带 Safari 或 standalone
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) return 'other';
+    if (window.navigator.standalone === true) return 'pwa'; // 主屏独立 PWA
+    if (/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return 'safari';
+    return 'thirdparty'; // iOS 上其他内嵌 webview
+  } catch (e) { return 'other'; }
+}
 function chatSpeakSupported() {
   try { return typeof window !== 'undefined' && 'speechSynthesis' in window; } catch (e) { return false; }
 }
@@ -8651,9 +8666,15 @@ function chatToggleVoice() {
     chatVoiceTipHide();
     return;
   }
-  // 环境不支持网页语音：不再只闪一下，而是可见提示 + 聚焦输入框引导系统键盘听写
+  // 环境不支持网页语音：按浏览器类型给正确引导（第81轮）
   if (!chatVoiceSupported()) {
-    chatVoiceGuideSystem('此环境不支持网页语音（微信/App 内预览常见）。已调出输入框，请点手机键盘上的 🎤 听写，或直接打字。', 'Web voice is unavailable here (common in in-app browsers). Input focused — tap the 🎤 on your phone keyboard, or just type.');
+    const kind = (typeof chatInBuiltinBrowser === 'function') ? chatInBuiltinBrowser() : 'other';
+    if (kind === 'thirdparty') {
+      // 微信/App 内预览等 webview：既无网页语音也无键盘听写键，唯一出路是换到 Safari/主屏
+      chatVoiceGuideSystem('语音在此预览里用不了（微信/App 内预览不支持）。请点右上角 ··· → 用 Safari 打开，或把本页添加到主屏幕后再点 🎤；否则请打字。', 'Voice is unavailable in this in-app preview. Tap ··· → Open in Safari, or add this page to Home Screen, then tap 🎤. Otherwise please type.');
+    } else {
+      chatVoiceGuideSystem('此浏览器不支持网页语音。请点手机键盘上的 🎤 听写，或直接打字。', 'Web voice is unavailable here. Tap the 🎤 on your phone keyboard, or just type.');
+    }
     return;
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -19214,7 +19235,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v60 initialized');
+  log('info', 'AGI Engine build v61 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral

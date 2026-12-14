@@ -15,9 +15,12 @@
  *       v60：第80轮话筒重做——根因是旧反馈只放 title(手机看不到)+闪3秒⚠(一闪而过)=像没反应；
  *            改为输入行上方"可见常驻提示条" + 环境不支持/报错时聚焦输入框并明确引导
  *            "点系统键盘🎤听写"(iOS PWA/微信/国内网络下唯一可靠路径)；强制刷新旧壳。
+ *       v61：第81轮——用户截图证实是 App 内 webview(标题 app.html+分享)打开的，既无网页语音
+ *            也无键盘听写键，旧引导"点键盘🎤"在此环境无效；新增环境检测，第三方 webview 明确
+ *            引导"点···→用 Safari 打开/添加到主屏"，Safari/主屏仍走键盘听写。强制刷新旧壳。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v60';
+const CACHE = 'agi-engine-v61';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
