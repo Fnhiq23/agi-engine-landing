@@ -455,7 +455,18 @@ body {
   display: flex; align-items: center; gap: 8px; margin-top: 4px;
   font-size: 10.5px; color: var(--muted); min-height: 18px; padding: 0 4px;
 }
-.chat-msg-actions { display: flex; gap: 6px; margin-left: auto; }
+/* 第73轮·对话去噪：AI 消息操作条默认收起，点气泡才展开（微信/iMessage 范式）。
+   第一性原理：对话区核心是「读回答 + 输入」，工具按钮是低频辅助，默认不该霸占每一条消息。 */
+.chat-msg-actions {
+  display: none; gap: 6px; margin-left: auto; flex-wrap: wrap;
+}
+.chat-msg-ai.actions-open .chat-msg-actions { display: flex; }
+.chat-msg-ai .demo-msg { cursor: pointer; }
+.chat-msg-ai .demo-msg::after {
+  /* 未展开时给一个极轻的"可点按"提示，不喧宾夺主 */
+  content: "⋯"; float: right; margin-left: 8px; color: var(--muted); opacity: .35; font-size: 13px; line-height: 1;
+}
+.chat-msg-ai.actions-open .demo-msg::after { content: none; }
 .chat-icon-btn {
   min-height: 34px; min-width: 34px; padding: 3px 8px;
   border: 1px solid var(--border); border-radius: 8px;
@@ -1408,6 +1419,15 @@ html.kb-open #tab-chat .demo-chat-input-row {
   background: var(--card-bg, var(--surface));
   border-top: 1px solid var(--border, rgba(255,255,255,.12));
   padding: 8px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+/* 第73轮·对话去噪（手机）：顶部辅助条收敛，把视觉焦点还给对话本身。
+   - 数据去向披露已在模式徽章 title 与隐私页，free-hint 不再占首屏一行；
+   - 本机目标 summary 压成一行小字（详情仍可点开）。 */
+@media (max-width: 520px) {
+  #tab-chat .chat-free-hint { display: none !important; }
+  #tab-chat .local-goals-panel { margin: 0 0 4px !important; }
+  #tab-chat .local-goals-panel > summary { font-size: 10.5px !important; opacity: .7; padding: 3px 2px !important; }
+  #tab-chat .chat-msg-meta { min-height: 14px; margin-top: 3px; }
 }
 .demo-chat-input-row textarea {
   flex: 1 1 auto; min-width: 0;
@@ -8264,6 +8284,22 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   const bubble = document.createElement('div');
   bubble.className = 'demo-msg ' + (role === 'user' ? 'user' : 'ai');
   bubble.dataset.raw = String(raw || '');
+  // 第73轮：点 AI 气泡切换操作条（复制/重生成/赞踩/朗读/分享/铸造）。
+  // 排除气泡内链接与按钮，避免误触展开。
+  if (role !== 'user') {
+    bubble.setAttribute('role', 'button');
+    bubble.setAttribute('tabindex', '0');
+    bubble.setAttribute('aria-label', bi('点按展开消息操作', 'Tap to show message actions'));
+    bubble.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, input, select, textarea, summary, details')) return;
+      wrap.classList.toggle('actions-open');
+    });
+    bubble.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === bubble) {
+        e.preventDefault(); wrap.classList.toggle('actions-open');
+      }
+    });
+  }
   const thinkHtml = renderThink(reasoning);
   bubble.dataset.reasoning = String(reasoning || '');
   bubble.innerHTML = (thinkHtml && !String(html).includes('class="chat-think"')) ? thinkHtml + html : html;
