@@ -24,7 +24,7 @@ MIT License 仅授予**软件代码**的使用权，**不授予**项目名称、
 - **GitHub 账号**：`https://github.com/Fnhiq23`（账号下全部仓库在此，可点 "Repositories" 查看）
 - **公开镜像仓**：`https://github.com/Fnhiq23/agi-engine-landing`（构建产物 + SDK/API；唯一可公开 clone 的官方来源）
 - **演示 / 官网**：`https://fnhiq23.github.io/agi-engine-landing/`
-- **支持 / 联系邮箱**：80306495@qq.com
+- **支持 / 联系邮箱**：fnhiq23@qq.com
 
 主仓 `agi-engine-v3` 已转私有，不再是公众可 clone 的官方来源，任何声称从其获取官方源码的说法均不成立。
 
@@ -34,7 +34,7 @@ MIT License 仅授予**软件代码**的使用权，**不授予**项目名称、
 
 ## 安全披露
 
-发现安全漏洞请**私下**联系 80306495@qq.com，不要开公开 issue；详见 [SECURITY.md](SECURITY.md)。
+发现安全漏洞请**私下**联系 fnhiq23@qq.com，不要开公开 issue；详见 [SECURITY.md](SECURITY.md)。
 开源边界与防克隆说明见 [IP_BOUNDARY.md](IP_BOUNDARY.md)。
 
 ---

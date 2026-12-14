@@ -67,9 +67,12 @@
  *            架构代号(HyperPool/SkillMesh/TrustKernel/CognitionBase/brain L0/六化/超图)/
  *            内部技能id/第三方仓库路径；技能下拉中英双语泛化展示、蒸馏列表改汇总；
  *            保留宪法第三条诚实边界声明与官方公开仓库。e2e-round101 8/8 PASS。
+ *       v96：全站联系邮箱统一——80306495@qq.com→fnhiq23@qq.com（164处/6文件）；
+ *            保留 ku- 前缀（祖鲁/科萨语介词"至"，非邮箱本地部分）与第三方LICENSE邮箱/
+ *            E2E测试夹具邮箱不动；20处mailto统一。e2e-round102 固化。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v95';
+const CACHE = 'agi-engine-v96';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
