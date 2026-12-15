@@ -78,9 +78,11 @@
  *       v119：第118轮根治视频附件进度卡 22%——probeVideo 加整体硬超时 + 逐帧 seek 超时 +
  *            loadedmetadata 兜底，媒体事件不来也必定 settle；whenReady 超时项明确标错，
  *            不再留下永久"读取画面 22%"的僵尸进度条。
+ *       v120：第120轮 vision 发送健壮性——图片(dataURL)被兼容端点拒绝(400/413)时
+ *            自动降级为纯文本重发并诚实告知，核心对话不再被增强项阻断。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v119';
+const CACHE = 'agi-engine-v120';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

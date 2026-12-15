@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v119
+    AGI Engine · build v120
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v119</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v120</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -18183,7 +18183,11 @@ function friendlyErr(raw) {
   let detail = s.replace(/deepseek|openai|gpt[-\s]?\d*|claude|anthropic|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|orcarouter|unorouter|doubao|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b|generativelanguage|\br1\b|\bv3\b/gi, '节点')
                 .replace(/https?:\/\/[^\s)"']+/g, '节点地址').slice(0, 300);
   let text;
-  if (/401|403|unauthor|invalid.*key|authentication|鉴权|密钥/i.test(s))
+  // 第120轮：图片类错误（400/413/415/422/image/dataURL）——此前全落 fallback 无信息，
+  // 用户反复"重试"却是同一死循环；给出可操作指引（换视觉模型/关看图开关）。
+  if (/400|413|415|422|image|vision|base64|data:|payload|too large|unsupported|not support/i.test(s))
+    text = bi('当前模型没能接收这张图片（可能不支持看图或图片过大）。系统已尝试改用本机画面感知描述；若仍失败，请在设置换用支持视觉的模型，或关闭「把画面发给模型看图」。', 'This model could not accept the image (unsupported or too large). We tried on-device perception; if it still fails, switch to a vision-capable model in Settings or turn off "send image".');
+  else if (/401|403|unauthor|invalid.*key|authentication|鉴权|密钥/i.test(s))
     text = bi('连接未被授权，请在「设置」里检查密钥后重试。', 'Not authorized — check your key in Settings and retry.');
   else if (/429|rate.?limit|频繁|额度|quota|too many/i.test(s))
     text = bi('请求太密集，系统正在自动放慢、尝试其它线路，稍等一下再点重试就好。', 'Requests were too frequent — we are slowing down and trying other routes. Tap Retry shortly.');
@@ -19104,9 +19108,20 @@ function sendChat(preset, opts) {
       }
       const content = (result && result.content) || bi('（空回复）', '(Empty reply)');
       const reasoning = (result && result.reasoning) || '';
-      bubble.innerHTML = chatAnswerHtml(content, reasoning) + llmRecallHtml + llmCardsHtml;
+      // 第120轮：vision 自动降级诚实提示——图片没发成也要让用户知道，答案只基于本机感知描述。
+      const vDown = !!(result && result.visionDowngraded);
+      const vNote = vDown
+        ? '<div style="color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.5;">' +
+          esc(bi('ℹ️ 当前模型未能接收图片，已自动改用本机画面感知描述回答。若要看懂画面，请在设置换用支持视觉的模型后重试。',
+                 'ℹ️ This model could not receive the image — answered from on-device scene perception instead. Use a vision-capable model in Settings to truly read it.')) +
+          '</div>'
+        : '';
+      bubble.innerHTML = vNote + chatAnswerHtml(content, reasoning) + llmRecallHtml + llmCardsHtml;
       bubble.dataset.raw = content;
       bubble.dataset.reasoning = String(reasoning);
+      if (vDown && typeof socToast === 'function') {
+        try { socToast(bi('图片未能发送，已按本机感知描述回答', 'Image not sent — answered from on-device perception'), 'info'); } catch (e) {}
+      }
       addFreeTokens(content); // 真实累计免费额度（assistant 输出）
       // CHAT UX FIX: 命中长度上限时提示可续写
       if (result && String(result.finishReason || '').toLowerCase() === 'length') {
@@ -21022,7 +21037,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v119 initialized');
+  log('info', 'AGI Engine build v120 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -22715,33 +22730,75 @@ Current date: ${new Date().toLocaleDateString()}.`;
       body.thinking = { type: 'enabled' };
     }
 
-    try {
-      // 第30轮：支持 AbortController，使对话模块"停止生成"能真正中断请求。
-      const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-        signal: options.signal,
+    // 第120轮·vision 增强降级：画面是"增强项"不是"核心依赖"。用户勾选发图给模型时，
+    // 请求体含 dataURL 图片(image_url.url=data:image/jpeg;base64,...)；OpenAI 官方接受
+    // dataURL，但大量兼容端点/中转只收 http(s) 图片 → 400，视频首帧偏大 → 413，
+    // 且这类错误此前全落 fallback("这次没能完成")，重试同一失败 → 死循环。
+    // 修复：图片类失败时自动去掉 image_url、仅用本机感知描述重发一次，核心对话不失败；
+    // 返回 visionDowngraded 标记，由 UI 诚实告知用户（宪法诚信红线）。
+    const downgradeVision = function (messages) {
+      let changed = false;
+      const out = (messages || []).map(function (m) {
+        if (!m || m.role !== 'user' || !Array.isArray(m.content)) return m;
+        if (!m.content.some(function (p) { return p && p.type === 'image_url'; })) return m;
+        changed = true;
+        const txt = m.content.filter(function (p) { return p && p.type === 'text'; })
+          .map(function (p) { return String(p.text || ''); }).join('\n')
+          .replace(/\[以下为 \d+ 个附件的画面，请结合图片回答\]/g,
+            '[附件画面未能发送给当前模型：以下仅为设备本机对画面的结构化感知描述，不代表模型已看到真实画面]');
+        return { role: 'user', content: txt };
       });
-
+      return changed ? out : null;
+    };
+    // 单次请求封装：fetch + 错误归类，供原请求与降级重发复用，绝不吞 signal。
+    const sendOnce = async function (reqBody) {
+      const response = await fetch(url, {
+        method: 'POST', headers, body: JSON.stringify(reqBody), signal: options.signal,
+      });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        const remote = err.error?.message || err.message || '';
+        return { ok: false, status: response.status, remote: err.error?.message || err.message || '' };
+      }
+      return { ok: true, data: await response.json() };
+    };
+
+    try {
+      let r = await sendOnce(body);
+      let visionDowngraded = false;
+      // 仅当确有 image_url 且是可降级错误时重试一次；鉴权/限流不重试（重发也无用）。
+      const hadVision = body.messages.some(function (m) {
+        return m && Array.isArray(m.content) && m.content.some(function (p) { return p && p.type === 'image_url'; });
+      });
+      const imageErr = /image|vision|multimodal|base64|data:|content.*(type|format)|payload|too large|unsupported|not support/i.test(String(r.remote || ''));
+      const downgradeable = !r.ok && hadVision && r.status !== 401 && r.status !== 403 && r.status !== 429 &&
+        (imageErr || r.status === 400 || r.status === 413 || r.status === 415 || r.status === 422);
+      if (downgradeable) {
+        const dm = downgradeVision(body.messages);
+        if (dm) {
+          visionDowngraded = true;
+          r = await sendOnce(Object.assign({}, body, { messages: dm }));
+        } else visionDowngraded = false;
+      }
+
+      if (!r.ok) {
+        const remote = String(r.remote || '');
         // change: 针对常见状态码给可操作提示，避免用户面对裸错误
         let hint = '';
-        if (response.status === 401) {
+        if (r.status === 401) {
           hint = providerConfig?.note
             ? `鉴权失败。${providerConfig.note}`
             : 'Key 无效或鉴权方式不符，请检查密钥是否正确。';
-        } else if (response.status === 404) {
+        } else if (r.status === 404) {
           hint = '端点或模型名不对，请核对模型 ID（豆包需填接入点 ID ep-xxxx）。';
-        } else if (response.status === 429) {
+        } else if (r.status === 429) {
           hint = '请求过于频繁或额度不足，请稍后重试。';
+        } else if (/image|vision|base64|data:|payload|too large/i.test(remote)) {
+          hint = '当前模型无法接收图片，可在设置换用支持看图的模型，或关闭「把画面发给模型看图」。';
         }
-        return { error: scrub((hint ? hint + ' ' : '') + (remote ? `（服务端：${remote}）` : `API error: ${response.status}`)) };
+        return { error: scrub((hint ? hint + ' ' : '') + (remote ? `（服务端：${remote}）` : `API error: ${r.status}`)) };
       }
 
-      const data = await response.json();
+      const data = r.data;
       const first = data.choices?.[0] || {};
       const msg = first.message || {};
       const content = msg.content || '';
@@ -22760,14 +22817,14 @@ Current date: ${new Date().toLocaleDateString()}.`;
       }
 
       save();
-      Analytics?.track('llm_call', { model, inputTokens, outputTokens });
+      Analytics?.track('llm_call', { model, inputTokens, outputTokens, visionDowngraded });
       // M03/M12: 请求日志只记录掩码 key 与模型，不出现明文；审计记录动作与时间。
       if (typeof govRecordRequest === 'function') {
         govRecordRequest('llm_request', String(state.provider || '') + ' · ' + model + ' · key=' + (typeof KeyGuard !== 'undefined' ? KeyGuard.mask(state.apiKey) : '***'));
       }
       if (typeof govAudit === 'function') govAudit('llm_call', String(state.provider || '') + ' · ' + model);
 
-      return { content, reasoning, usage: data.usage, finishReason: String(first.finish_reason || '') };
+      return { content, reasoning, usage: data.usage, finishReason: String(first.finish_reason || ''), visionDowngraded: visionDowngraded };
     } catch (err) {
       return { error: scrub(err && err.message || 'Network error. Check your connection.') };
     }
@@ -26670,8 +26727,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v119') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v119', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v120') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v120', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26692,7 +26749,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=119').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=120').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
