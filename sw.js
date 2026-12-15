@@ -93,9 +93,10 @@
  *       v124：三份核心设计文档落地为代码并注入大脑——平衡三进制算术域(§F3-04)、
  *            USP/1全结构画像(§F3-03)、60语言精确识别LangID/IntentID(§F3-09)；
  *            修复math通道谎报缺陷；挂入orchestrateCognition.foundations3；确定性本机，非AGI。
+ *       v125：60语言识别边界修复——含假名/谚文即判ja/ko(不再被汉字数量淹没)。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v124';
+const CACHE = 'agi-engine-v125';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
