@@ -71,9 +71,11 @@
  *            新代码未加载；升版本触发 activate 清旧缓存、install 重新预缓存最新 app.html，
  *            controllerchange 自动 reload 生效。含附件卡片气泡渲染 + 人性化交互。
  *            全站公开页 build 标记同步到 v116，与 SW CACHE 一致。
+ *       v117：第117轮把构建版本徽标加进对话页顶部（模式徽标旁常驻可见，脱离刷新/切语言），
+ *            用户无需翻到主页底部即可确认是否最新版；升版本确保旧壳被清、新徽标到达设备。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v116';
+const CACHE = 'agi-engine-v117';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
