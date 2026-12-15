@@ -110,10 +110,11 @@
      *       v139：09号第四项——跨会话画像视图ProfileView(默认关/只读聚合/用户可控):snapshot()只读聚合本机已有信号(身份档案soul/identity/user+版本/文体指纹/记忆分类CAT_LABELS/HyperPool事实节点),每条带source/label/firstSeen/lastSeen/count/version;只输出元数据与分类,不输出可反推原文(摘要已脱敏截断);不新建画像存储/不注入对话/不后台建模,须显式点生成快照才在内存生成;exportSnapshot导出JSON;eraseTargets联动既有idWipeLayer/MemoryErasure不新建删除。UI加生成/导出按钮,逐字段profileRedact双门脱敏。STAGES=6/三硬护栏/零网络/不谎称AGI/非生物特征不变。
      *       v140：09号第五项A1(先只读风险评估后用户选定)——长文分片内容级校验:此前store.verify只核结构(meta.seq vs maxSeq+chunk计数)却在UI宣称"可校验",名实不符;现append写入时逐分片算确定性哈希(FNV-1a+长度)与正文分离存meta.index[].ph;verify叠加内容层逐片读回重算哈希比对,输出完整性回执(verifiable/matched/tampered/missing/unverifiable);旧数据无ph标unverifiable不假装通过;hash非密码学签名仅检静默损坏;UI加"校验当前会话"按钮。全程不碰同步对话主链(recallLive/buildPersonalContext零改动)。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
      *       v141：09号第五项A2(用户选1)——冷启动有界预热索引:此前IDB分片只写不召回(recallLive只对内存会话最近12万字建索引,归档老正文召不回);现store.warm()空闲时(requestIdleCallback)从IDB异步hydrate最近N条归档(LONG_CFG.WARM_MAX_MSGS=40/WARM_CHARS=120000/WARM_CHARS封顶),建内存缓存_warm(sid+时间戳+TTL10min),fail-closed(无归档/IDB错误静默回执不写坏缓存);recallLive内部加_warmTextFor()同步并入(逐片去重/sid隔离防串味/字符封顶),签名与同步时序零改动、buildPersonalContext零改动、不异步化主链;只扩大可召回窗口到预热部分,非全量(诚实标注),零网络;UI加"预热归档索引"按钮+warmStatus回执。STAGES=6/三硬护栏/零网络/不谎称AGI/非语义理解不变。
-     *       v142：机器可核验能力账本+宣称-代码一致性审计(十一批收口):十一批升级后能力众多易累积"宣称>代码事实"落差(宪法6/3);新增CapabilityLedger——collect()运行时自省24个能力源(模块+方法探针),audit()对JSON-LD featureList 11条宣称逐条跑运行时探针判verified/partial/unbacked(实测10 verified+1 unbacked:"60 languages"实际I18N仅14,如实标落差;referral服务端结算不可本机验证附note),snapshot/exportSnapshot可查询导出;探针只证明符号存在≠功能完整/已验证(verified≠质量保证),负向宣称(零网络/无服务端存储)为架构声明非运行时穷尽证明;本机同步只读/零网络/不碰对话主链/不注入prompt;UI加"生成能力账本/核验对外宣称"两按钮。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
+     *       v142：机器可核验能力账本+宣称-代码一致性审计(十一批收口):十一批升级后能力众多易累积"宣称>代码事实"落差(宪法6/3);新增CapabilityLedger——collect()运行时自省24个能力源(模块+方法探针),audit()对JSON-LD featureList 11条宣称逐条跑运行时探针判verified/partial/unbacked,snapshot/exportSnapshot可查询导出;探针只证明符号存在≠功能完整/已验证(verified≠质量保证),负向宣称(零网络/无服务端存储)为架构声明非运行时穷尽证明;本机同步只读/零网络/不碰对话主链/不注入prompt;UI加"生成能力账本/核验对外宣称"两按钮。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
+     *       v143：修正v142审计假阴性(用户"落地60种言"触发实测):查明60语言早已完整落地——LANG_META=60/ALL_LANGS=60/I18N 14门完整474条+I18N_EXTRA 46门核心译文+getDict全覆盖(14+46英文兜底)/菜单CORE14+MORE46/RTL/切换实测通过;v142探针只数Object.keys(I18N)=14漏算I18N_EXTRA与LANG_META,误判"60 languages"为unbacked(假阴性),污蔑已实现能力。现修正langs探针=ALL_LANGS>=60+I18N_EXTRA>=46+getDict全覆盖,realCount改报真实构成(core14/extra46/coverage60),i18n能力源探针同步。诚实性双向:既不夸大也不冤枉,审计工具自身错误也要纠正。JSON-LD宣称本就正确无需改。STAGES=6/三硬护栏/零网络/不碰主链不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v142';
+const CACHE = 'agi-engine-v143';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
