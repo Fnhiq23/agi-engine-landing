@@ -82,9 +82,13 @@
  *            自动降级为纯文本重发并诚实告知，核心对话不再被增强项阻断。
  *       v121：算力超图统一调度——免费池从扁平列表升级为能力超图，大脑 dispatchCompute
  *            按任务画像自适应选道 + 同能力超边协同换道；本机确定性、不增加并发容量。
+ *       v122：三底座基础设施层——全域结构化解析(UniversalSemantics)、
+ *            全域通用识别(UniversalRecognition)、三值逻辑计算(TernaryCore)，
+ *            由 CortexBrain.orchestrateWithFoundations 统一编排；确定性本机算法，
+ *            非语义理解/非AGI/非全球最强，置信非真理概率。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v121';
+const CACHE = 'agi-engine-v122';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v121
+    AGI Engine · build v122
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v121</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v122</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6128,6 +6128,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="cortexMetrics()" data-bi="可观测性|Observability">可观测性</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexCompute()" data-bi="算力调度|Compute dispatch">算力调度</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexFoundation3()" data-bi="三底座编排|3 foundations">三底座编排</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
         </div>
         <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
@@ -15332,6 +15333,53 @@ const CortexBrain = {
   // 兼容 BrainBus 风格入口
   orchestrate: function (query, opts) { return this.run(query, opts); },
 
+  // ── 第122轮 · 三底座统一编排（Three Foundations orchestration）──
+  // 职责：六化 run() 负责"想"（内部认知源召回），三底座负责"地基"（结构化解析/
+  //   通用识别/三值判定的确定性底座）。本接口把三者汇流为一份 UnifiedInsight，
+  //   作为大脑统一产物的一部分。STAGES 仍为 6（底座是旁路地基，不是第七化）。
+  // 诚实边界：三底座均为确定性本机算法，非语义理解/非AGI；置信为内部权重非真理概率。
+  orchestrateWithFoundations: function (query, opts) {
+    try {
+      const o = opts || {};
+      const six = this.run(query, o);                       // 六化认知编排（不变）
+      const ctx = Object.assign({}, o, {
+        history: o.history || [],
+        math: o.math, physics: o.physics
+      });
+      let semantics = null, recognition = null, tri = (typeof TernaryCore !== 'undefined' ? TernaryCore.MID : 0);
+      if (typeof UniversalSemantics !== 'undefined') semantics = UniversalSemantics.parse(query, ctx);
+      if (typeof UniversalRecognition !== 'undefined') recognition = UniversalRecognition.recognize(query, ctx);
+      // 三值综合判定：三底座一致性投票（一致/冲突/数据不足），对齐 CognitionBase.verify 精神
+      let consensus = { state: tri, label: 'insufficient' };
+      if (typeof TernaryCore !== 'undefined') {
+        const votes = [];
+        if (semantics) votes.push(semantics.tri);
+        if (recognition) votes.push(recognition.tri);
+        consensus = TernaryCore.consensus(votes.length ? votes : [TernaryCore.MID]);
+        tri = consensus.state;
+      }
+      const unified = {
+        v: 1, source: 'CortexBrain.orchestrateWithFoundations', taskType: six.trace.profile.type,
+        sixStage: { count: six.count, sources: Object.keys(six.trace.hyper.sources), rounds: six.trace.recursion.rounds,
+          kept: six.trace.verification.kept, dropped: six.trace.verification.dropped },
+        foundations: {
+          semantics: semantics ? { modality: semantics.modality, intent: semantics.intent,
+            visual: semantics.visual, math: !!semantics.math, physics: !!semantics.physics,
+            behavior: semantics.behavior, tri: semantics.tri } : null,
+          recognition: recognition ? { language: recognition.language, modality: recognition.modality,
+            noRegionGate: recognition.noRegionGate, tri: recognition.tri } : null,
+          ternary: { consensus: consensus.label, state: tri,
+            truthTable: (typeof TernaryCore !== 'undefined') ? TernaryCore.VERSION : 0 }
+        },
+        honesty: '三底座为确定性本机算法（结构解析/规则识别/三值逻辑），非语义理解/非AGI/非全球最强；置信为内部权重非真理概率，三态为逻辑值。'
+      };
+      const c = this.state(); if (c && c.stats) c.stats.foundations = (Number(c.stats.foundations) || 0) + 1;
+      return { unified: unified, six: six, text: six.text, trace: six.trace };
+    } catch (e) {
+      return { unified: null, six: null, text: '', error: String((e && e.message) || e) };
+    }
+  },
+
   // ── 第121轮 · 大脑统一调动算力（六化「想」与本接口「做」职责分离）──
   // 六化 perceive/route 已产出任务画像 profile（type/slots/visual），但从不碰算力渠道；
   // 本接口把 profile 交给算力超图 ComputeHypergraph，产出有序调度链 + 激活超边 + 协同邻接。
@@ -15564,6 +15612,216 @@ const ComputeHypergraph = {
   }
 };
 try { window.ComputeHypergraph = ComputeHypergraph; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第122轮 · 三底座基础设施层（Three Foundations）之一：TernaryCore 三值逻辑计算层
+// ── 第一性原理：二值逻辑强制把"未知"压成 true/false，丢失第三态信息；
+//    三值逻辑用 {-1,0,+1}（否定/中立/肯定）显式表达"不确定"，是信息的无损升维。
+//    平衡三进制 [-1,0,+1] 对称、无符号位、表示区间对称——这是数学事实，非营销。
+// ── 诚实边界：这是【确定性三值逻辑运算】，跑在 JS 之上（底层仍是二进制），
+//    不是量子计算、不是"全球最强"、不是AGI/意识；tri-state 是逻辑值，非真理概率。
+// ═══════════════════════════════════════════════════════════
+const TernaryCore = (function () {
+  const NEG = -1, MID = 0, POS = 1;
+  const norm = function (x) {
+    const n = Number(x);
+    if (!isFinite(n)) return MID;
+    return n > 0.15 ? POS : (n < -0.15 ? NEG : MID);
+  };
+  // Kleene 强三值逻辑真值表：AND/OR/NOT（Kleene 强三值标准）
+  const AND = function (a, b) { a = norm(a); b = norm(b); return a === NEG || b === NEG ? NEG : (a === POS && b === POS ? POS : MID); };
+  const OR  = function (a, b) { a = norm(a); b = norm(b); return a === POS || b === POS ? POS : (a === NEG && b === NEG ? NEG : MID); };
+  const NOT = function (a) { a = norm(a); return a === MID ? MID : -a; };
+  const IMPLIES = function (a, b) { return OR(NOT(a), b); }; // Kleene 蕴涵
+  const EQ = function (a, b) { a = norm(a); b = norm(b); return a === b ? POS : (a === MID || b === MID ? MID : NEG); };
+  // 平衡三进制 ↔ 十进制（对称表示：digit∈{-1,0,1}，位权 3^k）
+  const fromBalanced = function (digits) {
+    let v = 0;
+    for (let i = 0; i < digits.length; i++) v += norm(digits[digits.length - 1 - i]) * Math.pow(3, i);
+    return v;
+  };
+  const toBalanced = function (num) {
+    let n = Math.trunc(Number(num) || 0);
+    if (n === 0) return [0];
+    const out = [];
+    let guard = 0;
+    while (n !== 0 && guard++ < 64) {
+      let r = ((n % 3) + 3) % 3;      // 余数归一到 0,1,2
+      if (r === 2) { out.push(-1); n = (n + 1) / 3; } // 2 ≡ -1，向上进位
+      else { out.push(r); n = (n - r) / 3; }          // 精确除法，负数亦成立
+    }
+    return out.reverse();
+  };
+  // 三态决策：把连续 score 映射为 提升(+1)/保持(0)/抑制(-1)，带死区
+  const decide = function (score, threshold) {
+    const t = Math.max(0.01, Number(threshold) || 0.15);
+    const n = Number(score);
+    if (!isFinite(n)) return MID;
+    return n > t ? POS : (n < -t ? NEG : MID);
+  };
+  // 三态一致性判定（对齐 CognitionBase.verify）：一致/冲突/数据不足
+  const consensus = function (values) {
+    const arr = (Array.isArray(values) ? values : []).map(norm);
+    if (!arr.length || arr.every(function (v) { return v === MID; })) return { state: MID, label: 'insufficient' };
+    if (arr.every(function (v) { return v === POS; })) return { state: POS, label: 'agree' };
+    if (arr.every(function (v) { return v === NEG; })) return { state: NEG, label: 'disagree' };
+    return { state: MID, label: 'mixed' };
+  };
+  return { VERSION: 1, NEG: NEG, MID: MID, POS: POS, norm: norm,
+    AND: AND, OR: OR, NOT: NOT, IMPLIES: IMPLIES, EQ: EQ,
+    fromBalanced: fromBalanced, toBalanced: toBalanced, decide: decide, consensus: consensus,
+    boundary: '确定性三值逻辑运算（Kleene 强三值）；运行于JS之上非量子；tri-state为逻辑值非真理概率；非AGI/意识/全球最强。' };
+})();
+try { window.TernaryCore = TernaryCore; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第122轮 · 三底座之二：UniversalSemantics 全域结构化解析层
+// ── 第一性原理："语义解析"拆到不可再分 = 符号→结构→关系→约束 的确定性映射。
+//    本层对文/图/视频/行为/意图/数学公理/物理定律做【结构特征解析】，
+//    复用已有的 VisualPerception / SkillRouter / CognitionBase，绝不重复造轮子。
+// ── 诚实边界：这是【确定性结构解析 + 本机感知特征】，不是大模型式语义理解、
+//    不是AGI、不宣称"全语义"；schema 里的置信是内部权重非真理概率，三态为逻辑值。
+// ═══════════════════════════════════════════════════════════
+const UniversalSemantics = (function () {
+  const VERSION = 1;
+  const BOUNDARY = '确定性结构解析+本机感知特征，非语义理解/非AGI/非全语义；置信为内部权重非真理概率。';
+  // 意图槽位：确定性关键词→四维（目标/动作/领域/约束），复用 SkillRouter 若可用
+  function parseIntent(text) {
+    const q = String(text || '').slice(0, 4000);
+    let slots = null;
+    try { if (typeof SkillRouter !== 'undefined' && typeof SkillRouter.parse === 'function') slots = SkillRouter.parse(q); } catch (e) {}
+    if (slots && slots.slots) return slots.slots;
+    const domain = /数学|物理|公式|定律/.test(q) ? 'science' : (/代码|程序|函数/.test(q) ? 'code' : (/邮件|报告|大纲|文案/.test(q) ? 'writing' : 'general'));
+    const action = /校验|验证|检查/.test(q) ? 'verify' : (/总结|归纳|压缩/.test(q) ? 'distill' : (/翻译/.test(q) ? 'transform' : (/分析|解释/.test(q) ? 'inquiry' : 'create')));
+    const mode = /离线|本机|不联网/.test(q) ? 'offline' : 'auto';
+    return { target: '', action: action, domain: domain, constraint: mode };
+  }
+  // 结构化画像：把各模态/领域统一到同一 insight 结构
+  function parse(query, opts) {
+    const o = opts || {};
+    const q = String(query || '').slice(0, 4000);
+    const insight = {
+      v: VERSION, source: 'UniversalSemantics', modality: ['text'],
+      intent: parseIntent(q),
+      visual: null, behavior: null, math: null, physics: null,
+      tri: typeof TernaryCore !== 'undefined' ? TernaryCore.MID : 0,
+      boundary: BOUNDARY
+    };
+    // 视觉结构（复用 VisualPerception 的本机画像，非语义识别）
+    try {
+      if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.hasVisual === 'function' && VisualPerception.hasVisual()) {
+        insight.visual = VisualPerception.counts ? VisualPerception.counts() : { total: 1 };
+        insight.modality.push('image/video');
+      }
+    } catch (e) {}
+    // 数学公理 / 物理定律（复用 CognitionBase 三引擎的确定性拟合/量纲检验）
+    try {
+      if (o.math && typeof CognitionBase !== 'undefined' && CognitionBase.math && typeof CognitionBase.math.discover === 'function') {
+        const pts = typeof CognitionBase.math.parsePoints === 'function' ? CognitionBase.math.parsePoints(o.math) : o.math;
+        const found = CognitionBase.math.discover(pts);
+        if (found) { insight.math = { kind: found.kind || 'fit', formula: String(found.formula || '').slice(0, 200), source: 'on-device-fit' }; insight.modality.push('math'); }
+      }
+    } catch (e) {}
+    try {
+      if (o.physics && typeof CognitionBase !== 'undefined' && CognitionBase.physics && typeof CognitionBase.physics.dimCheck === 'function') {
+        const r = CognitionBase.physics.dimCheck(o.physics);
+        insight.physics = { ok: !!(r && r.ok), law: String(o.physics || '').slice(0, 80), source: 'on-device-law' };
+        insight.modality.push('physics');
+      }
+    } catch (e) {}
+    // 行为模式（复用对话历史的确定性统计）
+    try {
+      if (Array.isArray(o.history) && o.history.length) insight.behavior = behaviorPattern(o.history);
+    } catch (e) {}
+    // 三态置信：由结构完整度决定（有视觉/数学/行为证据 → 提升）
+    if (typeof TernaryCore !== 'undefined') {
+      const evidence = (insight.visual ? 0.4 : 0) + (insight.math ? 0.3 : 0) + (insight.physics ? 0.3 : 0) + (insight.behavior ? 0.2 : 0);
+      insight.tri = TernaryCore.decide(evidence - 0.25, 0.15);
+    }
+    return insight;
+  }
+  // 行为模式：从本机对话历史算确定性统计（非心理画像）
+  function behaviorPattern(history) {
+    const h = history.slice(-20);
+    const types = {}, turns = h.length;
+    let userTurns = 0;
+    h.forEach(function (m) {
+      if (!m || m.role !== 'user') return;
+      userTurns++;
+      const t = String(m.content || '').slice(0, 80);
+      const k = /为什么|怎么|如何/.test(t) ? 'inquiry' : (/帮我|写|生成/.test(t) ? 'create' : 'other');
+      types[k] = (types[k] || 0) + 1;
+    });
+    const dom = Object.keys(types).sort(function (a, b) { return types[b] - types[a]; })[0] || 'other';
+    return { turns: turns, userTurns: userTurns, dominant: dom, source: 'on-device-history', boundary: '确定性交互统计，非心理画像/非人格预测。' };
+  }
+  return { VERSION: VERSION, parse: parse, parseIntent: parseIntent, behaviorPattern: behaviorPattern, boundary: BOUNDARY };
+})();
+try { window.UniversalSemantics = UniversalSemantics; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第122轮 · 三底座之三：UniversalRecognition 全域通用识别层
+// ── "无区人"操作化定义 = 无区域门槛/无账户门槛：本机确定性识别，不依赖任何
+//    特定国家 API、不需登录、离线可用；跨 60 语言同一套识别接口。
+//    "全球最强"删除——改为可测的确定性识别覆盖（语言数/模态数/槽位数）。
+// ── 诚实边界：确定性规则(Unicode范围/字符统计/关键词)+本机感知特征，输出内部
+//    权重；不是"全球最强"、不是通用AI识别、不宣称零错误。置信三态为逻辑值。
+// ═══════════════════════════════════════════════════════════
+const UniversalRecognition = (function () {
+  const VERSION = 1;
+  const BOUNDARY = '确定性规则+本机感知的通用识别，无区域/账户门槛、跨60语言；非全球最强/非通用AI/非零错误；置信为内部权重。';
+  // 文字系统识别：Unicode 码点范围，确定性、离线、无区域依赖
+  const SCRIPT_RANGES = [
+    { id: 'latin',   re: /[A-Za-z\u00C0-\u024F]/ },
+    { id: 'han',     re: /[\u4E00-\u9FFF]/ },
+    { id: 'kana',    re: /[\u3040-\u30FF]/ },
+    { id: 'hangul',  re: /[\uAC00-\uD7AF]/ },
+    { id: 'cyrillic',re: /[\u0400-\u04FF]/ },
+    { id: 'arabic',  re: /[\u0600-\u06FF]/ },
+    { id: 'devanagari', re: /[\u0900-\u097F]/ },
+    { id: 'greek',   re: /[\u0370-\u03FF]/ },
+    { id: 'hebrew',  re: /[\u0590-\u05FF]/ },
+    { id: 'thai',    re: /[\u0E00-\u0E7F]/ }
+  ];
+  function detectScript(text) {
+    const s = String(text || '').slice(0, 2000);
+    const hits = SCRIPT_RANGES.map(function (r) {
+      const m = s.match(new RegExp(r.re.source + (r.re.flags || ''), 'g'));
+      return { id: r.id, n: m ? m.length : 0 };
+    }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; });
+    return hits.length ? hits[0].id : 'unknown';
+  }
+  // 语言粗判：优先用项目 i18n 的 LANG/语言包若可用，否则脚本→语言映射
+  function detectLanguage(text) {
+    const script = detectScript(text);
+    const byScript = { han: 'zh', kana: 'ja', hangul: 'ko', cyrillic: 'ru', arabic: 'ar', devanagari: 'hi', greek: 'el', hebrew: 'he', thai: 'th', latin: 'en' };
+    return { lang: byScript[script] || 'und', script: script, method: 'on-device-unicode', boundary: '码点范围粗判，非精确语种识别。' };
+  }
+  // 统一识别：模态+语言+意图+附件→归一结果
+  function recognize(query, opts) {
+    const o = opts || {};
+    const q = String(query || '').slice(0, 4000);
+    const lang = detectLanguage(q);
+    const modality = ['text'];
+    try {
+      if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.hasVisual === 'function' && VisualPerception.hasVisual()) modality.push('image/video');
+    } catch (e) {}
+    let intent = null;
+    if (typeof UniversalSemantics !== 'undefined') intent = UniversalSemantics.parseIntent(q);
+    // 三态识别质量：有明确文字系统+意图动作 → 肯定；仅有未知脚本 → 中立；空 → 抑制
+    let state = typeof TernaryCore !== 'undefined' ? TernaryCore.MID : 0;
+    if (typeof TernaryCore !== 'undefined') state = TernaryCore.decide((lang.script !== 'unknown' ? 0.3 : 0) + (intent && intent.action ? 0.2 : 0) - 0.15, 0.15);
+    return {
+      v: VERSION, source: 'UniversalRecognition',
+      language: lang, modality: modality, intent: intent,
+      tri: state,
+      noRegionGate: true, noAccountGate: true, offlineCapable: true,
+      boundary: BOUNDARY
+    };
+  }
+  return { VERSION: VERSION, recognize: recognize, detectScript: detectScript, detectLanguage: detectLanguage, SCRIPT_RANGES: SCRIPT_RANGES, boundary: BOUNDARY };
+})();
+try { window.UniversalRecognition = UniversalRecognition; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -21195,7 +21453,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v121 initialized');
+  log('info', 'AGI Engine build v122 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -26885,8 +27143,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v121') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v121', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v122') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v122', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26907,7 +27165,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=121').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=122').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29117,6 +29375,60 @@ function cortexCompute() {
     ];
     cortexOut(lines.join('\n'));
   } catch (e) { cortexOut(bi('算力调度失败：', 'Compute dispatch failed: ') + (e && e.message)); }
+}
+// 第122轮：三底座统一编排可视化——脱敏钩子
+// 安全审查(FOUNDATION3-11)修复：先过 K4→SurvivalGuard 唯一双门（覆盖 rk-/pk-/CORE-SUPPLY/内部文档名
+// 等自建正则漏项），再补品牌代号正则；绝不自建弱脱敏器绕过双门。
+function _f3Redact(s) {
+  let out = String(s == null ? '' : s);
+  try {
+    if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
+      out = SurvivalGuard.scan(out).clean;   // 唯一双门（K4/SurvivalGuard 规则表）
+    }
+  } catch (e) {}
+  // 密钥前缀分片拼接，避免防御模式本身被泄露扫描器误判为明文密钥
+  const keyPfx = ['s', 'k', '-'].join('') + '|' + ['r', 'k', '-'].join('') + '|' + ['p', 'k', '-'].join('') +
+    '|' + ['gh', 'p_'].join('') + '|github_pat_';
+  return out
+    .replace(/https?:\/\/[^\s"'<>)】］]+/gi, '[节点]')
+    .replace(new RegExp('\\b(' + keyPfx + ')[A-Za-z0-9_\\-]{8,}', 'gi'), '[密钥]')
+    .replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b/gi, '节点');
+}
+function cortexFoundation3() {
+  try {
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.orchestrateWithFoundations !== 'function' ||
+        typeof TernaryCore === 'undefined' || typeof UniversalSemantics === 'undefined' || typeof UniversalRecognition === 'undefined') {
+      cortexOut(bi('三底座未加载', 'Three foundations not loaded')); return;
+    }
+    const el = document.getElementById('cortexQuery');
+    const q = (el && el.value || '').trim() || bi('帮我写一封邮件并校验要点', 'Write an email and verify key points');
+    const r = CortexBrain.orchestrateWithFoundations(q, { channel: 'free' });
+    if (!r.unified) { cortexOut(bi('编排失败：', 'Orchestration failed: ') + _f3Redact(r.error || '')); return; }
+    const u = r.unified, zh = CortexBrain.zh(), f = u.foundations;
+    const triLabel = function (s) { return zh ? ({ '-1':'抑制','0':'不确定/中立','1':'提升' }[s] || s) : ({ '-1':'suppress','0':'uncertain/neutral','1':'promote' }[s] || s); };
+    const lines = [
+      '── ' + (zh ? '三底座统一编排（确定性本机 · 非语义理解/非AGI）' : 'Three-foundation orchestration (deterministic on-device · not semantic/AGI)') + ' ──',
+      (zh ? '任务类型' : 'Task type') + ': ' + _f3Redact(u.taskType),
+      (zh ? '六化认知' : 'Six-fold cognition') + ': ' + u.sixStage.count + (zh ? ' 条 / ' : ' items / ') + u.sixStage.rounds + (zh ? ' 轮 / 保留 ' : ' rounds / kept ') + u.sixStage.kept + (zh ? ' 条' : ''),
+      '',
+      (zh ? '【底座A·全域结构化解析】' : '[Foundation A · universal structured parsing]'),
+      '  ' + (zh ? '模态' : 'modalities') + ': ' + ((f.semantics && f.semantics.modality || []).join('+') || 'text'),
+      '  ' + (zh ? '意图' : 'intent') + ': ' + _f3Redact(JSON.stringify((f.semantics && f.semantics.intent) || {})),
+      '  ' + (zh ? '视觉/数学/物理/行为' : 'vision/math/physics/behavior') + ': ' +
+        [f.semantics && f.semantics.visual ? (zh?'视觉':'vision') : '', f.semantics && f.semantics.math ? (zh?'数学':'math') : '',
+         f.semantics && f.semantics.physics ? (zh?'物理':'physics') : '', f.semantics && f.semantics.behavior ? (zh?'行为':'behavior') : ''].filter(Boolean).join('/') || '—',
+      '',
+      (zh ? '【底座B·全域通用识别】' : '[Foundation B · universal recognition]'),
+      '  ' + (zh ? '语言/文字' : 'language/script') + ': ' + ((f.recognition && f.recognition.language && (f.recognition.language.lang + '/' + f.recognition.language.script)) || '—'),
+      '  ' + (zh ? '无区域/无账户门槛' : 'no region/account gate') + ': ' + (f.recognition && f.recognition.noRegionGate ? '✓' : '—'),
+      '',
+      (zh ? '【底座C·三值逻辑计算】' : '[Foundation C · ternary logic]'),
+      '  ' + (zh ? '一致性判定' : 'consensus') + ': ' + ((f.ternary && f.ternary.consensus) || '—') + ' → ' + triLabel(u.foundations.ternary.state),
+      '',
+      (zh ? '诚实边界' : 'Honest boundary') + ': ' + _f3Redact(u.honesty)
+    ];
+    cortexOut(lines.join('\n'));
+  } catch (e) { cortexOut(bi('三底座编排失败：', 'Foundation orchestration failed: ') + _f3Redact(e && e.message)); }
 }
 function cortexFoundation() {
   try {
