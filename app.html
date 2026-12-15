@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v136
+    AGI Engine · build v137
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v136</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v137</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -9668,6 +9668,44 @@ const HyperMem = {
     const slim = { v: 1, bins: S.bins, edges: S.edges.slice(-120), stats: S.stats, origin: S.origin };
     try { StoreX.save(HYPERMEM_KEY, slim).catch(function () {}); } catch (e) {}
     try { localStorage.setItem(HYPERMEM_KEY, JSON.stringify(slim)); } catch (e) {}
+  },
+  // 第137轮 · 09号名实兑现：从本机恢复持久化的轻量骨架，修复"存了但跨会话接不上"的记忆断裂。
+  // 只恢复骨架/术语/实体/风格/超边，正文仍由 relayArchive + LongContext 负责（origin 与正文分离）。
+  // fail-closed：版本/结构不合法一律返回 null，绝不把坏数据当成有效记忆注入。
+  load: function () {
+    let slim = null;
+    try {
+      const raw = localStorage.getItem(HYPERMEM_KEY);
+      if (raw) slim = JSON.parse(raw);
+    } catch (e) { slim = null; }
+    if (!slim || typeof slim !== 'object') return null;
+    if (slim.v !== 1) return null;                       // 版本不符 → 不恢复
+    if (!slim.bins || typeof slim.bins !== 'object') return null;
+    if (!Array.isArray(slim.edges) && !(slim.bins && Array.isArray(slim.bins.outline))) return null;
+    if (!slim.stats || typeof slim.stats !== 'object') return null;
+    // 重建合法 S：补 recent（persist 未存滚动窗口）、规整各分仓，拒绝结构性坏数据
+    const b = slim.bins, st = slim.stats || {};
+    const isObj = function (x) { return x && typeof x === 'object' && !Array.isArray(x); };
+    const S = {
+      v: 1,
+      origin: String(slim.origin || '').slice(0, 4000),
+      bins: {
+        outline: Array.isArray(b.outline) ? b.outline.slice(-400) : [],
+        glossary: isObj(b.glossary) ? b.glossary : {},
+        entities: isObj(b.entities) ? b.entities : {},
+        style: isObj(b.style) ? b.style : null
+      },
+      edges: Array.isArray(slim.edges) ? slim.edges.slice(-120) : [],
+      recent: '',  // 正文滚动窗口不持久化，正文走 relayArchive/LongContext
+      stats: {
+        segs: Math.max(0, Number(st.segs) || 0),
+        repeatsBlocked: Math.max(0, Number(st.repeatsBlocked) || 0),
+        modelSwitches: Math.max(0, Number(st.modelSwitches) || 0),
+        lastFamily: String(st.lastFamily || '')
+      },
+      _restored: true
+    };
+    return S;
   }
 };
 
@@ -20455,7 +20493,13 @@ async function relayGenerate(opt) {
     longContext: channels.some(function (c) { return c.tier === 'byok' || c.tier === 'custom'; }),
     segments: 0,
     // 第58轮：动态超图记忆仓——分仓骨架/术语/实体 + 超边，跨模型续写不丢记忆、不重复
-    mem: (typeof HyperMem !== 'undefined') ? HyperMem.newSession((opt && opt.origin) || '', seed) : null
+    // 第137轮·09号名实兑现：长文续写任务（endless+seed）优先恢复上次 persist 的骨架，
+    // 让术语/实体/风格指纹/超边跨会话延续（修复"存了但接不上"）；普通问答仍 newSession 避免串味。
+    mem: (typeof HyperMem !== 'undefined')
+      ? ((endless && seed && typeof HyperMem.load === 'function')
+          ? (HyperMem.load() || HyperMem.newSession((opt && opt.origin) || '', seed))
+          : HyperMem.newSession((opt && opt.origin) || '', seed))
+      : null
   };
   // 第121轮·大脑统一调动算力：由 CortexBrain 的任务画像驱动算力超图，产出有序调度链。
   // 六化负责"想"(perceive)，dispatchCompute 负责"做"(选道)；两者职责分离。
@@ -23360,7 +23404,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v136 initialized');
+  log('info', 'AGI Engine build v137 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29082,8 +29126,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v136') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v136', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v137') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v137', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29104,7 +29148,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=136').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=137').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
