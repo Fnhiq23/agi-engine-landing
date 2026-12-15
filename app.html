@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v141
+    AGI Engine · build v142
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v141</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v142</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6032,6 +6032,15 @@ var qrcode = function() {
           </div>
           <div id="govLongVerifyResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
           <div id="govLongWarmResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;"></div>
+        </div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="能力账本与宣称核验|Capability ledger & claim audit">能力账本与宣称核验</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="运行时自省本机真实存在的能力模块；逐条核验对外宣称是否有代码支撑(verified/partial/unbacked)。探针只证明符号存在,不等于功能完整或已验证正确;verified≠质量保证。本机同步、零网络、只读、不碰对话主链。|Runtime introspection of abilities actually present on-device; audits each public claim for code backing (verified/partial/unbacked). Probes only prove symbols exist, not full/verified function; verified≠quality guarantee. On-device, zero network, read-only, no chat-chain changes.">运行时自省本机真实能力，逐条核验对外宣称是否有代码支撑（verified/partial/unbacked）。<strong>探针只证明符号存在，不等于功能完整或已验证正确</strong>；本机同步、零网络、只读、不碰对话主链。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="govCapabilityLedger()" data-bi="◎ 生成能力账本|◎ Build capability ledger">◎ 生成能力账本</button>
+            <button class="btn btn-secondary btn-sm" onclick="govClaimAudit()" data-bi="✓ 核验对外宣称|✓ Audit public claims">✓ 核验对外宣称</button>
+          </div>
+          <div id="govLedgerResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
@@ -15420,6 +15429,107 @@ const BrainBus = {
 };
 try { window.BrainBus = BrainBus; } catch (e) {}
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 第142轮 · 机器可核验能力账本 + 宣称-代码一致性审计
+// 目的（宪法6 不虚构能力 / 宪法3 诚实优先）：十一批升级后能力众多，易累积"宣称 > 代码事实"落差。
+//   本模块把"能力"变成运行时可查询、可核验的代码事实——不是又一份手写宣传文档。
+// 诚实边界（宪法7.4 目标≠现状）：
+//   · 探针只证明"实现符号存在"，不等于功能完整可用/已验证正确；verified ≠ 质量保证。
+//   · 负向宣称（无服务端存储/零网络）用架构声明 + 静态检查，运行时无法穷尽证明。
+//   · 全部本机同步计算、零网络、只读，不碰对话主链、不注入 prompt。
+// ═══════════════════════════════════════════════════════════════════════════
+const CapabilityLedger = (function () {
+  const SCHEMA = 'agi-capability-ledger/1';
+  // 全局词法绑定探测：顶层 const 与 window 属性都能探到；不触发 getter 副作用之外的东西。
+  function probe(expr) {
+    try { return !!Function('"use strict";try{return (' + expr + ')}catch(e){return false}')(); }
+    catch (e) { return false; }
+  }
+  // 能力源清单：模块 → 实现探针表达式 + honest 边界。只登记"代码里真实存在"的源。
+  const SOURCES = [
+    { id:'brain',        label:{zh:'统一大脑六化编排', en:'Unified brain (6-fold)'},        probe:'typeof CortexBrain!=="undefined" && CortexBrain.STAGES.length===6', boundary:'规则式本机编排；权重非真理概率；非语义AGI' },
+    { id:'bus',          label:{zh:'大脑能力总线', en:'Brain bus'},                          probe:'typeof BrainBus!=="undefined" && Array.isArray(BrainBus.SOURCES)', boundary:'本机排序权重，非真理概率' },
+    { id:'knowledge',    label:{zh:'知识超图', en:'Knowledge hypergraph'},                   probe:'typeof HyperPool!=="undefined" && typeof HyperPool.stats==="function"', boundary:'静态编入元数据；非联网检索' },
+    { id:'semantic',     label:{zh:'词法语义召回', en:'Lexical semantic recall'},            probe:'typeof UniversalSemantics!=="undefined"', boundary:'词法+结构启发式，非 embedding/语义理解' },
+    { id:'reasoning',    label:{zh:'六大推理引擎', en:'Six reasoning engines'},             probe:'typeof ReasoningEngine!=="undefined" && typeof ReasoningEngine.stats==="function"', boundary:'确定性规则；非定理证明/非因果发现' },
+    { id:'neural',       label:{zh:'神经引擎', en:'Neural engine'},                          probe:'typeof NeuralEngine!=="undefined" && typeof NeuralEngine.stats==="function"', boundary:'数值/图算法，非生物神经网络' },
+    { id:'cognition',    label:{zh:'三底座定量引擎', en:'Cognition base (3 engines)'},       probe:'typeof CognitionBase!=="undefined" && typeof CognitionBase.stats==="function"', boundary:'拟合公式是经验候选非定理；非物理发现' },
+    { id:'skillmesh',    label:{zh:'技能动态超图', en:'Skill hypergraph'},                   probe:'typeof SkillMesh!=="undefined" && typeof SkillMesh.stats==="function"', boundary:'模板组合目录，非独立已验证能力' },
+    { id:'skillrouter',  label:{zh:'技能智能路由', en:'Skill router'},                      probe:'typeof SkillRouter!=="undefined"', boundary:'词法+结构映射，非LLM语义理解' },
+    { id:'multimodal',   label:{zh:'多模态本机感知', en:'On-device multimodal sense'},      probe:'typeof MultiModal!=="undefined" && typeof MultiModal.stats==="function"', boundary:'像素统计/帧差，非语义视觉理解' },
+    { id:'asset',        label:{zh:'本机产物工厂', en:'On-device asset foundry'},           probe:'typeof AssetFoundry!=="undefined" && typeof AssetFoundry.stats==="function"', boundary:'确定性算子，非AI绘画/文生视频' },
+    { id:'research',     label:{zh:'论文知识内核', en:'Research corpus'},                   probe:'typeof ResearchCorpus!=="undefined"', boundary:'公开元数据静态编入；运行时零网络' },
+    { id:'evolution',    label:{zh:'认知迭代进化', en:'Cognitive evolution'},               probe:'typeof CognitiveEvolution!=="undefined"', boundary:'确定性迭代复用，非自主进化/自我训练' },
+    { id:'vault',        label:{zh:'本机加密金库', en:'Local encrypted vault'},             probe:'typeof SecureVault!=="undefined"', boundary:'AES-256-GCM 导出；工作正文本机明文；口令丢失不可找回' },
+    { id:'soul',         label:{zh:'身份层 SOUL/IDENTITY/USER', en:'Identity layer'},       probe:'typeof SoulWeave!=="undefined" && typeof SoulWeave.stats==="function"', boundary:'本机身份数据，非数字人/非人格克隆' },
+    { id:'stylometry',   label:{zh:'本机文体指纹', en:'On-device stylometry'},              probe:'typeof SoulWeave!=="undefined"', boundary:'统计对齐，非共情/非语义' },
+    { id:'kernel-trust', label:{zh:'诚信内核', en:'Trust kernel'},                          probe:'typeof TrustKernel!=="undefined" && typeof TrustKernel.status==="function"', boundary:'三态门控，非真理判定' },
+    { id:'kernel-surv',  label:{zh:'生存红线守卫', en:'Survival guard'},                     probe:'typeof SurvivalGuard!=="undefined" && typeof SurvivalGuard.selftest==="function"', boundary:'确定性红线扫描' },
+    { id:'chain',        label:{zh:'创世锚点链', en:'Genesis chain'},                       probe:'typeof ChainKernel!=="undefined" && typeof ChainKernel.stats==="function"', boundary:'确定性哈希链，非区块链' },
+    { id:'longcontext',  label:{zh:'长文分片+预热', en:'Long context + warm index'},        probe:'typeof LongContext!=="undefined" && typeof LongContext.store.warm==="function"', boundary:'词法+近因启发式；预热有界非全量；非语义' },
+    { id:'memory-erasure', label:{zh:'跨存储统一擦除', en:'Unified erasure'},               probe:'typeof MemoryErasure!=="undefined"', boundary:'本机各层归零；不含已导出文件/浏览器缓存' },
+    { id:'profile',      label:{zh:'跨会话画像视图', en:'Profile view'},                    probe:'typeof ProfileView!=="undefined"', boundary:'默认关/只读聚合/不注入对话；非AI画像' },
+    { id:'i18n',         label:{zh:'多语言', en:'Multi-language'},                          probe:'typeof I18N!=="undefined" && Object.keys(I18N).length>=10', boundary:'本机词条映射，非实时翻译模型' },
+    { id:'xp',           label:{zh:'游戏化成就', en:'Gamification'},                        probe:'typeof XP!=="undefined" && typeof GAME!=="undefined"', boundary:'本机进度，无服务端结算' }
+  ];
+
+  // 对外宣称 → 代码探针映射表（JSON-LD featureList 逐条）。
+  // 每条 claim 绑定全部必须满足的探针；判定 verified(全通过)/partial(部分)/unbacked(全失败)。
+  // 负向宣称（no server chat storage）用 architecture 类，标注"静态架构声明，非运行时可穷尽证明"。
+  const CLAIMS = [
+    { id:'byok',        text:'Bring your own LLM API key (BYOK)', probes:['typeof MODEL_POOL!=="undefined"','typeof RELAY_PRESETS!=="undefined"'] },
+    { id:'encrypted',   text:'Optional AES-256-GCM encrypted backup export with PBKDF2', probes:['typeof SecureVault!=="undefined"','typeof exportMemories==="function"'] },
+    { id:'local',       text:'Runs locally in the browser; no server-side chat storage', kind:'architecture', probes:['document.querySelector(\'link[rel=manifest]\')!==null'], note:'静态架构声明：工作正文本机存储；运行时无法穷尽证明"无服务端存储"' },
+    { id:'pwa',         text:'Installable Progressive Web App (PWA)', probes:['typeof navigator!=="undefined" && !!navigator.serviceWorker','document.querySelector(\'link[rel=manifest]\')!==null'] },
+    { id:'langs',       text:'60 languages', probes:['typeof I18N!=="undefined" && Object.keys(I18N).length>=60'], note:'诚实核验：本机 I18N 实际词条语言数 < 60（以快照 realCount 为准）；对外"60语言"为路线目标，非当前兑现——如实标为不实支撑。' },
+    { id:'export',      text:'Export memories as JSON or encrypted backup', probes:['typeof exportMemories==="function"'] },
+    { id:'identity',    text:'Local-first identity layer (SOUL / IDENTITY / USER)', probes:['typeof SoulWeave!=="undefined" && typeof SoulWeave.stats==="function"'] },
+    { id:'stylometry',  text:'On-device stylometry-based writing-tone alignment', probes:['typeof SoulWeave!=="undefined"'] },
+    { id:'labels',      text:'Built-in content labels (export metadata)', probes:['typeof idContentId==="function"'] },
+    { id:'gamification',text:'Gamification and achievements', probes:['typeof XP!=="undefined"','typeof GAME!=="undefined"'] },
+    { id:'referral',    text:'Referral rewards', probes:['document.getElementById(\'referralCode\')!==null'], note:'UI 存在；实际订阅结算依赖维护侧服务端，本机运行时不可验证' }
+  ];
+
+  function collect() {
+    const lang = (typeof bi==='function')
+      ? function(zh,en){ return bi(zh,en); }
+      : function(zh,en){ return /^zh/i.test(String(typeof AGI_LANG!=='undefined'?AGI_LANG:''))?zh:en; };
+    return SOURCES.map(function (s) {
+      return { id:s.id, label:s.label, present:probe(s.probe), honest:s.boundary };
+    });
+  }
+  function audit() {
+    return CLAIMS.map(function (c) {
+      const hits = c.probes.map(function (p) { return probe(p); });
+      const passed = hits.filter(Boolean).length;
+      const verdict = passed === c.probes.length ? 'verified' : (passed > 0 ? 'partial' : 'unbacked');
+      const row = { id:c.id, claim:c.text, verdict:verdict, probesPassed:passed, probesTotal:c.probes.length,
+                    kind:c.kind||'symbol', note:c.note||'' };
+      // 数字宣称附运行时实测值，让"60语言"这类落差可核验（不是口头判断）
+      if (c.id==='langs' && typeof I18N!=='undefined') row.realCount = Object.keys(I18N).length;
+      if (c.id==='langs' && typeof I18N!=='undefined') row.claimedCount = 60;
+      return row;
+    });
+  }
+  function snapshot() {
+    const caps = collect(), claims = audit();
+    const by = { verified:0, partial:0, unbacked:0 };
+    claims.forEach(function (c) { by[c.verdict] = (by[c.verdict]||0)+1; });
+    return {
+      schema:SCHEMA, at:Date.now(),
+      localOnly:true, network:0, readOnly:true, touchesChatChain:false,
+      capabilities:{ total:caps.length, present:caps.filter(function(c){return c.present;}).length, items:caps },
+      claims:{ total:claims.length, verdicts:by, items:claims },
+      boundary:'探针只证明实现符号存在，verified≠功能完整/已验证正确；负向宣称(零网络/无服务端存储)为架构声明非运行时穷尽证明；本机同步只读、零网络、不碰主链、不注入prompt。'
+    };
+  }
+  function exportSnapshot() {
+    try { return JSON.stringify(snapshot(), null, 2); } catch (e) { return null; }
+  }
+  return { SCHEMA, SOURCES:SOURCES.map(function(s){return s.id;}), probe, collect, audit, snapshot, exportSnapshot };
+})();
+try { window.CapabilityLedger = CapabilityLedger; } catch (e) {}
+
 
 // ═══════════════════════════════════════════════════════════
 // 第92轮 · CortexBrain 统一大脑模型（六化编排中枢）
@@ -23722,7 +23832,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v141 initialized');
+  log('info', 'AGI Engine build v142 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29585,8 +29695,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v141') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v141', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v142') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v142', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29607,7 +29717,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=141').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=142').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -30091,6 +30201,40 @@ function govLongContextWarm() {
   }).catch(function (e) {
     box.textContent = '预热出错：' + String(e && e.message || e);
   });
+}
+
+// 第142轮：能力账本 UI 驱动（同步只读，不碰主链）
+function govCapabilityLedger() {
+  const box = document.getElementById('govLedgerResult');
+  if (!box) return;
+  if (typeof CapabilityLedger === 'undefined') { box.textContent = '能力账本不可用。'; return; }
+  try {
+    const s = CapabilityLedger.snapshot();
+    const present = s.capabilities.present + '/' + s.capabilities.total;
+    const v = s.claims.verdicts;
+    const items = s.capabilities.items.filter(function (c) { return c.present; })
+      .map(function (c) { return esc((typeof bi==='function'?bi(c.label.zh,c.label.en):c.label.en)); });
+    box.innerHTML = '<span style="color:var(--grn);">能力账本 ' + esc(s.schema) + '</span> · 在场 ' + esc(present) +
+      ' · 宣称核验 verified ' + (v.verified||0) + ' / partial ' + (v.partial||0) + ' / unbacked ' + (v.unbacked||0) +
+      '<br><span style="color:var(--muted);">' + esc(items.join(' · ')) + '</span>' +
+      '<br><span style="color:var(--muted);">' + esc(s.boundary) + '</span>';
+  } catch (e) { box.textContent = '账本生成出错：' + String(e && e.message || e); }
+}
+
+// 第142轮：宣称-代码一致性审计 UI 驱动
+function govClaimAudit() {
+  const box = document.getElementById('govLedgerResult');
+  if (!box) return;
+  if (typeof CapabilityLedger === 'undefined') { box.textContent = '能力账本不可用。'; return; }
+  try {
+    const a = CapabilityLedger.audit();
+    const color = { verified:'var(--grn)', partial:'var(--amb)', unbacked:'var(--red,#e05252)' };
+    box.innerHTML = '<span style="font-weight:600;">对外宣称 → 代码支撑</span><br>' + a.map(function (c) {
+      return '<span style="color:' + color[c.verdict] + ';">[' + c.verdict.toUpperCase() + ']</span> ' +
+        esc(c.claim) + ' <span style="color:var(--muted);">(' + c.probesPassed + '/' + c.probesTotal + ')' +
+        (c.note ? ' — ' + esc(c.note) : '') + '</span>';
+    }).join('<br>') + '<br><span style="color:var(--muted);">探针只证明实现符号存在，verified≠质量保证；本机同步只读、零网络。</span>';
+  } catch (e) { box.textContent = '审计出错：' + String(e && e.message || e); }
 }
 
 function govRenderMemoryGovernance() {
