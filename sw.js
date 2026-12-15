@@ -113,9 +113,10 @@
      *       v142：机器可核验能力账本+宣称-代码一致性审计(十一批收口):十一批升级后能力众多易累积"宣称>代码事实"落差(宪法6/3);新增CapabilityLedger——collect()运行时自省24个能力源(模块+方法探针),audit()对JSON-LD featureList 11条宣称逐条跑运行时探针判verified/partial/unbacked,snapshot/exportSnapshot可查询导出;探针只证明符号存在≠功能完整/已验证(verified≠质量保证),负向宣称(零网络/无服务端存储)为架构声明非运行时穷尽证明;本机同步只读/零网络/不碰对话主链/不注入prompt;UI加"生成能力账本/核验对外宣称"两按钮。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
      *       v143：修正v142审计假阴性(用户"落地60种言"触发实测):查明60语言早已完整落地——LANG_META=60/ALL_LANGS=60/I18N 14门完整474条+I18N_EXTRA 46门核心译文+getDict全覆盖(14+46英文兜底)/菜单CORE14+MORE46/RTL/切换实测通过;v142探针只数Object.keys(I18N)=14漏算I18N_EXTRA与LANG_META,误判"60 languages"为unbacked(假阴性),污蔑已实现能力。现修正langs探针=ALL_LANGS>=60+I18N_EXTRA>=46+getDict全覆盖,realCount改报真实构成(core14/extra46/coverage60),i18n能力源探针同步。诚实性双向:既不夸大也不冤枉,审计工具自身错误也要纠正。JSON-LD宣称本就正确无需改。STAGES=6/三硬护栏/零网络/不碰主链不变。
      *       v144：本能层InstinctLayer(以第一性原理构建):底层逻辑=生命维持低熵稳态耗散结构(dS≥0/S<S_crit),本能=进化预装先验策略π*(ESS最大化适合度),自由能原理(Friston)统一为最小自由能动作;贝叶斯大脑零样本(data=∅)后验退化为先验→本能直接决定动作→未训练任务也能保底服务。六公理A1-A6→六原语(自保/经济/延续/趋避/归属/探索秩序),通用信号零样本提取+占优仲裁,零命中给诚实保底底座;复用K4+SurvivalGuard双门不自造守卫;CortexBrain.run加PRE-STAGE旁路字段instinct/instinctBaseline,有命中主链行为完全不变、STAGES仍6;UI"评估本能反应"。诚实边界:确定性功能类比非生物本能/意识/学习,只保行为底座普适性不保领域正确性,零样本不编造。零网络/三硬护栏不变。
+     *       v145：仿生脑层BiomimeticBrainLayer(第一性原理):总纲=智能是开放耗散系统在能量约束下经多尺度结构化表征对感知做预测-行动闭环,以全局广播协调专化模块使自由能/熵增最小化;主方程argmin<−ln p(o|do(a))+λE+μH(q)−νI_global>,s.t.S<S_crit。15维度(7功能感知认知推理储存计算通信行动+5结构元数据切片原子组织+3全局全局涌现意识功能信号)映射已有确定性模块(复用不重造,探针验真);scan全维度画像/serviceFloor泛化骨架/consciousnessSignals严格诚实(主观体验none-claimed,不宣称意识或涌现,宪法3/6);CortexBrain加PRE-STAGE旁路字段biomimetic,不改STAGES=6/text;UI全维度扫描+泛化骨架。仿生结构映射/功能类比非真实意识/涌现,零网络/三硬护栏不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v144';
+const CACHE = 'agi-engine-v145';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

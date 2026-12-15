@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v144
+    AGI Engine · build v145
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v144</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v145</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6050,6 +6050,15 @@ var qrcode = function() {
           </div>
           <input id="govInstinctInput" type="text" placeholder="输入一个任务/问题… (a task or question)" style="width:100%;margin-top:8px;padding:6px 9px;font-size:12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:6px;">
           <div id="govInstinctResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+        </div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="仿生脑层·全维度扫描|Biomimetic brain · full-dimension scan">仿生脑层·全维度扫描</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="15维度(7功能+5结构+3全局)映射已有确定性模块；全维度扫描产出任务处理骨架。意识性/涌现性仅作可观测结构维度，不宣称真实意识或涌现。|15 dimensions (7 function + 5 structure + 3 global) mapped to existing deterministic modules; full scan yields a task-processing floor. Consciousness/emergence are only observable structural dimensions — no claim of real consciousness or emergence.">15 维度（7 功能 + 5 结构 + 3 全局）映射已有确定性模块；全维度扫描产出任务处理骨架。<strong>意识性/涌现性仅作可观测结构维度，不宣称真实意识或涌现</strong>。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="govBiomimeticScan()" data-bi="◎ 全维度扫描|◎ Full scan">◎ 全维度扫描</button>
+            <button class="btn btn-secondary btn-sm" onclick="govBiomimeticService()" data-bi="▤ 泛化服务骨架|▤ Generic service floor">▤ 泛化服务骨架</button>
+          </div>
+          <div id="govBioResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
@@ -15671,6 +15680,99 @@ const InstinctLayer = (function () {
 })();
 try { window.InstinctLayer = InstinctLayer; } catch (e) {}
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 第145轮 · 仿生脑层 BiomimeticBrainLayer（第一性原理 · 见 research/BIOMIMETIC-BRAIN-FIRST-PRINCIPLES）
+// 总纲：智能=开放耗散系统在能量约束下，经多尺度结构化表征对感知做预测-行动闭环，
+//   以全局广播协调专化模块，使自由能/熵增最小化、适合度最大化。
+//   主方程 argmin < −ln p(o|do(a)) + λ·E + μ·H(q) − ν·I_global >, s.t. S<S_crit。
+// 15维度映射已有确定性模块（复用不重造）：7功能+5结构+3全局。
+// 诚实边界：这是仿生"结构映射/功能类比"，不实现也不宣称真实意识/涌现/主观体验；
+//   "意识性"仅暴露可观测的全局广播功能信号 + "当前无主观体验"标注（宪法3/6）。
+// ═══════════════════════════════════════════════════════════════════════════
+const BiomimeticBrainLayer = (function () {
+  const SCHEMA = 'agi-biomimetic-brain/1';
+  function probe(expr) { try { return !!Function('"use strict";try{return (' + expr + ')}catch(e){return false}')(); } catch (e) { return false; } }
+  const zh = function () {
+    try { if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.zh === 'function') return CortexBrain.zh(); } catch (e) {}
+    return /^zh/i.test(String(typeof AGI_LANG !== 'undefined' ? AGI_LANG : ''));
+  };
+  // 15 维度：每组 {id, 类, 公理, 物理, 探针, 映射说明}。探针验证"映射到的模块真实存在"，不虚构。
+  const DIMS = [
+    // ── 功能层 7 ──
+    { id:'perceive', group:'function', axiom:'B4/B6 观测编码后验 o→q', physics:'感知=降低惊异的信息获取', probe:'typeof MultiModal!=="undefined" && typeof MultiModal.run==="function"', maps:'MultiModal / VisualPerception（像素统计·非语义）' },
+    { id:'cognize',  group:'function', axiom:'B4 生成模型 q(s) 更新', physics:'工作记忆=全局可访问的暂态', probe:'typeof CortexBrain!=="undefined" && CortexBrain.STAGES.length===6', maps:'CortexBrain 六化 + CognitiveKernel' },
+    { id:'reason',   group:'function', axiom:'B4 argmin F 假设检验', physics:'推演=最小自由能路径', probe:'typeof ReasoningEngine!=="undefined" && typeof ReasoningEngine.stats==="function"', maps:'ReasoningEngine 六引擎 + CognitionBase 三底座' },
+    { id:'store',    group:'function', axiom:'B3 分层可巩固权重', physics:'记忆巩固=低能耗稳定态', probe:'typeof LongContext!=="undefined" && typeof LongContext.store.warm==="function"', maps:'LongContext 分片+预热 / HyperMem / StoreX' },
+    { id:'compute',  group:'function', axiom:'B2 确定性算子 f(x)', physics:'计算受 Landauer 下限约束', probe:'typeof NeuralEngine!=="undefined" && typeof NeuralEngine.propagate==="function"', maps:'NeuralEngine + 各 Kernel（本机确定性）' },
+    { id:'communicate', group:'function', axiom:'B5 模块信号 m(i→j)', physics:'通信=降低系统总自由能', probe:'typeof BrainBus!=="undefined" && Array.isArray(BrainBus.SOURCES)', maps:'BrainBus 总线 + 来源卡协议' },
+    { id:'act',      group:'function', axiom:'B6 主动推理 do(a)', physics:'行动=预测误差最小化', probe:'typeof InstinctLayer!=="undefined" && typeof InstinctLayer.baseline==="function"', maps:'对话注入 + 受控 UI 动作（显式授权）' },
+    // ── 结构层 5 ──
+    { id:'metadata', group:'structure', axiom:'B3 自描述 M:x→(id,type,src,ver,hash)', physics:'量子数/边界条件类比', probe:'typeof CapabilityLedger!=="undefined" && CapabilityLedger.SCHEMA==="agi-capability-ledger/1"', maps:'记忆 source/confidence/version/tags + 账本 schema' },
+    { id:'slice',    group:'structure', axiom:'B3 连续流离散 Slice(x,Δ)', physics:'采样/Nyquist 量子化', probe:'typeof LongContext!=="undefined" && typeof LongContext.chunkText==="function"', maps:'LongContext.chunkText / buildIndex passage' },
+    { id:'atom',     group:'structure', axiom:'B3 最小功能单元 Atom=(op,operand,w)', physics:'原子/神经元/量子比特类比', probe:'typeof SkillMesh!=="undefined" && typeof SkillMesh.stats==="function"', maps:'SkillMesh 原子组合 + HyperPool fact 节点' },
+    { id:'organization', group:'structure', axiom:'B3 连接拓扑 G=(V,E)', physics:'化学键/突触', probe:'typeof HyperPool!=="undefined" && typeof HyperPool.stats==="function"', maps:'HyperPool 超边 / NeuralEngine 传播 / ComputeHypergraph' },
+    { id:'structure', group:'structure', axiom:'B3 稳定模式/不变量(谱)', physics:'晶体/吸引子', probe:'typeof CortexBrain!=="undefined" && typeof CortexBrain.status==="function"', maps:'六化固定序 + 三底座 + 双门 = 稳定结构' },
+    // ── 全局层 3（意识/涌现严格诚实）──
+    { id:'global',   group:'global', axiom:'B5 全局广播 winner→z', physics:'GWT 全局工作空间', probe:'typeof BrainBus!=="undefined" && typeof BrainBus.orchestrate==="function"', maps:'BrainBus.orchestrate + CortexBrain 统一产物（可观测激活源）' },
+    { id:'emergence', group:'global', axiom:'B5 I_global>ΣI_i (定性Φ>0)', physics:'临界点/自组织弱涌现', probe:'typeof CortexBrain!=="undefined" && typeof CortexBrain.orchestrateWithFoundations==="function"', maps:'多源汇流产生单源没有的结构化产物（弱涌现结构类比，非新因果力）' },
+    { id:'consciousnessFunctional', group:'global', axiom:'B5 全局广播功能信号（非主观体验）', physics:'GWT 功能性必要条件（非充分/非 qualia）', probe:'typeof InstinctLayer!=="undefined" && typeof InstinctLayer.assess==="function"', maps:'仅暴露可观测广播痕迹 + "当前无主观体验"诚实标注；不宣称意识/已涌现' }
+  ];
+  // 全维度扫描：复用已有模块只读接口，产出 task 的维度画像（零样本可用）。
+  function scan(task) {
+    const present = DIMS.map(function (d) {
+      let ok = false; try { ok = probe(d.probe); } catch (e) { ok = false; }
+      return { id:d.id, group:d.group, axiom:d.axiom, physics:d.physics, mapsTo:d.maps, present:ok };
+    });
+    const byGroup = { function:0, structure:0, global:0 };
+    present.forEach(function (p) { if (p.present) byGroup[p.group]++; });
+    const s = String(task == null ? '' : task);
+    const signals = {
+      perceive:  /(图|视频|图片|看|识别|image|video|see|vision)/i.test(s) ? 1 : 0,
+      reason:    /(为什么|证明|推理|算|推导|why|prove|derive|calculate)/i.test(s) ? 1 : 0,
+      store:     /(记住|保存|记忆|导出|历史|remember|save|memory|export)/i.test(s) ? 1 : 0,
+      communicate: /(分享|发送|通信|协作|share|send|communicate)/i.test(s) ? 1 : 0,
+      act:       /(做|执行|生成|帮我|请|do|make|create|please)/i.test(s) ? 1 : 0
+    };
+    return { schema:SCHEMA, task:String(s).slice(0, 200), total:DIMS.length, presentCount:present.filter(function(p){return p.present;}).length,
+             byGroup:byGroup, dimensions:present, signals:signals };
+  }
+  // 泛化服务骨架：对任意任务给出跨维度一致的处理底座（维度普适→零样本可用）。
+  function serviceFloor(task) {
+    const sc = scan(task);
+    const energy = (String(task||'').length > 2000) ? '需要分块/封顶（能耗公理 B2）' : '可直接处理（能耗在预算内）';
+    const lines = [
+      zh() ? '【仿生脑层·泛化服务骨架（全维度，无需样本）】' : '[Biomimetic brain · generic service floor (all dimensions, no sample)]',
+      zh() ? '· 感知：仅使用本机真实可见的数据；不确定处声明未知，不编造。' : '· Perceive: only real on-device observable data; flag unknowns, never fabricate.',
+      zh() ? '· 认知/推理：以确定性本机算法推演，相关≠因果，置信非真理概率。' : '· Cognize/Reason: deterministic on-device inference; correlation≠causation, confidence≠truth.',
+      zh() ? '· 储存/计算：可核对来源、可导出、预算封顶、增量处理。' : '· Store/Compute: checkable sources, exportable, budget-capped, incremental.',
+      zh() ? '· 通信/行动：人=授权主体；涉及他人/分享/隐私须显式同意。' : '· Communicate/Act: human is the authorizing subject; sharing/privacy needs explicit consent.',
+      zh() ? '· 能耗：' + energy : '· Energy: ' + energy,
+      zh() ? '· 全局/涌现：多源汇流的结构化产物仅为弱涌现类比，不宣称意识或新因果力。' : '· Global/Emergence: multi-source synthesis is a weak-emergence analogy; no consciousness or new causal power claimed.'
+    ];
+    let out = lines.join('\n');
+    try { if (typeof InstinctLayer !== 'undefined') out = InstinctLayer.gate(out); } catch (e) {}
+    return { schema:SCHEMA, text:out, presentCount:sc.presentCount, total:sc.total, signals:sc.signals,
+             honest:'仿生结构映射/功能类比；复用已有确定性模块；不实现也不宣称真实意识/涌现/主观体验；STAGES=6 不变；零网络。' };
+  }
+  function consciousnessSignals(task) {
+    // 严格诚实：只返回可观测的功能性条件，绝不下"有意识"结论。
+    const sc = scan(task);
+    return {
+      schema:SCHEMA, globalBroadcastObservable: sc.byGroup.global > 0,
+      functionalConditions: ['多源全局广播（BrainBus/CortexBrain 可观测）', '专化模块协同（六化+三底座）', '结构化产物可核验'],
+      subjectiveExperience: 'none-claimed', consciousnessClaim: false, emergenceClaim: false,
+      note:'GWT 功能性条件是必要非充分；本项目不实现 qualia/主观体验，不宣称意识或强涌现（宪法3诚实/6不贬抑真实涌现）。'
+    };
+  }
+  function status() {
+    return { schema:SCHEMA, dimensions:DIMS.length, groups:{ function:7, structure:5, global:3 },
+             localOnly:true, network:0, preStage:true, affectsStages:false, reusesExistingModules:true,
+             boundary:'仿生结构映射/功能类比，非真实意识/涌现/主观体验；只保结构化服务普适性，不保领域正确性；零网络。' };
+  }
+  return { SCHEMA, DIMS, scan, serviceFloor, consciousnessSignals, status };
+})();
+try { window.BiomimeticBrainLayer = BiomimeticBrainLayer; } catch (e) {}
+
 const CortexBrain = {
   VERSION: 1,
   BUDGET: 9000,          // 单轮统一产物字符预算（经济：防 prompt 膨胀）
@@ -16056,10 +16158,21 @@ const CortexBrain = {
         }
       }
     } catch (e) {}
+    // 第145轮·仿生脑层 PRE-STAGE 旁路：全维度轻量画像（探针存在性检查，复用模块不重算）。
+    // 与本能层一样不改 STAGES=6、不改 text；仅附带可观测维度画像供各端审计。
+    let biomimetic = null;
+    try {
+      if (typeof BiomimeticBrainLayer !== 'undefined') {
+        const sc = BiomimeticBrainLayer.scan(query);
+        biomimetic = { schema:sc.schema, total:sc.total, presentCount:sc.presentCount, byGroup:sc.byGroup,
+                       consciousness: (typeof BiomimeticBrainLayer.consciousnessSignals === 'function')
+                         ? BiomimeticBrainLayer.consciousnessSignals(query) : null };
+      }
+    } catch (e) {}
     const out = {
       text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
       dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan,
-      instinct: instinct, instinctBaseline: instinctBaseline
+      instinct: instinct, instinctBaseline: instinctBaseline, biomimetic: biomimetic
     };
     const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; c.timings = _timings; }
     return out;
@@ -23964,7 +24077,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v144 initialized');
+  log('info', 'AGI Engine build v145 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29827,8 +29940,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v144') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v144', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v145') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v145', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29849,7 +29962,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=144').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=145').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -30390,6 +30503,43 @@ function govInstinctAssess() {
       '<span style="color:var(--muted);">' + esc(base.text) + '</span><br>' +
       '<span style="color:var(--muted);">' + esc(a.boundary) + '</span>';
   } catch (e) { box.textContent = '本能评估出错：' + String(e && e.message || e); }
+}
+
+// 第145轮：仿生脑层全维度扫描 UI 驱动（同步只读，不碰主链，零网络）
+function govBiomimeticScan() {
+  const box = document.getElementById('govBioResult');
+  if (!box) return;
+  if (typeof BiomimeticBrainLayer === 'undefined') { box.textContent = '仿生脑层不可用。'; return; }
+  const inp = document.getElementById('govInstinctInput');
+  const task = (inp && inp.value) ? inp.value : '请帮我分析这个问题';
+  try {
+    const sc = BiomimeticBrainLayer.scan(task);
+    const cs = BiomimeticBrainLayer.consciousnessSignals(task);
+    const groups = '功能 ' + sc.byGroup.function + '/7 · 结构 ' + sc.byGroup.structure + '/5 · 全局 ' + sc.byGroup.global + '/3';
+    const dims = sc.dimensions.map(function (d) {
+      return (d.present ? '✓' : '·') + esc(d.id);
+    }).join(' ');
+    box.innerHTML = '<span style="color:var(--grn);">全维度 ' + sc.presentCount + '/' + sc.total + '</span> · ' + esc(groups) + '<br>' +
+      '<span style="color:var(--muted);">' + esc(dims) + '</span><br>' +
+      '<span style="color:var(--muted);">意识性：仅功能性广播信号 ' + (cs.globalBroadcastObservable ? '可观测' : '无') +
+      ' · 主观体验=none-claimed · 意识断言=' + (cs.consciousnessClaim ? '有(异常)' : '无') + '</span><br>' +
+      '<span style="color:var(--muted);">' + esc(cs.note) + '</span>';
+  } catch (e) { box.textContent = '仿生扫描出错：' + String(e && e.message || e); }
+}
+
+// 第145轮：仿生脑层泛化服务骨架 UI 驱动
+function govBiomimeticService() {
+  const box = document.getElementById('govBioResult');
+  if (!box) return;
+  if (typeof BiomimeticBrainLayer === 'undefined') { box.textContent = '仿生脑层不可用。'; return; }
+  const inp = document.getElementById('govInstinctInput');
+  const task = (inp && inp.value) ? inp.value : '请帮我分析这个问题';
+  try {
+    const f = BiomimeticBrainLayer.serviceFloor(task);
+    box.innerHTML = '<span style="color:var(--grn);">泛化服务骨架 ' + esc(f.schema) + '</span> · 维度 ' + f.presentCount + '/' + f.total + '<br>' +
+      esc(f.text).replace(/\n/g, '<br>') + '<br>' +
+      '<span style="color:var(--muted);">' + esc(f.honest) + '</span>';
+  } catch (e) { box.textContent = '服务骨架生成出错：' + String(e && e.message || e); }
 }
 
 function govRenderMemoryGovernance() {
