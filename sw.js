@@ -104,9 +104,10 @@
      *       v133：批次B名实兑现——(04)ResearchAgent新增synthesize:把验证后证据组织为「主张+支撑」结构,K4改真扫主张句而非论文标题,零命中不编造;(07)math.holdoutValidate独立留出验证(奇偶切分)+阈值随样本校准,verify.cross支持holdout模式消除同源循环;(05)CognitiveEvolution.run补真实KnowledgeFeed带id召回,令reinforce定向强化分支真生效(此前主链只传纯文本断环);STAGES=6/三硬护栏/诚实锚点不变。
      *       v134：批次C+D护栏加固与快修——(C10)新增唯一强制dualGate=K4→SurvivalGuard→正则硬化,redactForUI/_f3Redact两重复helper委托之(此前UI出口只跑单门,K4从未调用,注释名实不符);(C17)app内能力数字口径统一为约11.7万(117,216=12×22×37×12),transparency过强断言'每条主张可核验'改为'公开可核验的主张均已列出核验方法';(D13)radarT读I18N[AGI_LANG]改getDict救46扩展语裸key;(D18)chatSetBusy同步切chatHistory的aria-busy,流式生成暂缓读屏、完成播报一次;D14 relay健康探测属中等改动单列后续。STAGES=6/三硬护栏不变。
      *       v135：收尾两项——(11号)新增brainUnifiedEvidence:把六化verified统一产物经双门+子串去重(跳过上方各源已注入正文)+预算封顶受控注入对话主链(免费/BYOK双通道),让统一大脑从透明度报表变成真影响模型输入的产能;零命中不编造(词面信号门);(D14)RelayHealth实测成功率滑窗(每通道近20次/全局50,sessionStorage本机),relayPickChannel的fallback按实测软排序、踩雷通道降权,零额外网络(只从真实对话成败学,不主动探测/不耗额度);order/preferId粘性分支不变。STAGES=6/三硬护栏/诚实锚点不变。
+     *       v136：09号名实兑现——新增MemoryErasure跨存储统一擦除编排器,兑现OG「可验证擦除」承诺(此前govHardForget只移GAME.memories数组,HyperMem/HyperPool/LongContext分片/StoreX快照/身份层/AMP槽均未清且无回执,宣称>代码事实);逐层擦除18层(内存/7个localStorage数据key/7个StoreX快照/HyperPool/LongContext独立IDB/身份层)并汇总可导出JSON回执(各层归零证明+SHA256前16位哈希+时间戳+设备标签,零正文);主存档agi_game_v3刻意保留(会话/设置非记忆数据)仅清其中memories;逐层try-catch fail-safe/审计只留哈希/显式声明不在范围项(导出文件/浏览器缓存/SW缓存/会话历史)/纯本机零网络。STAGES=6/三硬护栏/不谎称AGI不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v135';
+const CACHE = 'agi-engine-v136';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

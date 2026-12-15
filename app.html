@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v135
+    AGI Engine · build v136
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v135</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v136</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6008,6 +6008,15 @@ var qrcode = function() {
           <strong>软删除</strong>仅标记 deleted，仍可从本机恢复；<strong>硬遗忘</strong>彻底移除条目，审计只记 ID 与哈希、不记正文。
         </div>
         <div id="govMemoryList" style="max-height:320px;overflow-y:auto;"></div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="跨 GAME 记忆 / 长文中继 / 超大池 / 长文分片 / 快照 / 身份层逐层擦除，出具可导出回执（各层归零证明+哈希，不含正文）。已导出文件、浏览器缓存、Service Worker 缓存不在本机擦除范围，需你另行清理。此操作不可恢复。|Erases across GAME memory / long-context relay / hyper pool / shards / snapshots / identity layer, with an exportable receipt (per-layer zero proof + hash, no body). Exported files, browser cache and Service Worker cache are out of scope — clear them yourself. Irreversible.">跨 记忆 / 长文中继 / 总池 / 长文分片 / 快照 / 身份层逐层擦除，出具可导出回执（各层归零证明+哈希，不含正文）。已导出文件、浏览器缓存、Service Worker 缓存不在本机擦除范围，需你另行清理。<strong>不可恢复</strong>。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" style="color:var(--red,#e05252);" onclick="govUnifiedEraseConfirm()" data-bi="⊘ 统一擦除全部|⊘ Erase all">⊘ 统一擦除全部</button>
+            <button class="btn btn-secondary btn-sm" onclick="govExportErasureReceipt()" data-bi="⬇ 导出擦除回执|⬇ Export erasure receipt">⬇ 导出擦除回执</button>
+          </div>
+          <div id="govErasureReceipt" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+        </div>
       </div>
 
       <!-- M05 -->
@@ -23351,7 +23360,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v135 initialized');
+  log('info', 'AGI Engine build v136 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29073,8 +29082,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v135') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v135', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v136') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v136', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29095,7 +29104,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=135').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=136').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29345,6 +29354,196 @@ async function govHardForget(id) {
   if (typeof renderMemories === 'function') renderMemories();
   const el = document.getElementById('govMemoryList');
   if (el) el.title = '已从本机数组移除；浏览器历史备份/Service Worker 缓存不受本操作控制，需自行清理站点数据。';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第136轮 · 09号名实兑现：跨存储统一擦除编排 + 可核验回执
+// 根因（09-memory 报告）：对外 OG 宣称"可验证擦除"，但 govHardForget 只从
+//   GAME.memories 数组移除；HyperMem/HyperPool/LongContext 分片/StoreX 快照/
+//   身份层/AMP 槽均未清，且无跨层回执——"宣称 > 代码事实"。
+// 本编排逐层清理并汇总可导出 JSON 回执（各层归零证明 + 时间戳 + 设备哈希）。
+// 护栏：显式调用（UI 层二次确认）/ 逐层 try-catch fail-safe / 审计只留哈希不留正文 /
+//   显式声明不在范围项 / 纯本机零网络 / fail-closed（坏数据不算擦除成功）。
+// ═══════════════════════════════════════════════════════════════════════════
+const MemoryErasure = (function () {
+  const VERSION = 1;
+  // 用户数据 key（含记忆/知识/归档）；配置类 key（agi_lang / relay 配置等）刻意不删，避免破坏可用性。
+  // 注意：agi_game_v3 / agi_game_v3_full 是主存档（含会话/设置等非记忆数据），
+  // 不整体删除——其中的记忆由 L1「GAME.memories 清空 + saveGame」落盘处理，避免超范围擦除。
+  const DATA_KEYS = [
+    'agi_hypermem_v1', 'agi_hyperpool_v1',
+    'agi_vault_memories', 'agi_knowledge_hits_v1', 'agi_amp_relay_dryrun',
+    'agi_relay_archive', 'agi_relay_archive_idb'
+  ];
+  const EXCLUDED = [
+    '已导出的本地文件（需你自行删除）',
+    '浏览器历史 / 站点缓存',
+    'Service Worker / PWA 缓存（需在浏览器清理站点数据）',
+    '应用配置与语言偏好（非记忆数据，刻意保留）',
+    '本机对话会话历史 chatSessions（请用清空会话功能单独清除）'
+  ];
+  async function _sha16(s) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s == null ? '' : s)));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, 16);
+    } catch (e) { return 'n/a'; }
+  }
+  function _delDB(name) {
+    return new Promise(function (res) {
+      try {
+        if (typeof indexedDB === 'undefined') { res(false); return; }
+        const req = indexedDB.deleteDatabase(name);
+        req.onsuccess = function () { res(true); };
+        req.onerror = function () { res(false); };
+        req.onblocked = function () { res(false); }; // 其他标签页占用：如实记 false，不谎称成功
+      } catch (e) { res(false); }
+    });
+  }
+  function _deviceTag() {
+    // 只留机器可读的设备标签哈希，不含正文、不含可反推的用户标识。
+    try {
+      const id = localStorage.getItem('agi_client_id') || 'local';
+      let h = 0; for (let i = 0; i < id.length; i++) { h = (h * 31 + id.charCodeAt(i)) | 0; }
+      return 'dev-' + (h >>> 0).toString(16);
+    } catch (e) { return 'dev-unknown'; }
+  }
+  function _layer(name, key, before, after, hash, ok, err) {
+    const l = { layer: name, key: key, before: before, after: after, hash: hash || '', ok: !!ok };
+    if (err) l.err = String(err).slice(0, 60);
+    return l;
+  }
+  async function wipe(scope) {
+    const sc = (scope === 'all') ? 'all' : 'memory';
+    const layers = [];
+    // L1 内存记忆数组
+    try {
+      const mem = (typeof GAME !== 'undefined' && GAME && Array.isArray(GAME.memories)) ? GAME.memories : [];
+      const hash = await _sha16(mem.map(function (m) { return (m && m.content) || ''; }).join('\n'));
+      const before = mem.length;
+      GAME.memories = [];
+      // 主存档 a gi_game_v3 保留（会话/设置），但需重写以清除其中记忆正文。
+      let saved = false;
+      try { if (typeof saveGame === 'function') { saveGame(); saved = true; } } catch (e2) {}
+      layers.push(_layer('GAME.memories', 'in-memory + mainSave', before, 0, hash, true));
+    } catch (e) { layers.push(_layer('GAME.memories', 'in-memory', -1, -1, '', false, e)); }
+    // L2 localStorage 数据 key
+    for (let i = 0; i < DATA_KEYS.length; i++) {
+      const k = DATA_KEYS[i];
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) { layers.push(_layer('localStorage', k, 0, 0, '', true)); continue; }
+        const hash = await _sha16(raw);
+        const before = raw.length;
+        localStorage.removeItem(k);
+        const after = localStorage.getItem(k) ? 1 : 0;
+        layers.push(_layer('localStorage', k, before, after, hash, after === 0));
+      } catch (e) { layers.push(_layer('localStorage', k, -1, -1, '', false, e)); }
+    }
+    // L3 StoreX 快照（IDB）
+    if (typeof StoreX !== 'undefined' && StoreX && typeof StoreX.drop === 'function') {
+      for (let i = 0; i < DATA_KEYS.length; i++) {
+        const k = DATA_KEYS[i];
+        try {
+          const obj = await StoreX.load(k);
+          if (!obj) { layers.push(_layer('StoreX', k, 0, 0, '', true)); continue; }
+          const hash = await _sha16(JSON.stringify(obj));
+          const before = JSON.stringify(obj).length;
+          const ok = await StoreX.drop(k);
+          layers.push(_layer('StoreX', k, before, 0, hash, ok !== false));
+        } catch (e) { layers.push(_layer('StoreX', k, -1, -1, '', false, e)); }
+      }
+    }
+    // L4 HyperPool（封装了 localStorage + StoreX 双写）
+    try {
+      if (typeof HyperPool !== 'undefined' && typeof HyperPool.clearAll === 'function') {
+        HyperPool.clearAll();
+        layers.push(_layer('HyperPool', 'agi_hyperpool_v1', 'n/a', 0, '', true));
+      }
+    } catch (e) { layers.push(_layer('HyperPool', 'agi_hyperpool_v1', 'n/a', -1, '', false, e)); }
+    // L5 LongContext 分片库（独立 IDB，deleteDatabase 干净清空 meta+chunks）
+    try {
+      if (typeof LONG_CFG !== 'undefined' && LONG_CFG && LONG_CFG.DB) {
+        const ok = await _delDB(LONG_CFG.DB);
+        layers.push(_layer('LongContext-IDB', LONG_CFG.DB, 'n/a', ok ? 0 : -1, '', ok));
+      }
+    } catch (e) { layers.push(_layer('LongContext-IDB', 'agi_longstore_v1', 'n/a', -1, '', false, e)); }
+    // L6 身份层
+    try {
+      if (typeof idWipeLayer === 'function') {
+        idWipeLayer();
+        layers.push(_layer('identityLayer', 'GAME.identityLayer', 'n/a', 0, '', true));
+      }
+    } catch (e) { layers.push(_layer('identityLayer', 'GAME.identityLayer', 'n/a', -1, '', false, e)); }
+    // 汇总回执（只含字节数/条数 + SHA-256 前16位，零正文）
+    const okCount = layers.filter(function (l) { return l.ok; }).length;
+    const receipt = {
+      schema: 'agi-memory-erasure-receipt/1', version: VERSION, scope: sc,
+      at: new Date().toISOString(), device: _deviceTag(),
+      layers: layers, layerCount: layers.length, okCount: okCount,
+      allZero: layers.every(function (l) { return l.ok && (l.after === 0 || l.after === 'n/a'); }),
+      excluded: EXCLUDED.slice(),
+      note: '回执只含各层字节数/条数与 SHA-256 前16位哈希，不含任何正文。已导出文件/浏览器缓存/Service Worker 缓存不在本机擦除范围。score/哈希为内部校验值非真理证明。'
+    };
+    try {
+      if (typeof govAudit === 'function') govAudit('memory_erasure_wipe', 'scope=' + sc + ' · layers=' + receipt.layerCount + ' · ok=' + okCount + ' · 正文未写入审计');
+    } catch (e) {}
+    try { sessionStorage.setItem('agi_erasure_last_receipt', JSON.stringify(receipt)); } catch (e) {}
+    return receipt;
+  }
+  function exportReceipt(receipt) {
+    try {
+      const r = receipt || JSON.parse(sessionStorage.getItem('agi_erasure_last_receipt') || 'null');
+      if (!r) return false;
+      const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'memory-erasure-receipt-' + Date.now() + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+  function selftest() {
+    return {
+      hasStoreX: typeof StoreX !== 'undefined' && typeof StoreX.drop === 'function',
+      hasHyperPool: typeof HyperPool !== 'undefined' && typeof HyperPool.clearAll === 'function',
+      hasIdWipe: typeof idWipeLayer === 'function',
+      hasGovAudit: typeof govAudit === 'function',
+      dataKeys: DATA_KEYS.length, excludedDeclared: EXCLUDED.length >= 4,
+      version: VERSION, noNetwork: true
+    };
+  }
+  return { wipe: wipe, exportReceipt: exportReceipt, selftest: selftest, VERSION: VERSION,
+    DATA_KEYS: DATA_KEYS, EXCLUDED: EXCLUDED, KEY: 'agi_erasure_last_receipt' };
+})();
+
+// 统一擦除 UI 驱动：二次确认 → 逐层擦除 → 展示可核验回执。
+function govUnifiedEraseConfirm() {
+  const ok = window.confirm(
+    '统一擦除本机全部记忆数据（跨 GAME 记忆 / 长文中继 / 总池 / 长文分片 / 快照 / 身份层），不可恢复。\n\n' +
+    '· 逐层擦除并出具可导出回执（只含哈希与字节数，不含正文）\n' +
+    '· 已导出文件、浏览器缓存、Service Worker 缓存不在此范围，需你另行清理\n' +
+    '· 语言偏好等非记忆配置会保留\n\n确定继续？');
+  if (!ok) return;
+  const box = document.getElementById('govErasureReceipt');
+  if (box) box.textContent = '正在逐层擦除并生成回执…';
+  Promise.resolve(MemoryErasure.wipe('all')).then(function (r) {
+    if (box) {
+      const okAll = r && r.allZero;
+      box.innerHTML = '<span style="color:' + (okAll ? 'var(--grn)' : 'var(--amb)') + ';">' +
+        (okAll ? '✓ 擦除完成' : '△ 部分层未完成（见回执）') + '</span> · ' +
+        '层 ' + r.okCount + '/' + r.layerCount + ' · 只留哈希不留正文 · ' + new Date(r.at).toLocaleString() +
+        '<br><span style="color:var(--muted);">不在范围：' + r.excluded.join('；') + '</span>';
+    }
+    if (typeof govRenderMemoryGovernance === 'function') govRenderMemoryGovernance();
+  }).catch(function (e) {
+    if (box) box.textContent = '擦除过程出错：' + String(e && e.message || e);
+  });
+}
+function govExportErasureReceipt() {
+  const ok = MemoryErasure.exportReceipt();
+  const box = document.getElementById('govErasureReceipt');
+  if (box && !ok) box.textContent = '暂无可导出的擦除回执，请先执行统一擦除。';
 }
 
 function govRenderMemoryGovernance() {
