@@ -14948,12 +14948,15 @@ const CortexBrain = {
     reasoning:   { zh:'六大推理引擎', en:'Six reasoning engines', role:'solve',    cost:0.6, base:0.9 },
     capability:  { zh:'外部能力适配', en:'Capability adapt',      role:'economy',  cost:0.7, base:0.7 },
     know:        { zh:'M12 大脑知识', en:'M12 brain knowledge',   role:'method',   cost:0.85,base:0.6 },
-    memory:      { zh:'本机记忆',     en:'On-device memory',      role:'profile',  cost:0.9, base:1.0 }
+    memory:      { zh:'本机记忆',     en:'On-device memory',      role:'profile',  cost:0.9, base:1.0 },
+    // 第115轮：视觉感知源——大脑自己的"眼睛"（L-V1 本机像素统计 + 帧差，非语义）。
+    // 接入后大脑在 PERCEIVE 阶段能"看见"用户传的图/视频结构，不再只在文本上空转。
+    visual:      { zh:'视觉感知层',   en:'Visual perception',     role:'sense',    cost:0.8, base:1.0, tier:'sense' }
   },
   LABELS: {
-    'zh-CN':{brain:'统一大脑模型',stage:'六化编排',perceive:'智能化',route:'路由化',neural:'神经化',hyper:'超图化',recurse:'递归化',verify:'验证化',budget:'预算',round:'轮',converged:'已收敛',chain:'认知链',noHit:'零命中不编造'},
+    'zh-CN':{brain:'统一大脑模型',stage:'六化编排',perceive:'智能化',route:'路由化',neural:'神经化',hyper:'超图化',recurse:'递归化',verify:'验证化',sense:'视觉感知',budget:'预算',round:'轮',converged:'已收敛',chain:'认知链',noHit:'零命中不编造'},
     'zh-TW':{brain:'統一大脑模型',stage:'六化編排',perceive:'智能化',route:'路由化',neural:'神經化',hyper:'超圖化',recurse:'遞迴化',verify:'驗證化',budget:'預算',round:'輪',converged:'已收斂',chain:'認知鏈',noHit:'零命中不編造'},
-    'en':   {brain:'Unified brain model',stage:'Six-fold orchestration',perceive:'Perceive',route:'Route',neural:'Neural',hyper:'Hypergraph',recurse:'Recurse',verify:'Verify',budget:'Budget',round:'round',converged:'converged',chain:'Cognitive chain',noHit:'no hit, no fabrication'},
+    'en':   {brain:'Unified brain model',stage:'Six-fold orchestration',perceive:'Perceive',route:'Route',neural:'Neural',hyper:'Hypergraph',recurse:'Recurse',verify:'Verify',sense:'Visual sense',budget:'Budget',round:'round',converged:'converged',chain:'Cognitive chain',noHit:'no hit, no fabrication'},
     'ja':   {brain:'統合ブレインモデル',stage:'六段オーケストレーション',perceive:'知覚',route:'ルート',neural:'神経',hyper:'ハイパーグラフ',recurse:'再帰',verify:'検証',budget:'予算',round:'回',converged:'収束',chain:'認知チェーン',noHit:'ゼロヒット・捏造なし'},
     'ko':   {brain:'통합 브레인 모델',stage:'6단계 오케스트레이션',perceive:'인식',route:'라우팅',neural:'신경',hyper:'하이퍼그래프',recurse:'재귀',verify:'검증',budget:'예산',round:'회차',converged:'수렴',chain:'인지 사슬',noHit:'히트 없으면 조작 없음'},
     'es':   {brain:'Modelo cerebral unificado',stage:'Orquestación sextuple',perceive:'Percepción',route:'Ruta',neural:'Neural',hyper:'Hipergrafo',recurse:'Recursión',verify:'Verificación',budget:'Presupuesto',round:'ronda',converged:'convergido',chain:'Cadena cognitiva',noHit:'sin coincidencia, sin inventar'},
@@ -15005,8 +15008,18 @@ const CortexBrain = {
     else if (/校验|审查|评分/.test(a)) type = 'verify';
     else if (/规划|生成/.test(a) || /邮件|代码|报告|大纲/.test(t)) type = 'create';
     else if (/检索|分析|解释/.test(a)) type = 'inquiry';
+    // 第115轮·视觉感知：大脑在 PERCEIVE 阶段主动读取本机视觉皮层的画像。
+    // 无附件时 visual=null（零命中不编造）；有附件时记录种类/场景切换/OCR命中。
+    let visual = null;
+    try {
+      if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.counts === 'function' && VisualPerception.hasVisual()) {
+        visual = VisualPerception.counts();
+      }
+    } catch (e) {}
     const profile = { query:q.slice(0, 400), slots:slots, lang:lang, channel:(opts.channel || 'free'),
-                      type:type, isZh:/^zh/i.test(lang), intentHit:!!(a || t || slots.domain) };
+                      type:type, isZh:/^zh/i.test(lang), intentHit:!!(a || t || slots.domain), visual:visual };
+    // 用户传了图/视频 → 任务类型标记为感知型，路由优先视觉源。
+    if (visual && visual.total > 0) profile.type = 'perceive';
     const c = this.state(); if (c) c.stats.perceive++;
     return profile;
   },
@@ -15026,6 +15039,8 @@ const CortexBrain = {
       if (profile.type === 'distill' && /reasoning|cognition|hyperpool/.test(id)) w += 0.4;
       if (profile.type === 'inquiry' && /hyperpool|memory|know/.test(id)) w += 0.4;
       if (profile.type === 'transform' && /skillrouter/.test(id)) w += 0.5;
+      // 第115轮：感知型任务（用户附加图/视频）→ 视觉感知源优先，确保大脑真正调用眼睛。
+      if (profile.type === 'perceive' && id === 'visual') w += 1.2;
       // 第94轮：底座层（cognition 三引擎）作为定量计算底座，基础权重加成；
       //   verify/create 类任务定量底座优先——让用户"算/验"的请求先走公式与定律检验。
       if (reg.tier === 'foundation') {
@@ -15083,6 +15098,18 @@ const CortexBrain = {
               if (hit) items.push({ src:'memory', kind:'memory', kindLabel:self.REGISTRY[id][self.zh()?'zh':'en'], body:body.slice(0,240), score:1 });
             });
           }
+        } else if (id === 'visual') {
+          // 第115轮：从本机视觉皮层的画像生成认知节点——大脑"看见"图/视频结构。
+          // 每条画像产出一条节点，正文即 VisualPerception.describe 的诚实画像串。
+          try {
+            if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.getProfiles === 'function') {
+              (VisualPerception.getProfiles() || []).forEach(function (entry) {
+                const d = VisualPerception.describe(entry);
+                if (d) items.push({ src:'visual', kind:entry.kind, kindLabel:self.REGISTRY[id][self.zh()?'zh':'en'],
+                  body:d, score:1.0 });
+              });
+            }
+          } catch (e) {}
         } else {
           // 技能超图 / 大脑超图 / 灵魂 / 认知 / 神经 / 推理 → 走 BrainBus 集中适配
           (function () { (BrainBus._call(id, query, n) || []).forEach(function(x){ items.push(x); }); })();
@@ -15198,7 +15225,7 @@ const CortexBrain = {
     _timings.total = Date.now() - _tStart;
     // 认知链 trace（各端/接口审计视图）
     const trace = {
-      version:this.VERSION, stages:this.STAGES.slice(), profile:{ type:profile.type, slots:profile.slots, lang:profile.lang, channel:profile.channel, intentHit:profile.intentHit },
+      version:this.VERSION, stages:this.STAGES.slice(), profile:{ type:profile.type, slots:profile.slots, lang:profile.lang, channel:profile.channel, intentHit:profile.intentHit, visual:profile.visual },
       plan:plan, activated:activated.map(function(a){ return { id:a.id, n:a.items.length, weight:a.plan.weight, role:a.plan.role }; }),
       hyper:{ nodes:nodes.length, sources:(function(){const s={};nodes.forEach(function(n){s[n.src]=(s[n.src]||0)+1;});return s;})() },
       recursion:{ quality:rec.quality, rounds:rec.rounds, stopped:rec.stopped, trace:rec.trace },
@@ -15227,7 +15254,13 @@ const CortexBrain = {
     const hdr = zh
       ? '【统一大脑模型·六化编排（智能化→路由化→神经化→超图化→递归化→验证化）｜本机确定性启发式，非语义理解/非AI意识/非自主智能体；内部排序权重非真理概率；技能为模板组合目录、非AI已执行、未接入外部生态；零命中不编造】\n'
       : '[Unified brain model · six-fold orchestration (perceive→route→neural→hypergraph→recurse→verify) | on-device deterministic heuristics, not semantic understanding / AI consciousness / autonomous agent; ranking weights are NOT truth probabilities; skills are template combos, not AI-executed, no external ecosystem; no hit, no fabrication]\n';
-    return { text:hdr + r.text, count:r.count, cards:r.nodes, trace:r.trace, chars:r.chars };
+    // 第115轮：有视觉输入时附加诚实边界——视觉节点是本机的亮度/主色/帧差统计，不是语义识别。
+    const vhdr = (r.trace && r.trace.profile && r.trace.profile.visual)
+      ? (zh
+        ? '【视觉感知层】用户附加了图/视频；下方视觉节点为本机像素统计/帧差启发式（亮度/主色/场景切换/OCR命中），非语义识别——不代表已认出具体物体或理解剧情；若需真正看图，请用户使用支持视觉的模型并发送画面。\n'
+        : '[Visual perception] User attached image/video; visual nodes below are on-device pixel stats / frame-diff heuristics (brightness/hue/scene cuts/OCR hits), NOT semantic identification — no specific object recognized or plot understood. For true image reading, use a vision-capable model and send pixels.\n')
+      : '';
+    return { text:hdr + vhdr + r.text, count:r.count, cards:r.nodes, trace:r.trace, chars:r.chars };
   },
 
   // ── 多端输出协议 2：来源卡（UI 可见，人=判定主体）──
@@ -18827,7 +18860,9 @@ function sendChat(preset, opts) {
 
   // change: 用户主动附加的资料 + 技能上下文，两条真实模型路径共用（仅本地内容）。
   const contextItems = (GAME.chatContext || []).filter(x => x && x.text);
-  // MMAttach：多模态附件的本机文本描述（文档正文/图与视频的元数据）；所有通道都可读，原件不上传。
+  // 第115轮·发送前再同步一次本机视觉画像，确保 CortexBrain 的 PERCEIVE 看到最新附件。
+  try { if (typeof MMAttach !== 'undefined' && MMAttach.syncPerception) MMAttach.syncPerception(); } catch (e) {}
+  // MMAttach：多模态附件的本机文本描述（文档正文 + 图/视频的本机视觉画像）；所有通道都可读，原件不上传。
   const mmText = (typeof MMAttach !== 'undefined') ? MMAttach.describeText() : '';
   const mmUseVision = (typeof MMAttach !== 'undefined') && MMAttach.hasPixels() && MMAttach.getSendVision();
   // 第32轮：把用户消息传入技能编排，支持内脑本地意图匹配（自动激活）+ 共现归因记录
@@ -20418,9 +20453,13 @@ function buildPersonalContext(query, opts) {
       const _cb = CortexBrain.run(query, { channel:(o && o.channel) || 'free' });
       const _t = _cb.trace, _zh = CortexBrain.zh(), _p = _t.profile, _v = _t.verification;
       const _recalled = _t.activated.reduce(function (a, b) { return a + b.n; }, 0);
+      const _vis = _p.visual;
+      const _visNote = _vis ? (_zh
+        ? ' 视觉感知层已激活：本机看见 '+_vis.total+' 项附件（图 '+_vis.images+'／视频 '+_vis.videos+'、场景切换 '+_vis.sceneCuts+' 处、OCR命中 '+_vis.ocrHits+'）——像素统计/帧差、非语义识别。'
+        : ' Visual sense engaged: on-device saw '+_vis.total+' attachments (images '+_vis.images+'/videos '+_vis.videos+', '+_vis.sceneCuts+' scene cuts, '+_vis.ocrHits+' OCR hits) — pixel stats/frame-diff, not semantic.') : '';
       const _sum = _zh
-        ? '【统一大脑模型·六化编排｜本机规则编排，非语义理解/非AI意识/非自主智能体；内部权重非真理概率】智能化：任务「'+_p.type+'」（'+(_p.slots.action||_p.slots.target||'无显式意图')+'）→ 路由化：'+Object.keys(_t.plan).length+' 个能力源按权重分配 → 神经化：'+_t.activated.length+' 源激活、召回 '+_recalled+' 条 → 超图化：'+_t.hyper.nodes+' 去重节点／'+Object.keys(_t.hyper.sources).length+' 来源 → 递归化：'+_t.recursion.rounds+' 轮（'+_t.recursion.stopped+'）→ 验证化：保留 '+_v.kept+' 条、剔除 '+_v.dropped+' 条。仅作编排透明度说明，各源正文以自身诚实边界为准。'
-        : '[Unified brain model · six-fold orchestration | on-device rule-based, not semantic understanding / AI consciousness / autonomous agent; internal weights NOT truth probabilities] Perceive: type "'+_p.type+'" ('+(_p.slots.action||_p.slots.target||'no explicit intent')+') → Route: '+Object.keys(_t.plan).length+' capability sources weighted → Neural: '+_t.activated.length+' activated, '+_recalled+' recalled → Hypergraph: '+_t.hyper.nodes+' deduped nodes / '+Object.keys(_t.hyper.sources).length+' sources → Recurse: '+_t.recursion.rounds+' rounds ('+_t.recursion.stopped+') → Verify: '+_v.kept+' kept, '+_v.dropped+' dropped. Orchestration transparency only; each source body keeps its own honest boundary.';
+        ? '【统一大脑模型·六化编排｜本机规则编排，非语义理解/非AI意识/非自主智能体；内部权重非真理概率】智能化：任务「'+_p.type+'」（'+(_p.slots.action||_p.slots.target||'无显式意图')+'）→ 路由化：'+Object.keys(_t.plan).length+' 个能力源按权重分配 → 神经化：'+_t.activated.length+' 源激活、召回 '+_recalled+' 条 → 超图化：'+_t.hyper.nodes+' 去重节点／'+Object.keys(_t.hyper.sources).length+' 来源 → 递归化：'+_t.recursion.rounds+' 轮（'+_t.recursion.stopped+'）→ 验证化：保留 '+_v.kept+' 条、剔除 '+_v.dropped+' 条。'+_visNote+'仅作编排透明度说明，各源正文以自身诚实边界为准。'
+        : '[Unified brain model · six-fold orchestration | on-device rule-based, not semantic understanding / AI consciousness / autonomous agent; internal weights NOT truth probabilities] Perceive: type "'+_p.type+'" ('+(_p.slots.action||_p.slots.target||'no explicit intent')+') → Route: '+Object.keys(_t.plan).length+' capability sources weighted → Neural: '+_t.activated.length+' activated, '+_recalled+' recalled → Hypergraph: '+_t.hyper.nodes+' deduped nodes / '+Object.keys(_t.hyper.sources).length+' sources → Recurse: '+_t.recursion.rounds+' rounds ('+_t.recursion.stopped+') → Verify: '+_v.kept+' kept, '+_v.dropped+' dropped.'+_visNote+' Orchestration transparency only; each source body keeps its own honest boundary.';
       parts.push(_sum);
       pushRecallCard('cortex', 'orchestration', _zh?'统一大脑编排':'Unified brain orchestration',
         _sum, _zh?'六化编排决策链；内部权重非真理概率、规则式非AGI。':'Six-fold decision chain; internal weights not truth probabilities, rule-based not AGI.',
@@ -23669,6 +23708,157 @@ function socRenderContext() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   VisualPerception — 本机视觉皮层（L-V1 计算感知层）· 第115轮
+   ───────────────────────────────────────────────────────────────
+   为什么存在：CortexBrain 的 PERCEIVE 阶段此前只解析文本意图，REGISTRY
+   无视觉源，于是用户传了图/视频，大脑六化编排却一无所知——根因是缺
+   "感知入口"，不是缺 vision 模型。本模块给大脑一双本机的眼睛。
+   能力边界（诚实）：这里只做像素统计/帧差启发式/OCR(浏览器支持时)，
+   是"可复现的本机计算画像"，不是语义识别——不会声称认出具体物体/人物。
+   语义理解(L-V2)仍只属于 vision 模型 + 用户勾选发送像素。
+   零网络、原件不出设备；服务端仍是纯文本代理，不承担理解职责。
+   ═══════════════════════════════════════════════════════════════ */
+const VisualPerception = (function () {
+  const SAMPLE = 64;        // 降采样边长（统计足够，成本极低）
+  const MAX_FRAMES = 5;     // 视频采样帧数上限
+  let profiles = [];        // 当前会话的本机视觉画像
+
+  function profileCanvas(cv) {
+    try {
+      const s = document.createElement('canvas');
+      s.width = SAMPLE; s.height = SAMPLE;
+      const c = s.getContext('2d', { willReadFrequently: true });
+      c.drawImage(cv, 0, 0, SAMPLE, SAMPLE);
+      const d = c.getImageData(0, 0, SAMPLE, SAMPLE).data;
+      const n = SAMPLE * SAMPLE, lum = new Array(n), hues = new Array(12).fill(0);
+      let br = 0, sa = 0, tr = 0;
+      for (let i = 0; i < n; i++) {
+        const r = d[i*4], g = d[i*4+1], b = d[i*4+2], a = d[i*4+3];
+        if (a < 16) tr++;
+        const mx = Math.max(r,g,b), mn = Math.min(r,g,b), dd = mx - mn;
+        const l = 0.299*r + 0.587*g + 0.114*b;
+        lum[i] = l; br += l; sa += mx ? dd / mx : 0;
+        if (dd > 16) {
+          let h = mx === r ? ((g-b)/dd+6)%6 : (mx === g ? (b-r)/dd+2 : (r-g)/dd+4);
+          hues[Math.floor(h*2)%12]++;
+        }
+      }
+      const mean = br / n;
+      let vsum = 0; for (let i = 0; i < n; i++) vsum += (lum[i]-mean)*(lum[i]-mean);
+      const sd = Math.sqrt(vsum / n);
+      let edge = 0, pairs = 0;
+      for (let y = 0; y < SAMPLE; y++) for (let x = 0; x < SAMPLE-1; x++) {
+        pairs++; if (Math.abs(lum[y*SAMPLE+x] - lum[y*SAMPLE+x+1]) > 18) edge++;
+      }
+      return { w:cv.width||0, h:cv.height||0,
+        brightness:Math.round(mean), contrast:Math.round(sd), saturation:Math.round(sa/n*100),
+        hueBuckets:hues, edgeDensity:pairs ? Math.round(edge/pairs*100) : 0,
+        transparentRatio:Math.round(tr/n*100) };
+    } catch (e) { return null; }
+  }
+
+  // OCR 能力检测 + 超时降级；浏览器不提供 Shape Detection API 时如实返回 unavailable。
+  function ocrCanvas(cv, timeout) {
+    return new Promise(function (resolve) {
+      let done = false;
+      const finish = function (r) { if (!done) { done = true; resolve(r); } };
+      try {
+        if (typeof window === 'undefined' || typeof window.TextDetector === 'undefined') { finish({ available:false, text:'' }); return; }
+        const det = new window.TextDetector();
+        const timer = setTimeout(function () { finish({ available:true, text:'', timeout:true }); }, timeout || 1500);
+        Promise.resolve(det.detect(cv)).then(function (rows) {
+          clearTimeout(timer);
+          const text = (rows || []).map(function (r) { return r.rawValue; }).filter(Boolean).join(' ').slice(0, 600);
+          finish({ available:true, text:text });
+        }).catch(function () { clearTimeout(timer); finish({ available:true, text:'' }); });
+      } catch (e) { finish({ available:false, text:'' }); }
+    });
+  }
+
+  // 帧序列 → 场景切换点 + 运动强度（帧差启发式，非剧情理解）
+  function videoSummary(frames) {
+    const seq = (frames || []).map(function (f) {
+      const p = f.profile || {};
+      return { t:f.t, brightness:p.brightness||0, contrast:p.contrast||0, hueBuckets:p.hueBuckets||[] };
+    });
+    const cuts = []; let motion = 0;
+    for (let i = 1; i < seq.length; i++) {
+      const a = seq[i-1], b = seq[i];
+      let hd = 0; for (let k = 0; k < 12; k++) hd += Math.abs((a.hueBuckets[k]||0) - (b.hueBuckets[k]||0));
+      const dist = Math.abs(a.brightness - b.brightness) + hd * 0.15;
+      motion += dist;
+      if (dist > 55) cuts.push(Math.round(b.t*10)/10);
+    }
+    return { frameCount:seq.length, timeline:seq, sceneCuts:cuts,
+      motionScore:Math.round(motion / Math.max(1, seq.length - 1)) };
+  }
+
+  function dominantHue(hues, zh) {
+    let bi = -1, bv = 0;
+    for (let i = 0; i < 12; i++) if ((hues[i]||0) > bv) { bv = hues[i]; bi = i; }
+    if (bi < 0 || bv < 20) return zh ? '无明显主色' : 'no clear dominant hue';
+    const names = zh ? ['红','橙','黄','黄绿','绿','青绿','青','蓝','蓝紫','紫','品红','红']
+                     : ['red','orange','yellow','yellow-green','green','teal','cyan','blue','blue-violet','purple','magenta','red'];
+    return names[bi];
+  }
+
+  function zh() { try { return /^zh/i.test(String(AGI_LANG || '')); } catch (e) { return true; } }
+
+  // 把一条画像渲染成结构化文本（供 describeText / 大脑节点共用，边界内嵌）。
+  function describe(entry) {
+    if (!entry) return '';
+    const isZh = zh();
+    if (entry.kind === 'image') {
+      const p = entry.profile || {};
+      const ocr = entry.ocr || {};
+      let ocrLine = isZh ? '本机浏览器未提供文字识别接口，未做OCR。' : 'Browser OCR API unavailable; no OCR performed.';
+      if (ocr.available) ocrLine = ocr.text
+        ? (isZh ? '本机识别到文字：' + ocr.text : 'OCR text: ' + ocr.text)
+        : (isZh ? '本机OCR未识别到清晰文字。' : 'No clear OCR text.');
+      return isZh
+        ? '[本机视觉感知·' + entry.name + '｜像素统计非语义识别] 亮度 ' + p.brightness + '/255、对比度 ' + p.contrast + '、饱和度 ' + p.saturation + '%、主色' + dominantHue(p.hueBuckets, true) + '、边缘密度 ' + p.edgeDensity + '%、透明占比 ' + p.transparentRatio + '%。' + ocrLine + ' 仅为可复现的本机计算画像，不代表图中具体物体/人物。'
+        : '[On-device vision·' + entry.name + ' | pixel stats, not semantic] brightness ' + p.brightness + '/255, contrast ' + p.contrast + ', saturation ' + p.saturation + '%, dominant ' + dominantHue(p.hueBuckets, false) + ', edge density ' + p.edgeDensity + '%, transparent ' + p.transparentRatio + '%. ' + ocrLine + ' Reproducible local profile; no object/person identification.';
+    }
+    if (entry.kind === 'video') {
+      const v = entry.video || {};
+      const cuts = (v.sceneCuts || []).length;
+      const tl = (v.timeline || []).map(function (f) { return f.brightness; }).join('/');
+      const ocr = entry.ocr || {};
+      let ocrLine = isZh ? '抽帧未做OCR。' : 'No OCR on sampled frames.';
+      if (ocr.available) ocrLine = ocr.text
+        ? (isZh ? '抽帧识别文字：' + ocr.text : 'Sampled OCR text: ' + ocr.text)
+        : (isZh ? '抽帧未识别到清晰文字。' : 'No clear OCR text on sampled frames.');
+      return isZh
+        ? '[本机视觉感知·' + entry.name + '｜帧差启发式非剧情理解] 采样 ' + (v.frameCount||0) + ' 帧，检测到 ' + cuts + ' 处场景切换、运动强度 ' + (v.motionScore||0) + '；各帧亮度 ' + tl + '。' + ocrLine + ' 为帧差启发式，不代表视频剧情/字幕语义。'
+        : '[On-device vision·' + entry.name + ' | frame-diff heuristic, not plot] ' + (v.frameCount||0) + ' frames sampled, ' + cuts + ' scene cuts, motion ' + (v.motionScore||0) + '; frame brightness ' + tl + '. ' + ocrLine + ' Frame-diff heuristic; not plot/subtitle semantics.';
+    }
+    return '';
+  }
+
+  function setProfiles(list) { profiles = Array.isArray(list) ? list.slice() : []; }
+  function getProfiles() { return profiles.slice(); }
+  function summary() {
+    return profiles.map(function (e) {
+      return { kind:e.kind, name:e.name, hasProfile:!!(e.profile || e.video), ocrHit:!!(e.ocr && e.ocr.text) };
+    });
+  }
+  function hasVisual() { return profiles.some(function (e) { return e.kind === 'image' || e.kind === 'video'; }); }
+  function counts() {
+    const imgs = profiles.filter(function(e){return e.kind==='image';}).length;
+    const vids = profiles.filter(function(e){return e.kind==='video';}).length;
+    let cuts = 0, ocr = 0;
+    profiles.forEach(function (e) {
+      if (e.video && e.video.sceneCuts) cuts += e.video.sceneCuts.length;
+      if (e.ocr && e.ocr.text) ocr++;
+    });
+    return { images:imgs, videos:vids, sceneCuts:cuts, ocrHits:ocr, total:profiles.length };
+  }
+  return { profileCanvas:profileCanvas, ocrCanvas:ocrCanvas, videoSummary:videoSummary,
+    describe:describe, setProfiles:setProfiles, getProfiles:getProfiles, summary:summary,
+    hasVisual:hasVisual, counts:counts, SAMPLE:SAMPLE, MAX_FRAMES:MAX_FRAMES };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
    MMAttach — 对话多模态附件（文档 / 图 / 视频），第一性原理设计
    ───────────────────────────────────────────────────────────────
    约束（服务端能力边界，代码实证）：
@@ -23704,7 +23894,8 @@ const MMAttach = (function () {
     return 'doc'; // 未知类型按文档尝试纯文本抽取，失败会诚实提示
   }
 
-  // 图片：本机压缩为缩略 dataURL（零网络）；超出成本上限则只留描述不留像素
+  // 图片：本机压缩为缩略 dataURL（零网络）；同时计算 L-V1 视觉画像 + 可选 OCR。
+  // 超出成本上限则只留描述不留像素（视觉画像仍保留，让大脑"看见"结构）。
   function compressImage(file) {
     return new Promise(function (resolve) {
       const url = URL.createObjectURL(file);
@@ -23715,20 +23906,31 @@ const MMAttach = (function () {
           const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
           w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
           let q = 0.82, data = cv.toDataURL('image/jpeg', q);
           // jpeg dataURL 约 4/3 体积；超上限则逐步降质
           while (data.length > MAX_IMG_BYTES && q > 0.35) { q -= 0.15; data = cv.toDataURL('image/jpeg', q); }
-          URL.revokeObjectURL(url);
-          resolve({ dataUrl: data.length <= MAX_IMG_BYTES * 1.4 ? data : '', w: w, h: h, bytes: file.size });
-        } catch (e) { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size }); }
+          // L-V1：本机像素统计（零网络）——大脑首次能"看见"图像结构
+          let profile = null;
+          try { if (typeof VisualPerception !== 'undefined') profile = VisualPerception.profileCanvas(cv); } catch (e) {}
+          const finish = function (ocr) {
+            URL.revokeObjectURL(url);
+            resolve({ dataUrl: data.length <= MAX_IMG_BYTES * 1.4 ? data : '', w: w, h: h, bytes: file.size,
+              profile: profile, ocr: ocr || { available:false, text:'' } });
+          };
+          // OCR 可选、异步、超时降级；不阻塞主链路（无 API 时立即返回 unavailable）
+          if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
+            Promise.resolve(VisualPerception.ocrCanvas(cv, 1500)).then(finish).catch(function(){ finish(null); });
+          } else finish(null);
+        } catch (e) { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size, profile:null, ocr:{available:false,text:''} }); }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size }); };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve({ dataUrl: '', w: 0, h: 0, bytes: file.size, profile:null, ocr:{available:false,text:''} }); };
       img.src = url;
     });
   }
 
-  // 视频：本机读取元数据 + canvas 抽 1 帧；不上传原视频
+  // 视频：本机读取元数据 + 多帧采样（L-V1）；检测场景切换/运动强度；不上传原视频。
+  // 旧版只抽 1 帧且声明"无法理解视频内容"——第115轮升级为有限帧序列的结构感知。
   function probeVideo(file) {
     return new Promise(function (resolve) {
       const url = URL.createObjectURL(file);
@@ -23743,23 +23945,61 @@ const MMAttach = (function () {
       v.onloadeddata = function () {
         try {
           const w = v.videoWidth || 0, h = v.videoHeight || 0;
-          if (!w || !h) return finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size });
-          const t = Math.min(0.1, (v.duration || 1) / 2);
-          const seek = function () {
+          const dur = v.duration || 0;
+          if (!w || !h) return finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null });
+          const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          const N = Math.max(2, Math.min((typeof VisualPerception !== 'undefined' && VisualPerception.MAX_FRAMES) || 5, 5));
+          const frames = [];
+          const result = { w: w, h: h, dur: Math.round(dur * 10) / 10, dataUrl: '', bytes: file.size, frames: [], video: null };
+          let idx = 0, firstData = '', pendingOcr = null, ocrPromise = null;
+
+          const grabFrame = function () {
             try {
-              const cv = document.createElement('canvas');
-              const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
-              cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
-              cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
-              let data = cv.toDataURL('image/jpeg', 0.7);
-              if (data.length > MAX_IMG_BYTES * 1.4) data = '';
-              finish({ w: w, h: h, dur: Math.round((v.duration || 0) * 10) / 10, dataUrl: data, bytes: file.size });
-            } catch (e) { finish({ w: w, h: h, dur: v.duration || 0, dataUrl: '', bytes: file.size }); }
+              const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+              cv.getContext('2d').drawImage(v, 0, 0, cw, ch);
+              let profile = null;
+              try { if (typeof VisualPerception !== 'undefined') profile = VisualPerception.profileCanvas(cv); } catch (e) {}
+              const t = Math.round((v.currentTime || 0) * 10) / 10;
+              frames.push({ t: t, profile: profile });
+              if (!firstData) {
+                let data = cv.toDataURL('image/jpeg', 0.7);
+                firstData = data.length <= MAX_IMG_BYTES * 1.4 ? data : '';
+                // 首帧 OCR（可选、超时降级）；Promise 先建好，settle 时汇入结果
+                if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
+                  ocrPromise = Promise.resolve(VisualPerception.ocrCanvas(cv, 1200))
+                    .then(function (o) { pendingOcr = o || { available:false, text:'' }; return pendingOcr; })
+                    .catch(function () { pendingOcr = { available:false, text:'' }; return pendingOcr; });
+                }
+              }
+            } catch (e) {}
+            nextFrame();
           };
-          if (v.readyState >= 2) seek(); else { v.onseeked = seek; try { v.currentTime = t; } catch (e) { seek(); } }
-        } catch (e) { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size }); }
+          const nextFrame = function () {
+            idx++;
+            if (idx >= N) return settle();
+            const t = Math.min(Math.max(0.01, dur * 0.02 + (dur * 0.96) * (idx / (N - 1))), Math.max(0.02, dur - 0.01));
+            try { v.onseeked = grabFrame; v.currentTime = t; }
+            catch (e) { grabFrame(); }
+          };
+          const settle = function () {
+            let video = null;
+            try { if (typeof VisualPerception !== 'undefined') video = VisualPerception.videoSummary(frames); } catch (e) {}
+            result.dataUrl = firstData; result.frames = frames; result.video = video;
+            const seal = function () {
+              if (video) video.ocr = pendingOcr || { available:false, text:'' };
+              finish(result);
+            };
+            // OCR 若已回立即封口，否则最多再等一个短超时（不无限阻塞）
+            if (pendingOcr || !ocrPromise) return seal();
+            Promise.race([ocrPromise, new Promise(function (r) { setTimeout(r, 1300); })]).then(seal).catch(seal);
+          };
+          // 首帧（t≈0）抓取 → 时间点采样其余帧
+          try { v.onseeked = grabFrame; v.currentTime = 0.01; }
+          catch (e) { grabFrame(); }
+        } catch (e) { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null }); }
       };
-      v.onerror = function () { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size }); };
+      v.onerror = function () { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null }); };
       v.src = url;
     });
   }
@@ -23795,12 +24035,18 @@ const MMAttach = (function () {
         if (kind === 'image') {
           const r = await compressImage(f);
           base.w = r.w; base.h = r.h; base.visionData = r.dataUrl;
-          base.text = '[图片附件 ' + base.name + '：' + r.w + '×' + r.h + '，' + Math.round(f.size / 1024) + 'KB。' + (r.dataUrl ? '可发给支持视觉的模型看图。' : '过大，仅保留描述。') + ']';
+          base.profile = r.profile; base.ocr = r.ocr;
+          const vpText = (typeof VisualPerception !== 'undefined')
+            ? VisualPerception.describe({ kind:'image', name:base.name, profile:r.profile, ocr:r.ocr }) : '';
+          base.text = '[图片附件 ' + base.name + '：' + r.w + '×' + r.h + '，' + Math.round(f.size / 1024) + 'KB。' + (r.dataUrl ? '可发给支持视觉的模型看图。' : '过大，仅保留本机感知。') + ']\n' + vpText;
           base.preview = r.dataUrl;
         } else if (kind === 'video') {
           const r = await probeVideo(f);
           base.w = r.w; base.h = r.h; base.dur = r.dur; base.visionData = r.dataUrl;
-          base.text = '[视频附件 ' + base.name + '：' + (r.w ? r.w + '×' + r.h + '，' : '') + '时长 ' + (r.dur || '未知') + ' 秒，' + Math.round(f.size / 1024) + 'KB。模型只能看到元数据' + (r.dataUrl ? '与首帧画面' : '') + '，无法理解视频内容。]';
+          base.frames = r.frames; base.video = r.video; base.ocr = (r.video && r.video.ocr) || { available:false, text:'' };
+          const vpText = (typeof VisualPerception !== 'undefined')
+            ? VisualPerception.describe({ kind:'video', name:base.name, video:r.video, ocr:base.ocr }) : '';
+          base.text = '[视频附件 ' + base.name + '：' + (r.w ? r.w + '×' + r.h + '，' : '') + '时长 ' + (r.dur || '未知') + ' 秒，' + Math.round(f.size / 1024) + 'KB。元数据' + (r.dataUrl ? '与首帧画面' : '') + '在本机；免费通道无法理解视频内容，以下为本机结构感知。]\n' + vpText;
           base.preview = r.dataUrl;
         } else if (kind === 'pdf') {
           const t = await pdfText(f);
@@ -23815,8 +24061,19 @@ const MMAttach = (function () {
         items.unshift(base); added++;
       } catch (e) { skipped++; notes.push(base.name + ' 读取失败'); }
     }
+    syncPerception();
     render();
     return { added: added, skipped: skipped, notes: notes };
+  }
+
+  // 把当前图/视频的本机画像同步给 VisualPerception —— 大脑六化编排由此"看见"附件。
+  function syncPerception() {
+    try {
+      if (typeof VisualPerception === 'undefined' || typeof VisualPerception.setProfiles !== 'function') return;
+      const list = items.filter(function (x) { return x.kind === 'image' || x.kind === 'video'; })
+        .map(function (x) { return { kind:x.kind, name:x.name, profile:x.profile || null, video:x.video || null, ocr:x.ocr || { available:false, text:'' } }; });
+      VisualPerception.setProfiles(list);
+    } catch (e) {}
   }
 
   function setSendVision(on) { sendVision = !!on; render(); }
@@ -23843,8 +24100,8 @@ const MMAttach = (function () {
 
   function hasPixels() { return items.some(function (x) { return !!x.visionData; }); }
 
-  function remove(id) { items = items.filter(function (x) { return x.id !== id; }); render(); }
-  function clear() { items = []; sendVision = false; render(); }
+  function remove(id) { items = items.filter(function (x) { return x.id !== id; }); syncPerception(); render(); }
+  function clear() { items = []; sendVision = false; syncPerception(); render(); }
   function count() { return items.length; }
 
   function render() {
@@ -23855,8 +24112,10 @@ const MMAttach = (function () {
     box.innerHTML = items.map(function (x) {
       const ic = x.kind === 'image' ? '🖼' : x.kind === 'video' ? '▶' : x.kind === 'pdf' ? '▤' : '📄';
       const thumb = x.preview ? '<img src="' + x.preview + '" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px;">' : '<span style="font-size:20px;">' + ic + '</span>';
+      const sensed = (x.kind === 'image' && x.profile) || (x.kind === 'video' && x.video)
+        ? '<span title="' + esc0(bi('本机已感知结构（亮度/主色/场景切换等），非语义识别', 'On-device structure sensed (brightness/hue/scene cuts), not semantic')) + '" style="font-size:11px;color:var(--accent);">◎</span>' : '';
       return '<span class="mm-chip" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:10px;font-size:11px;max-width:220px;">' +
-        thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc0(x.name) + '">' + esc0(x.name) + '</span>' +
+        thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc0(x.name) + '">' + esc0(x.name) + '</span>' + sensed +
         '<span onclick="MMAttach.remove(\'' + x.id + '\')" style="cursor:pointer;color:var(--muted);font-weight:bold;" aria-label="移除">×</span></span>';
     }).join('');
     const cb = document.getElementById('mmVisionChk');
@@ -23875,7 +24134,9 @@ const MMAttach = (function () {
   return { addFiles: addFiles, describeText: describeText, buildVisionContent: buildVisionContent,
     hasPixels: hasPixels, setSendVision: setSendVision, getSendVision: getSendVision,
     isVisionModel: isVisionModel,
-    remove: remove, clear: clear, count: count, render: render, MAX_ITEMS: MAX_ITEMS };
+    remove: remove, clear: clear, count: count, render: render, MAX_ITEMS: MAX_ITEMS,
+    syncPerception: syncPerception,
+    getVisualItems: function () { return items.filter(function (x) { return x.kind === 'image' || x.kind === 'video'; }); } };
 })();
 
 async function mmAttachInput(event) {
