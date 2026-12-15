@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v120
+    AGI Engine · build v121
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v120</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v121</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6127,6 +6127,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexMetrics()" data-bi="可观测性|Observability">可观测性</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexCompute()" data-bi="算力调度|Compute dispatch">算力调度</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
         </div>
         <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
@@ -15331,6 +15332,23 @@ const CortexBrain = {
   // 兼容 BrainBus 风格入口
   orchestrate: function (query, opts) { return this.run(query, opts); },
 
+  // ── 第121轮 · 大脑统一调动算力（六化「想」与本接口「做」职责分离）──
+  // 六化 perceive/route 已产出任务画像 profile（type/slots/visual），但从不碰算力渠道；
+  // 本接口把 profile 交给算力超图 ComputeHypergraph，产出有序调度链 + 激活超边 + 协同邻接。
+  // 贡献：算力池从「扁平列表+冷却轮询」升级为「按任务自适应匹配 + 同能力协同换道」，
+  //   由大脑统一调动。确定性本机路由，非新增网络/并发，非AGI/意识。
+  dispatchCompute: function (queryOrProfile, channels, opts) {
+    try {
+      if (typeof ComputeHypergraph === 'undefined' || typeof ComputeHypergraph.dispatch !== 'function') return null;
+      const profile = (queryOrProfile && typeof queryOrProfile === 'object' && queryOrProfile.type !== undefined)
+        ? queryOrProfile
+        : this.perceive(String(queryOrProfile || ''), opts || {});
+      const plan = ComputeHypergraph.dispatch(profile, channels, opts || {});
+      const c = this.state(); if (c && c.stats) c.stats.compute = (Number(c.stats.compute) || 0) + 1;
+      return plan;
+    } catch (e) { return null; }
+  },
+
   // ── 多端输出协议 1：对话 prompt（单段、带诚实边界，供 BYOK/free 注入）──
   prompt: function (query, opts) {
     const r = this.run(query, opts);
@@ -15444,6 +15462,108 @@ const CortexBrain = {
 };
 // 修正 supergraph 聚合里的一处占位写法（保持 ES5 兼容，避免 const-node 非法标识符）
 try { window.CortexBrain = CortexBrain; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第121轮 · 算力超图 ComputeHypergraph（免费池"超图化 + 任务自适应 + 组合协同"）
+// ── 第一性原理：免费池是「体验冗余」不是「并发容量」（见 CAPACITY-FIRST-PRINCIPLES）。
+//    超图调度只做客户端确定性路由——不新增网络、不扩容、不并发；提升的是
+//    「任务↔节点能力匹配」与「失败后同能力邻接的协同换道」，不是 QPS 或智能幻觉。
+// ── 结构：节点 = 算力渠道；超边 = 能力维度(reasoning/longctx/fast/vision/stable/general)；
+//    一条超边连接所有具备该能力的节点。任务画像激活若干超边→多节点命中→加权内积排序→有序调度链。
+// ── 诚实边界：能力画像是基于 id/tier 的启发式推断(heuristic=true)，非实测能力承诺；
+//    只存 id/能力标签，零端点、零密钥、零品牌；本机确定性，非AGI/意识/自主智能体。
+// ═══════════════════════════════════════════════════════════
+const ComputeHypergraph = {
+  VERSION: 1,
+  CAPS: ['reasoning', 'longctx', 'fast', 'vision', 'stable', 'general'],
+  // 渠道能力画像：确定性查表（启发式）。按 id/tier 派生，绝不读端点/密钥/品牌。
+  capVector: function (ch) {
+    const id = String((ch && ch.id) || '').toLowerCase();
+    const tier = String((ch && ch.tier) || '');
+    let v = { reasoning: 0.6, longctx: 0.6, fast: 0.6, vision: 0.2, stable: 0.6, general: 0.8 };
+    if (id.indexOf('ovh') >= 0) v = { reasoning: 0.95, longctx: 0.8, fast: 0.5, vision: 0.1, stable: 0.6, general: 0.8 };
+    else if (id.indexOf('kilo') >= 0) v = { reasoning: 0.72, longctx: 0.6, fast: 0.85, vision: 0.2, stable: 0.5, general: 0.9 };
+    else if (id.indexOf('horde') >= 0) v = { reasoning: 0.4, longctx: 0.3, fast: 0.2, vision: 0.2, stable: 0.35, general: 0.6 };
+    else if (id.indexOf('pollinations') >= 0) v = { reasoning: 0.5, longctx: 0.4, fast: 0.35, vision: 0.3, stable: 0.4, general: 0.7 };
+    else if (id.indexOf('backend') >= 0) v = { reasoning: 0.7, longctx: 0.7, fast: 0.7, vision: 0.2, stable: 0.82, general: 0.85 };
+    else if (id.indexOf('byok') >= 0) v = { reasoning: 0.82, longctx: 0.9, fast: 0.72, vision: 0.5, stable: 0.95, general: 0.9 };
+    else if (id.indexOf('custom') >= 0) v = { reasoning: 0.7, longctx: 0.8, fast: 0.7, vision: 0.4, stable: 0.8, general: 0.85 };
+    else if (id.indexOf('base') >= 0 || tier === 'base') v = { reasoning: 0.85, longctx: 0.88, fast: 0.6, vision: 0.1, stable: 0.95, general: 0.8 };
+    return v;
+  },
+  // 任务画像（复用 CortexBrain.perceive 的 type/slots/visual）→ 能力需求向量（确定性查表）
+  demandVector: function (profile) {
+    const p = profile || {};
+    const demand = { reasoning: 0.25, longctx: 0.2, fast: 0.2, vision: 0.05, stable: 0.2, general: 0.5 };
+    const type = String(p.type || 'general');
+    if (type === 'verify') { demand.reasoning += 1.0; demand.stable += 0.6; }
+    else if (type === 'create') { demand.longctx += 1.0; demand.reasoning += 0.4; }
+    else if (type === 'distill') { demand.longctx += 0.9; demand.general += 0.4; }
+    else if (type === 'inquiry') { demand.reasoning += 0.6; demand.general += 0.6; }
+    else if (type === 'transform') { demand.general += 0.8; demand.fast += 0.6; }
+    else if (type === 'perceive') { demand.vision += 1.2; demand.reasoning += 0.3; }
+    else { demand.general += 0.8; }
+    const slots = p.slots || {};
+    if (/离线/.test(String(slots.constraint))) demand.stable += 0.3;
+    if (p.visual && p.visual.total > 0) demand.vision += 0.8;
+    return demand;
+  },
+  // 核心调度：任务画像 × 渠道集 → 有序计划 + 激活超边 + 协同链
+  dispatch: function (profile, channels, opts) {
+    const o = opts || {};
+    const demand = this.demandVector(profile);
+    const self = this;
+    const list = Array.isArray(channels) ? channels.slice() : [];
+    const now = Date.now();
+    const scored = list.map(function (ch) {
+      const caps = self.capVector(ch);
+      let s = 0;
+      self.CAPS.forEach(function (c) { s += (Number(demand[c]) || 0) * (Number(caps[c]) || 0); });
+      const ready = !(Number(ch && ch.cooldownUntil) > now);
+      s += ready ? 0.3 : -0.4;                                  // 健康度：可用优先
+      if (o.preferId && ch && ch.id === o.preferId) s += 0.35;   // 粘性：文风连续
+      if (ch && ch.id === 'byok') s += 0.5;                      // 尊重用户自带 key(确定性)
+      return { id: (ch && ch.id) || '', label: (ch && ch.label) || '',
+        score: Math.round(s * 1000) / 1000, caps: caps, ready: ready, tier: (ch && ch.tier) || '' };
+    });
+    scored.sort(function (a, b) { return b.score - a.score || String(a.id).localeCompare(String(b.id)); });
+    // 激活的超边：需求高于基线的能力维度，列出命中节点（组合协同证据）；
+    //   需求高但池中无节点覆盖 → 记入 gaps（诚实能力缺口，如视觉须靠 BYOK/本机感知）。
+    const edges = [], gaps = [];
+    self.CAPS.forEach(function (c) {
+      const d = Number(demand[c]) || 0;
+      if (d < 0.65) return;
+      const nodes = scored.filter(function (x) { return (Number(x.caps[c]) || 0) >= 0.7; }).map(function (x) { return x.id; });
+      if (nodes.length) edges.push({ cap: c, demand: Math.round(d * 100) / 100, nodes: nodes });
+      else gaps.push({ cap: c, demand: Math.round(d * 100) / 100 });
+    });
+    return {
+      version: this.VERSION, heuristic: true, taskType: String((profile && profile.type) || 'general'),
+      demand: demand, order: scored, edges: edges, gaps: gaps,
+      synergy: scored.map(function (x) { return x.id; }),
+      note: o.note || '本机确定性启发式能力匹配（非实测承诺/非AGI/非意识/非自主智能体）；不增加并发容量'
+    };
+  },
+  // 协同换道：失败节点在同能力超边上的邻接（按计划序），供下一段优先接续——避免跳到无关能力节点
+  synergyNext: function (plan, failedId) {
+    try {
+      if (!plan || !Array.isArray(plan.edges) || !failedId) return '';
+      const order = (plan.order || []).map(function (x) { return x.id; });
+      for (let e = 0; e < plan.edges.length; e++) {
+        const nodes = plan.edges[e].nodes || [];
+        const i = nodes.indexOf(failedId);
+        if (i >= 0) {
+          for (let d = 1; d < nodes.length; d++) {
+            const cand = nodes[(i + d) % nodes.length];
+            if (cand && cand !== failedId && order.indexOf(cand) >= 0) return cand;
+          }
+        }
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
+};
+try { window.ComputeHypergraph = ComputeHypergraph; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -18036,15 +18156,24 @@ function relayFamily(ch) {
   if (id.indexOf('backend') >= 0) return 'general';
   return 'other';
 }
-// 选通道：粘性优先——上一段成功的通道没冷却就继续用，避免段间跳模型导致文风断裂；
-//   只有撞限流/报错（被冷却）才换，且尽量同族优先；全部冷却时排队等待最早恢复者。
-async function relayPickChannel(channels, signal, preferId, preferFamily, deadlineMs) {
+// 选通道：任务自适应优先（第121轮）——大脑算力超图按任务产出有序调度链，优先取链首就绪节点；
+//   链耗尽后再退回粘性（上一段成功的节点没冷却就续用，避免段间跳模型文风断裂）→同族→最早恢复者。
+//   computeOrder 缺省时完全等同旧行为（纯粘性轮询），保证向后兼容。
+async function relayPickChannel(channels, signal, preferId, preferFamily, deadlineMs, computeOrder) {
   // 创始人修复：长文仍容忍 5 分钟换道窗口；普通问答首段最多等 20 秒，避免首次对话干等数分钟流失。
   const deadline = Date.now() + (Number(deadlineMs) > 0 ? Number(deadlineMs) : 5 * 60 * 1000);
+  const order = Array.isArray(computeOrder) ? computeOrder : null;
   while (Date.now() < deadline) {
     if (chatStopped || (signal && signal.aborted)) return null;
     const now = Date.now();
     const ready = function (c) { const cd = Number(c.cooldownUntil || 0); return !cd || cd <= now; };
+    // 第121轮：按大脑调度链顺序取任务能力最匹配的就绪节点（命中即返回，不阻塞等待）
+    if (order) {
+      for (let k = 0; k < order.length; k++) {
+        const hit = channels.find(function (c) { return c.id === order[k] && ready(c); });
+        if (hit) return hit;
+      }
+    }
     if (preferId) { const pref = channels.find(function (c) { return c.id === preferId && ready(c); }); if (pref) return pref; }
     if (preferFamily) { const fam = channels.find(function (c) { return relayFamily(c) === preferFamily && ready(c); }); if (fam) return fam; }
     let best = null;
@@ -18300,6 +18429,18 @@ async function relayGenerate(opt) {
     // 第58轮：动态超图记忆仓——分仓骨架/术语/实体 + 超边，跨模型续写不丢记忆、不重复
     mem: (typeof HyperMem !== 'undefined') ? HyperMem.newSession((opt && opt.origin) || '', seed) : null
   };
+  // 第121轮·大脑统一调动算力：由 CortexBrain 的任务画像驱动算力超图，产出有序调度链。
+  // 六化负责"想"(perceive)，dispatchCompute 负责"做"(选道)；两者职责分离。
+  // 失败时按超图协同邻接换道，而非纯冷却轮询；任何异常都回退到旧行为（order=null）。
+  let computeOrder = null, computePlan = null;
+  try {
+    if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.dispatchCompute === 'function') {
+      computePlan = CortexBrain.dispatchCompute(String(opt && opt.origin || ''), channels, { channel: 'free' });
+      if (computePlan && Array.isArray(computePlan.order)) {
+        computeOrder = computePlan.order.map(function (x) { return x.id; });
+      }
+    }
+  } catch (e) { computeOrder = null; }
   relayActiveSession = session;
   // 字数目标：用户明确说"一万字"时按目标收尾，不再一路续到 200 万硬闸。
   // 目标留 8% 上浮容忍（模型单段可能略微超出），避免刚过线就硬停在不完整句。
@@ -18346,9 +18487,12 @@ async function relayGenerate(opt) {
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
       const prefId = session.mem ? (session.mem.prefId || '') : '';
       const prefFamily = session.mem ? (session.mem.prefFamily || '') : '';
+      // 第121轮：成功后粘性锁首段（prefId 优先于任务序，保持文风连续）；
+      //   首段无粘性偏好时才用大脑调度序；失败换道由下方协同邻接写入 prefId。
+      const orderForPick = prefId ? null : computeOrder;
       // 普通问答的第一段：最多等 20 秒选通道；长文续写仍用完整换道窗口。
       const pickDeadline = (!endless && seg === 0) ? 20000 : undefined;
-      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline);
+      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline, orderForPick);
       if (!ch) { if (!endless && seg === 0) lastErr = bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly'); break; }
       const segMessages = relayBuildMessages(session, seg);
       let r;
@@ -18369,6 +18513,14 @@ async function relayGenerate(opt) {
             : RELAY_CFG.cooldownMs;
           ch.cooldownUntil = Date.now() + cool;
         }
+        // 第121轮·协同换道：失败节点按算力超图的同能力超边找邻接接棒者，
+        //   写入粘性偏好，使下一段优先切到能力相近节点（而非随机/纯顺序轮询）。
+        try {
+          if (computePlan && typeof ComputeHypergraph !== 'undefined' && typeof ComputeHypergraph.synergyNext === 'function') {
+            const nx = ComputeHypergraph.synergyNext(computePlan, ch.id);
+            if (nx && session.mem) session.mem.prefId = nx;
+          }
+        } catch (e) {}
         if (errors >= Math.max(2, channels.length * 2)) break;
         continue;
       }
@@ -18394,7 +18546,13 @@ async function relayGenerate(opt) {
       }
       if (r.reasoning) session.fullReasoning = String(r.reasoning);
       errors = 0;
-      final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id, segments: seg + 1, ms: Date.now() - started };
+      final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id,
+        segments: seg + 1, ms: Date.now() - started,
+        // 第121轮：附大脑算力调度摘要（抽象能力维度，不含端点/密钥/品牌），供 UI 与审计
+        compute: computePlan ? { taskType: computePlan.taskType,
+          demand: computePlan.demand,
+          edges: (computePlan.edges || []).map(function (e) { return { cap: e.cap, nodes: e.nodes.length }; }),
+          order: computeOrder } : null };
       render('', true);
       // 字数目标优先：达到目标（含 8% 容忍）即收尾，不再因 truncated 继续续写到 2 倍。
       if (lengthGoal && session.fullContent.length >= charCap) break;
@@ -21037,7 +21195,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v120 initialized');
+  log('info', 'AGI Engine build v121 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -26727,8 +26885,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v120') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v120', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v121') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v121', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26749,7 +26907,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=120').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=121').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -28931,6 +29089,34 @@ function cortexMetrics() {
     ];
     cortexOut(lines.join('\n'));
   } catch (e) { cortexOut(bi('指标读取失败：', 'Metrics failed: ') + (e && e.message)); }
+}
+// 第121轮：算力超图统一调度可视化——大脑按任务画像调动免费算力池（只显示抽象能力维度，零端点/密钥/品牌）
+function cortexCompute() {
+  try {
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.dispatchCompute !== 'function' ||
+        typeof ComputeHypergraph === 'undefined') { cortexOut(bi('算力调度未加载', 'Compute dispatch not loaded')); return; }
+    const el = document.getElementById('cortexQuery');
+    const q = (el && el.value || '').trim() || bi('帮我写封邮件并总结要点', 'Write an email and summarize');
+    const channels = (typeof relayChannels === 'function') ? relayChannels() : [];
+    const plan = CortexBrain.dispatchCompute(q, channels, { channel: 'free' });
+    if (!plan) { cortexOut(bi('算力调度失败', 'Compute dispatch failed')); return; }
+    const zh = CortexBrain.zh();
+    const capZh = { reasoning:'推理', longctx:'长上下文', fast:'速度', vision:'视觉', stable:'稳定', general:'通用' };
+    const capEn = { reasoning:'reasoning', longctx:'long context', fast:'speed', vision:'vision', stable:'stability', general:'general' };
+    const CN = capZh, caps = plan.demand ? Object.keys(plan.demand).filter(function (c) { return plan.demand[c] >= 0.65; }) : [];
+    const lines = [
+      '── ' + (zh ? '算力超图统一调度（本机确定性 · 非AGI · 不增加并发容量）' : 'Compute hypergraph dispatch (on-device deterministic · not AGI · no capacity expansion)') + ' ──',
+      (zh ? '任务类型' : 'Task type') + ': ' + plan.taskType,
+      (zh ? '激活能力需求' : 'Activated demand') + ': ' + (caps.map(function (c) { return (zh?CN[c]:capEn[c]) + ' ' + plan.demand[c]; }).join('  ') || '—'),
+      (zh ? '有序调度链' : 'Ordered dispatch') + ': ' + (plan.order || []).map(function (x, i) { return (i+1) + '. ' + x.label + ' [' + x.score + ']'; }).join(' → '),
+      (zh ? '协同超边' : 'Synergy hyperedges') + ': ' + ((plan.edges || []).map(function (e) { return (zh?CN[e.cap]:capEn[e.cap]) + '×' + e.nodes.length; }).join('  ') || '—'),
+      (zh ? '能力缺口' : 'Capability gaps') + ': ' + ((plan.gaps || []).map(function (g) { return (zh?CN[g.cap]:capEn[g.cap]); }).join('  ') || '—'),
+      '',
+      zh ? '说明：能力画像为基于节点 id/层级的启发式推断，非实测能力承诺；换道按同能力超边邻接接棒；缺口能力（如视觉）须靠自带模型/本机感知，免费池不虚构；端点/密钥/品牌绝不显示。'
+         : 'Note: capability profiles are heuristic inference from node id/tier, NOT measured promises; handoff follows same-capability hyperedge neighbors; gap capabilities (e.g. vision) rely on BYOK/on-device sense — the free pool never fabricates them; endpoints/keys/brands never shown.'
+    ];
+    cortexOut(lines.join('\n'));
+  } catch (e) { cortexOut(bi('算力调度失败：', 'Compute dispatch failed: ') + (e && e.message)); }
 }
 function cortexFoundation() {
   try {
