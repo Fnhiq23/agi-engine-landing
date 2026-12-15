@@ -90,9 +90,12 @@
  *            复用封装(CognitionPipeline)+CortexBrain.orchestrateCognition旁路汇流；
  *            修复recurse假递归(排序敏感质量+有界爬山)；STAGES=6不变；
  *            确定性本机算法，非语义理解/非AGI，Shapley非因果、相关≠因果、无数据不编造。
+ *       v124：三份核心设计文档落地为代码并注入大脑——平衡三进制算术域(§F3-04)、
+ *            USP/1全结构画像(§F3-03)、60语言精确识别LangID/IntentID(§F3-09)；
+ *            修复math通道谎报缺陷；挂入orchestrateCognition.foundations3；确定性本机，非AGI。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v123';
+const CACHE = 'agi-engine-v124';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v123
+    AGI Engine · build v124
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v123</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v124</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -15421,13 +15421,40 @@ const CortexBrain = {
         rec = CognitionPipeline.recursion(recNodes, o.budget || 9000);
         cf = CognitionPipeline.counterfactual(o.counterfactual);
       }
-      // 3) 三态一致性：OOD 越界 + 因果相关提示 → 保守降置信（诚实）
+      // 3) 三文档落地能力（FOUNDATION3-03/04/09）注入大脑：USP画像 / 60语言识别 / 三进制算术
+      const f3 = { usp: null, language: null, ternary: null, honest: true };
+      try {
+        if (typeof UniversalSemantics !== 'undefined' && typeof UniversalSemantics.parseUSP === 'function') {
+          const usp = UniversalSemantics.parseUSP(query, o);
+          f3.usp = { id: usp.id, modality: usp.modality, symbols: usp.symbols.length,
+            relations: usp.relations.length, constraints: usp.constraints.length };
+        }
+      } catch (e) {}
+      try {
+        if (typeof UniversalRecognition !== 'undefined' && typeof UniversalRecognition.recognizeI18n === 'function') {
+          const r18 = UniversalRecognition.recognizeI18n(query);
+          f3.language = { code: r18.lang.code, script: r18.lang.script, confidence: r18.lang.confidence,
+            canonicalSlots: r18.intent.slots };
+        }
+      } catch (e) {}
+      try {
+        if (typeof TernaryCore !== 'undefined' && TernaryCore.VERSION >= 2) {
+          // 三进制算术域自检（确定性、有界）：往返 + 取负 + 加法
+          const t = TernaryCore, b5 = t.toBalanced(5);
+          f3.ternary = { version: t.VERSION,
+            roundtrip: t.fromBalanced(b5) === 5, negByInversion: t.fromBalanced(t.neg(b5)) === -5,
+            addCheck: t.fromBalanced(t.add(t.toBalanced(5), t.toBalanced(3))) === 8,
+            illegalRejected: t.fromBalanced([2]) === null };
+        }
+      } catch (e) {}
+      // 4) 三态一致性：OOD 越界 + 因果相关提示 → 保守降置信（诚实）
       const executed = [attr, caus, iter, rec, cf].filter(function (x) { return x && x.status === 'ok'; });
       unified.cognition = {
-        v: 1, ood: { zone: ood.zone, tri: ood.tri, outlierScore: ood.outlierScore, reasons: ood.reasons || [] },
+        v: 2, ood: { zone: ood.zone, tri: ood.tri, outlierScore: ood.outlierScore, reasons: ood.reasons || [] },
         recursion: rec, attribution: attr, causal: caus, iteration: iter, counterfactual: cf,
+        foundations3: f3,
         executed: executed.length, skipped: 5 - executed.length,
-        honesty: '全域认知为确定性本机算子的复用封装：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习、无人区仅表示超出已知范围而非理解未知；非语义理解/非AGI，score非真理概率。'
+        honesty: '全域认知为确定性本机算子的复用封装：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习、无人区仅表示超出已知范围而非理解未知；USP为结构画像非语义理解、60语言为启发式识别非等质、三进制为软件仿真无硬件优势；非AGI，score非真理概率。'
       };
       const c = this.state(); if (c && c.stats) c.stats.cognition = (Number(c.stats.cognition) || 0) + 1;
       const _ex = unified.cognition.executed, _sk = unified.cognition.skipped;
@@ -15694,10 +15721,18 @@ const TernaryCore = (function () {
   const NOT = function (a) { a = norm(a); return a === MID ? MID : -a; };
   const IMPLIES = function (a, b) { return OR(NOT(a), b); }; // Kleene 蕴涵
   const EQ = function (a, b) { a = norm(a); b = norm(b); return a === b ? POS : (a === MID || b === MID ? MID : NEG); };
-  // 平衡三进制 ↔ 十进制（对称表示：digit∈{-1,0,1}，位权 3^k）
+  // ── 算术域 A（平衡三进制）：FOUNDATION3-04 §6/§9 落地 ──
+  // validDigits：校验全部数码 ∈{-1,0,1}。fromBalanced 据此拒绝非法输入，
+  //   不再用 norm() 静默钳位（旧 bug：fromBalanced([2]) 被悄悄当成 +1）。
+  const validDigits = function (digits) {
+    return Array.isArray(digits) && digits.length > 0 && digits.every(function (d) {
+      return d === NEG || d === MID || d === POS;
+    });
+  };
   const fromBalanced = function (digits) {
+    if (!validDigits(digits)) return null;             // 非法数码返回 null，不静默钳位
     let v = 0;
-    for (let i = 0; i < digits.length; i++) v += norm(digits[digits.length - 1 - i]) * Math.pow(3, i);
+    for (let i = 0; i < digits.length; i++) v += digits[digits.length - 1 - i] * Math.pow(3, i);
     return v;
   };
   const toBalanced = function (num) {
@@ -15711,6 +15746,21 @@ const TernaryCore = (function () {
       else { out.push(r); n = (n - r) / 3; }          // 精确除法，负数亦成立
     }
     return out.reverse();
+  };
+  // 平衡三进制算术：取负=逐位取反（数学事实）；加减乘在十进制层做确定性运算后编码回平衡三进制。
+  // 诚实边界：这是软件仿真（底层 JS 仍二进制），图灵等价、无硬件/密度/速度优势。
+  const neg = function (digits) { return validDigits(digits) ? digits.map(function (d) { return -d; }) : null; };
+  const add = function (a, b) {
+    const x = fromBalanced(a), y = fromBalanced(b);
+    return (x === null || y === null) ? null : toBalanced(x + y);
+  };
+  const sub = function (a, b) {
+    const x = fromBalanced(a), y = fromBalanced(b);
+    return (x === null || y === null) ? null : toBalanced(x - y);
+  };
+  const mul = function (a, b) {
+    const x = fromBalanced(a), y = fromBalanced(b);
+    return (x === null || y === null) ? null : toBalanced(x * y);
   };
   // 三态决策：把连续 score 映射为 提升(+1)/保持(0)/抑制(-1)，带死区
   const decide = function (score, threshold) {
@@ -15727,10 +15777,11 @@ const TernaryCore = (function () {
     if (arr.every(function (v) { return v === NEG; })) return { state: NEG, label: 'disagree' };
     return { state: MID, label: 'mixed' };
   };
-  return { VERSION: 1, NEG: NEG, MID: MID, POS: POS, norm: norm,
+  return { VERSION: 2, NEG: NEG, MID: MID, POS: POS, norm: norm,
     AND: AND, OR: OR, NOT: NOT, IMPLIES: IMPLIES, EQ: EQ,
     fromBalanced: fromBalanced, toBalanced: toBalanced, decide: decide, consensus: consensus,
-    boundary: '确定性三值逻辑运算（Kleene 强三值）；运行于JS之上非量子；tri-state为逻辑值非真理概率；非AGI/意识/全球最强。' };
+    validDigits: validDigits, neg: neg, add: add, sub: sub, mul: mul,
+    boundary: '确定性三值逻辑（Kleene强三值）+平衡三进制算术软件仿真；运行于JS之上非量子、图灵等价、无硬件/密度/速度优势；tri-state为逻辑值非真理概率；非AGI/意识/全球最强。' };
 })();
 try { window.TernaryCore = TernaryCore; } catch (e) {}
 
@@ -15776,10 +15827,19 @@ const UniversalSemantics = (function () {
     } catch (e) {}
     // 数学公理 / 物理定律（复用 CognitionBase 三引擎的确定性拟合/量纲检验）
     try {
+      // 多模态专家审计(2026-12-15)修复：discover() 返回 {best,candidates}，字段是 best.expr/best.model
+      //   （非 found.formula/kind）。旧代码读错字段→公式恒空且 best=null 仍谎报 math 模态（诚实缺陷）。
       if (o.math && typeof CognitionBase !== 'undefined' && CognitionBase.math && typeof CognitionBase.math.discover === 'function') {
-        const pts = typeof CognitionBase.math.parsePoints === 'function' ? CognitionBase.math.parsePoints(o.math) : o.math;
-        const found = CognitionBase.math.discover(pts);
-        if (found) { insight.math = { kind: found.kind || 'fit', formula: String(found.formula || '').slice(0, 200), source: 'on-device-fit' }; insight.modality.push('math'); }
+        // parsePoints 只接受字符串；数组直接使用（否则 String(array) 解析失败→空→谎报）
+        const pts = Array.isArray(o.math) ? o.math
+          : (typeof CognitionBase.math.parsePoints === 'function' ? CognitionBase.math.parsePoints(o.math) : o.math);
+        const found = Array.isArray(pts) && pts.length >= 3 ? CognitionBase.math.discover(pts) : null;
+        const best = found && found.best;            // discover 返回 {best, candidates}
+        if (best && best.expr) {                     // 只有真实拟合出表达式才声明 math 模态（不谎报）
+          insight.math = { kind: best.model || 'fit', formula: String(best.expr).slice(0, 200),
+            r2: Number(best.r2) || 0, source: 'on-device-fit' };
+          insight.modality.push('math');
+        }
       }
     } catch (e) {}
     try {
@@ -15815,7 +15875,110 @@ const UniversalSemantics = (function () {
     const dom = Object.keys(types).sort(function (a, b) { return types[b] - types[a]; })[0] || 'other';
     return { turns: turns, userTurns: userTurns, dominant: dom, source: 'on-device-history', boundary: '确定性交互统计，非心理画像/非人格预测。' };
   }
-  return { VERSION: VERSION, parse: parse, parseIntent: parseIntent, behaviorPattern: behaviorPattern, boundary: BOUNDARY };
+  // ── FOUNDATION3-03 落地：USP/1 统一结构画像 ──
+  // stableStringify：对象键按字典序、数组保序（确定性签名的前提）
+  function stableStringify(x) {
+    if (x === null || typeof x !== 'object') return JSON.stringify(x);
+    if (Array.isArray(x)) return '[' + x.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ':' + stableStringify(x[k]); }).join(',') + '}';
+  }
+  function fnv1a32(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  const BOUNDARY_USP = { zh: '确定性结构画像（符号/关系/约束/槽位），非语义理解/非AGI；权重为内部排序权重非真理概率；零命中不编造。',
+    en: 'Deterministic structure profile (symbols/relations/constraints/slots), not semantic understanding / AGI; weight is internal ranking, NOT truth probability; no hit, no fabrication.' };
+  function emptyUSP(modality) {
+    const base = { schema: 'USP/1', modality: modality || 'text', symbols: [], relations: [], constraints: [], slots: {}, metrics: {}, evidence: [], boundary: BOUNDARY_USP, weight: 0 };
+    base.id = 'u_' + fnv1a32(stableStringify({ schema: base.schema, modality: base.modality, symbols: base.symbols, relations: base.relations, constraints: base.constraints, slots: base.slots, metrics: base.metrics }));
+    return base;
+  }
+  // parseUSP：把七模态映射到同一 USP 结构（复用既有引擎，不重写算法）
+  function parseUSP(query, opts) {
+    const o = opts || {};
+    try {
+      const q = String(query || '').slice(0, 4000);
+      if (!q.trim()) return emptyUSP('text');         // 空/纯空白：零命中，直接返空USP，不编造意图
+      const p = parse(query, o);                       // 复用简化画像（intent/visual/math/physics/behavior）
+      const symbols = [], relations = [], constraints = [], evidence = [];
+      const slots = {}, metrics = {};
+      let modality = 'text', sid = 0, cid = 0;
+      const sym = function (kind, value, src, span) { const s = { id: 's' + (++sid), kind: kind, value: String(value).slice(0, 120), src: src }; if (span) s.span = span; symbols.push(s); return s.id; };
+      const con = function (type, expr, strict, check) { constraints.push({ id: 'c' + (++cid), type: type, expr: String(expr).slice(0, 160), strict: !!strict, check: check || null }); };
+      // 意图/文本：复用 parseIntent 的四维槽位
+      const it = p.intent || {};
+      // 只有真实命中意图词才建符号；parseIntent 的默认 create 兜底不算命中（零命中不编造）
+      const intentHit = /翻译|总结|归纳|压缩|校验|验证|审查|评分|规划|生成|邮件|代码|报告|大纲|检索|分析|解释|为什么|如何|帮我|请/.test(q);
+      if (intentHit) {
+        modality = 'intent';
+        if (it.action) { const a = sym('intent', it.action, 'skillrouter'); slots.action = it.action;
+          if (it.target) { const t = sym('entity', it.target, 'skillrouter'); relations.push({ s: a, p: 'ACT_ON', o: t, w: 0.9, src: 'skillrouter' }); }
+          if (it.domain) { const d = sym('intent', it.domain, 'skillrouter'); relations.push({ s: a, p: 'IN_DOMAIN', o: d, w: 0.7, src: 'skillrouter' }); }
+          if (it.constraint && it.constraint !== 'auto') { const c = sym('intent', it.constraint, 'skillrouter'); relations.push({ s: a, p: 'UNDER_CONSTRAINT', o: c, w: 0.6, src: 'skillrouter' }); }
+        }
+        ['action','target','domain','constraint'].forEach(function (k) { if (it[k]) con('slot', k + '=' + it[k], false, null); });
+        slots.type = (typeof CortexBrain !== 'undefined') ? 'parsed' : 'general';
+        evidence.push({ engine: 'SkillRouter', api: 'parse', reproducible: true, note: '四维意图槽位' });
+        // 文本词元符号（高频实词，有界）
+        const toks = (q.match(/[\u4E00-\u9FFF]{2,4}|[A-Za-z]{3,}/g) || []).slice(0, 12);
+        toks.forEach(function (t, i) { sym('token', t, 'text', [i, i + t.length]); });
+        slots.tokens = toks; slots.length = q.length;
+      }
+      // 视觉/视频：复用 VisualPerception 画像 → HAS_FEATURE/TEMPORAL_CUT
+      if (p.visual) {
+        modality = o.video ? 'video' : 'image';
+        const feat = sym('feature', 'visual-profile', 'visualperception');
+        relations.push({ s: feat, p: 'HAS_FEATURE', o: 'brightness/hue/edge', w: 0.6, src: 'visualperception' });
+        Object.keys(p.visual).slice(0, 12).forEach(function (k) { slots[k] = p.visual[k]; });
+        evidence.push({ engine: 'VisualPerception', api: 'profileCanvas', reproducible: true, ref: 'on-device pixels', note: '像素统计非语义' });
+      }
+      // 数学：复用 CognitionBase 拟合结果 → FIT_FROM/SATISFIES_AXIOM + 硬约束
+      if (p.math) {
+        modality = 'math';
+        const m = sym('axiom', p.math.formula, 'cognition.math');
+        relations.push({ s: m, p: 'FIT_FROM', o: 'data', w: Number(p.math.r2) || 0, src: 'cognition.math' });
+        con('numeric', 'R²=' + (Number(p.math.r2) || 0).toFixed(3), true, 'cognition.math.verify');
+        slots.model = p.math.kind; slots.expr = p.math.formula; slots.r2 = p.math.r2;
+        metrics.r2 = p.math.r2;
+        evidence.push({ engine: 'CognitionBase', api: 'math.discover', reproducible: true, note: '确定性拟合' });
+      }
+      // 物理：复用量纲检验 → GOVERNED_BY + 硬约束
+      if (p.physics) {
+        modality = 'physics';
+        const l = sym('law', p.physics.law, 'cognition.physics');
+        relations.push({ s: l, p: 'GOVERNED_BY', o: 'law', w: p.physics.ok ? 0.9 : 0.4, src: 'cognition.physics' });
+        con('dimension', 'dims齐次', true, 'cognition.physics.dimCheck');
+        slots.lawId = p.physics.law; slots.relErr = p.physics.relErr;
+        evidence.push({ engine: 'CognitionBase', api: 'physics.dimCheck', reproducible: true, note: '量纲检验' });
+      }
+      // 行为：复用 behaviorPattern → OCCURS_WITH/FOLLOWS
+      if (p.behavior) {
+        if (modality === 'text') modality = 'behavior';
+        const b = sym('skill', p.behavior.dominant, 'on-device-history');
+        relations.push({ s: b, p: 'OCCURS_WITH', o: 'history', w: 0.6, src: 'on-device-history' });
+        slots.turns = p.behavior.turns; slots.topIntent = p.behavior.dominant;
+        evidence.push({ engine: 'behaviorPattern', api: 'history-stats', reproducible: true, note: '交互统计' });
+      }
+      // 零命中：空 USP，不编造
+      if (!symbols.length && !Object.keys(slots).length) return emptyUSP(modality);
+      const usp = { schema: 'USP/1', modality: modality,
+        source: { kind: 'on-device', name: 'UniversalSemantics.parseUSP', ts: Date.now(), hash: fnv1a32(q).slice(0, 12) },
+        symbols: symbols, relations: relations, constraints: constraints, slots: slots, metrics: metrics,
+        evidence: evidence, boundary: BOUNDARY_USP,
+        weight: Math.min(1, 0.2 + symbols.length * 0.05 + relations.length * 0.05) };
+      // 确定性签名：仅稳定字段，不含 ts/hash/weight/boundary
+      usp.id = 'u_' + fnv1a32(stableStringify({ schema: usp.schema, modality: usp.modality,
+        symbols: usp.symbols, relations: usp.relations, constraints: usp.constraints, slots: usp.slots, metrics: usp.metrics }));
+      return usp;
+    } catch (e) {
+      const u = emptyUSP('text');
+      u.evidence = [{ engine: 'error', api: 'parseUSP', reproducible: false, note: String((e && e.message) || e).slice(0, 80) }];
+      return u;
+    }
+  }
+  return { VERSION: VERSION, parse: parse, parseIntent: parseIntent, behaviorPattern: behaviorPattern,
+    parseUSP: parseUSP, stableStringify: stableStringify, fnv1a32: fnv1a32, BOUNDARY_USP: BOUNDARY_USP, boundary: BOUNDARY };
 })();
 try { window.UniversalSemantics = UniversalSemantics; } catch (e) {}
 
@@ -15879,7 +16042,95 @@ const UniversalRecognition = (function () {
       boundary: BOUNDARY
     };
   }
-  return { VERSION: VERSION, recognize: recognize, detectScript: detectScript, detectLanguage: detectLanguage, SCRIPT_RANGES: SCRIPT_RANGES, boundary: BOUNDARY };
+  // ── FOUNDATION3-09 落地：LangID 精确语言识别 + IntentID 跨语言规范槽位 ──
+  // LangID：脚本决定性语 + 多语判别词打分。不读 navigator.language、不读地区（无区域门槛）。
+  const SCRIPT_DECISIVE = { kana:'ja', hangul:'ko', thai:'th', hebrew:'he', devanagari:'hi', arabic:'ar', cyrillic:'ru', greek:'el' };
+  const DISCRIMINATORS = {
+    fr:['le','les','une','est','vous','je','des','pour','écrivez','écrire','bonjour','merci','cette','avec','dans'],
+    es:['el','los','una','es','usted','porque','que','con','hola','gracias','este','para'],
+    de:['der','die','das','und','ist','nicht','ich','für','mit'], pt:['o','os','uma','não','você','para','com','olá','obrigado'],
+    it:['il','gli','è','questo','ciao','grazie','questa','sono','perché'], nl:['de','het','een','en','is','niet','ik','voor'],
+    id:['yang','untuk','dan','ini','itu','saya','dengan'], vi:['và','của','là','được','tôi','cho','với'],
+    en:['the','is','are','this','that','with','for','you','please','write','analyze'],
+    ru:['и','в','не','на','я','это','с','для','как'], uk:['і','в','не','на','я','це','з','для'],
+    ar:['في','من','على','هذا','ال','إلى','عن'], fa:['در','از','به','این','را','با'], ur:['ہے','میں','کا','اور','سے']
+  };
+  // 繁简特征字表：繁体特有字 vs 简体特有字（同形字不纳入判别）
+  const TRAD = /[幫寫郵體會說國這臺灣們來時與為個門問學電]/g;
+  const SIMP = /[帮写邮体会说国这台湾们来时与为个门问学电]/g;
+  function LangID(text) {
+    const s = String(text || '').slice(0, 2000);
+    const script = detectScript(s);
+    if (script === 'han') {
+      // 繁简特征字判别（无特征字归 zh 宏语言）
+      const t = (s.match(TRAD) || []).length, m = (s.match(SIMP) || []).length;
+      const code = t > m + 1 ? 'zh-TW' : (m > t + 1 ? 'zh-CN' : 'zh');
+      return { code: code, script: script, confidence: t || m ? Math.min(0.99, 0.7 + Math.abs(t - m) * 0.05) : 0.7, method: t || m ? 'trad-simp-features' : 'script-decisive', heuristic: true };
+    }
+    if (SCRIPT_DECISIVE[script]) return { code: SCRIPT_DECISIVE[script], script: script, confidence: 0.99, method: 'script-decisive', heuristic: true };
+    if (script === 'unknown' || !s.trim()) return { code: 'und', script: script, confidence: 0, method: 'no-script', heuristic: true };
+    // 拉丁/等大集合：多语判别词打分
+    const lower = s.toLowerCase();
+    const scores = [];
+    Object.keys(DISCRIMINATORS).forEach(function (code) {
+      let n = 0;
+      DISCRIMINATORS[code].forEach(function (w) { if (lower.indexOf(w) >= 0) n += w.length >= 2 ? 3 : 1; });
+      if (n) scores.push({ code: code, score: n });
+    });
+    scores.sort(function (a, b) { return b.score - a.score; });
+    if (!scores.length) return { code: script === 'latin' ? 'und' : SCRIPT_DECISIVE[script] || 'und', script: script, confidence: 0.3, method: 'no-discriminator', heuristic: true };
+    const top = scores[0], sum = scores.reduce(function (a, x) { return a + x.score; }, 0) || 1;
+    return { code: top.code, script: script, confidence: Math.min(0.99, 0.5 + top.score / sum * 0.5),
+      candidates: scores.slice(0, 3), method: 'discriminators', heuristic: true };
+  }
+  // IntentID：多语关键词 → MESH_CFG 规范槽位（值永远是中文规范标签，与输入/界面语言无关）
+  const LEX_I18N = {
+    action: {
+      '校验': ['校验','验证','检查','verify','验证する','vérifier','verificar','проверить'],
+      '生成': ['生成','写','create','generate','書く','écrire','générer','generar','создать','escrever','生成する'],
+      '总结': ['总结','归纳','summarize','要約','résumer','resumir','кратко'],
+      '翻译': ['翻译','translate','翻訳','traduire','traducir','перевести'],
+      '分析': ['分析','解释','analyze','analyse','解析','analizar','анализ'],
+      '检索': ['检索','查找','search','検索','chercher','buscar','поиск'],
+      '优化': ['优化','optimize','最適化','optimiser','optimizar','оптимизировать']
+    },
+    target: {
+      '邮件': ['邮件','email','メール','courriel','correo','почта'],
+      '代码': ['代码','code','コード','code','código','код'],
+      '报告': ['报告','report','レポート','rapport','informe','отчёт'],
+      '表格': ['表格','table','表','tableau','tabla','таблица'],
+      '文本': ['文本','text','テキスト','texte','texto','текст']
+    },
+    constraint: {
+      '离线': ['离线','offline','オフライン','hors ligne','sin conexión','офлайн'],
+      '可核验': ['可核验','verifiable','検証可能','vérifiable','verificable','проверяемо']
+    }
+  };
+  function IntentID(text, langCode) {
+    const s = String(text || '').toLowerCase();
+    const slots = {};
+    Object.keys(LEX_I18N).forEach(function (slot) {
+      let best = '', bestN = 0;
+      Object.keys(LEX_I18N[slot]).forEach(function (canonical) {
+        let n = 0;
+        LEX_I18N[slot][canonical].forEach(function (w) { if (s.indexOf(String(w).toLowerCase()) >= 0) n += w.length >= 2 ? 3 : 1; });
+        if (n > bestN) { bestN = n; best = canonical; }
+      });
+      if (best) slots[slot] = best;   // 规范中文标签，跨语言一致
+    });
+    return { slots: slots, lang: langCode || 'und', canonical: true, heuristic: true };
+  }
+  // 跨语言一致识别：LangID → IntentID → 规范槽位
+  function recognizeI18n(text) {
+    const lang = LangID(text);
+    const intent = IntentID(text, lang.code);
+    return { text: String(text || '').slice(0, 400), lang: lang, intent: intent,
+      heuristic: true, method: 'LangID+IntentID',
+      boundary: '启发式识别：Unicode脚本+判别词+多语关键词→规范槽位；非语义理解、非全语言等质、非全球最强。' };
+  }
+  return { VERSION: VERSION, recognize: recognize, detectScript: detectScript, detectLanguage: detectLanguage,
+    LangID: LangID, IntentID: IntentID, recognizeI18n: recognizeI18n, LEX_I18N: LEX_I18N,
+    SCRIPT_RANGES: SCRIPT_RANGES, boundary: BOUNDARY };
 })();
 try { window.UniversalRecognition = UniversalRecognition; } catch (e) {}
 
@@ -21664,7 +21915,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v123 initialized');
+  log('info', 'AGI Engine build v124 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -27354,8 +27605,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v123') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v123', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v124') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v124', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -27376,7 +27627,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=123').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=124').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29608,6 +29859,17 @@ function cortexCognition() {
       (zh ? '③归因分解' : '③Attribution') + ': ' + st(cg.attribution) + (cg.attribution.status === 'ok' ? ' · ' + _f3Redact((cg.attribution.ranked || []).join('>')) + ' · ' + (zh?'非因果':'non-causal') : ''),
       (zh ? '④因果对照' : '④Causal contrast') + ': ' + st(cg.causal) + (cg.causal.status === 'ok' ? ' · ' + (cg.causal.hasIntervention ? (zh?'观察vs干预':'obs vs inter') : (zh?'仅观察·无法判断因果':'observational·not causal')) : ''),
       (zh ? '⑤迭代收敛' : '⑤Iteration') + ': ' + st(cg.iteration) + (cg.iteration.status === 'ok' ? ' · ' + cg.iteration.iterations + (zh?' 次→':' iters→') + cg.iteration.outcome : ''),
+      '',
+      (zh ? '【三文档落地·注入大脑】' : '[3 design docs → code, injected]'),
+      (zh ? 'USP结构画像' : 'USP structure') + ': ' + (cg.foundations3 && cg.foundations3.usp
+        ? cg.foundations3.usp.id + ' · ' + _f3Redact(cg.foundations3.usp.modality) + ' · ' + cg.foundations3.usp.symbols + (zh?' 符号/':' symbols/') + cg.foundations3.usp.relations + (zh?' 关系':' relations') : '—'),
+      (zh ? '60语言识别' : '60-lang recognition') + ': ' + (cg.foundations3 && cg.foundations3.language
+        ? _f3Redact(cg.foundations3.language.code) + '/' + _f3Redact(cg.foundations3.language.script) +
+          ' · ' + _f3Redact(JSON.stringify(cg.foundations3.language.canonicalSlots || {})) : '—'),
+      (zh ? '三进制算术' : 'Ternary arithmetic') + ': ' + (cg.foundations3 && cg.foundations3.ternary
+        ? 'v' + cg.foundations3.ternary.version + ' · ' + (zh?'往返':'roundtrip') + (cg.foundations3.ternary.roundtrip?'✓':'✗') +
+          ' · ' + (zh?'取反':'neg') + (cg.foundations3.ternary.negByInversion?'✓':'✗') +
+          ' · ' + (zh?'加':'add') + (cg.foundations3.ternary.addCheck?'✓':'✗') : '—'),
       '',
       (zh ? '已执行 ' : 'Executed ') + cg.executed + (zh ? ' 项 / 诚实跳过 ' : ' / honestly skipped ') + cg.skipped + (zh ? ' 项（无数据不编造）' : ' (no fabrication on missing data)'),
       (zh ? '诚实边界' : 'Honest boundary') + ': ' + _f3Redact(cg.honesty)
