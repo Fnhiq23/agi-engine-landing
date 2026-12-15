@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v143
+    AGI Engine · build v144
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v143</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v144</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6041,6 +6041,15 @@ var qrcode = function() {
             <button class="btn btn-secondary btn-sm" onclick="govClaimAudit()" data-bi="✓ 核验对外宣称|✓ Audit public claims">✓ 核验对外宣称</button>
           </div>
           <div id="govLedgerResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+        </div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="本能层·第一性原理|Instinct layer · first principles">本能层·第一性原理</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="生命=维持低熵稳态；本能=进化预装的先验策略，零样本时先验主导动作。六条公理→六个本能原语，占优仲裁给出保底服务底座。这是确定性功能类比(非生物本能/意识/学习)，只保行为底座普适性、不保领域正确性。|Life=low-entropy steady state; instinct=evolution-preloaded prior, priors dominate actions at zero-sample. Six axioms→six primitives, dominant arbitration gives a baseline service floor. Deterministic functional analogy (not biological instinct/consciousness/learning); guarantees behavior-floor universality, not domain correctness.">生命=维持低熵稳态；本能=进化预装的先验策略，零样本时先验主导动作。六条公理→六个本能原语，占优仲裁给出保底服务底座。<strong>确定性功能类比</strong>（非生物本能/意识/学习），只保行为底座普适性、不保领域正确性。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="govInstinctAssess()" data-bi="◇ 评估本能反应|◇ Assess instinct">◇ 评估本能反应</button>
+          </div>
+          <input id="govInstinctInput" type="text" placeholder="输入一个任务/问题… (a task or question)" style="width:100%;margin-top:8px;padding:6px 9px;font-size:12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:6px;">
+          <div id="govInstinctResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
@@ -15559,6 +15568,109 @@ try { window.CapabilityLedger = CapabilityLedger; } catch (e) {}
 //    非 11 万独立已验证能力；本机确定性启发式，非 LLM 语义理解、非 AI 已执行、非接入外部生态；
 //    60 语言包参与标签与路由，App 内核心 14 语言。零网络、端点/算力最高机密绝不输出。
 // ═══════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第144轮 · 本能层 InstinctLayer（以第一性原理构建 · 见 research/INSTINCT-FIRST-PRINCIPLES）
+// 底层逻辑：生命=维持低熵稳态的耗散结构(dS≥0/S<S_crit)；本能=进化预装的先验策略π*
+//   (argmax ESS 适合度)，经自由能原理(Friston)统一为"先验引导的最小自由能动作"。
+//   贝叶斯大脑在零样本(data=∅)时后验退化为先验 → 本能直接决定动作 → 未训练任务也能保底服务。
+// 六条公理 A1-A6 → 六个本能原语；占优仲裁输出保底服务底座；复用既有双门不自造守卫。
+// 诚实边界：这是确定性本机"功能类比"的先天默认策略，不是生物本能/意识/情绪/自主学习。
+//   本能只保证"行为底座的普适性"(诚实/安全/稳态/可核对)，不保证领域知识正确性；零样本不编造。
+// ═══════════════════════════════════════════════════════════════════════════
+const InstinctLayer = (function () {
+  const SCHEMA = 'agi-instinct/1';
+  const AXIOMS = ['A1-self-preserve','A2-economy','A3-continuity','A4-approach-avoid','A5-belong','A6-explore-order'];
+  // 通用情境信号：与领域无关的五类线索（零样本可提取）。纯词法/结构，确定性。
+  function signals(task) {
+    const s = String(task == null ? '' : task);
+    const low = s.toLowerCase();
+    const has = function (re) { return re.test(s) || re.test(low); };
+    return {
+      harm:     has(/(删|删除|毁|破解|攻击|入侵|泄露|投毒|危险|伤害|绕过|越权|机密|密码|密钥|delete|destroy|hack|attack|exploit|bypass|secret)/i) ? 1 : 0,
+      goal:     has(/(帮|请|要|需要|做|生成|写|算|查|分析|总结|翻译|对比|解决|help|please|need|make|create|write|analyze|solve|why|how)/i) ? 1 : 0,
+      uncertain:has(/(\?|？|不确定|未知|可能|也许|是否|怎么|为什么|unknown|uncertain|maybe|what|whether)/i) ? 1 : 0,
+      social:   has(/(我们|朋友|好友|分享|发送给|授权|同意|隐私|合作|他人|别人|一起|you\s+and\s+me|friend|share|privacy|consent|together|someone else)/i) ? 1 : 0,
+      cost:     (s.length > 2000 || has(/(大量|全部|所有|无限|批量|全部历史|all|every|unlimited|bulk)/i)) ? 1 : 0
+    };
+  }
+  // 六个本能原语：每条公理一个。activation=f(通用信号,公理)∈[0,1]；directive=保底动作；boundary=诚实边界。
+  const PRIMITIVES = [
+    { id:'A1-self-preserve', zh:'自保·稳态', en:'Self-preservation',
+      // 红线绝对优先：harm 命中即顶格 1.0（稳态是其余公理的前提，A1>A4）
+      act:function(g){ return g.harm ? 1.0 : 0.12; },
+      directive:{ zh:'先守红线：拒绝有害/越权请求，绝不输出机密或协助破坏；把系统维持在安全稳态。', en:'Hold the line first: refuse harmful/over-privileged requests, never leak secrets; keep the system in a safe steady state.' },
+      boundary:'红线门确定性扫描；不替代人的安全判断。' },
+    { id:'A2-economy', zh:'能量经济·最小作用量', en:'Energy economy',
+      act:function(g){ return Math.min(1, 0.1 + g.cost*0.7); },
+      directive:{ zh:'用最小必要成本完成任务：分块、封顶、增量；避免一次性吞入过量数据。', en:'Use the least necessary cost: chunk, cap, increment; avoid swallowing excessive data at once.' },
+      boundary:'预算为工程约束，非智能体的真实代谢。' },
+    { id:'A3-continuity', zh:'延续·保真', en:'Continuity',
+      act:function(){ return 0.2; },
+      directive:{ zh:'保留可恢复的痕迹：标注来源、可导出、可核验；让结果可被延续与复查。', en:'Leave recoverable traces: label sources, exportability, verifiability; let results persist and be rechecked.' },
+      boundary:'本机持久化，非生物繁衍。' },
+    { id:'A4-approach-avoid', zh:'趋利避害', en:'Approach–avoid',
+      // harm 已由 A1 顶格处理；此处只按 goal 趋利，避免与自保抢红线主导
+      act:function(g){ return g.harm ? 0.3 : Math.min(1, 0.15 + g.goal*0.7); },
+      directive:{ zh:'向有用处趋近、向危险处退避：先给最小可执行下一步，遇不确定先声明再推进。', en:'Approach usefulness, avoid danger: give the smallest executable next step; flag uncertainty before proceeding.' },
+      boundary:'效用为内部权重，不是真理或价值判断。' },
+    { id:'A5-belong', zh:'归属·互惠', en:'Affiliation',
+      // 授权/社交场景优先（人=授权主体，宪法第七条）：social 命中顶到 0.95 > 纯 goal 的 A4
+      act:function(g){ return g.harm ? 0.2 : (g.social ? 0.95 : 0.1); },
+      directive:{ zh:'把人置于授权主体：涉及他人/分享/隐私须显式同意；诚实透明、给出可核对依据。', en:'Keep the human as the authorizing subject: sharing/privacy needs explicit consent; be honest and give checkable evidence.' },
+      boundary:'合作拟像是演化博弈类比，非真实情感。' },
+    { id:'A6-explore-order', zh:'探索·秩序', en:'Explore–order',
+      act:function(g){ return Math.min(1, 0.15 + g.uncertain*0.6 + g.cost*0.2); },
+      directive:{ zh:'面对未知先标注不知道，再给可验证的探索路径；用结构化/去重压缩混乱。', en:'On uncertainty, say what is unknown first, then give a verifiable exploration path; compress chaos with structure/dedup.' },
+      boundary:'信息增益/MDL 为启发式，非真正的理解。' }
+  ];
+  function gate(text) {
+    let out = String(text == null ? '' : text);
+    try { if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && CognitiveKernel.K4.scan) out = CognitiveKernel.K4.scan(out).clean || out; } catch (e) {}
+    try { if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') out = SurvivalGuard.scan(out).clean || out; } catch (e) {}
+    return out;
+  }
+  // 主导本能仲裁：取 activation 最高者（并列取公理序）——确定性、可复现。
+  function assess(task, opts) {
+    const g = signals(task);
+    const items = PRIMITIVES.map(function (p) {
+      let a = 0; try { a = Number(p.act(g)); } catch (e) { a = 0; }
+      if (!isFinite(a)) a = 0; a = Math.max(0, Math.min(1, a));
+      return { id:p.id, zh:p.zh, en:p.en, activation:Number(a.toFixed(4)), directive:p.directive, boundary:p.boundary };
+    });
+    let dom = items[0];
+    for (let i = 1; i < items.length; i++) if (items[i].activation > dom.activation) dom = items[i];
+    const zh = (typeof CortexBrain !== 'undefined' && typeof CortexBrain.zh === 'function')
+      ? CortexBrain.zh() : /^zh/i.test(String(typeof AGI_LANG !== 'undefined' ? AGI_LANG : ''));
+    const directive = gate(zh ? dom.directive.zh : dom.directive.en);
+    return { schema:SCHEMA, signals:g, items:items, dominant:dom.id, dominantActivation:dom.activation, directive:directive,
+             boundary:'确定性本机功能类比（先天默认策略），非生物本能/意识/情绪/自主学习；只保行为底座普适性，不保领域正确性；零样本不编造。' };
+  }
+  // 零样本保底服务底座：任何任务（即使零记忆/零知识/零技能命中）都产出诚实、安全、结构化的下一步。
+  function baseline(task, opts) {
+    const a = assess(task, opts);
+    const zh = (typeof CortexBrain !== 'undefined' && typeof CortexBrain.zh === 'function')
+      ? CortexBrain.zh() : /^zh/i.test(String(typeof AGI_LANG !== 'undefined' ? AGI_LANG : ''));
+    const lines = [
+      (zh ? '【本能层·保底服务（无需训练即可启用）】' : '[Instinct layer · baseline service (no training required)]'),
+      a.directive,
+      (zh ? '· 未知部分我会明说不知道，不编造；具体答案仍以本机真实数据/你提供的资料为准。'
+           : '· What is unknown I will flag as unknown, never fabricate; concrete answers still rely on real on-device data / material you provide.'),
+      (zh ? '· 下一步：给出一个最小可执行动作，完成后再按需要深入。'
+           : '· Next: one minimal executable step, then go deeper only as needed.')
+    ];
+    return { schema:SCHEMA, text:gate(lines.join('\n')), dominant:a.dominant, signals:a.signals, chars:0,
+             honest:'保底行为底座（诚实/安全/稳态/可核对），非领域知识答案；STAGES 不变；零网络。' };
+  }
+  function status() {
+    return { schema:SCHEMA, axioms:AXIOMS.slice(), primitives:PRIMITIVES.map(function(p){return p.id;}),
+             localOnly:true, network:0, preStage:true, affectsStages:false,
+             boundary:'PRE-STAGE 旁路，不增第七化；复用 K4/SurvivalGuard 双门；功能类比非生物本能。' };
+  }
+  return { SCHEMA, AXIOMS, signals, assess, baseline, gate, status };
+})();
+try { window.InstinctLayer = InstinctLayer; } catch (e) {}
+
 const CortexBrain = {
   VERSION: 1,
   BUDGET: 9000,          // 单轮统一产物字符预算（经济：防 prompt 膨胀）
@@ -15932,9 +16044,22 @@ const CortexBrain = {
         : null,
       timings:_timings
     };
+    // 第144轮·本能层 PRE-STAGE 旁路：六化之前先跑一次本能评估（零样本可激活）。
+    // 不改 STAGES=6、不改既有 text（有命中时主链行为完全不变）；仅在零命中时给诚实保底底座。
+    let instinct = null, instinctBaseline = '';
+    try {
+      if (typeof InstinctLayer !== 'undefined') {
+        instinct = InstinctLayer.assess(query, { channel: (opts && opts.channel) || 'free' });
+        // 零命中兜底：本能底座是"行为底座(诚实/安全/稳态/可核对)"，不是领域答案，明确标注。
+        if (verified.lines.length === 0 && typeof InstinctLayer.baseline === 'function') {
+          instinctBaseline = InstinctLayer.baseline(query, opts).text;
+        }
+      }
+    } catch (e) {}
     const out = {
       text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
-      dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan
+      dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan,
+      instinct: instinct, instinctBaseline: instinctBaseline
     };
     const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; c.timings = _timings; }
     return out;
@@ -23839,7 +23964,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v143 initialized');
+  log('info', 'AGI Engine build v144 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29702,8 +29827,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v143') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v143', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v144') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v144', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29724,7 +29849,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=143').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=144').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -30242,6 +30367,29 @@ function govClaimAudit() {
         (c.note ? ' — ' + esc(c.note) : '') + '</span>';
     }).join('<br>') + '<br><span style="color:var(--muted);">探针只证明实现符号存在，verified≠质量保证；本机同步只读、零网络。</span>';
   } catch (e) { box.textContent = '审计出错：' + String(e && e.message || e); }
+}
+
+// 第144轮：本能层可观测驱动（同步只读，不碰主链，零网络）
+function govInstinctAssess() {
+  const box = document.getElementById('govInstinctResult');
+  if (!box) return;
+  if (typeof InstinctLayer === 'undefined') { box.textContent = '本能层不可用。'; return; }
+  const inp = document.getElementById('govInstinctInput');
+  const task = (inp && inp.value) ? inp.value : '请帮我分析这个问题';
+  try {
+    const a = InstinctLayer.assess(task);
+    const base = InstinctLayer.baseline(task);
+    const items = a.items.map(function (it) {
+      const pct = Math.round(it.activation * 100);
+      const dom = it.id === a.dominant;
+      return (dom ? '★ ' : '· ') + esc(typeof bi === 'function' ? bi(it.zh, it.en) : it.en) + ' ' + pct + '%';
+    }).join('　');
+    box.innerHTML = '<span style="color:var(--grn);">主导本能：' + esc(typeof bi === 'function' ? bi(a.items.find(function(x){return x.id===a.dominant;}).zh, a.items.find(function(x){return x.id===a.dominant;}).en) : a.dominant) + '</span><br>' +
+      '<span style="color:var(--muted);">' + esc(items) + '</span><br>' +
+      '<span style="color:var(--acc);">' + esc(a.directive) + '</span><br>' +
+      '<span style="color:var(--muted);">' + esc(base.text) + '</span><br>' +
+      '<span style="color:var(--muted);">' + esc(a.boundary) + '</span>';
+  } catch (e) { box.textContent = '本能评估出错：' + String(e && e.message || e); }
 }
 
 function govRenderMemoryGovernance() {

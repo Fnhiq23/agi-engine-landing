@@ -112,9 +112,10 @@
      *       v141：09号第五项A2(用户选1)——冷启动有界预热索引:此前IDB分片只写不召回(recallLive只对内存会话最近12万字建索引,归档老正文召不回);现store.warm()空闲时(requestIdleCallback)从IDB异步hydrate最近N条归档(LONG_CFG.WARM_MAX_MSGS=40/WARM_CHARS=120000/WARM_CHARS封顶),建内存缓存_warm(sid+时间戳+TTL10min),fail-closed(无归档/IDB错误静默回执不写坏缓存);recallLive内部加_warmTextFor()同步并入(逐片去重/sid隔离防串味/字符封顶),签名与同步时序零改动、buildPersonalContext零改动、不异步化主链;只扩大可召回窗口到预热部分,非全量(诚实标注),零网络;UI加"预热归档索引"按钮+warmStatus回执。STAGES=6/三硬护栏/零网络/不谎称AGI/非语义理解不变。
      *       v142：机器可核验能力账本+宣称-代码一致性审计(十一批收口):十一批升级后能力众多易累积"宣称>代码事实"落差(宪法6/3);新增CapabilityLedger——collect()运行时自省24个能力源(模块+方法探针),audit()对JSON-LD featureList 11条宣称逐条跑运行时探针判verified/partial/unbacked,snapshot/exportSnapshot可查询导出;探针只证明符号存在≠功能完整/已验证(verified≠质量保证),负向宣称(零网络/无服务端存储)为架构声明非运行时穷尽证明;本机同步只读/零网络/不碰对话主链/不注入prompt;UI加"生成能力账本/核验对外宣称"两按钮。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
      *       v143：修正v142审计假阴性(用户"落地60种言"触发实测):查明60语言早已完整落地——LANG_META=60/ALL_LANGS=60/I18N 14门完整474条+I18N_EXTRA 46门核心译文+getDict全覆盖(14+46英文兜底)/菜单CORE14+MORE46/RTL/切换实测通过;v142探针只数Object.keys(I18N)=14漏算I18N_EXTRA与LANG_META,误判"60 languages"为unbacked(假阴性),污蔑已实现能力。现修正langs探针=ALL_LANGS>=60+I18N_EXTRA>=46+getDict全覆盖,realCount改报真实构成(core14/extra46/coverage60),i18n能力源探针同步。诚实性双向:既不夸大也不冤枉,审计工具自身错误也要纠正。JSON-LD宣称本就正确无需改。STAGES=6/三硬护栏/零网络/不碰主链不变。
+     *       v144：本能层InstinctLayer(以第一性原理构建):底层逻辑=生命维持低熵稳态耗散结构(dS≥0/S<S_crit),本能=进化预装先验策略π*(ESS最大化适合度),自由能原理(Friston)统一为最小自由能动作;贝叶斯大脑零样本(data=∅)后验退化为先验→本能直接决定动作→未训练任务也能保底服务。六公理A1-A6→六原语(自保/经济/延续/趋避/归属/探索秩序),通用信号零样本提取+占优仲裁,零命中给诚实保底底座;复用K4+SurvivalGuard双门不自造守卫;CortexBrain.run加PRE-STAGE旁路字段instinct/instinctBaseline,有命中主链行为完全不变、STAGES仍6;UI"评估本能反应"。诚实边界:确定性功能类比非生物本能/意识/学习,只保行为底座普适性不保领域正确性,零样本不编造。零网络/三硬护栏不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v143';
+const CACHE = 'agi-engine-v144';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
