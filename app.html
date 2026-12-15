@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v140
+    AGI Engine · build v141
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v140</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v141</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6028,8 +6028,10 @@ var qrcode = function() {
           <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="逐分片读回正文、重算哈希，与写入时存于元数据的哈希比对，检出静默损坏/部分写入/丢失，出具完整性回执。哈希为非密码学确定性校验值，仅核本机数据完整性、不是防篡改签名；旧数据无哈希会如实标注为未校验。|Reads back each shard, recomputes hashes and compares with those stored at write time, detecting silent corruption / partial writes / loss and issuing an integrity receipt. Hashes are deterministic non-cryptographic checks for local data integrity, not tamper-proof signatures; legacy data without hashes is reported as unverified.">逐分片读回正文、重算哈希，与写入时存于元数据的哈希比对，检出静默损坏/部分写入/丢失，出具完整性回执。<strong>哈希为非密码学确定性校验值</strong>，仅核本机数据完整性、不是防篡改签名；旧数据无哈希会如实标注为未校验。</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button class="btn btn-secondary btn-sm" onclick="govLongContextVerify()" data-bi="✓ 校验当前会话|✓ Verify current session">✓ 校验当前会话</button>
+            <button class="btn btn-secondary btn-sm" onclick="govLongContextWarm()" data-bi="⚡ 预热归档索引|⚡ Warm archive index">⚡ 预热归档索引</button>
           </div>
           <div id="govLongVerifyResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+          <div id="govLongWarmResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
@@ -9889,6 +9891,10 @@ const LONG_CFG = {
   TOPK: 8,                    // 默认召回段数
   BUDGET_CHARS: 24000,        // 单次注入预算封顶（约 8K token）
   LIVE_INDEX_CHARS: 120000,   // 内存倒排索引窗口（仅最近12万字；500万字全量在IDB分片，避免 postings OOM）
+  // 第141轮·A2：冷启动有界预热。空闲时从 IDB hydrate 最近若干归档片，缓存到内存供 recallLive 同步并入。
+  WARM_MAX_MSGS: 40,          // 预热最多拉回的归档消息条数（有界，防 OOM）
+  WARM_CHARS: 120000,         // 预热正文字符上限（有界，与 LIVE_INDEX_CHARS 对齐）
+  WARM_TTL_MS: 10 * 60 * 1000,// 预热缓存有效期 10 分钟；超时视为陈旧，不并入
   VIRTUAL_THRESHOLD: 20000,   // 超过此字数的气泡走虚拟滚动
   VIRTUAL_BLOCK: 2000,        // 虚拟块字符数
   VIRTUAL_H: 320,             // 虚拟块固定高度 px
@@ -9901,6 +9907,9 @@ const LongContext = {
   _texts: Object.create(null),   // hash -> 全文（不塞进 DOM 属性，避免 DOM 膨胀）
   _seq: 0,
   _observer: null,
+  // 第141轮·A2：冷启动预热缓存（内存，有界，带 sid/时间戳/TTL）。只存正文片段指纹，不含整库。
+  _warm: null,        // { sid, parts:[{text,key}], chars, msgs, builtAt, capped }
+  _warmBusy: false,   // 防并发预热重入
   _key: function (text) {
     const s = String(text || '');
     let h = 0x811c9dc5;
@@ -9995,7 +10004,13 @@ const LongContext = {
   // 同步内存召回窗口：buildPersonalContext 是同步函数，无法读异步 IDB。
   // 这里对"最近 LIVE_INDEX_CHARS 字"建临时倒排并召回，全文持久化仍走 store 分片。
   recallLive: function (fullText, query, topK) {
-    const s = String(fullText == null ? '' : fullText);
+    // 第141轮·A2：同步并入"冷启动预热缓存"里的归档老正文（仅内存读，零时序改造）。
+    // 预热缓存由 store.warm() 空闲时从 IDB _async_ 建好；这里只读内存、逐片去重后拼到窗口前部。
+    // 未预热 / 陈旧 / sid 不符 / 去重后无新增：行为与 v140 完全一致（零命中不编造）。
+    const s0 = String(fullText == null ? '' : fullText);
+    const warmTail = (typeof this._warmTextFor === 'function') ? this._warmTextFor(s0) : { text: '', parts: 0, chars: 0 };
+    const s = warmTail.text ? (warmTail.text + '\n' + s0) : s0;
+    const warmOff = warmTail.text ? warmTail.text.length + 1 : 0;
     if (!s) return { hits: [], text: '', chars: 0, windowChars: 0, truncatedAll: false };
     const truncatedAll = s.length > LONG_CFG.LIVE_INDEX_CHARS;
     const win = truncatedAll ? s.slice(-LONG_CFG.LIVE_INDEX_CHARS) : s;
@@ -10007,7 +10022,39 @@ const LongContext = {
     const asm = this.assemble(hits, s, LONG_CFG.BUDGET_CHARS);
     asm.windowChars = win.length;
     asm.truncatedAll = truncatedAll;
+    // A2 回执：本轮预热并入了多少归档正文/片段（诚实标注——非全量，只是预并结合的窗口）
+    asm.warmChars = warmTail.chars;
+    asm.warmParts = warmTail.parts;
+    asm.warmUsed = warmTail.parts > 0;
     return asm;
+  },
+  // 第141轮·A2：同步读取预热缓存，逐片去重后拼接"当前内存正文里没有"的归档老正文。
+  // sid 隔离（只在本会话用）+ TTL（陈旧即弃）+ 子串去重（corpus 里已有的片段不重复入）——防串味、防膨胀、零编造。
+  _warmTextFor: function (fullText) {
+    const w = this._warm;
+    const none = { text: '', parts: 0, chars: 0 };
+    if (!w || !Array.isArray(w.parts) || !w.parts.length) return none;
+    // sid 隔离：预热属于哪个会话，就只在那个会话召回时用
+    const cur = (typeof GAME !== 'undefined' && GAME.activeSessionId) ? GAME.activeSessionId : 'default';
+    if (String(w.sid) !== String(cur)) return none;
+    // TTL：缓存陈旧即视为未预热
+    if (typeof w.builtAt === 'number' && (Date.now() - w.builtAt) > LONG_CFG.WARM_TTL_MS) return none;
+    const s = String(fullText == null ? '' : fullText);
+    const norm = function (x) { return String(x || '').toLowerCase().replace(/[^\w\u4e00-\u9fa5]/g, ''); };
+    const base = norm(s).slice(-LONG_CFG.LIVE_INDEX_CHARS);
+    const picked = [], seen = Object.create(null);
+    let chars = 0;
+    for (let i = 0; i < w.parts.length; i++) {
+      const p = w.parts[i];
+      if (!p || typeof p.text !== 'string' || !p.text.trim()) continue;
+      const np = norm(p.text);
+      const fp = np.slice(0, 40);
+      if (!fp || seen[fp] || base.indexOf(fp) >= 0) continue;  // corpus 已有或重复片：跳过
+      seen[fp] = 1;
+      picked.push(p.text); chars += p.text.length;
+      if (chars >= LONG_CFG.WARM_CHARS) break;                // 有界封顶
+    }
+    return { text: picked.join('\n'), parts: picked.length, chars: chars };
   },
   // 纯函数：虚拟滚动容器 HTML（全文入内存 Map；DOM 恒定 O(视口)）
   virtualHtml: function (fullText) {
@@ -10186,6 +10233,49 @@ const LongContext = {
         });
       });
     },
+    // 第141轮·A2：冷启动有界预热。异步从 IDB 拉回最近 N 条归档片，建内存缓存供 recallLive 同步并入。
+    // fail-closed：无 meta / 无归档 / IDB 错误 / 结构损坏一律返回诚实回执，不写坏缓存、不抛给主链、零网络。
+    // 只拉最近 WARM_MAX_MSGS 条、正文合计封顶 WARM_CHARS；带 sid + 时间戳 + TTL。非全量（诚实边界）。
+    warm: function (sid, opts) {
+      sid = String(sid || 'default');
+      const self = this;
+      return this._meta(sid).then(function (meta) {
+        if (!meta || !Array.isArray(meta.index) || !meta.index.length) {
+          return { ok: false, reason: 'no-archive', schema: 'agi-longstore-warm/1' };
+        }
+        const n = Math.max(1, (opts && opts.maxMsgs) | 0 || LONG_CFG.WARM_MAX_MSGS);
+        const from = Math.max(0, meta.index.length - n);
+        return self.hydrate(sid, from, meta.index.length).then(function (msgs) {
+          const parts = [], seen = Object.create(null);
+          let chars = 0, capped = false;
+          // 从最新往最旧取，保证最近优先；过滤短消息（<40字无长文召回价值、指纹=全文易误判去重）
+          // + 逐片去重 + 字符封顶。短记忆由 GAME.memories 管，LongContext 只预热有实质内容的长片。
+          for (let i = msgs.length - 1; i >= 0; i--) {
+            const m = msgs[i];
+            if (!m || typeof m.content !== 'string' || m.content.length < 40 || !m.content.trim()) continue;
+            const key = self._key(m.content);
+            if (seen[key]) continue;
+            seen[key] = 1;
+            parts.push({ text: m.content, key: key });
+            chars += m.content.length;
+            if (chars >= LONG_CFG.WARM_CHARS || parts.length >= LONG_CFG.WARM_MAX_MSGS) { capped = true; break; }
+          }
+          if (!parts.length) return { ok: false, reason: 'empty-warm', schema: 'agi-longstore-warm/1' };
+          // 只写内存缓存；正文来自本机 IDB，零网络
+          LongContext._warm = {
+            sid: sid, parts: parts, chars: chars, msgs: parts.length,
+            builtAt: Date.now(), capped: capped, schema: 'agi-longstore-warm/1'
+          };
+          return {
+            ok: true, schema: 'agi-longstore-warm/1', sid: sid,
+            msgs: parts.length, chars: chars, capped: capped,
+            note: '冷启动预热（有界，最近 ' + parts.length + ' 条归档）；非全量召回，仅内存窗口并入。'
+          };
+        });
+      }).catch(function (e) {
+        return { ok: false, reason: String(e && e.message || e || 'warm-failed'), schema: 'agi-longstore-warm/1' };
+      });
+    },
     // 幂等归档：会话累计字符超过阈值才分片写入；短对话完全不碰此库（零开销）。
     // 已在 archive 中的消息（按 count）不重复写，保证多次调用幂等。
     archive: function (sid, messages) {
@@ -10298,6 +10388,36 @@ const LongContext = {
       });
     }
   },
+  // 第141轮·A2：空闲调度预热（冷启动）。requestIdleCallback 优先，回退 setTimeout；防重入。
+  // 在归档成功后 + 应用初始化后各触发一次。纯本机 IDB 读，零网络，失败静默 fail-closed。
+  warmIdle: function (sid) {
+    sid = String(sid || 'default');
+    if (this._warmBusy) return false;
+    this._warmBusy = true;
+    const self = this;
+    const run = function () {
+      try {
+        Promise.resolve(self.store && self.store.warm ? self.store.warm(sid) : { ok: false })
+          .catch(function () {})
+          .then(function () { self._warmBusy = false; });
+      } catch (e) { self._warmBusy = false; }
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2500 });
+    else setTimeout(run, 600);
+    return true;
+  },
+  // 第141轮·A2：预热状态可观测回执（只读元信息，不含正文）。
+  warmStatus: function () {
+    const w = this._warm;
+    if (!w) return { ready: false, reason: 'not-warmed', schema: 'agi-longstore-warm/1', ttlMs: LONG_CFG.WARM_TTL_MS };
+    const age = Date.now() - (w.builtAt || 0);
+    const stale = age > LONG_CFG.WARM_TTL_MS;
+    return {
+      ready: !stale, stale: stale, sid: w.sid, msgs: w.msgs, chars: w.chars,
+      capped: !!w.capped, ageMs: age, schema: 'agi-longstore-warm/1', ttlMs: LONG_CFG.WARM_TTL_MS,
+      note: '冷启动有界预热缓存；非全量召回，仅最近若干归档片，sid 隔离 + TTL 到期自动弃用。'
+    };
+  },
   stats: function () {
     return {
       layers: ['sharded-storage', 'passage-retrieval', 'virtual-render'],
@@ -10324,7 +10444,10 @@ function longArchiveSession() {
       ? GAME.chatSessions.find(function (s) { return s && s.id === sid; }) : null;
     const msgs = (sess && Array.isArray(sess.messages)) ? sess.messages
       : ((GAME && Array.isArray(GAME.chatHistory)) ? GAME.chatHistory : []);
-    Promise.resolve(longContext.store.archive(sid, msgs)).catch(function () {});
+    Promise.resolve(longContext.store.archive(sid, msgs)).then(function (r) {
+      // 第141轮·A2：归档成功后，空闲时预热这些归档片到内存（冷启动/增量）；失败静默。
+      if (r && r.ok && typeof longContext.warmIdle === 'function') longContext.warmIdle(sid);
+    }).catch(function () {});
   } catch (e) {}
 }
 
@@ -23599,7 +23722,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v140 initialized');
+  log('info', 'AGI Engine build v141 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29462,8 +29585,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v140') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v140', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v141') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v141', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29484,7 +29607,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=140').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=141').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29948,6 +30071,25 @@ function govLongContextVerify() {
       '<br><span style="color:var(--muted);">' + esc(r.note || '') + '</span>';
   }).catch(function (e) {
     box.textContent = '校验过程出错：' + String(e && e.message || e);
+  });
+}
+
+// 第141轮·A2：冷启动有界预热 UI 驱动。手动触发预热 + 读回状态，不碰同步对话主链。
+function govLongContextWarm() {
+  const box = document.getElementById('govLongWarmResult');
+  if (!box) return;
+  const sid = (typeof GAME !== 'undefined' && GAME.activeSessionId) ? GAME.activeSessionId : 'default';
+  const store = (typeof longContext !== 'undefined' && longContext.store) ? longContext.store : null;
+  if (!store || typeof store.warm !== 'function') { box.textContent = '预热不可用：无分片存储。'; return; }
+  box.textContent = '正在从本机 IDB 预热最近归档片（有界，零网络）…';
+  Promise.resolve(store.warm(sid)).then(function (r) {
+    if (!r || !r.ok) { box.innerHTML = '<span style="color:var(--amb);">未预热</span> · ' + esc(String((r && r.reason) || 'warm-failed')); return; }
+    const st = (typeof longContext !== 'undefined' && typeof longContext.warmStatus === 'function') ? longContext.warmStatus() : null;
+    box.innerHTML = '<span style="color:var(--grn);">✓ 已预热</span> · 归档 ' + r.msgs + ' 条 / ' + r.chars + ' 字' +
+      (r.capped ? '（已封顶，非全量）' : '') + ' · 有效窗口 ' + (st && st.ready ? '就绪' : '待用') +
+      '<br><span style="color:var(--muted);">' + esc(r.note || '') + '</span>';
+  }).catch(function (e) {
+    box.textContent = '预热出错：' + String(e && e.message || e);
   });
 }
 
