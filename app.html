@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v147
+    AGI Engine · build v148
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v147</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v148</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6079,8 +6079,10 @@ var qrcode = function() {
             <button class="btn btn-secondary btn-sm" onclick="govSelfTrainCogito()" data-bi="◉ 我思故我在|◉ Cogito">◉ 自我认知</button>
             <button class="btn btn-secondary btn-sm" onclick="govSelfTrainStatus()" data-bi="◫ 状态|◫ Status">◫ 状态</button>
             <button class="btn btn-secondary btn-sm" onclick="govSelfTrainTrend()" data-bi="⌁ 趋势|⌁ Trend">⌁ 趋势</button>
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainServe()" data-bi="↩ 反哺主链|↩ Serve chat">↩ 反哺主链</button>
             <button class="btn btn-secondary btn-sm" style="color:var(--red,#e05252);" onclick="govSelfTrainReset()" data-bi="⊘ 重置|⊘ Reset">⊘ 重置</button>
           </div>
+          <input id="govSTInput" type="text" placeholder="反哺预览的问题… (query for serve preview)" value="大脑 稳态 知识" style="width:100%;margin-top:8px;padding:6px 9px;font-size:12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:6px;">
           <div id="govSTResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
@@ -17996,9 +17998,46 @@ const SelfTrainingLayer = (function () {
   }
   function trend() { return state().metrics.slice(-20); }
 
+  // ── 第148轮·反哺对话主链：把本机自训练的关系网络按相关性召回 ──
+  // 复用 v146 向量层 embed/cos 做确定性匹配；edges 存 hash、label 在 nodeIndex，此处还原。
+  // 铁律：只召回本机真实训练出的三元组关系，零命中返回空、绝不编造；非语义理解/非意识。
+  function recall(query, opts) {
+    const o = opts || {}, s = state();
+    const limit = Math.max(1, Math.min(8, Number(o.limit) || 4));
+    if (!s.edges.length || typeof KnowledgeVectorIndex === 'undefined') return [];
+    const emb = typeof KnowledgeVectorIndex.embed === 'function' ? KnowledgeVectorIndex.embed : null;
+    const cos = typeof KnowledgeVectorIndex.cos === 'function' ? KnowledgeVectorIndex.cos : null;
+    if (!emb || !cos) return [];
+    const REL_CN = { cause:'导致', compose:'包含', temporal:'先后', contrast:'对比', analogy:'类比', assoc:'关联' };
+    const qv = emb(String(query || ''));
+    if (!qv.length) return [];
+    const out = [];
+    for (let i = 0; i < s.edges.length; i++) {
+      const e = s.edges[i];
+      const hl = (s.nodeIndex[e.h] && s.nodeIndex[e.h].label) || '';
+      const tl = (s.nodeIndex[e.t] && s.nodeIndex[e.t].label) || '';
+      if (!hl && !tl) continue;
+      const text = hl + ' ' + (REL_CN[e.r] || e.r) + ' ' + tl;
+      const ev = emb(text);
+      const score = cos(qv, ev);
+      if (score > 0) out.push({ h: hl, r: REL_CN[e.r] || e.r, t: tl, score: Math.round(score * 10000) / 10000,
+                                step: e.step, src: e.src });
+    }
+    out.sort(function (a, b) { return b.score - a.score || a.h.localeCompare(b.h); });
+    return out.slice(0, limit);
+  }
+  // 反哺统计回执：本层对外服务的可核验快照（不含正文）
+  function serve() {
+    const s = state();
+    return { schema: 'agi-self-training-serve/1', steps: s.steps, edges: s.edges.length,
+             nodes: Object.keys(s.nodeIndex).length, probe: evaluate(),
+             boundary: '本机自训练关系网络召回，确定性词法匹配非语义理解/非意识；零命中不编造。' };
+  }
+
   return { SCHEMA: SCHEMA, BOUNDARY: BOUNDARY, ingest: ingest,
            oneToTwo: oneToTwo, twoToThree: twoToThree, threeToMyriad: threeToMyriad,
            trainStep: trainStep, cogito: cogito, evaluate: evaluate,
+           recall: recall, serve: serve,
            loopStart: loopStart, loopStop: loopStop, status: status,
            trend: trend, reset: reset };
 })();
@@ -23824,6 +23863,30 @@ function buildPersonalContext(query, opts) {
           : '【神经协同】从本机类神经元网络里召回的确定性协同记录——由你自己的知识、思想因子、推理底座节点构成的加权图，经信号扩散激活。这是规则式图算法，不是深度学习/意识/自主智能体。相关时可作背景，但绝不据此编造。\n') + nlines);
       }
     }
+    // 第148轮·自主训练层反哺：从本机自训练关系网络里按相关性召回三元组关系（用户自己训练出的结构）。
+    // 铁律：只召回本机真实训练出的三元组，确定性词法匹配非语义理解/非意识/非模型权重更新；
+    //   零命中完全不出现、绝不编造；未训练（checkpoint空）时本段静默。
+    if (typeof SelfTrainingLayer !== 'undefined' && typeof SelfTrainingLayer.recall === 'function') {
+      const st = SelfTrainingLayer.recall(query, meta ? 6 : 3);
+      if (st && st.length) {
+        if (Array.isArray(chatRecallSources)) {
+          st.forEach(function (k) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'self-trained' : '自训练') + ' · ' + k.r, day: '',
+              q: String(k.h + ' ' + k.t).slice(0, 60) });
+            pushRecallCard('selftrained', 'knowledge', k.r,
+              k.h + ' ' + (o.lang === 'en' ? k.r : '→') + ' ' + k.t,
+              o.lang === 'en' ? 'A relation you trained on this device; deterministic lexical match, not semantic understanding or consciousness.' : '你在本机训练出的关系，确定性词法匹配，非语义理解或意识。',
+              { score: k.score, step: k.step });
+          });
+        }
+        const slines = st.map(function (k) {
+          return '- [' + k.r + '·step' + k.step + '] ' + k.h + ' → ' + k.t;
+        }).join('\n');
+        parts.push((o.lang === 'en'
+          ? 'SELF-TRAINED RELATIONS — deterministic relations recalled from THIS DEVICE\'s self-training layer (structures you yourself trained from your chats and deliverables). Lexical vector matching, NOT semantic understanding, consciousness, or model weight updates. Use as background only when relevant; never fabricate beyond them.\n'
+          : '【自训练关系】从本机自主训练层按当前问题召回的关系——由你自己的对话与产出训练出的结构。确定性词法向量匹配，非语义理解、非意识、非模型权重更新。相关时可作背景，但绝不据此编造。\n') + slines);
+      }
+    }
     // 第72轮·推理引擎组：从六引擎（链路/第一性/递进/归因/因果/迭代）的真实产出里按相关性召回。
     // 铁律：只召回用户本机真实运行过的确定性结果，不是定理证明/因果发现/自主推理/意识；零命中不出现、绝不编造。
     if (typeof ReasoningEngine !== 'undefined' && typeof ReasoningEngine.recallForChat === 'function') {
@@ -24530,7 +24593,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v147 initialized');
+  log('info', 'AGI Engine build v148 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -30393,8 +30456,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v147') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v147', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v148') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v148', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -30415,7 +30478,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=147').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=148').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -31092,6 +31155,24 @@ function govSelfTrainReset() {
   if (!box || typeof SelfTrainingLayer === 'undefined') return;
   try { SelfTrainingLayer.reset(); box.innerHTML = '<span style="color:var(--red,#e05252);">自主训练层已重置</span>（全部 checkpoint 清空，不可恢复）。'; }
   catch (e) { box.textContent = '重置出错：' + String(e && e.message || e); }
+}
+// 第148轮：自训练反哺对话 — 预览将注入主链的关系召回
+function govSelfTrainServe() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try {
+    const sv = SelfTrainingLayer.serve();
+    const inp = document.getElementById('govSTInput');
+    const q = (inp && inp.value) ? inp.value : '大脑 稳态 知识';
+    const rec = SelfTrainingLayer.recall(q, { limit: 5 });
+    if (!rec.length) {
+      box.innerHTML = '<span style="color:var(--muted);">服务态：' + sv.steps + ' 步 / ' + sv.edges + ' 边 · 当前问题零命中（未训练或不相关，不编造）。' + esc(sv.boundary) + '</span>';
+      return;
+    }
+    box.innerHTML = '<span style="color:var(--grn);">反哺主链预览 · ' + sv.steps + ' 步训练 / ' + sv.edges + ' 边</span><br>' +
+      rec.map(function (k, i) { return (i + 1) + '. [' + esc(k.r) + '·' + k.score.toFixed(3) + '] ' + esc(k.h) + ' → ' + esc(k.t); }).join('<br>') +
+      '<br><span style="color:var(--muted);">' + esc(sv.boundary) + '</span>';
+  } catch (e) { box.textContent = '反哺预览出错：' + String(e && e.message || e); }
 }
 
 function govRenderMemoryGovernance() {
