@@ -8553,6 +8553,30 @@ function chatMaybeGuide(text, trigger) {
     if (history) { history.appendChild(card); chatScroll(); }
   } catch (e) {}
 }
+// 第116轮：把附件卡片渲染进用户气泡（可离线、可复现；无像素时仅图标+文件名）。
+// cards 为 MMAttach.toCards() 的轻量快照；来源历史 m.attach 同样结构。
+function chatAttachCardsHtml(cards) {
+  if (!Array.isArray(cards) || !cards.length) return '';
+  const e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  const label = bi('本条消息附带（本机处理 · 原件未上传）', 'Attached to this message (on-device · originals not uploaded)');
+  const chips = cards.map(function (x) {
+    const ic = x.kind === 'image' ? '🖼' : x.kind === 'video' ? '▶' : x.kind === 'pdf' ? '▤' : '📄';
+    const thumb = x.thumb ? '<img src="' + x.thumb + '" alt="" style="width:30px;height:30px;object-fit:cover;border-radius:5px;flex:0 0 auto;">' : '';
+    let meta = '';
+    if (x.kind === 'image' && x.w) meta = x.w + '×' + x.h;
+    else if (x.kind === 'video') meta = (x.dur ? x.dur + 's' : '') + (x.w ? ' · ' + x.w + '×' + x.h : '');
+    if (x.bytes) meta += (meta ? ' · ' : '') + Math.round(x.bytes / 1024) + 'KB';
+    const sensed = x.sensed ? '<span title="' + e(bi('本机已感知结构，非语义识别', 'On-device structure sensed, not semantic')) + '" style="color:var(--accent);">◎</span>' : '';
+    return '<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 8px;margin:0 5px 5px 0;border:1px solid var(--border);border-radius:9px;background:rgba(127,127,127,.07);max-width:190px;font-size:11px;">' +
+      thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;flex-direction:column;">' +
+      '<span title="' + e(x.name) + '">' + ic + ' ' + e(x.name) + '</span>' +
+      (meta ? '<span style="color:var(--muted);font-size:10px;">' + e(meta) + ' ' + sensed + '</span>' : sensed) +
+      '</span></span>';
+  }).join('');
+  return '<div class="mm-chat-attachments" style="margin-bottom:6px;">' +
+    '<div style="font-size:10px;color:var(--muted);margin-bottom:3px;">📎 ' + e(label) + '</div>' + chips + '</div>';
+}
+
 function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   const history = document.getElementById('chatHistory');
   if (!history) return null;
@@ -18730,8 +18754,10 @@ function chatRenderHistoryBatch(items, fbMap, startLastQ, beforeNode) {
     const role = m.role === 'user' ? 'user' : 'ai';
     const raw = String(m.content || '');
     if (role === 'user') lastQ = raw;
+    const attachHtml = (role === 'user' && Array.isArray(m.attach) && m.attach.length && typeof chatAttachCardsHtml === 'function')
+      ? chatAttachCardsHtml(m.attach) : '';
     const body = role === 'user'
-      ? (raw.length > 6000 ? '<span class="chat-stream-view">' + esc(raw) + '</span>' : esc(raw).replace(/\n/g, '<br>'))
+      ? attachHtml + (raw.length > 6000 ? '<span class="chat-stream-view">' + esc(raw) + '</span>' : esc(raw).replace(/\n/g, '<br>'))
       : renderAiHistory(raw);
     const reasoning = role === 'ai' ? String(m.reasoning || '') : '';
     const prefix = (m.demo && role === 'ai') ? "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span> ' : '';
@@ -18831,8 +18857,15 @@ function sendChat(preset, opts) {
   if (typeof idTouchInteraction === 'function') { try { idTouchInteraction(); } catch (e) {} }
   input.value = ''; chatAutoGrow(input);
 
+  // 第116轮 FIX：附件属于"这条消息"——发送瞬间冻结轻量卡片快照，渲染进用户气泡 + 落盘历史；
+  // 随后从输入托盘移除（consume，不清 VisualPerception：本轮大脑编排还要读它）。
+  // reuseUser（L0 失败重走）不重复建气泡，卡片由首次调用经 opts 冻结传入。
+  const attachCards = (opts && Array.isArray(opts.attachCards)) ? opts.attachCards
+    : ((typeof MMAttach !== 'undefined') ? MMAttach.toCards() : []);
+  const attachField = attachCards.length ? { attach: attachCards } : {};
   if (!(opts && opts.reuseUser)) {
-    appendChatMsg('user', esc(text).replace(/\n/g, '<br>'), new Date().toISOString(), text, text);
+    const cardHtml = (typeof chatAttachCardsHtml === 'function') ? chatAttachCardsHtml(attachCards) : '';
+    appendChatMsg('user', cardHtml + esc(text).replace(/\n/g, '<br>'), new Date().toISOString(), text, text);
   }
 
   // FIX(change): 按自然日重置免费额度；累计 chats 仅用于成就统计。
@@ -18861,19 +18894,32 @@ function sendChat(preset, opts) {
   // change: 用户主动附加的资料 + 技能上下文，两条真实模型路径共用（仅本地内容）。
   const contextItems = (GAME.chatContext || []).filter(x => x && x.text);
   // 第115轮·发送前再同步一次本机视觉画像，确保 CortexBrain 的 PERCEIVE 看到最新附件。
-  try { if (typeof MMAttach !== 'undefined' && MMAttach.syncPerception) MMAttach.syncPerception(); } catch (e) {}
+  // 第116轮：reuseUser 时 MMAttach 已被消费为空，不能再同步（否则大脑丢失本轮画像）。
+  const frozen = (opts && opts.frozen) || null; // L0 降级重发携带的冻结上下文
+  try { if (!frozen && typeof MMAttach !== 'undefined' && MMAttach.syncPerception) MMAttach.syncPerception(); } catch (e) {}
   // MMAttach：多模态附件的本机文本描述（文档正文 + 图/视频的本机视觉画像）；所有通道都可读，原件不上传。
-  const mmText = (typeof MMAttach !== 'undefined') ? MMAttach.describeText() : '';
-  const mmUseVision = (typeof MMAttach !== 'undefined') && MMAttach.hasPixels() && MMAttach.getSendVision();
+  // 第116轮：冻结上下文优先（reuseUser 重走网络时复用首次调用的 mmText/vision）。
+  const mmText = frozen ? (frozen.mmText || '') : ((typeof MMAttach !== 'undefined') ? MMAttach.describeText() : '');
+  const mmUseVision = frozen ? !!frozen.mmVisionContent : ((typeof MMAttach !== 'undefined') && MMAttach.hasPixels() && MMAttach.getSendVision());
   // 第32轮：把用户消息传入技能编排，支持内脑本地意图匹配（自动激活）+ 共现归因记录
   const skillCtx = (typeof buildSkillContext === 'function') ? buildSkillContext(text) : '';
-  const ctxPrefix = skillCtx + ((contextItems.length || mmText)
+  const ctxPrefix = frozen ? (frozen.ctxPrefix || '')
+    : skillCtx + ((contextItems.length || mmText)
     ? '以下是我主动提供的本地背景资料，请参考它回答我的问题（若与问题无关可忽略）：\n\n' +
       (contextItems.map((x, i) =>
         '【背景资料 ' + (i + 1) + '｜' + (x.kind === 'file' ? '文件' : '文本') + '：' + String(x.name || '').slice(0, 120) + '】\n' + x.text
       ).concat(mmText ? ['【多模态附件（本机提取）】\n' + mmText] : [])).join('\n\n') + '\n\n────────\n我的问题是：\n'
     : '');
-  const mmVisionContent = mmUseVision ? MMAttach.buildVisionContent(ctxPrefix + text) : null;
+  const mmVisionContent = frozen ? (frozen.mmVisionContent || null)
+    : (mmUseVision ? MMAttach.buildVisionContent(ctxPrefix + text) : null);
+  // 第116轮：本轮附件已冻结进气泡/历史/上下文——从输入托盘移除，避免残留到下一轮重复注入。
+  // 用 consume() 而非 clear()：保留 VisualPerception 画像供本轮 buildPersonalContext 的大脑编排读取；
+  // 下次真正发新消息时，顶部 syncPerception() 会以空列表重新同步（画像自然清空）。
+  if (!frozen) {
+    try { if (typeof MMAttach !== 'undefined' && MMAttach.consume) MMAttach.consume(); } catch (e) {}
+  }
+  // 供 L0 失败降级重发时复用（无需用户重新附加）。
+  const frozenCtx = { mmText: mmText, ctxPrefix: ctxPrefix, mmVisionContent: mmVisionContent, attachCards: attachCards };
 
   if (useLocal) {
     // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
@@ -18893,15 +18939,15 @@ function sendChat(preset, opts) {
       // 引擎异常：卸载关闭 L0，恢复用户文本，重走既有链路（reuseUser 避免重复追加用户气泡）。
       try { LOCAL_ENGINE.unload(); } catch (e) {}
       try { l0RefreshStatus(); } catch (e) {}
-      if (!pending.isConnected) { chatRestoreText(text); }
-      else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
+    if (!pending.isConnected) { chatRestoreText(text); }
+    else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       chatGen++; // 作废本轮后续回调
       try { chatRestoreText(text); } catch (e) {}
       // 重新分派到 BYOK 或免费池；若两者都不可用则给出诚实提示。
       const llmOn = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
       const freeOn = FREE_MODEL.available;
-      if (llmOn || freeOn) { try { sendChat(text, { reuseUser: true }); } catch (e) {} }
+      if (llmOn || freeOn) { try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {} }
       else { appendChatMsg('ai', esc(bi('端侧引擎失败，且无其它可用通道。请在设置里配置 Key 或开启免费模型。', 'On-device engine failed and no other channel is available. Configure a key or enable free models in Settings.'))); }
     };
     Promise.resolve(LOCAL_ENGINE.chat(messages, {
@@ -18923,7 +18969,7 @@ function sendChat(preset, opts) {
       const b = pending.querySelector('.demo-msg');
       if (b) { b.innerHTML = chatAnswerHtml(content, '') + '<div style="font-size:10px;color:var(--muted);margin-top:8px;">◌ 本机端侧推理 · 内容未离开设备 / On-device · content stayed local</div>'; b.dataset.raw = content; }
       const iso = new Date().toISOString();
-      GAME.chatHistory.push({ role: 'user', content: text, time: iso });
+      GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
       GAME.chatHistory.push({ role: 'assistant', content: content, time: iso, local: true });
       if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
       addXP(XP.sendChat); updateUI(); checkAchievements();
@@ -19001,7 +19047,7 @@ function sendChat(preset, opts) {
       if (result && String(result.finishReason || '').toLowerCase() === 'length') {
         try { chatMarkTruncated(bubble, content); } catch (e) {}
       }
-      GAME.chatHistory.push({ role: 'user', content: text, time: new Date().toISOString() });
+      GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: new Date().toISOString() }, attachField));
       GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: new Date().toISOString() });
       if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
       hpIngest(text, content); // 超图总池：哈希+函数集群+超边
@@ -19105,7 +19151,7 @@ function sendChat(preset, opts) {
           }
           addFreeTokens(content);
           const iso = new Date().toISOString();
-          GAME.chatHistory.push({ role: 'user', content: text, time: iso });
+          GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
           GAME.chatHistory.push({ role: 'assistant', content, reasoning, time: iso, relay: { seg: out.seg, channel: out.result.channel, autoRetries: tries } });
           if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
           hpIngest(text, content, { mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null });
@@ -19162,7 +19208,7 @@ function sendChat(preset, opts) {
     appendChatMsg('ai', html, iso, '本地演示：未配置 Key，这不是真实 AI。', text);
     // FIX(change): 演示分支同样落盘，刷新后知识库聊天记录不空白。
     if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
-    GAME.chatHistory.push({ role: 'user', content: String(text).slice(0, 4000), time: iso, demo: true });
+    GAME.chatHistory.push(Object.assign({ role: 'user', content: String(text).slice(0, 4000), time: iso, demo: true }, attachField));
     GAME.chatHistory.push({ role: 'assistant', content: '本地演示：未配置 Key，这不是真实 AI。', time: iso, demo: true });
     if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
     saveGame(); finishTurn();
@@ -23885,6 +23931,18 @@ const MMAttach = (function () {
 
   function uid() { return 'mm_' + Math.random().toString(36).slice(2, 10); }
   function esc0(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // 第116轮：极小的对话气泡缩略图（32×32 jpeg，≤1.8KB dataURL）——只用于"用户看见自己发了什么"，
+  // 不进 prompt、不上传、不放大；落盘历史仅保留前两张视觉附件的缩略图，避免撑爆 localStorage。
+  function tinyThumb(srcCanvas) {
+    try {
+      const tc = document.createElement('canvas'); tc.width = 32; tc.height = 32;
+      const tctx = tc.getContext('2d');
+      const sw = srcCanvas.width || 1, sh = srcCanvas.height || 1, side = Math.min(sw, sh);
+      tctx.drawImage(srcCanvas, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, 32, 32);
+      const d = tc.toDataURL('image/jpeg', 0.35);
+      return d.length <= 1800 ? d : '';
+    } catch (e) { return ''; }
+  }
   function kindOf(file) {
     const n = String(file.name || '').toLowerCase(), t = String(file.type || '').toLowerCase();
     if (t.indexOf('image/') === 0) return 'image';
@@ -23913,10 +23971,11 @@ const MMAttach = (function () {
           // L-V1：本机像素统计（零网络）——大脑首次能"看见"图像结构
           let profile = null;
           try { if (typeof VisualPerception !== 'undefined') profile = VisualPerception.profileCanvas(cv); } catch (e) {}
+          const thumb = tinyThumb(cv);
           const finish = function (ocr) {
             URL.revokeObjectURL(url);
             resolve({ dataUrl: data.length <= MAX_IMG_BYTES * 1.4 ? data : '', w: w, h: h, bytes: file.size,
-              profile: profile, ocr: ocr || { available:false, text:'' } });
+              thumb: thumb, profile: profile, ocr: ocr || { available:false, text:'' } });
           };
           // OCR 可选、异步、超时降级；不阻塞主链路（无 API 时立即返回 unavailable）
           if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
@@ -23951,8 +24010,8 @@ const MMAttach = (function () {
           const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
           const N = Math.max(2, Math.min((typeof VisualPerception !== 'undefined' && VisualPerception.MAX_FRAMES) || 5, 5));
           const frames = [];
-          const result = { w: w, h: h, dur: Math.round(dur * 10) / 10, dataUrl: '', bytes: file.size, frames: [], video: null };
-          let idx = 0, firstData = '', pendingOcr = null, ocrPromise = null;
+          const result = { w: w, h: h, dur: Math.round(dur * 10) / 10, dataUrl: '', thumb: '', bytes: file.size, frames: [], video: null };
+          let idx = 0, firstData = '', firstThumb = '', pendingOcr = null, ocrPromise = null;
 
           const grabFrame = function () {
             try {
@@ -23965,6 +24024,7 @@ const MMAttach = (function () {
               if (!firstData) {
                 let data = cv.toDataURL('image/jpeg', 0.7);
                 firstData = data.length <= MAX_IMG_BYTES * 1.4 ? data : '';
+                firstThumb = tinyThumb(cv);
                 // 首帧 OCR（可选、超时降级）；Promise 先建好，settle 时汇入结果
                 if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
                   ocrPromise = Promise.resolve(VisualPerception.ocrCanvas(cv, 1200))
@@ -23985,7 +24045,7 @@ const MMAttach = (function () {
           const settle = function () {
             let video = null;
             try { if (typeof VisualPerception !== 'undefined') video = VisualPerception.videoSummary(frames); } catch (e) {}
-            result.dataUrl = firstData; result.frames = frames; result.video = video;
+            result.dataUrl = firstData; result.thumb = firstThumb; result.frames = frames; result.video = video;
             const seal = function () {
               if (video) video.ocr = pendingOcr || { available:false, text:'' };
               finish(result);
@@ -24034,7 +24094,7 @@ const MMAttach = (function () {
       try {
         if (kind === 'image') {
           const r = await compressImage(f);
-          base.w = r.w; base.h = r.h; base.visionData = r.dataUrl;
+          base.w = r.w; base.h = r.h; base.visionData = r.dataUrl; base.thumb = r.thumb || '';
           base.profile = r.profile; base.ocr = r.ocr;
           const vpText = (typeof VisualPerception !== 'undefined')
             ? VisualPerception.describe({ kind:'image', name:base.name, profile:r.profile, ocr:r.ocr }) : '';
@@ -24042,7 +24102,7 @@ const MMAttach = (function () {
           base.preview = r.dataUrl;
         } else if (kind === 'video') {
           const r = await probeVideo(f);
-          base.w = r.w; base.h = r.h; base.dur = r.dur; base.visionData = r.dataUrl;
+          base.w = r.w; base.h = r.h; base.dur = r.dur; base.visionData = r.dataUrl; base.thumb = r.thumb || '';
           base.frames = r.frames; base.video = r.video; base.ocr = (r.video && r.video.ocr) || { available:false, text:'' };
           const vpText = (typeof VisualPerception !== 'undefined')
             ? VisualPerception.describe({ kind:'video', name:base.name, video:r.video, ocr:base.ocr }) : '';
@@ -24085,6 +24145,21 @@ const MMAttach = (function () {
     return items.map(function (x) { return x.text || ('[' + x.kind + ' 附件 ' + x.name + ']'); }).join('\n\n');
   }
 
+  // 第116轮：轻量附件卡片快照——用于"用户气泡内呈现 + 落盘历史"，不含像素/正文全文。
+  // 只保留展示所需的最小字段（类型/名/尺寸/时长/体积/缩略图/感知标记），原件不进历史。
+  function toCards() {
+    return items.map(function (x) {
+      return {
+        kind: x.kind,
+        name: String(x.name || '附件').slice(0, 120),
+        bytes: Math.round(x.bytes || 0),
+        w: x.w || 0, h: x.h || 0, dur: x.dur || 0,
+        thumb: x.thumb || '',
+        sensed: !!((x.kind === 'image' && x.profile) || (x.kind === 'video' && x.video))
+      };
+    });
+  }
+
   // 构造 OpenAI 多模态 content 数组：仅当有像素且用户允许且模型是 vision。
   // 非 vision 通道绝不要调用此函数——返回 null 表示应退回纯文本。
   function buildVisionContent(baseText) {
@@ -24102,6 +24177,9 @@ const MMAttach = (function () {
 
   function remove(id) { items = items.filter(function (x) { return x.id !== id; }); syncPerception(); render(); }
   function clear() { items = []; sendVision = false; syncPerception(); render(); }
+  // 第116轮：发送后消费托盘——清空附件 chip + 关闭 vision 勾选，但不动 VisualPerception，
+  // 让本轮 buildPersonalContext() 的大脑六化编排仍能读到刚发的图/视频画像。
+  function consume() { items = []; sendVision = false; render(); }
   function count() { return items.length; }
 
   function render() {
@@ -24133,8 +24211,8 @@ const MMAttach = (function () {
 
   return { addFiles: addFiles, describeText: describeText, buildVisionContent: buildVisionContent,
     hasPixels: hasPixels, setSendVision: setSendVision, getSendVision: getSendVision,
-    isVisionModel: isVisionModel,
-    remove: remove, clear: clear, count: count, render: render, MAX_ITEMS: MAX_ITEMS,
+    isVisionModel: isVisionModel, toCards: toCards,
+    remove: remove, clear: clear, consume: consume, count: count, render: render, MAX_ITEMS: MAX_ITEMS,
     syncPerception: syncPerception,
     getVisualItems: function () { return items.filter(function (x) { return x.kind === 'image' || x.kind === 'video'; }); } };
 })();
