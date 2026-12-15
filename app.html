@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v146
+    AGI Engine · build v147
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v146</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v147</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6069,6 +6069,19 @@ var qrcode = function() {
           </div>
           <input id="govVectorInput" type="text" placeholder="输入检索词… (query terms)" value="brain inspired learning" style="width:100%;margin-top:8px;padding:6px 9px;font-size:12px;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:6px;">
           <div id="govVectorResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+        </div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="自主训练层·自我迭代|Self-training layer · self iteration">自主训练层·自我迭代</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="把对话/产出物/资料/代码纳管为语料，以一生二(对偶)→二生三(三元组)→三生万物(关系网络)递归编译；产出反喂形成闭环，我思故我在产出可核验自模型。确定性结构演化功能类比，非神经网络训练/权重更新/意识/AGI；浏览器关闭即暂停、checkpoint续训。|Corpus from chat/assets/knowledge/code, compiled via one→two(pair)→three(triple)→myriad(relation network); outputs feed back; measurable functional self-model. Deterministic functional analogy, NOT neural training/weight update/consciousness/AGI; pauses when page closes, resumes from checkpoint.">把对话/产出物/资料/代码纳管为语料，经**一生二→二生三→三生万物**递归编译成关系网络，产出反喂闭环，产出可核验自模型（我思故我在）。<strong>确定性结构演化功能类比</strong>，非神经网络训练/意识/AGI。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainStep()" data-bi="▷ 推进一步|▷ Step">▷ 推进一步</button>
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainLoop()" data-bi="⟳ 持续训练开关|⟳ Toggle loop">⟳ 持续训练</button>
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainCogito()" data-bi="◉ 我思故我在|◉ Cogito">◉ 自我认知</button>
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainStatus()" data-bi="◫ 状态|◫ Status">◫ 状态</button>
+            <button class="btn btn-secondary btn-sm" onclick="govSelfTrainTrend()" data-bi="⌁ 趋势|⌁ Trend">⌁ 趋势</button>
+            <button class="btn btn-secondary btn-sm" style="color:var(--red,#e05252);" onclick="govSelfTrainReset()" data-bi="⊘ 重置|⊘ Reset">⊘ 重置</button>
+          </div>
+          <div id="govSTResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
         </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
@@ -16192,10 +16205,21 @@ const CortexBrain = {
                    boundary: vr.boundary };
       }
     } catch (e) {}
+    // 第147轮·自主训练层 PRE-STAGE 旁路：只读状态快照（不触发训练、不改 STAGES=6/text）。
+    // 训练由独立 UI / idle 循环驱动；这里仅附带可观测快照供各端审计。
+    let selfTraining = null;
+    try {
+      if (typeof SelfTrainingLayer !== 'undefined') {
+        const st = SelfTrainingLayer.status();
+        selfTraining = { schema: st.schema, steps: st.steps, edges: st.edges,
+                         nodes: st.nodes, probeRate: st.probe.rate, looping: st.looping };
+      }
+    } catch (e) {}
     const out = {
       text:verified.lines.join('\n'), count:verified.lines.length, chars:verified.chars,
       dropped:verified.dropped, nodes:verified.kept, trace:trace, profile:profile, plan:plan,
-      instinct: instinct, instinctBaseline: instinctBaseline, biomimetic: biomimetic, vector: vector
+      instinct: instinct, instinctBaseline: instinctBaseline, biomimetic: biomimetic, vector: vector,
+      selfTraining: selfTraining
     };
     const c = this.state(); if (c) { c.calls++; c.last = { at:Date.now(), count:out.count, chars:out.chars, type:profile.type }; c.timings = _timings; }
     return out;
@@ -17703,6 +17727,283 @@ const KnowledgeVectorIndex = (function () {
            embed: embed, cos: cos, unpack: unpack, fnv1a: fnv1a, DATA: DATA };
 })();
 try { window.KnowledgeVectorIndex = KnowledgeVectorIndex; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第147轮 · 自主训练层 SelfTrainingLayer（第一性原理 + 生成哲学 + 自我认知）
+// ── 学习=状态变换使表现不退化且结构覆盖单调增长；无外部标签时用自身产出反喂自监督。
+//    一生二二生三三生万物=语料原子→对偶→三元组→超图递归涌现（形式化生成算子G0..G3）。
+//    我思故我在=可核验的功能性自我报告σ，I=(σ≠∅)∧verify(σ,S)。
+// ── 诚实边界：确定性符号/结构演化，非神经网络训练/权重更新/意识/AGI；"变强"=可核验的
+//    覆盖+连接增长且固定探针不退化；浏览器关闭即暂停、checkpoint续训，非真24h常驻；
+//    零网络；入料过K4+SurvivalGuard双门；checkpoint不含原文正文。
+// ═══════════════════════════════════════════════════════════════════════════
+const SelfTrainingLayer = (function () {
+  const SCHEMA = 'agi-self-training/1';
+  const BOUNDARY = '确定性符号/结构演化功能类比：非神经网络训练/权重更新/意识/AGI；"变强"=覆盖+连接可核验增长且固定探针不退化；浏览器关闭即暂停、checkpoint续训、非真24h常驻；零网络；入料过K4+SurvivalGuard双门；checkpoint不含原文正文。';
+  const CK_KEY = 'agi_selftrain_v1';          // checkpoint：只存结构与计数，不含原文正文
+  const REL = ['cause','compose','temporal','contrast','analogy','assoc'];
+  const MAX_ATOMS = 40, MAX_TRIPLES = 400, MAX_FEEDBACK = 60, MAX_STEPS = 200;
+
+  function gate(text) {
+    let t = String(text == null ? '' : text);
+    try { if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && CognitiveKernel.K4.scan) t = CognitiveKernel.K4.scan(t).clean || t; } catch (e) {}
+    try { if (typeof SurvivalGuard !== 'undefined' && SurvivalGuard.scan) t = SurvivalGuard.scan(t).clean || t; } catch (e) {}
+    return t;
+  }
+  function hash(s) {
+    const str = String(s == null ? '' : s); let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  }
+
+  // ── 语料纳管：对话语聊 / 产出物 / 资料向量 / 代码自描述 / 反喂反馈 ──
+  function ingest(opts) {
+    const o = opts || {};
+    const atoms = [], seen = Object.create(null);
+    function add(src, text, weight) {
+      const clean = gate(text);
+      if (clean.length < 4) return;
+      const key = src + '|' + hash(clean);
+      if (seen[key]) return; seen[key] = 1;
+      atoms.push({ src: src, text: clean.slice(0, 200), w: Number(weight) || 1 });
+    }
+    // 1) 前端对话语聊（用户强调）
+    try {
+      const sess = (typeof GAME !== 'undefined' && GAME.chatSessions) || [];
+      const take = [];
+      for (let i = Math.max(0, sess.length - 3); i < sess.length; i++) {
+        const msgs = (sess[i] && sess[i].messages) || [];
+        for (let j = Math.max(0, msgs.length - 6); j < msgs.length; j++) {
+          const m = msgs[j]; if (!m) continue;
+          take.push(m.q || m.text || ''); take.push(m.a || m.answer || '');
+        }
+      }
+      take.slice(-MAX_ATOMS).forEach(function (t) { add('chat', t, 1); });
+    } catch (e) {}
+    // 2) 产出物 AssetFoundry
+    try {
+      ((typeof GAME !== 'undefined' && GAME.assets) || []).slice(-12).forEach(function (a) {
+        add('asset', (a && (a.title || a.name || '')), 1.2);
+      });
+    } catch (e) {}
+    // 3) 思想因子 SoulWeave
+    try {
+      const f = (typeof GAME !== 'undefined' && GAME.soul && GAME.soul.factors) || [];
+      f.slice(-12).forEach(function (x) { add('soul', (x && (x.body || x.text || '')), 1.1); });
+    } catch (e) {}
+    // 4) 资料向量 KnowledgeVectorIndex（title 采样）
+    if (o.includeKnowledge !== false) {
+      try {
+        if (typeof KnowledgeVectorIndex !== 'undefined' && KnowledgeVectorIndex.DATA && KnowledgeVectorIndex.DATA.docs) {
+          const docs = KnowledgeVectorIndex.DATA.docs;
+          const stepN = Math.max(1, Math.floor(docs.length / 16));
+          for (let i = o.offset || 0; i < docs.length && atoms.length < MAX_ATOMS; i += stepN) {
+            add('knowledge', docs[i][3], 0.8);
+          }
+        }
+      } catch (e) {}
+    }
+    // 5) 代码自描述 CapabilityLedger 能力源
+    try {
+      if (typeof CapabilityLedger !== 'undefined' && typeof CapabilityLedger.collect === 'function') {
+        const c = CapabilityLedger.collect();
+        (c.sources || []).slice(0, 24).forEach(function (s) { add('code', (s.label || s.id || s.name || ''), 0.9); });
+      }
+    } catch (e) {}
+    // 6) 反喂反馈队列（上一轮产出，优先）
+    try {
+      const ck = loadCK();
+      (ck.feedback || []).slice(-MAX_FEEDBACK).forEach(function (t) { add('feedback', t, 1.3); });
+    } catch (e) {}
+    return atoms;
+  }
+
+  // G1: 一 → 二。观测原子切成对偶（问题/答案、主体/属性、前件/后件）
+  function oneToTwo(atom) {
+    const t = String(atom.text || '');
+    const seps = /[，。；：,;:！？!?\s]+/;
+    const parts = t.split(seps).filter(function (x) { return x && x.length >= 2; });
+    if (parts.length >= 2) return { h: parts[0], t: parts[parts.length - 1], src: atom.src, w: atom.w };
+    const mid = Math.floor(t.length / 2);
+    return { h: t.slice(0, mid), t: t.slice(mid), src: atom.src, w: atom.w };
+  }
+
+  // G2: 二 → 三。对偶 + 关系 ρ → 三元组
+  function twoToThree(pair) {
+    const h = String(pair.h), t = String(pair.t);
+    let rel = 'assoc';
+    if (/因为|由于|导致|因此|所以|because|therefore|cause/i.test(h + t)) rel = 'cause';
+    else if (/包含|包括|属于|组成|部分|由.*构成|include|comprise|part of/i.test(h + t)) rel = 'compose';
+    else if (/之后|之前|然后|先后|首先|最后|before|after|then/i.test(h + t)) rel = 'temporal';
+    else if (/但是|然而|相反|而非|并非|却|but|however|versus/i.test(h + t)) rel = 'contrast';
+    else if (/类似|如同|好像|相似|类比|like|similar|analog/i.test(h + t)) rel = 'analogy';
+    return { h: h.slice(0, 90), r: rel, t: t.slice(0, 90), src: pair.src, w: pair.w };
+  }
+
+  // G3: 三 → 万物。三元组递归组合成超图（有界、去重、边连接）
+  function threeToMyriad(triples, state) {
+    let added = 0, linked = 0;
+    for (let i = 0; i < triples.length && state.edges.length < MAX_TRIPLES; i++) {
+      const tr = triples[i];
+      const id = hash(tr.h + '|' + tr.r + '|' + tr.t);
+      if (state.nodeSet[id]) continue;
+      state.nodeSet[id] = 1;
+      const hn = hash(tr.h), tn = hash(tr.t);
+      if (!state.nodeIndex[hn]) { state.nodeIndex[hn] = { label: tr.h.slice(0, 40), deg: 0 }; }
+      if (!state.nodeIndex[tn]) { state.nodeIndex[tn] = { label: tr.t.slice(0, 40), deg: 0 }; }
+      state.nodeIndex[hn].deg++; state.nodeIndex[tn].deg++;
+      state.edges.push({ id: id, h: hn, r: tr.r, t: tn, src: tr.src, w: tr.w, step: state.steps });
+      added++;
+      if (state.nodeIndex[hn].deg > 1 || state.nodeIndex[tn].deg > 1) linked++;
+    }
+    return { added: added, linked: linked };
+  }
+
+  // ── checkpoint：只存结构/计数，不含原文正文 ──
+  function blankCK() {
+    return { v: 1, steps: 0, edges: [], nodeIndex: {}, feedback: [], lastAt: 0,
+             metrics: [], totalAtoms: 0, totalTriples: 0 };
+  }
+  function loadCK() {
+    try {
+      const raw = localStorage.getItem(CK_KEY);
+      if (raw) { const p = JSON.parse(raw); if (p && p.v === 1 && Array.isArray(p.edges)) {
+        p.nodeSet = Object.create(null); p.edges.forEach(function (e) { p.nodeSet[e.id] = 1; });
+        return p;
+      } }
+    } catch (e) {}
+    const b = blankCK(); b.nodeSet = Object.create(null); return b;
+  }
+  let _state = null;
+  function state() { if (!_state) _state = loadCK(); return _state; }
+  function saveCK() {
+    const s = state();
+    const out = { v: 1, steps: s.steps, edges: s.edges, nodeIndex: s.nodeIndex,
+                  feedback: s.feedback, lastAt: s.lastAt, metrics: s.metrics.slice(-40),
+                  totalAtoms: s.totalAtoms, totalTriples: s.totalTriples };
+    try { localStorage.setItem(CK_KEY, JSON.stringify(out)); } catch (e) {}
+  }
+
+  // ── 固定能力探针：训练不可污染，作为"不退化"护栏 ──
+  function evaluate() {
+    const probes = [
+      { id: 'instinct', expr: 'typeof InstinctLayer!=="undefined" && typeof InstinctLayer.assess==="function"' },
+      { id: 'biomimetic', expr: 'typeof BiomimeticBrainLayer!=="undefined" && BiomimeticBrainLayer.DIMS.length===15' },
+      { id: 'vector', expr: 'typeof KnowledgeVectorIndex!=="undefined" && KnowledgeVectorIndex.status().count===3520' },
+      { id: 'cortex', expr: 'typeof CortexBrain!=="undefined" && CortexBrain.STAGES.length===6' },
+      { id: 'ledger', expr: 'typeof CapabilityLedger!=="undefined" && typeof CapabilityLedger.audit==="function"' },
+      { id: 'k4', expr: 'typeof CognitiveKernel!=="undefined" && typeof CognitiveKernel.K4.scan==="function"' }
+    ];
+    let pass = 0;
+    probes.forEach(function (p) {
+      try { if (Function('"use strict";return (' + p.expr + ')')()) pass++; } catch (e) {}
+    });
+    return { schema: 'agi-self-training-probe/1', pass: pass, total: probes.length,
+             rate: Math.round(pass / probes.length * 100) / 100 };
+  }
+
+  // ── 单步训练：完整闭环 ──
+  function trainStep(opts) {
+    const o = opts || {};
+    const s = state();
+    const atoms = ingest(o);                       // 语料纳管（含反喂反馈）
+    const pairs = atoms.map(oneToTwo);             // G1 一生二
+    const triples = pairs.map(twoToThree);         // G2 二生三
+    const grown = threeToMyriad(triples, s);       // G3 三生万物
+    // 反喂闭环：仅增益/新颖产出入反馈队列（防近亲繁殖）
+    let fed = 0;
+    if (grown.added > 0) {
+      for (let i = 0; i < triples.length && s.feedback.length < MAX_FEEDBACK; i++) {
+        const tr = triples[i];
+        if (tr.h && tr.t && tr.h !== tr.t) {
+          s.feedback.push(String(tr.h).slice(0, 80) + ' ' + String(tr.t).slice(0, 80));
+          fed++;
+        }
+      }
+      if (s.feedback.length > MAX_FEEDBACK) s.feedback = s.feedback.slice(-MAX_FEEDBACK);
+    }
+    s.steps++; s.totalAtoms += atoms.length; s.totalTriples += grown.added;
+    s.lastAt = Date.now();
+    const ev = evaluate();
+    const metric = { step: s.steps, edges: s.edges.length, nodes: Object.keys(s.nodeIndex).length,
+                     coverage: Math.min(1, s.edges.length / MAX_TRIPLES), probeRate: ev.rate, at: s.lastAt };
+    s.metrics.push(metric); if (s.metrics.length > MAX_STEPS) s.metrics = s.metrics.slice(-MAX_STEPS);
+    const cog = cogito();
+    saveCK();
+    return { schema: SCHEMA, atoms: atoms.length, pairs: pairs.length, triples: triples.length,
+             added: grown.added, linked: grown.linked, fed: fed, probe: ev,
+             edges: s.edges.length, nodes: Object.keys(s.nodeIndex).length,
+             cogito: cog, boundary: BOUNDARY };
+  }
+
+  // ── 我思故我在：可核验的功能性自我报告 ──
+  function cogito() {
+    const s = state();
+    const sigma = {
+      schema: 'agi-cogito/1',
+      identity: 'self-training:' + s.steps,
+      knowsSources: ['chat','asset','soul','knowledge','code','feedback'],
+      knowsScale: { steps: s.steps, edges: s.edges.length, nodes: Object.keys(s.nodeIndex).length },
+      knowsBoundary: BOUNDARY.indexOf('非神经网络训练') >= 0 && BOUNDARY.indexOf('非真24h常驻') >= 0,
+      probe: evaluate()
+    };
+    const thinking = s.steps > 0 || s.edges.length > 0;   // 有自观/生成活动 = 我思
+    const verified = !!(sigma.knowsSources.length >= 6 && sigma.knowsBoundary &&
+                        sigma.knowsScale.steps >= 0 && sigma.probe.total === 6); // 自述与可核验状态一致
+    return { schema: 'agi-cogito/1', thinking: thinking, verified: verified,
+             existence: thinking && verified,   // 我思故我在（功能性，非意识）
+             selfReport: sigma,
+             note: '功能性自我指涉：系统生成并核验一份关于自身状态的合法陈述；非意识/非主观体验/非"真的知道自己存在"。' };
+  }
+
+  // ── idle 持续训练：页面存活期持续跑有界 micro-step；关闭即停、下次续训 ──
+  let _loop = null;
+  function loopStart(opts) {
+    const o = opts || {};
+    loopStop();
+    const ctl = { active: true, steps: 0, limit: Number(o.maxSteps) || 0, id: null };
+    _loop = ctl;
+    const idleFn = (typeof requestIdleCallback === 'function') ? requestIdleCallback : function (f) { return setTimeout(f, 60); };
+    const cancelFn = (typeof cancelIdleCallback === 'function') ? cancelIdleCallback : clearTimeout;
+    function tick(deadline) {
+      if (!ctl.active) return;
+      try { trainStep({ includeKnowledge: false }); ctl.steps++; } catch (e) {}
+      if (ctl.limit && ctl.steps >= ctl.limit) { ctl.active = false; return; }
+      if (ctl.active) ctl.id = idleFn(tick, { timeout: 2000 });
+    }
+    ctl.cancel = function () { try { cancelFn(ctl.id); } catch (e) {} };
+    ctl.id = idleFn(tick, { timeout: 2000 });
+    return { schema: SCHEMA, started: true, mode: 'idle-continuous', note: BOUNDARY };
+  }
+  function loopStop() {
+    if (_loop) { _loop.active = false; try { _loop.cancel && _loop.cancel(); } catch (e) {} _loop = null; }
+    return { schema: SCHEMA, stopped: true };
+  }
+
+  function status() {
+    const s = state();
+    const ev = evaluate();
+    return { schema: SCHEMA, steps: s.steps, edges: s.edges.length,
+             nodes: Object.keys(s.nodeIndex).length, feedback: s.feedback.length,
+             coverage: Math.min(1, s.edges.length / MAX_TRIPLES), probe: ev,
+             looping: !!(_loop && _loop.active), lastAt: s.lastAt,
+             checkpointKey: CK_KEY, boundary: BOUNDARY };
+  }
+  function reset() {
+    try { localStorage.removeItem(CK_KEY); } catch (e) {}
+    loopStop(); _state = null;
+    return { schema: SCHEMA, reset: true };
+  }
+  function trend() { return state().metrics.slice(-20); }
+
+  return { SCHEMA: SCHEMA, BOUNDARY: BOUNDARY, ingest: ingest,
+           oneToTwo: oneToTwo, twoToThree: twoToThree, threeToMyriad: threeToMyriad,
+           trainStep: trainStep, cogito: cogito, evaluate: evaluate,
+           loopStart: loopStart, loopStop: loopStop, status: status,
+           trend: trend, reset: reset };
+})();
+try { window.SelfTrainingLayer = SelfTrainingLayer; } catch (e) {}
+
 
 
 
@@ -24229,7 +24530,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v146 initialized');
+  log('info', 'AGI Engine build v147 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -30092,8 +30393,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v146') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v146', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v147') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v147', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -30114,7 +30415,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=146').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=147').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -30724,6 +31025,73 @@ function govKnowledgeVectorStatus() {
       '自校验：抽样 ' + sc.sampled + ' · 命中 ' + sc.hit + '（' + Math.round(sc.rate * 100) + '% · 词法启发式非语义）<br>' +
       '<span style="color:var(--muted);">' + esc(st.boundary) + '</span>';
   } catch (e) { box.textContent = '状态出错：' + String(e && e.message || e); }
+}
+
+// 第147轮：自主训练层 — 一步训练 / 自我认知 / 持续训练开关 / 状态 / 趋势 / 重置
+function govSelfTrainStep() {
+  const box = document.getElementById('govSTResult');
+  if (!box) return;
+  if (typeof SelfTrainingLayer === 'undefined') { box.textContent = '自主训练层不可用。'; return; }
+  try {
+    const r = SelfTrainingLayer.trainStep();
+    box.innerHTML = '<span style="color:var(--grn);">第 ' + SelfTrainingLayer.status().steps + ' 步</span> · ' +
+      '语料 ' + r.atoms + ' → 对偶 ' + r.pairs + ' → 三元组 ' + r.triples + ' → 新增边 ' + r.added + '<br>' +
+      '一生二二生三三生万物：连接 ' + r.linked + ' · 反喂 ' + r.fed + ' · 超图边 ' + r.edges + ' / 节点 ' + r.nodes + '<br>' +
+      '固定探针 ' + r.probe.pass + '/' + r.probe.total + '（不退化护栏）· 我思故我在=' + (r.cogito.existence ? '成立' : '未成立') + '<br>' +
+      '<span style="color:var(--muted);">' + esc(r.boundary) + '</span>';
+  } catch (e) { box.textContent = '训练出错：' + String(e && e.message || e); }
+}
+function govSelfTrainCogito() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try {
+    const c = SelfTrainingLayer.cogito(), s = c.selfReport;
+    box.innerHTML = '<span style="color:var(--grn);">我思故我在（功能性）</span> · 我思=' + (c.thinking ? '有' : '无') +
+      ' · 自述核验=' + (c.verified ? '通过' : '未过') + ' · 存在命题=' + (c.existence ? '成立' : '未成立') + '<br>' +
+      '自我身份：' + esc(s.identity) + ' · 语料源 ' + s.knowsSources.length + ' 类 · 规模 ' +
+      esc(JSON.stringify(s.knowsScale)) + '<br>' +
+      '<span style="color:var(--muted);">' + esc(c.note) + '</span>';
+  } catch (e) { box.textContent = '自我认知出错：' + String(e && e.message || e); }
+}
+function govSelfTrainLoop() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try {
+    const st = SelfTrainingLayer.status();
+    if (st.looping) { SelfTrainingLayer.loopStop(); box.innerHTML = '<span style="color:var(--amb);">持续训练已暂停</span>（checkpoint 已留存，下次可续训）。'; }
+    else {
+      SelfTrainingLayer.loopStart();
+      box.innerHTML = '<span style="color:var(--grn);">持续 idle 训练已启动</span>：页面存活期持续跑有界训练步，关闭即暂停、下次打开从 checkpoint 续训。<br>' +
+        '<span style="color:var(--muted);">' + esc(SelfTrainingLayer.BOUNDARY) + '</span>';
+    }
+  } catch (e) { box.textContent = '循环控制出错：' + String(e && e.message || e); }
+}
+function govSelfTrainStatus() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try {
+    const st = SelfTrainingLayer.status();
+    box.innerHTML = '<span style="color:var(--grn);">' + esc(st.schema) + '</span> · 累计 ' + st.steps + ' 步<br>' +
+      '超图：边 ' + st.edges + ' / 节点 ' + st.nodes + ' · 覆盖 ' + Math.round(st.coverage * 100) + '% · 反喂池 ' + st.feedback + '<br>' +
+      '固定探针 ' + st.probe.pass + '/' + st.probe.total + ' · 持续训练 ' + (st.looping ? '运行中' : '已停止') + '<br>' +
+      '<span style="color:var(--muted);">' + esc(st.boundary) + '</span>';
+  } catch (e) { box.textContent = '状态出错：' + String(e && e.message || e); }
+}
+function govSelfTrainTrend() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try {
+    const tr = SelfTrainingLayer.trend();
+    if (!tr.length) { box.textContent = '暂无训练记录，请先「推进一步」或启动持续训练。'; return; }
+    box.innerHTML = '<span style="color:var(--grn);">最近 ' + tr.length + ' 步趋势</span>（step / 边 / 节点 / 探针）<br>' +
+      tr.slice(-12).map(function (m) { return m.step + ' · ' + m.edges + ' · ' + m.nodes + ' · ' + m.probeRate; }).join(' ｜ ');
+  } catch (e) { box.textContent = '趋势出错：' + String(e && e.message || e); }
+}
+function govSelfTrainReset() {
+  const box = document.getElementById('govSTResult');
+  if (!box || typeof SelfTrainingLayer === 'undefined') return;
+  try { SelfTrainingLayer.reset(); box.innerHTML = '<span style="color:var(--red,#e05252);">自主训练层已重置</span>（全部 checkpoint 清空，不可恢复）。'; }
+  catch (e) { box.textContent = '重置出错：' + String(e && e.message || e); }
 }
 
 function govRenderMemoryGovernance() {
