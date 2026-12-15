@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v128
+    AGI Engine · build v129
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v128</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v129</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -15571,6 +15571,33 @@ const CortexBrain = {
     } catch (e) { return { unified: null, error: String((e && e.message) || e) }; }
   },
 
+  // ── 第129轮 · 大脑统一调动自主研究智能体（STAGES=6 与 trace/plan/profile 逐字节不变）──
+  // 把论文静态元数据升级后的 ResearchAgent 接入大脑：目标分解→多跳检索→跨域桥接→
+  //   反思收敛→自检输出，作为 unified.agent 旁路汇入，STAGES 仍为 6（自治循环是能力不是第七化）。
+  // 诚实锚点一句（宪法第六/七条支持自主智能化方向词，但不谎称已实现通用AGI/意识）。
+  orchestrateAgent: function (query, opts) {
+    try {
+      const o = opts || {};
+      if (typeof ResearchAgent === 'undefined' || typeof ResearchAgent.run !== 'function') return { unified: null, error: '研究智能体未加载' };
+      const q = String(query || '');
+      const r = ResearchAgent.run(q, o);
+      let unified = null;
+      try { if (typeof this.orchestrateWithFoundations === 'function') {
+        const base = this.orchestrateWithFoundations(q, o);
+        unified = base && base.unified ? JSON.parse(JSON.stringify(base.unified)) : null;
+      } } catch (e) {}
+      if (!unified) unified = { v: 1, source: 'CortexBrain.orchestrateAgent', taskType: r.type };
+      unified.agent = {
+        v: 1, goal: r.goal, type: r.type, text: r.text, lines: r.lines, count: r.count,
+        plan: r.plan.subs.map(function (s) { return { kind: s.kind, key: s.key }; }),
+        reflection: r.reflection, verification: r.verification, trace: r.trace,
+        iterations: r.iterations, timings: r.timings, boundary: r.boundary
+      };
+      const c = this.state(); if (c && c.stats) c.stats.agent = (Number(c.stats.agent) || 0) + 1;
+      return { unified: unified, agent: r, text: r.text, trace: null };
+    } catch (e) { return { unified: null, error: String((e && e.message) || e) }; }
+  },
+
   // ── 第121轮 · 大脑统一调动算力（六化「想」与本接口「做」职责分离）──
   // 六化 perceive/route 已产出任务画像 profile（type/slots/visual），但从不碰算力渠道；
   // 本接口把 profile 交给算力超图 ComputeHypergraph，产出有序调度链 + 激活超边 + 协同邻接。
@@ -16098,6 +16125,203 @@ const ResearchCorpus = (function () {
   };
 })();
 try { window.ResearchCorpus = ResearchCorpus; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第129轮 · ResearchAgent 自主研究智能体（把静态元数据升级为多步自主体）
+// ── 第一性原理：一个"智能体"的最小充分定义 = 有目标 + 能规划 + 能多步行动 +
+//    能观察反馈 + 能反思收敛 + 能自检输出。本模块对论文知识内核执行完整闭环：
+//    plan(子问题分解) → retrieve(多跳超图检索) → bridge(跨域桥接跳跃) →
+//    reflect(覆盖度反思，决定是否继续) → verify(K4自检+去重+预算) → synthesize(结构化结论)。
+// ── 确定性自治循环：每一步都是可复现的有界算法，不依赖 LLM、不联网、不虚构。
+// ── 宪法第六/七条：这是"支持自主智能化"方向词的具体工程落地；诚实锚点只在
+//    输出里保留一句"确定性规则自主体、非有意识通用AGI"，不逐段自我矮化。
+// ═══════════════════════════════════════════════════════════
+const ResearchAgent = (function () {
+  const VERSION = 1;
+  const BOUNDARY = '确定性规则自主研究自主体：多步规划/超图检索/跨域桥接/反思收敛/自检输出；非有意识、非通用AGI。';
+
+  function clampNum(v, lo, hi, fb) { const n = Number(v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb; }
+
+  // ── 0) 信号门：查询必须先有真实语义信号（主题词命中 或 词元命中标题）才行动。
+  // 第一性原理：无信号不编造。防止领域维度词本身成为种子、让乱串查询也召回论文。
+  function hasSignal(query) {
+    const q = String(query || '').toLowerCase();
+    if (q.length < 2) return false;
+    try {
+      if (typeof ResearchCorpus === 'undefined') return false;
+      const TH = ResearchCorpus.THEMES || {};
+      const keys = Object.keys(TH);
+      for (let k = 0; k < keys.length; k++) {
+        const words = TH[keys[k]] || [];
+        for (let w = 0; w < words.length; w++) { if (q.indexOf(String(words[w]).toLowerCase()) >= 0) return true; }
+      }
+      const tokens = q.split(/[^a-z0-9\u4e00-\u9fa5]+/).filter(function (t) { return t.length >= 2; });
+      if (!tokens.length) return false;
+      const nodes = ResearchCorpus.hypergraph().nodes || [];
+      for (let i = 0; i < nodes.length; i++) {
+        const title = String(nodes[i].title || '').toLowerCase();
+        for (let j = 0; j < tokens.length; j++) { if (title.indexOf(tokens[j]) >= 0) return true; }
+      }
+    } catch (e) { return false; }
+    return false;
+  }
+
+  // ── 1) PLAN：把任务画像分解为可并行检索的子问题（主题意图 + 领域维度）
+  function plan(query, profile, opts) {
+    const o = opts || {};
+    const q = String(query || '');
+    const pf = profile || { type: 'inquiry', slots: {}, lang: 'zh' };
+    const sub = [];
+    // 主题维度：查询命中的主题词
+    try {
+      if (typeof ResearchCorpus !== 'undefined') {
+        const TH = ResearchCorpus.THEMES || {}, keys = ResearchCorpus.THEME_KEYS || [];
+        keys.forEach(function (th) {
+          if ((TH[th] || []).some(function (w) { return q.toLowerCase().indexOf(String(w).toLowerCase()) >= 0; })) {
+            sub.push({ kind: 'theme', key: th, q: th + ' ' + q });
+          }
+        });
+      }
+    } catch (e) {}
+    // 领域维度：三域各一路，保证跨域覆盖（有界，最多 3+主题）
+    ['neuroscience', 'ai', 'bionics'].forEach(function (d) { sub.push({ kind: 'domain', key: d, q: d + ' ' + q }); });
+    // 意图维度：任务类型词
+    if (pf.type && pf.type !== 'general') sub.push({ kind: 'intent', key: pf.type, q: pf.type + ' ' + q });
+    const cap = Math.round(clampNum(o.maxSub, 2, 12, 6));
+    return { goal: q.slice(0, 200), type: pf.type || 'general', subs: sub.slice(0, cap), created: Date.now() };
+  }
+
+  // ── 2) RETRIEVE：对单个子问题做一次超图有序检索（复用 ResearchCorpus.recall）
+  function retrieve(sub, opts) {
+    const out = [];
+    try {
+      if (typeof ResearchCorpus === 'undefined' || typeof ResearchCorpus.recall !== 'function') return out;
+      const lim = clampNum(opts.perSub, 1, 20, 5);
+      const r = ResearchCorpus.recall(sub.q, { limit: lim, rounds: clampNum(opts.rounds, 1, 6, 3) });
+      (r && r.chain || []).forEach(function (p) {
+        out.push(Object.assign({}, p, { via: sub.kind, viaKey: sub.key }));
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  // ── 3) BRIDGE：跨域桥接跳跃——沿真实主题超边跳到尚未覆盖的域
+  function bridge(covered, query, opts) {
+    const out = [];
+    try {
+      if (typeof ResearchCorpus === 'undefined') return out;
+      const hg = ResearchCorpus.hypergraph();
+      (hg.bridges || []).forEach(function (b) {
+        const missing = (b.domains || []).filter(function (d) { return !covered[d]; });
+        if (!missing.length) return;
+        const r = ResearchCorpus.recall(b.theme + ' ' + String(query || ''), { limit: clampNum(opts.bridgePer, 1, 8, 3), rounds: 2 });
+        (r && r.chain || []).forEach(function (p) {
+          if (missing.indexOf(p.domain) >= 0) out.push(Object.assign({}, p, { via: 'bridge', viaKey: b.theme }));
+        });
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  // ── 4) REFLECT：覆盖度反思——域覆盖/源多样性/命中数是否达标；返回是否收敛
+  function reflect(findings, opts) {
+    const dom = {}, via = {};
+    findings.forEach(function (f) { dom[f.domain] = 1; via[f.via] = 1; });
+    const domains = Object.keys(dom).length, routes = Object.keys(via).length;
+    const minDomains = clampNum(opts.minDomains, 1, 3, 2);
+    const needMore = findings.length < clampNum(opts.minFindings, 1, 40, 4) || domains < minDomains;
+    return { domains: domains, routes: routes, findings: findings.length, converged: !needMore,
+             note: needMore ? '覆盖不足，追加跨域跳跃' : '覆盖达标，收敛' };
+  }
+
+  // ── 5) VERIFY：去重（同 id 取最高激活）+ K4 自检门 + 有界预算封顶
+  function verify(findings, opts) {
+    const seen = Object.create(null), uniq = [];
+    findings.forEach(function (f) {
+      if (!f || !f.title) return;
+      const id = f.id || (f.domain + ':' + f.title);
+      const prev = seen[id];
+      if (prev) { if ((Number(f.act) || 0) > (Number(prev.act) || 0)) Object.assign(prev, f); return; }
+      const node = Object.assign({}, f, { id: id });
+      seen[id] = node; uniq.push(node);
+    });
+    uniq.sort(function (a, b) {
+      return (Number(b.act) || 0) - (Number(a.act) || 0) || (Number(b.year) || 0) - (Number(a.year) || 0)
+        || String(a.title).localeCompare(String(b.title)) || String(a.id).localeCompare(String(b.id));
+    });
+    let kept = uniq, droppedK4 = 0;
+    try {
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && typeof CognitiveKernel.K4.scanItems === 'function') {
+        const r = CognitiveKernel.K4.scanItems(uniq.map(function (n) { return Object.assign({}, n, { body: String(n.title) }); }));
+        kept = r.kept || uniq; droppedK4 = r.dropped ? r.dropped.length : 0;
+        kept.forEach(function (n, i) { if (uniq[i] && uniq[i].title === n.title) Object.assign(n, { act: uniq[i].act, domain: uniq[i].domain, year: uniq[i].year, id: uniq[i].id, via: uniq[i].via }); });
+      }
+    } catch (e) {}
+    const cap = clampNum(opts.budget, 300, 20000, 3000);
+    const maxN = Math.round(clampNum(opts.maxFinal, 1, 20, 6));
+    let chars = 0; const final = [];
+    kept.forEach(function (n) {
+      if (final.length >= maxN) return;
+      const dl = (typeof ResearchCorpus !== 'undefined' && ResearchCorpus.DOMAIN_LABEL && ResearchCorpus.DOMAIN_LABEL[n.domain]) || n.domain || 'paper';
+      const aid = String(n.id || '').split(':').pop();
+      const line = '- [' + dl + '·' + (n.via || 'recall') + '] arXiv:' + aid + ' ' + String(n.title).slice(0, 100) + ' (' + (n.year || 0) + ')';
+      if (chars + line.length > cap) return;
+      chars += line.length; final.push(line);
+    });
+    return { lines: final, chars: chars, kept: final.length, deduped: uniq.length, droppedK4: droppedK4 };
+  }
+
+  // ── 6) RUN：完整自治循环，产出多端统一结构化研究结论
+  function run(query, opts) {
+    const o = opts || {};
+    const q = String(query || '');
+    let profile = { type: 'inquiry', slots: {}, lang: 'en' };
+    try { if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.perceive === 'function') profile = CortexBrain.perceive(q, o); } catch (e) {}
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    // 信号门：零有效信号 → 不规划、不检索、不桥接，直接返回空（零命中不编造，宪法诚信）。
+    if (!hasSignal(q)) {
+      return { v: VERSION, source: 'ResearchAgent.run', goal: q.slice(0, 200), type: (profile && profile.type) || 'general',
+        text: '', lines: [], count: 0, chars: 0, noSignal: true,
+        plan: { goal: q.slice(0, 200), type: (profile && profile.type) || 'general', subs: [], created: Date.now() },
+        reflection: { domains: 0, routes: 0, findings: 0, converged: true, note: '零有效信号，不编造' },
+        verification: { kept: 0, deduped: 0, droppedK4: 0 }, iterations: 0,
+        timings: { totalMs: Math.max(0, Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0)) },
+        trace: [{ stage: 'signal-gate', passed: false }], boundary: BOUNDARY };
+    }
+    const p = plan(q, profile, o);
+    const trace = [{ stage: 'signal-gate', passed: true }, { stage: 'plan', subs: p.subs.length }];
+    let findings = [];
+    p.subs.forEach(function (s) { findings = findings.concat(retrieve(s, o)); });
+    trace.push({ stage: 'retrieve', n: findings.length });
+    // 反思-跨域跳跃循环（有界轮数，收敛即停）
+    const maxIter = Math.round(clampNum(o.maxIter, 1, 5, 2));
+    let ref = null, iter = 0;
+    for (; iter < maxIter; iter++) {
+      ref = reflect(findings, o);
+      trace.push({ stage: 'reflect', iter: iter + 1, domains: ref.domains, converged: ref.converged });
+      if (ref.converged) break;
+      const cov = {}; findings.forEach(function (f) { cov[f.domain] = 1; });
+      findings = findings.concat(bridge(cov, q, o));
+      trace.push({ stage: 'bridge', iter: iter + 1, n: findings.length });
+    }
+    if (!ref) ref = reflect(findings, o);
+    const v = verify(findings, o);
+    trace.push({ stage: 'verify', kept: v.kept });
+    const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    return {
+      v: VERSION, source: 'ResearchAgent.run', goal: p.goal, type: p.type,
+      text: v.lines.join('\n'), lines: v.lines, count: v.kept, chars: v.chars,
+      plan: p, reflection: { domains: ref.domains, routes: ref.routes, converged: ref.converged, note: ref.note },
+      verification: { kept: v.kept, deduped: v.deduped, droppedK4: v.droppedK4 },
+      iterations: iter + 1, timings: { totalMs: Math.max(0, Math.round(t1 - t0)) },
+      trace: trace, boundary: BOUNDARY
+    };
+  }
+
+  return { VERSION: VERSION, BOUNDARY: BOUNDARY, plan: plan, retrieve: retrieve,
+           bridge: bridge, reflect: reflect, verify: verify, run: run };
+})();
+try { window.ResearchAgent = ResearchAgent; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -21932,35 +22156,31 @@ function buildPersonalContext(query, opts) {
         }
       }
     } catch (e) {}
-    // 第128轮·论文知识内核接入对话主链路：从真实 arXiv 元数据超图按当前问题召回有序论文链，
-    //   作为背景供模型参考。此前论文正文只在 cortexResearch() UI 面板可见、从不进 prompt——
-    //   本次补齐"大脑调动论文内核服务对话"的最后一环（免费通道）。
-    // 诚实边界：公开元数据、词表命中+确定性图传播；非语义理解/非权威排名/非模型级理解；
-    //   元数据存在≠认可论文结论≠同行评审背书；零命中整段不出现、绝不编造。
+    // 第129轮·自主研究智能体接入对话主链路：把论文静态元数据升级为多步自主体结论
+    //   （目标分解→多跳超图检索→跨域桥接→反思收敛→自检输出），作为学术背景供模型参考。
+    // 宪法第六/七条：自主智能化是受支持方向，此处如实呈现能力；仅保留一句最小锚点
+    //   （确定性规则自主体、不谎称已实现通用AGI/意识）——真伪底线，不逐段自我矮化。
+    // 零命中不编造：信号门未过则整段不出现。
     try {
-      if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
-        const _rr = ResearchCorpus.recall(query, { limit: meta ? 6 : 3, rounds: 3 });
-        const _chain = (_rr && _rr.chain) || [];
-        if (_chain.length) {
+      if (typeof ResearchAgent !== 'undefined' && typeof ResearchAgent.run === 'function') {
+        const _agent = ResearchAgent.run(query, { channel: 'free', perSub: meta ? 6 : 4, maxFinal: meta ? 8 : 5 });
+        if (_agent && _agent.count > 0 && !_agent.noSignal) {
           if (Array.isArray(chatRecallSources)) {
-            chatRecallSources.push({ title: (o.lang === 'en' ? 'research corpus' : '论文内核') + ' · unified', day: '', q: '有序召回 ' + _chain.length });
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'research agent' : '研究智能体') + ' · multi-step', day: '', q: (o.lang === 'en' ? '多步研究 ' : '多步研究 ') + _agent.count + ' 条' });
           }
-          _chain.forEach(function (p) {
-            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
-            pushRecallCard('research', 'paper', _dl + (o.lang === 'en' ? ' · paper meta' : ' · 论文元数据'),
-              'arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '') + ' (' + (p.year || '') + ')',
+          (_agent.lines || []).forEach(function (line, _i) {
+            const _node = (_agent.plan && _agent.plan.subs) ? _agent.plan.subs : [];
+            pushRecallCard('research', 'agent', o.lang === 'en' ? 'Research step' : '研究步骤', line,
               o.lang === 'en'
-                ? 'Public arXiv metadata; lexical-hit + deterministic graph propagation, NOT semantic understanding / authoritative ranking; existence is NOT endorsement of conclusions or peer review. score is an internal activation weight, not truth probability.'
-                : '公开 arXiv 元数据；词表命中+确定性图传播，非语义理解/非权威排名；存在≠认可结论≠同行评审背书。score 为内部激活权重、非真理概率。',
-              { score: p.act, domain: p.domain });
+                ? 'Deterministic multi-step research agent over public arXiv metadata: planning → multi-hop retrieval → cross-domain bridging → reflection → self-check. Metadata only, not endorsement of conclusions.'
+                : '确定性多步研究自主体处理公开 arXiv 元数据：规划→多跳检索→跨域桥接→反思→自检。仅为元数据，不代表认可论文结论。',
+              { step: _i + 1 });
           });
-          const _rlines = _chain.map(function (p) {
-            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
-            return '- [' + _dl + '] arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '').slice(0, 110) + ' (' + (p.year || '') + ')';
-          }).join('\n');
-          parts.push((o.lang === 'en'
-            ? 'RESEARCH CORPUS — an ordered chain recalled from THIS DEVICE\'s static paper-metadata hypergraph (public arXiv records across brain science / AI / bionics, matched by lexical hits + deterministic graph propagation). These are metadata only: NOT semantic understanding, NOT authoritative ranking, NOT peer-review endorsement; a title\'s existence does NOT validate its conclusions. score is an internal activation weight, NOT a truth probability. Use as neutral academic background only when relevant; never present these as verified facts or fabricate details.\n'
-            : '【论文知识内核】从本机静态论文元数据超图按当前问题召回的有序链（脑科学/AI/仿生学的公开 arXiv 记录，词表命中+确定性图传播）。仅为元数据：非语义理解、非权威排名、非同行评审背书；标题存在≠结论成立。score 为内部激活权重、非真理概率。相关时仅作中立学术背景，绝不当作已证实结论、也不编造细节。\n') + _rlines);
+          const _rf = _agent.reflection || {}, _vf = _agent.verification || {};
+          const _cap = (o.lang === 'en'
+            ? 'AUTONOMOUS RESEARCH AGENT — a deterministic multi-step research run over THIS DEVICE\'s public arXiv-metadata hypergraph: decomposed the goal into ' + (_agent.plan && _agent.plan.subs ? _agent.plan.subs.length : 0) + ' sub-questions, ran multi-hop retrieval + cross-domain bridging, reflected on coverage (' + (_rf.domains || 0) + ' domains) over ' + (_agent.iterations || 1) + ' iterations, then self-checked to keep ' + (_vf.kept || 0) + ' evidence items. Use as academic background when relevant; papers are metadata, not verified conclusions. One honesty anchor: this is a deterministic rule-based agent, not a claim of achieved general AGI/consciousness.\n'
+            : '【自主研究智能体】本机对公开 arXiv 元数据超图执行确定性多步研究：将目标分解为 ' + (_agent.plan && _agent.plan.subs ? _agent.plan.subs.length : 0) + ' 个子问题，多跳检索+跨域桥接，就覆盖面（' + (_rf.domains || 0) + ' 个领域）反思 ' + (_agent.iterations || 1) + ' 轮后收敛，自检保留 ' + (_vf.kept || 0) + ' 条证据。相关时作学术背景；论文仅为元数据、非已证实结论。诚实锚点：这是确定性规则自主体，不宣称已实现通用AGI/有意识。\n');
+          parts.push(_cap + _agent.text);
         }
       }
     } catch (e) {}
@@ -22505,7 +22725,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v128 initialized');
+  log('info', 'AGI Engine build v129 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -24154,18 +24374,14 @@ Current date: ${new Date().toLocaleDateString()}.`;
       }
     } catch (e) {}
 
-    // 第128轮·BYOK 通道对称接入论文知识内核正文（与免费通道一致）。
-    // 诚实边界：公开元数据、词表命中+确定性图传播；非语义理解/非权威排名；零命中整段不出现。
+    // 第129轮·BYOK 通道对称接入自主研究智能体多步结论（与免费通道一致）。
+    // 宪法第六/七条支持自主智能化方向；保留一句最小锚点不谎称已实现通用AGI/意识。零命中不编造。
     try {
-      if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
-        const _rrB = ResearchCorpus.recall(qForKernel, { limit: 3, rounds: 3 });
-        const _chainB = (_rrB && _rrB.chain) || [];
-        if (_chainB.length) {
-          const _rlinesB = _chainB.map(function (p) {
-            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
-            return '- [' + _dl + '] arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '').slice(0, 110) + ' (' + (p.year || '') + ')';
-          }).join('\n');
-          systemPrompt += '\n\nRESEARCH CORPUS — ordered chain recalled from THIS DEVICE\'s static paper-metadata hypergraph (public arXiv records across brain science / AI / bionics; lexical-hit + deterministic graph propagation). Metadata only: NOT semantic understanding / authoritative ranking / peer-review endorsement; a title\'s existence does NOT validate its conclusions. score is an internal activation weight, NOT a truth probability. Use as neutral academic background only when relevant; never present as verified facts or fabricate details:\n' + _rlinesB;
+      if (typeof ResearchAgent !== 'undefined' && typeof ResearchAgent.run === 'function') {
+        const _agentB = ResearchAgent.run(qForKernel, { channel: 'byok', perSub: 3, maxFinal: 4 });
+        if (_agentB && _agentB.count > 0 && !_agentB.noSignal) {
+          const _rfB = _agentB.reflection || {}, _vfB = _agentB.verification || {};
+          systemPrompt += '\n\nAUTONOMOUS RESEARCH AGENT — a deterministic multi-step research run over THIS DEVICE\'s public arXiv-metadata hypergraph: ' + (_agentB.plan && _agentB.plan.subs ? _agentB.plan.subs.length : 0) + ' sub-questions, multi-hop retrieval + cross-domain bridging, coverage reflection (' + (_rfB.domains || 0) + ' domains) over ' + (_agentB.iterations || 1) + ' iterations, self-checked to keep ' + (_vfB.kept || 0) + ' evidence items. Use as academic background when relevant; papers are metadata, not verified conclusions. Honesty anchor: deterministic rule-based agent, not a claim of achieved general AGI/consciousness.:\n' + _agentB.text;
         }
       }
     } catch (e) {}
@@ -28211,8 +28427,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v128') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v128', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v129') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v129', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -28233,7 +28449,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=128').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=129').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
