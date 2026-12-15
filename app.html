@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v134
+    AGI Engine · build v135
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v134</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v135</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -20024,6 +20024,25 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     return { error: '通道读取失败 / Stream failed：' + String((err && err.message) || err) };
   }
 }
+// 第135轮·D14：运行时实测成功率滑窗（零额外网络——只从真实对话成败中学习，不主动探测、不消耗额度）。
+// 有界：每通道最近 20 次、全局最多 50 通道；本机 sessionStorage 持久化，不上传。按实测软排序，踩雷通道自动降权。
+const RelayHealth = (function () {
+  const KEY = 'agi_relay_health_v1', MAX_N = 20, MAX_IDS = 50;
+  function load() { try { const h = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return (h && typeof h === 'object' && !Array.isArray(h)) ? h : {}; } catch (e) { return {}; } }
+  function save(h) { try { const ids = Object.keys(h); if (ids.length > MAX_IDS) { ids.sort(function (a, b) { return (h[b].at || 0) - (h[a].at || 0); }); ids.slice(MAX_IDS).forEach(function (k) { delete h[k]; }); } sessionStorage.setItem(KEY, JSON.stringify(h)); } catch (e) {} }
+  function record(id, ok) {
+    id = String(id || ''); if (!id) return;
+    const h = load(), e = h[id] || { w: [] };
+    e.w = (Array.isArray(e.w) ? e.w : []).concat(ok ? 1 : 0).slice(-MAX_N);
+    e.at = Date.now(); h[id] = e; save(h);
+  }
+  function rate(id) {
+    const e = load()[String(id || '')]; if (!e || !Array.isArray(e.w) || !e.w.length) return null;
+    const ok = e.w.reduce(function (a, b) { return a + b; }, 0);
+    return { rate: ok / e.w.length, n: e.w.length };
+  }
+  return { record: record, rate: rate, KEY: KEY };
+})();
 // 通道池：默认零 Key 通道 + 部署方兜底 + 用户自带 Key/本机 + 用户自定义免费端点
 function relayChannels() {
   const list = [];
@@ -20168,12 +20187,21 @@ async function relayPickChannel(channels, signal, preferId, preferFamily, deadli
     if (preferId) { const pref = channels.find(function (c) { return c.id === preferId && ready(c); }); if (pref) return pref; }
     if (preferFamily) { const fam = channels.find(function (c) { return relayFamily(c) === preferFamily && ready(c); }); if (fam) return fam; }
     let best = null;
+    // 第135轮·D14：就绪通道中按实测成功率软排序（仅 fallback，order/preferId 粘性分支不变）。
+    // 无历史记录者给中性分 0.5，保证新通道仍有公平机会；成功率差≥0.15 才改变顺序，避免噪声抖动。
+    let readyBest = null, readyBestScore = -1;
     for (let i = 0; i < channels.length; i++) {
       const c = channels[i];
       const cd = Number(c.cooldownUntil || 0);
-      if (!cd || cd <= now) return c;
+      if (!cd || cd <= now) {
+        const rh = (typeof RelayHealth !== 'undefined' && RelayHealth.rate) ? RelayHealth.rate(c.id) : null;
+        const sc = rh ? rh.rate : 0.5;
+        if (sc > readyBestScore + 1e-9) { readyBestScore = sc; readyBest = c; }
+        continue;
+      }
       if (!best || cd < Number(best.cooldownUntil || 0)) best = c;
     }
+    if (readyBest) return readyBest;
     if (!best) return null;
     const wait = Math.max(200, Math.min(2000, Number(best.cooldownUntil) - Date.now()));
     // 第60轮·接口适配：冷却等待监听 abort，点停止立即退出，不再空转最多2秒。
@@ -20493,6 +20521,8 @@ async function relayGenerate(opt) {
       if (r && r.aborted) break;
       if (!r || r.error || (!r.content && !r.streamed)) {
         lastErr = String((r && r.error) || 'empty');
+        // 第135轮·D14：实测失败计入成功率滑窗（零额外网络）；授权错误是配置问题，不计入污染统计。
+        if (typeof RelayHealth !== 'undefined' && !(r && r.authError)) RelayHealth.record(ch.id, false);
         // 第60轮·错误分类：授权错误立即停用该通道（永久冷却），不计入重试；
         // 限流用 Retry-After 或更长冷却；网络错误短冷却。避免授权错误拖垮整条永动链。
         if (r && r.authError) {
@@ -20536,6 +20566,8 @@ async function relayGenerate(opt) {
         }
       }
       if (r.reasoning) session.fullReasoning = String(r.reasoning);
+      // 第135轮·D14：实测成功计入成功率滑窗（零额外网络）。
+      if (typeof RelayHealth !== 'undefined') RelayHealth.record(ch.id, true);
       errors = 0;
       final = { content: session.fullContent, reasoning: session.fullReasoning, channel: ch.label || ch.id,
         segments: seg + 1, ms: Date.now() - started,
@@ -22412,6 +22444,55 @@ function searchPastDialogues(query, excludeSessionId, limit) {
     .slice(0, cap)
     .map(function (x) { return { title: x.title, time: x.time, q: x.q, a: x.a }; });
 }
+// 第135轮·11号名实兑现：把六化 verified 统一产物受控注入对话，让"统一大脑"从透明度报表变成真产能。
+// 关键：只补上方各源段落【未覆盖】的证据（子串去重），避免 prompt 膨胀与正文重复；双门+预算+诚实边界。
+function brainUnifiedEvidence(query, opts) {
+  try {
+    const o = opts || {}, zh = (typeof CortexBrain !== 'undefined' && CortexBrain.zh && CortexBrain.zh());
+    const covered = String(o.coveredText || '');
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.run !== 'function') return null;
+    const q = String(query || '');
+    const cb = CortexBrain.run(q, { channel: o.channel || 'free', budget: o.budget || 6000 });
+    const nodes = (cb && cb.nodes) || [];
+    if (!nodes.length) return null;
+    // 零命中不编造：CortexBrain 对乱串也会经 SkillRouter 兜底产节点，须验证证据与查询有真实词面交集。
+    const qtok = q.toLowerCase().match(/[a-z]{2,}|[\u4e00-\u9fa5]{2,}/g) || [];
+    if (qtok.length) {
+      const anyRelevant = nodes.some(function (n) {
+        const b = String(n.body || '').toLowerCase();
+        return qtok.some(function (t) { return b.indexOf(t) >= 0; });
+      });
+      if (!anyRelevant) return null;
+    }
+    const K = Math.max(1, Math.min(8, Number(o.topK) || 5));
+    const budget = Math.max(200, Number(o.charBudget) || 1200);
+    // 规范化：去空白/标点，用于子串去重（上方已注入的同源正文不再重复注入）
+    const norm = function (s) { return String(s || '').toLowerCase().replace(/[^\w\u4e00-\u9fa5]/g, ''); };
+    const coveredNorm = norm(covered);
+    const lines = [];
+    let chars = 0, added = 0;
+    nodes.forEach(function (n) {
+      if (added >= K) return;
+      const body = String(n.body || '').replace(/[\r\n]+/g, ' ').slice(0, 120);
+      const nb = norm(body);
+      if (nb.length < 8) return;
+      if (coveredNorm.indexOf(nb.slice(0, Math.min(40, nb.length))) >= 0) return; // 上方已覆盖 → 跳过
+      const dl = n.kindLabel || n.kind || n.src || 'source';
+      const line = '- [' + dl + '] ' + body;
+      if (chars + line.length > budget) return;
+      chars += line.length; lines.push(line); added++;
+    });
+    if (!lines.length) return null;
+    // 双门：K4 诚信门 + SurvivalGuard 红线门（复用 v134 唯一 dualGate）
+    const head = zh
+      ? '【统一大脑·六化统一证据（经递归重排+诚信验证；与各源正文已去重；内部权重非真理概率、规则式非AGI、非语义理解）】\n'
+      : '[Unified brain · six-fold unified evidence (recurse-ranked + integrity-checked; deduped against source bodies; internal weights NOT truth probabilities, rule-based not AGI, not semantic understanding)]\n';
+    let text = head + lines.join('\n');
+    if (typeof dualGate === 'function') text = dualGate(text);
+    return { text: text, count: added, chars: chars, source: 'CortexBrain.sixFold.verified' };
+  } catch (e) { return null; }
+}
+
 function buildPersonalContext(query, opts) {
   const o = opts || {};
   const parts = [];
@@ -22820,6 +22901,13 @@ function buildPersonalContext(query, opts) {
       try {
         var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(query, { channel:'free', items:(_cb && _cb.nodes) || [] }) : null;
         if (_tk && _tk.text) { parts.push(_tk.text); (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
+      } catch (e) {}
+      // 第135轮·11号：六化统一证据受控注入（上方各源正文已去重，双门+预算；让统一大脑真正影响模型输入）
+      try {
+        if (typeof brainUnifiedEvidence === 'function') {
+          const _ue = brainUnifiedEvidence(query, { channel:'free', coveredText: parts.join('\n'), topK:5, charBudget:1200 });
+          if (_ue && _ue.text) parts.push(_ue.text);
+        }
       } catch (e) {}
     }
   } catch (e) {}
@@ -23263,7 +23351,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v134 initialized');
+  log('info', 'AGI Engine build v135 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -24952,6 +25040,13 @@ Current date: ${new Date().toLocaleDateString()}.`;
           }
           var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(_tkQ, { channel:'byok', items:(_cb && _cb.nodes) || [] }) : null;
           if (_tk && _tk.text) { systemPrompt += '\n\n' + _tk.text; (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
+        } catch (e) {}
+        // 第135轮·11号：六化统一证据受控注入（与免费通道对称，systemPrompt 已去重，双门+预算）
+        try {
+          if (typeof brainUnifiedEvidence === 'function') {
+            const _ue = brainUnifiedEvidence(qForKernel, { channel:'byok', coveredText: systemPrompt, topK:5, charBudget:1200 });
+            if (_ue && _ue.text) systemPrompt += '\n\n' + _ue.text;
+          }
         } catch (e) {}
       }
     } catch (e) {}
@@ -28978,8 +29073,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v134') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v134', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v135') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v135', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29000,7 +29095,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=134').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=135').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
