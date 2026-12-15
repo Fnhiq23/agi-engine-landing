@@ -102,9 +102,10 @@
      *       v131：语义向量检索(第一性原理诊断的最高杠杆)——KnowledgeFeed 从纯词法升级为四路确定性召回：词法精确命中+词干归一(learning≈learn)+概念槽(中英近义/神经可塑性≈neural plasticity)+字符3-gram余弦(容忍词形);命中权重保持在线学习;零命中不编造、非语义理解、score非真理概率三锚点保留;纯本地零网络;旧字段兼容、neural 主链与 STAGES=6 零改动。
      *       v132：20-Agent全局诊断批次A——知识覆盖扩容(最高杠杆):KnowledgeFeed SLICE 120→298(维护侧已抓全量298节点静态编入,+38KB),可检索覆盖×2.5;性能护航:recall复用DOCIDX预计算tokens(消除O(N)重分词)、ResearchCorpus.hypergraph按SEED版本惰性缓存(消除多跳全量重建);四路打分/返回字段/neural主链/STAGES=6零改动;零命中不编造/非语义理解/score非真理概率三锚点保留。
      *       v133：批次B名实兑现——(04)ResearchAgent新增synthesize:把验证后证据组织为「主张+支撑」结构,K4改真扫主张句而非论文标题,零命中不编造;(07)math.holdoutValidate独立留出验证(奇偶切分)+阈值随样本校准,verify.cross支持holdout模式消除同源循环;(05)CognitiveEvolution.run补真实KnowledgeFeed带id召回,令reinforce定向强化分支真生效(此前主链只传纯文本断环);STAGES=6/三硬护栏/诚实锚点不变。
+     *       v134：批次C+D护栏加固与快修——(C10)新增唯一强制dualGate=K4→SurvivalGuard→正则硬化,redactForUI/_f3Redact两重复helper委托之(此前UI出口只跑单门,K4从未调用,注释名实不符);(C17)app内能力数字口径统一为约11.7万(117,216=12×22×37×12),transparency过强断言'每条主张可核验'改为'公开可核验的主张均已列出核验方法';(D13)radarT读I18N[AGI_LANG]改getDict救46扩展语裸key;(D18)chatSetBusy同步切chatHistory的aria-busy,流式生成暂缓读屏、完成播报一次;D14 relay健康探测属中等改动单列后续。STAGES=6/三硬护栏不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v133';
+const CACHE = 'agi-engine-v134';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

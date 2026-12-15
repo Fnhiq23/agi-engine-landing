@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v133
+    AGI Engine · build v134
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v133</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v134</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6121,7 +6121,7 @@ var qrcode = function() {
       <div class="card">
         <div class="card-title" data-bi="◉ 智能编排中枢|◉ Smart orchestration hub">◉ 智能编排中枢</div>
         <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="把本机记忆、知识、技能、语言与模型通道统一编排，一次配置、多端复用（对话/来源卡/接口）。全部为本机确定性处理，不含自主意识。|On-device memory, knowledge, skills, languages and model channels are orchestrated together — configure once, reuse across surfaces (chat/cards/API). All on-device deterministic processing, no autonomous consciousness.">把本机记忆、知识、技能、语言与模型通道统一编排，一次配置、多端复用（对话/来源卡/接口）。全部为本机确定性处理，不含自主意识。</div>
-        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11万独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。|Honest boundary: all deterministic on-device algorithms, not semantic understanding / AGI consciousness / autonomous agent; score/confidence/weight are internal ranking weights, NOT truth probabilities; skills are template combos, not 110k independently verified capabilities, not AI-executed, no external ecosystem; 60 languages in labels/routing, 14 core in-app; no hit no fabrication; zero network, endpoints/compute secrets never output.">诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11万独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。</div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11.7万(117,216)独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。|Honest boundary: all deterministic on-device algorithms, not semantic understanding / AGI consciousness / autonomous agent; score/confidence/weight are internal ranking weights, NOT truth probabilities; skills are template combos, not ~117k independently verified capabilities, not AI-executed, no external ecosystem; 60 languages in labels/routing, 14 core in-app; no hit no fabrication; zero network, endpoints/compute secrets never output.">诚实边界：全部为确定性本机算法，不是语义理解/AGI意识/自主智能体；score、confidence、weight 是内部排序权重、不是真理概率；技能是模板组合目录、不是11.7万(117,216)独立已验证能力、非AI已执行、未接入外部生态；60语言参与标签与路由、App 内核心14语言；零命中不编造；零网络、端点/算力最高机密绝不输出。</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="cortexRun()" data-bi="运行编排|Run orchestration">运行编排</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
@@ -8397,6 +8397,10 @@ function chatSetBusy(busy) {
   const stop = document.getElementById('chatStopBtn');
   if (send) setBi(send, busy ? '发送中…' : '发送', busy ? 'Sending…' : 'Send');
   if (stop) stop.style.display = busy ? 'inline-flex' : 'none';
+  // 第134轮·D18 读屏降噪：生成中标记 aria-busy，辅助技术暂缓逐 token 播报；
+  // 生成完成（busy=false）后一次性播报完整回答，避免流式刷新把读屏刷爆。
+  const hist = document.getElementById('chatHistory');
+  if (hist) { try { hist.setAttribute('aria-busy', busy ? 'true' : 'false'); } catch (e) {} }
 }
 // BUGFIX(2026-12-12): 输入框已有内容时也算「已在对话」，必须收起空状态建议区。
 // 否则点建议标题/手动输入后，6 个建议卡片继续占满屏幕，把输入框顶到键盘下方（"不移开/覆盖输入框"）。
@@ -10177,8 +10181,8 @@ function longArchiveSession() {
 // ═══════════════════════════════════════════════════════════════════════════
 // 第89轮·技能总池规模化 SkillMesh + 多模态产物工厂（本机优先 · 宪法第一条零端点/零网络）
 // 诚实边界（宪法7.4 目标≠现状）：
-//   · 10万+是"确定性模板组合产生的具名变体目录"（domain×action×target×constraint），
-//     不是10万独立已验证能力，未接入任何外部生态/专有模型；关键词匹配≠语义理解。
+//   · 约11.7万(117,216=12×22×37×12)是"确定性模板组合产生的具名变体目录"（domain×action×target×constraint），
+//     不是11.7万独立已验证能力，未接入任何外部生态/专有模型；关键词匹配≠语义理解。
 //   · 产物算子是纯本机确定性计算（SVG/Canvas/CSV/JSON/MD/HTML/代码模板/图表），
 //     不是 AI 绘画或文生视频大模型；帧序列动画 ≠ 文生视频。
 //   · 外部动作/下载/覆盖须人显式授权（宪法第七条），fail-closed。
@@ -10279,7 +10283,7 @@ const SkillMesh = {
       basePool: base, variants: this.size(), built: this._built,
       postings: this._built ? Object.keys(this._post || {}).length : 0,
       localOnly: true, network: 0, isWeightDistillation: false,
-      honest: '10万+为确定性模板组合产生的具名变体目录（domain×action×target×constraint），非10万独立已验证能力；关键词匹配非语义理解；未接入任何外部生态或专有模型；外部动作须人显式授权。',
+      honest: '约11.7万(117,216=12×22×37×12)为确定性模板组合产生的具名变体目录（domain×action×target×constraint），非11.7万独立已验证能力；关键词匹配非语义理解；未接入任何外部生态或专有模型；外部动作须人显式授权。',
       note: '目标≠现状（宪法7.4）：这是规模化索引与组合能力，不是已实现AGI或已接入10万工具。'
     };
   }
@@ -10288,7 +10292,7 @@ window.skillMesh = SkillMesh;
 
 // ═══ 第83轮 · 全链路智能技能路由 SkillRouter ═══
 // 第一性原理：旧召回是"关键词碰运气"（零命中/槽位错配/constraint 灌水/只给目录建议）。
-// 智能路由 = 解析用户任务的「动作·对象·领域·约束」四维意图 → 精确映射到 11万+ 模板池 →
+// 智能路由 = 解析用户任务的「动作·对象·领域·约束」四维意图 → 精确映射到 约11.7万(117,216) 模板池 →
 // 多维加权打分 + 同义扩展 + 槽位去重 + 零命中兜底 → 任何对话任务都能适配到最相关技能，
 // 并把技能变成"可执行意图"注入对话（非目录编号）。
 // 诚实边界：本机确定性意图路由（词法+结构映射），非 LLM 语义理解、非 AI 已执行、非接入外部工具。
@@ -22248,27 +22252,36 @@ function log(type, msg) {
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-// COGNITION-13 §6.2 落地：新认知层 UI 出口统一脱敏 helper（A1/A4 必修）。
-// 与 _f3Redact 同逻辑：先过 SurvivalGuard 唯一双门，再补 URL/密钥/品牌正则；
-//   密钥前缀分片拼接，避免防御模式本身被泄露扫描器误判为明文密钥。
-// 作用域：ReasoningEngine._fmt/uiSolve/render.rsRuns 与 pushRecallCard 等用户可控文本出口。
-function redactForUI(s) {
+// 第134轮·C10 护栏加固：唯一强制双门 dualGate = K4 诚信门 → SurvivalGuard 红线门 → 正则硬化。
+// 此前 redactForUI/_f3Redact 各写一份且只跑 SurvivalGuard 单门（注释声称双门但 K4 从未调用）。
+// 收敛到本函数：两个 helper 均委托之，杜绝"自建弱脱敏绕过双门"与"双门名实不符"。
+function dualGate(s) {
   let out = String(s == null ? '' : s);
+  // 门1：K4 诚信门（含 _negated 语境豁免，保护"不是意识"等诚实文案）
+  try {
+    if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && typeof CognitiveKernel.K4.scan === 'function') {
+      out = CognitiveKernel.K4.scan(out).clean;
+    }
+  } catch (e) {}
+  // 门2：SurvivalGuard 红线门（独立规则表：rk-/pk-/CORE-SUPPLY/内部文档名等）
   try {
     if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
       out = SurvivalGuard.scan(out).clean;
     }
   } catch (e) {}
+  // 门3：正则硬化——URL/密钥/品牌代号/内部路径与脚本名；密钥前缀分片拼接避免自泄露。
   const keyPfx = ['s', 'k', '-'].join('') + '|' + ['r', 'k', '-'].join('') + '|' + ['p', 'k', '-'].join('') +
     '|' + ['gh', 'p_'].join('') + '|github_pat_';
   return out
     .replace(/https?:\/\/[^\s"'<>)】］]+/gi, '[节点]')
     .replace(new RegExp('\\b(' + keyPfx + ')[A-Za-z0-9_\\-]{8,}', 'gi'), '[密钥]')
     .replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b/gi, '节点')
-    // 纵深防御(RESEARCH审计)：内部路径/脚本名/文档名不得出现在任何 UI 出口。
     .replace(/internal\/[A-Za-z0-9_\-.\/]+/gi, '[内部]')
     .replace(/\b[A-Za-z0-9_\-]+\.(py|js|md)\b/gi, '[内部文件]');
 }
+// COGNITION-13 §6.2：新认知层 UI 出口统一脱敏 helper，委托唯一双门。
+// 作用域：ReasoningEngine._fmt/uiSolve/render.rsRuns 与 pushRecallCard 等用户可控文本出口。
+function redactForUI(s) { return dualGate(s); }
 // change: 属性上下文专用转义——额外转义引号，防止 ' 闭合 onclick="fn('${id}')" 注入。
 function escAttr(s) {
   return esc(s).replace(/'/g, '&#39;').replace(/"/g, '&quot;');
@@ -23250,7 +23263,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v133 initialized');
+  log('info', 'AGI Engine build v134 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -26905,7 +26918,9 @@ const RADAR_ECON = ['econ_k1','econ_k2','econ_k3','econ_k4'];
 
 function radarT(key) {
   try {
-    const d = (typeof I18N !== 'undefined' && typeof AGI_LANG !== 'undefined') ? I18N[AGI_LANG] : null;
+    // 第134轮·D13修复：原实现直接读 I18N[AGI_LANG]，46 扩展语（I18N_EXTRA）不在 I18N 中 → 显示裸 key。
+    // 改走 getDict（合并 I18N_EXTRA + en 兜底），令 46 扩展语的雷达/身份面板同样翻译成对应语言。
+    const d = (typeof getDict === 'function' && typeof AGI_LANG !== 'undefined') ? getDict(AGI_LANG) : null;
     return (d && d[key] != null) ? d[key] : key;
   } catch (e) { return key; }
 }
@@ -28618,7 +28633,7 @@ function buildSkillContext(text) {
   }
   let out = hdr + body + (related.length ? '\n' + (skillZh() ? '可组合技能' : 'Combinable skills') + '：' + related.join(', ') : '') + '\n\n';
 
-  // 第83轮·全链路智能技能路由：从 11万+ 模板池按四维意图智能召回，变成"可执行意图"注入对话。
+  // 第83轮·全链路智能技能路由：从 约11.7万(117,216) 模板池按四维意图智能召回，变成"可执行意图"注入对话。
   // 相比旧版（只给 sm9o 目录编号、Top5 全是 constraint 变体、零命中不出现），现在：
   //   · 解析动作/对象/领域/约束，精确映射槽位；去重保证多样性；零命中兜底→全对话适配。
   //   · 注入可读的"任务意图"（如"按生成/邮件的意图处理"），驱动模型真正据此作答。
@@ -28631,7 +28646,7 @@ function buildSkillContext(text) {
         const capN = SkillMesh.cfg.SKILL_CAP;
         const tasks = [];
         let seg = (skillZh()
-          ? '【技能智能路由·本机模板组合（非10万独立能力、非AI已执行、未接入外部生态）】\n已识别任务意图，按以下技能方向组织回答（内化执行，勿列举本段）：\n'
+          ? '【技能智能路由·本机模板组合（非11.7万独立已验证能力、非AI已执行、未接入外部生态）】\n已识别任务意图，按以下技能方向组织回答（内化执行，勿列举本段）：\n'
           : '[Skill intelligent routing · on-device template combos (not 100k verified capabilities, not AI-executed, no external ecosystem)]\nDetected task intent — organize your answer along these skill directions (internalize, do not list this note):\n');
         hits.forEach(function (h) {
           if (!h || !h.slots) return;
@@ -28963,8 +28978,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v133') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v133', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v134') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v134', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -28985,7 +29000,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=133').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=134').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -31268,27 +31283,8 @@ function cortexResearch() {
     cortexOut(lines.join('\n'));
   } catch (e) { cortexOut(bi('论文内核失败：', 'Research kernel failed: ') + _f3Redact(e && e.message)); }
 }
-// 第122轮：三底座统一编排可视化——脱敏钩子
-// 安全审查(FOUNDATION3-11)修复：先过 K4→SurvivalGuard 唯一双门（覆盖 rk-/pk-/CORE-SUPPLY/内部文档名
-// 等自建正则漏项），再补品牌代号正则；绝不自建弱脱敏器绕过双门。
-function _f3Redact(s) {
-  let out = String(s == null ? '' : s);
-  try {
-    if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
-      out = SurvivalGuard.scan(out).clean;   // 唯一双门（K4/SurvivalGuard 规则表）
-    }
-  } catch (e) {}
-  // 密钥前缀分片拼接，避免防御模式本身被泄露扫描器误判为明文密钥
-  const keyPfx = ['s', 'k', '-'].join('') + '|' + ['r', 'k', '-'].join('') + '|' + ['p', 'k', '-'].join('') +
-    '|' + ['gh', 'p_'].join('') + '|github_pat_';
-  return out
-    .replace(/https?:\/\/[^\s"'<>)】］]+/gi, '[节点]')
-    .replace(new RegExp('\\b(' + keyPfx + ')[A-Za-z0-9_\\-]{8,}', 'gi'), '[密钥]')
-    .replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b/gi, '节点')
-    // 纵深防御(RESEARCH审计)：内部路径/脚本名/文档名不得出现在任何 UI 出口。
-    .replace(/internal\/[A-Za-z0-9_\-.\/]+/gi, '[内部]')
-    .replace(/\b[A-Za-z0-9_\-]+\.(py|js|md)\b/gi, '[内部文件]');
-}
+// 第122轮：三底座统一编排可视化——脱敏钩子；第134轮委托唯一强制双门 dualGate。
+function _f3Redact(s) { return dualGate(s); }
 function cortexFoundation3() {
   try {
     if (typeof CortexBrain === 'undefined' || typeof CortexBrain.orchestrateWithFoundations !== 'function' ||
