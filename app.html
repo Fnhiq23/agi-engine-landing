@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v130
+    AGI Engine · build v131
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v130</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v131</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -16598,15 +16598,81 @@ try { window.CognitiveEvolution = CognitiveEvolution; } catch (e) {}
 // ── 诚实边界：抽取式结构画像（标题+摘要原句），非论文结论背书、非语义理解；
 //    词表命中+确定性排序；零命中不编造；score 为内部权重非真理概率。
 const KnowledgeFeed = (function () {
-  const VERSION = 1;
+  const VERSION = 2;
   const DOMAIN_LABEL = { ai:'人工智能', neuroscience:'脑科学', bionics:'仿生学' };
   // [arXiv号, 标题, 年份, 摘要关键句(抽取式原文)]
   const SLICE = {"ai":[["2612.20498","Periodic Refresh of Direct Feedback in Dense Neural Networks","2026","Across six small single-threaded CPU benchmarks, momentum SGD took 1.10 to 1.62 times as long per st"],["2612.20570","Higher-order Graph Neural Networks for Maximum Constraint Satisfaction","2026","Graph neural networks such as RUN-CSP offer a learning-based approach to these problems, but standar"],["2612.20590","Learning Multi-View Structured Prediction via Graph Proxy Networks","2026","Existing methods typically impose conditional independence assumptions when modeling both sample- an"],["2612.20624","Sharing Random Ranks for Label-efficient Evaluation of Neural Networks","2026","For crossing partitions with equal bin sizes and a common non-census quota, every design achieving f"],["2612.20625","3D Beamforming in Space: Stacked Flexible Intelligent Metasurface for Satellit","2026","Multi-antenna payloads expand the throughput and coverage of low Earth orbit (LEO) satellite network"],["2612.20642","Depth Separation for Norm-Constrained ReLU Networks and a Conjecture of Yang a","2026","For each $d,r$ in the stated range, we construct one target whose uniform error with two hidden laye"],["2612.20649","Safety Verification of Additive Tree Ensemble Policies via Symbolic Search","2026","Experiments on standard benchmarks show that interleaving symbolic search with an incremental policy"],["2612.20654","ProSwiftSNNI: Memory-Aware Scheduling for Distributed Secure Neural Network In","2026","We present ProSwiftSNNI, the first memory-aware scheduler for concurrent SNNI in distributed setting"],["2612.20655","WrapMin: Adaptive Order Reduction for Neural-Network Verification","2026","A fixed preconditioning frame read off the next layer is tight one layer ahead but fragile: it ignor"],["2612.20657","Sharpness-Regularized Gradient Descent: A Framework that Explicitly Promotes F","2026","Sharpness (and its opposite notion, wideness) is one of the most studied geometric properties of loc"],["2612.20707","REDS: Renewable Energy-Aware Distributed Scheduling with Battery Safety in LEO","2026","Hence- forth, this paper outlines a novel safe multi-agent reinforcement learning approach called RE"],["2612.20714","SC-ViT: Semantic Contrast Vision Transformer for Scene Recognition","2026","Despite the remarkable advances made by deep learning, especially with the emergence of Convolutiona"],["2612.20729","Confidence-Guided Candidate Elimination and Cross-Stage Dense Routing for Conv","2026","To address this issue, we propose CLEAR (Confidence-guided Logic candidate Elimination And Retrainin"],["2612.20748","Digit-Budget Quantization: Cheap Weights for Hardwired Language Models","2026","Inference chips that build a network's weights directly into logic remove the memory wall, but they "],["2612.20771","Knapsack-DRL-Based Robust Resource Allocation for Wireless Networked Control S","2026","We propose a robust resource-allocation framework that combines robust optimization with knapsack-ba"],["2612.20809","Replication-Free Risk-Averse Bayesian Optimization via Disentangled Uncertaint","2026","We provide a surrogate-agnostic analysis showing that squared prequential residuals identify the noi"],["2612.20825","Neural Inverse Design of Acoustic Reliefs","2026","Our contribution to artificial intelligence is to replace their acoustic solver with neural surrogat"],["2612.20909","TopoSID: Topological Pairwise Alignment for Semantic ID in Generative Recommen","2026","However, existing quantization methods optimize purely pointwise reconstruction objectives, entirely"],["2612.20960","Milliseconds Matter: Pushing YOLO to the Limit for Real-time Object Detection","2026","These optimizations significantly accelerate the object detection process with minimal accuracy trad"],["2612.21029","Halo Mass Prediction Across Multi-Scale Cosmological Simulations with Domain-A","2026","In this work, we focus on domain-adaptation-enabled Graph Neural Networks applied to two simulation "],["2612.21061","Before the Fall: Large-Scale Prediction of Bankruptcy and Default from Heterog","2026","We use data on Italian firms from heterogeneous sources, including balance-sheet variables, financia"],["2612.21096","Neural Certificate Distillation","2026","In this paper, we resolve this tension by decoupling learning from verification through certificate "],["2612.21119","Neural Estimation with Deep Sets: Sample-Size Transfer and Statistical Efficie","2026","A commonly used architecture for exchangeable observations is Deep Sets, where a shared encoder is a"],["2612.21135","StereoHOI: Metric 3D Hand-Object Interaction Recovery from Egocentric Stereo V","2026","Existing HOI recovery approaches mostly rely on RGB observations from monocular images or video stre"],["2612.21166","MAGIA: An Open-Source Mesh-of-Tiles Platform for Edge Physical AI","2026","We define a simple domain-specific language (DSL), called mgc, that can be used to express paralleli"],["2612.21175","Recovery of Switching Sets from Neural Approximations of Nonsmooth PDEs","2026","Numerical experiments further demonstrate how continuation in the smoothing parameter improves switc"],["2612.21183","Physics-Informed Transformer for Cross-Turbine Wind Power Forecasting: Enhanci","2026","This study introduces a Physics-Informed Transformer Neural Network for Wind (PIT-Wind) that embeds "],["2612.21202","ChemRxnKG: Semantic Data Management for Historical and Sparse Chemical Reactio","2026","Open-source chemical reaction data for predicting yield, synthesis pathways, and potential precursor"],["2612.21215","Automated Diffractometry Through Neuro-Symbolic Synergy","2026","We hypothesize that a neural network combined with a physical model can perform comparably to conven"],["2612.21218","Taylor-Made MPC: Sample-Efficient Solution Maps for Parametric QPs","2026","It applies to general quadratic programs where the parameter can enter any problem element, enabling"],["2612.21223","VP-PINNs: Variable-Projection Physics-Informed Neural Networks for Inverse Pro","2026","We propose VP-PINNs, a variable-projection framework that represents the target function in a fixed "],["2612.21237","Learning While Searching: Optimizer-Agnostic Online Surrogates for Expensive M","2026","Population-based optimizers can trace Pareto fronts of engineering designs without gradients, but th"],["2612.21242","Reservoir Computing with Circulant Matrices","2026","In addition, the circulant recurrent matrix can be decomposed by the fast Fourier transform -- compu"],["2612.21265","Reservoir computing plays Super Mario World: a frozen echo state network train","2026","A frozen echo state network of 3000 leaky neurons with local input weights and a broad range of time"],["2612.21308","LatentJoin: Subspace RoPE-Phase Repair and Spectral Anomaly Governance for For","2026","Autonomous network and distributed-systems operations increasingly rely on fork-join multi-agent Lar"],["2612.21354","Contact-Aware Neural Reduced Dynamics for Robot Policy Learning","2026","One network predicts each body's free motion, a second identifies pairs in contact, and a third pred"],["2612.21355","Quantum Memory Fano: Many-Observable Lower Bounds for Quantum Property Estimat","2026","We answer this question for quantum property estimation, where $M$ expectation values $\\mathrm{Tr}(ρ"],["2612.21363","How Many Bits Do Activation Crossings Reveal in ReLU Training?","2026","A sender who knows the initial weights of a width-$m$ two-layer ReLU network sends one message, from"],["2612.21379","LapTop: Reviving Laplacian Regularized Kernel Models for Large-Scale Graph Lea","2026","We propose LapTop, a Tractable optimization scheme for large-scale LapKM, which reformulates LapKM v"],["2612.21387","From general-purpose software to laboratory-specific methods: coding-agent-ass","2026","Animal tracking in video is central to behavioural research, but setups differ between laboratories,"]],"bionics":[["2511.04319","Microfluidic platform for biomimetic tissue design and multiscale rheological ","2025","Providing a complete description across length scales which relates the properties of individual cel"],["2511.05612","AI-Enhanced High-Density NIRS Patch for Real-Time Brain Layer Oxygenation Moni","2025","To address this, we introduce an AI-driven, high-density NIRS system optimized to provide real-time,"],["2511.06578","Underactuated Biomimetic Autonomous Underwater Vehicle for Ecosystem Monitorin","2025","We present our preliminary mechanical design of the tail oscillation mechanism and illustrate the sw"],["2511.16232","From nature to engineering: Bio-inspired spacer solutions for membrane distill","2025","Three-dimensional computational fluid dynamics (CFD) simulations are performed to investigate nine n"],["2511.19198","Three-Dimensional Anatomical Data Generation Based on Artificial Neural Networ","2025","Surgical planning and training based on machine learning requires a large amount of 3D anatomical mo"],["2511.22100","Design of an Adaptive Modular Anthropomorphic Dexterous Hand for Human-like Ma","2025","This paper tackles the trade-off between actuation complexity and dexterity by proposing an anthropo"],["2511.23215","Field-programmable dynamics in a soft magnetic actuator enabling true random n","2025","These findings show that exploring the complex dynamics in soft robotics would extend the applicatio"],["2511.23344","A theory for coexistence and selection of branched actin networks in a shared ","2025","Here we show theoretically that the local depletion of actin monomers caused by the growth of a bran"],["2512.00090","Biomimetic Metamaterial-based Interface for Decoding Heterogeneous Mechanoderm","2025","Due to the limited capabilities of current sensing technologies, the spatiotemporal diversity of its"],["2512.01106","Tactile Robotics: Past and Future","2025","By linking past expert insights to present themes, this article highlights recurring challenges in t"],["2512.04455","Biomimetic Liquid Metal Cell","2025","Furthermore, we reveal that liquid metal cells exhibit inherently versatile responsive characteristi"],["2512.06524","TacFinRay: Soft Tactile Fin-Ray Finger with Indirect Tactile Sensing for Robus","2025","A hinge mechanism is integrated between the soft Fin-Ray structure and a rigid sensing module, allow"],["2512.13220","Experimental design of a millifluidic flow-focusing method for biomimetic nano","2025","To optimize the orientation of the nanocelluloses within the filaments, and thus potentially improve"],["2512.13304","Humanoid Robot Running Through Random Stepping Stones and Jumping Over Obstacl","2025","We also perform additional simulations under a comprehensive set of uncertainties and noise to bette"],["2512.14370","From bipedal to chaotic motion of chemically fueled partially wetting liquid d","2025","We employ a thermodynamically consistent out-of-equilibrium continuum model to study the motion patt"],["2512.17731","MOF-derived Fe-doped $δ$-MnO$_2$ nanoflowers as oxidase mimics: Chromogenic se","2025","While all Fe-doped MnO$_x$ nanostructures exhibited oxidase-like activity, the 10\\% Fe-doped sample "],["2512.20245","Memory as Resonance: A Biomimetic Architecture for Infinite Context Memory on ","2025","We introduce Phonetic Trajectory Memory (PTM), a neuro-symbolic architecture that encodes language n"],["2512.22811","Plastic inorganic Sn2BiS2I3 semiconductor enabled deformable and flexible elec","2025","In this work, a plastic inorganic semiconductor material, Sn2BiS2I3, with a band gap of 1.2 eV was s"],["2601.01560","Quantum tunnelling-integrated optoplasmonic nanotrap enables conductance visua","2026","Yet, the spatiotemporal coupling between structural fluctuations and electron flux remains poorly un"],["2601.07316","BEAT-Net: Injecting Biomimetic Spatio-Temporal Priors for Interpretable ECG Di","2026","Evaluated across three large-scale benchmarks including PTB-XL, CPSC2018, and CSN, BEAT-Net achieves"],["2601.08761","Architected Structural Material Design Inspired by Diatoms: Merging Nature's B","2026","From pharmaceutical applications to biomaterial synthesis, water purification to advanced optical sy"],["2601.13737","RIM Hand : A Robotic Hand with an Accurate Carpometacarpal Joint and Nitinol-S","2026","By modeling the full carpal-to-metacarpal anatomy, the design enables realistic palm deformation thr"],["2601.14128","SandWorm: Event-based Visuotactile Perception with Active Vibration for Screw-","2026","To address this challenge, we present SandWorm, a biomimetic screw-actuated robot augmented by peris"],["2602.07003","Time-Resolved Multi-Spectral X-ray Computed Tomography of Cryoprotectant Diffu","2026","MSCT improves upon existing X ray CT methods because it is not underdetermined for multicomponent so"],["2602.07395","Haptically Experienced Animacy Facilitates Emotion Regulation: A Theory-Driven","2026","While existing technology-based ER tools offer value, they typically rely on self-reflection (e.g., "],["2602.07523","CA-YOLO: Cross Attention Empowered YOLO for Biomimetic Localization","2026","Furthermore, drawing inspiration from the human Vestibulo-Ocular Reflex (VOR), a bionic pan-tilt tra"],["2602.08518","Characteristics, Management, and Utilization of Muscles in Musculoskeletal Hum","2026","Therefore, this study categorizes and analyzes the characteristics of muscles, as well as their mana"],["2602.10904","Biomimetic Mantaray robot toward the underwater autonomous -- Experimental ver","2026","Inspired by manta rays, the robot uses flapping motion for propulsion to minimize seabed disturbance"],["2602.12538","Starch granules are instructive scaffolds for synergistic reinforcement and di","2026","Our results provide a physical framework to overcome current design limitations in soft composites a"],["2602.16084","Evaporation-Induced Pattern Formation and Wetting in Active Microtubule-Kinesi","2026","The cross-linking ability of motor proteins gives rise to a striking non-monotonic wetting behavior,"],["2602.16750","Re-Solving the Shepherding Problem: Lead When Possible, Herd When Necessary","2026","Biomimetic approaches are often sought, and a range of herding algorithms, inspired by how dogs herd"],["2602.21389","An Autonomous Sea Turtle Robot that Follows Marine Animals","2026","Autonomous robots can transform how we observe marine ecosystems, enabling vision-based focal follow"],["2602.21983","Humanizing Robot Gaze Shifts: A Framework for Natural Gaze Shifts in Humanoid ","2026","However, enabling humanoid robots to perform natural and context-appropriate gaze shifts in unconstr"],["2602.22664","Chaos in Liquid Crystal Directrons","2026","Together, our results establish an artificial active system in which chaos emerges intrinsically fro"],["2602.23283","Simple Models, Real Swimming: Digital Twins for Tendon-Driven Underwater Robot","2026","In this work, we present a tendon-driven fish robot modeled in an efficient underwater swimmer envir"],["2603.02851","Design, Modeling and Direction Control of a Wire-Driven Robotic Fish Based on ","2026","Some approaches utilize multiple servo motors to achieve precise body curvature control, while other"],["2603.09319","NLiPsCalib: An Efficient Calibration Framework for High-Fidelity 3D Reconstruc","2026","Although such curved visuotactile sensors enable more conformal object contact, their perceptual qua"],["2603.12599","A Prediction-as-Perception Framework for 3D Object Detection","2026","When faced with rapidly moving birds or insects, we can only perceive them clearly by predicting the"],["2603.15181","A biomimetic feedback loop for sustaining self-lubrication and wear resistance","2026","In these films, frictional heating triggers melting and migration of soft metal nanoparticles (NPs) "],["2603.23102","Template-free fabrication of reconfigurable magnetic micropillars and filament","2026","In this work, we provide a versatile platform for creating dynamic, field-responsive microstructures"]],"neuroscience":[["2608.10804","BPG: Balancing Plasticity and Generalization for Domain Incremental Learning","2026","Experimental results on DomainNet, CDDB, and CORe50 demonstrate that BPG consistently outperforms un"],["2608.11073","A Dynamical Mechanism for Irreversibility in Cyclically Driven Amorphous Solid","2026","A mean-field soft-spot model reproduces these branching statistics and reveals their microscopic ori"],["2608.16141","Continual-learning rules shape representational drift","2026","Drift was structured: later visual-processing stages and recurrent units' temporal tuning were espec"],["2608.16409","SoftModel: A Neural Model That Grows Its Own Topology -- Governed Structural G","2026","The result is a growable soft model: an algebra of structural operators (width, hierarchy, compositi"],["2608.18013","Energy-efficient, Reconfigurable Optoelectronic Artificial Synapses Based on M","2026","In this work, we present an innovative microcavity chemical vapor deposition (CVD) reactor pathway t"],["2608.18319","SingularClip: Preventing Spectral Collapse to Maintain Plasticity in Continual","2026","We identify a novel source of plasticity loss due to the growing anisotropy of weight matrices' sing"],["2608.18803","Forgetting, plasticity, and co-observation: a third facet of continual learnin","2026","While catastrophic forgetting and loss of plasticity are widely considered the primary obstacles to "],["2608.21814","Forward and reverse delay-driven hippocampal replay without symmetric plastici","2026","We propose a delay-coupled neural field model of CA3, where activity propagates as a wave in a ring,"],["2608.22841","Polymer-Linked Nanoparticle Networks Running on Heat Can Act as Computing Devi","2026","Using high-throughput molecular dynamics (MD) simulations and the trust region Bayesian optimization"],["2608.23000","Free-Energy-Gated Plasticity for Real-Time Online Motor Learning in Physical H","2026","Controlled experiments over ten randomized teaching streams and five network initializations per str"],["2608.23323","Mycelial Search: A Graph-Structured Metaheuristic for Continuous Optimisation","2026","In this paper, we introduce Mycelial Search (Myco), a graph-structured metaheuristic designed around"],["2608.24288","Sensor Drift Compensation via Olfactory system and Reservoir Computing","2026","By exploiting spike-timing-dependent plasticity (STDP), the SNN self-organizes spatiotemporal attrac"],["2608.25976","Lost but not erased: Finding traces of a forgotten language in neural speech m","2026","These traces were functional, as models with early exposure re-learned their lost first language 14%"],["2608.27479","Non-standard memory models with indexed retrieval","2026","In this extended abstract, we present a new model which is extremely simple, derived from biological"],["2608.28184","Biologically Inspired Mechanisms for Facilitating Grokking in Multilayer Perce","2026","This paper studies whether biologically inspired mechanisms, many of which are not commonly incorpor"],["2608.28431","Adaptive self-organized criticality in deep neural networks","2026","Without measuring any global network property, this rule drives networks from both subcritical and s"],["2608.29513","On the Plasticity Collapse in Continual Machine Unlearning","2026","Extensive experiments across multiple architectures, datasets, and methods in image classification c"],["2609.00358","Where Should Experience Live? Hierarchical Hebbian Memory for Continual Vision","2026","Vision Transformers provide strong visual representations but typically rely on slowly updated param"],["2609.01768","Emergence of Fibrations, Compression, and Symmetry Breaking in Artificial Neur","2026","The theoretical results provide a new foundation for AI systems based on symmetries that convert bla"],["2609.02194","Learning the Constitutive Behavior of Materials via Neural Operators and Causa","2026","However, in many practical settings, the relevant internal variables are typically not measurable in"],["2609.02345","Fungal Memory and Minimal Cognition","2026","I propose four operational criteria for minimal cognition: feedback-guided regulation of behavior, m"],["2609.02609","The Universal Role of Fragility on the Yielding Transition of Active Glass und","2026","Here, using molecular dynamics simulations of a Kob-Andersen glass former doped with Run-and-Tumble "],["2609.02692","Response of a Model Glass to Athermal Quasistatic Pinching","2026","We numerically investigate the mechanical response of amorphous solids to localized force dipoles, r"],["2609.06826","Formation of structural attractors in neuromorphic systems","2026","Finally, the neurobiological section formulates hypotheses regarding the possible implementation of "],["2609.07294","Constitutive State-Space Modeling of Path-Dependent Plasticity: A Resolution-C","2026","Data-driven constitutive models for path-dependent plasticity are commonly formulated using nonlinea"],["2609.13219","Planning as Dynamics Relaxation: Hippocampal Recurrent Network Realizes Optima","2026","We prove that this field is the desirability field of a linearly-solvable Markov decision process: t"],["2609.13927","Exploring napping paradigm for Recurrent Spiking Neural Networks","2026","This paper investigates the hypothesis that a biologically inspired micro-sleep paradigm, napping --"],["2609.15339","A Memristive Synapse for Online STDP Learning and Inference in SNNs","2026","This work presents a fully analog memristive synaptic circuit for online spike-timing-dependent plas"],["2609.16288","Drift Field Net: Learning Ocean Lagrangian advection fields from in-situ and s","2026","Furthermore, Lagrangian fine-tuning with the proposed advection loss further reduces the positioning"],["2609.20083","Position Paper: Neurotransmitters as a Missing Dimension in Artificial Neural ","2026","This limitation largely stems from the fact that conventional ANNs rely on uniform, local, and gradi"],["2609.21131","Neural Learning as a Game Induced by Spike-Timing-Dependent Plasticity","2026","These components, respectively, implement contrastive PCA and flow selection; their weighted interpl"],["2609.28807","An Analysis of Streaming Deep Reinforcement Learning for Adaptive Continual Le","2026","Although recent works show the feasibility of stream-based deep reinforcement learning, where update"],["2609.29281","Online Task Adaptation through Learned Local Plasticity","2026","On held-out CIFAR-100 superclasses, after a single pass over the support data, the proposed method a"],["2609.30198","Beyond Compression: Training Latent Representations for Stable Long-Horizon Ro","2026","We systematically evaluate training-level interventions that align latent representations with long-"],["2609.30458","Hydrogen-stabilized multimodal high-index twin network in iron","2026","Hydrogen significantly affects plasticity in bcc iron, but its role is commonly attributed to disloc"],["2609.31671","Unsupervised spiking feature learning for event-based pedestrian crossing dete","2026","A single spiking layer trained with winner-take-all spike-timing-dependent plasticity learns a dicti"],["2609.32745","MORPH: Self-Organising Multi-Robot Task Allocation via Neuroplasticity-Inspire","2026","Existing methods resolve this by assuming prior task knowledge, a utility function, a cost matrix, o"],["2609.35018","Environmental requirements for the use of social information by artificial lif","2026","Evolved Plastic Artificial Neural Networks (EPANNs) consist of two principal processes, the first, e"],["2609.36375","Neural Succession: A Mesoscopic Theory of Invasion, Coexistence, and Stabiliza","2026","Its empirical coordinate is directional pre-invasion compatibility, measured on the resident model b"],["2609.37047","Multi-Depth Temporal Fusion for Feedforward, Locally Trained Spiking Neural Ne","2026","Rather than replacing early features in deeper layers, the proposed MDTF preserves early temporal ev"]]};
   const BOUNDARY = {
-    zh:'公开学术知识的抽取式结构画像：标题+摘要原句，非论文结论背书；词表命中+确定性排序、非语义理解；score 为内部权重非真理概率；来自维护侧联网抓取、审核后静态编入，运行时零网络。技术向善为方向，零用户数据抓取/运行时零网络/反虚假宣传为硬护栏。',
-    en:'Extractive structural portrait of public academic knowledge: title + summary sentence, not endorsement of conclusions; lexical-hit + deterministic ranking, not semantic understanding; score is internal weight not truth probability; fetched offline in maintenance, statically embedded after review, zero network at runtime. Tech-for-good is a direction; zero user-data scraping / runtime zero-network / anti-false-claim are hard guards.'
+    zh:'公开学术知识的抽取式结构画像：标题+摘要原句，非论文结论背书；词法+词干+概念槽+字符n-gram四路确定性召回、非语义理解（概念槽仅做近义词归一，不等于读懂语义）；score 为内部权重非真理概率；来自维护侧联网抓取、审核后静态编入，运行时零网络。技术向善为方向，零用户数据抓取/运行时零网络/反虚假宣传为硬护栏。',
+    en:'Extractive structural portrait of public academic knowledge: title + summary sentence, not endorsement of conclusions; four deterministic channels (lexical + stem + concept slot + char n-gram), not semantic understanding (concept slots only normalize synonyms, not real comprehension); score is internal weight not truth probability; fetched offline in maintenance, statically embedded after review, zero network at runtime. Tech-for-good is a direction; zero user-data scraping / runtime zero-network / anti-false-claim are hard guards.'
   };
   function toks(s){const o=[];String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).forEach(function(t){if(t&&t.length>=3)o.push(t)});return o;}
+  // ── v131 语义通道（纯本地/确定性/有界/零网络）──
+  // 三路召回互补：① 词法精确命中 ② 词干归一（learning≈learn） ③ 概念槽（中英近义词，语义相似但用词不同）
+  // ④ 字符 3-gram 余弦（容忍词形/拼写差异）。全部确定性、无外部模型，仍非语义理解、score 非真理概率。
+  const SYN = {
+    neural:['neural','neuron','neurons','neuralnetwork','神经','神经元'],
+    learning:['learning','learn','learns','training','train','学习','训练'],
+    network:['network','networks','net','网络','网格'],
+    memory:['memory','memories','recall','记忆','存储'],
+    plasticity:['plasticity','plastic','可塑性','可塑'],
+    robot:['robot','robotic','robotics','机器人'],
+    biomimetic:['biomimetic','bionic','bioinspired','biologically','inspired','仿生','生物'],
+    graph:['graph','graphs','图','图网络'],
+    adaptive:['adaptive','adapt','adaptation','自适应','适应'],
+    continual:['continual','continuous','持续','终身'],
+    semantic:['semantic','semantics','语义'],
+    spiking:['spiking','spike','snn','脉冲'],
+    reservoir:['reservoir','储备池','水库'],
+    tactile:['tactile','touch','触觉','触摸'],
+    vision:['vision','visual','image','图像','视觉'],
+    safety:['safety','safe','verify','verification','安全','验证'],
+    energy:['energy','efficient','能耗','能效'],
+    quantum:['quantum','量子'],
+    deep:['deep','deeplearning','深度','深度学习'],
+    brain:['brain','cortex','脑','皮层'],
+    feedback:['feedback','反馈'],
+    signal:['signal','signals','信号'],
+    dynamics:['dynamics','dynamic','动力学','动态'],
+    structure:['structure','structural','结构'],
+    self:['self','autonomous','自主','自'],
+    online:['online','实时','在线'],
+    prediction:['prediction','predict','预测'],
+    model:['model','models','模型'],
+    computing:['computing','compute','计算']
+  };
+  const STEM_SUFFIX=[/(ing|edly|edness|ness|tion|sion|ally|ous|ive|ly|ed|es|s)$/];
+  function stem(w){for(let i=0;i<STEM_SUFFIX.length;i++){const n=w.replace(STEM_SUFFIX[i],'');if(n.length>=3)return n}return w;}
+  function isCJK(ch){return /[\u3400-\u9fff]/.test(ch);}
+  function conceptOf(token){
+    // 中文 token 或含中文片段：按子串命中概念词（"神经可塑性"→neural+plasticity）
+    if(isCJK(token)||/[^\x00-\x7f]/.test(token)){
+      const zhSet={};for(const k in SYN){const arr=SYN[k];for(let i=0;i<arr.length;i++){const w=arr[i];if(isCJK(w)&&token.indexOf(w)>=0)zhSet[k]=1;}}
+      return Object.keys(zhSet)[0]||'';
+    }
+    for(const k in SYN){const arr=SYN[k];for(let i=0;i<arr.length;i++){if(token===arr[i]||token.indexOf(arr[i])===0&&arr[i].length>=4)return k;}}
+    return '';
+  }
+  function conceptSet(s){
+    const out={};
+    toks(s).forEach(function(t){const c=conceptOf(t)||conceptOf(stem(t));if(c)out[c]=1;});
+    // 中文无空格分词：对含中文的原串滑窗取 2-4 字片段逐个识别（确定性、有界）
+    const raw=String(s||'');
+    const cjk=raw.match(/[\u3400-\u9fff]+/g)||[];
+    cjk.forEach(function(seg){
+      for(let len=4;len>=2;len--){for(let i=0;i+len<=seg.length;i++){const c=conceptOf(seg.slice(i,i+len));if(c)out[c]=1;}}
+    });
+    return out;
+  }
+  function grams(s,n){n=n||3;const o={};for(let i=0;i+n<=s.length;i++)o[s.slice(i,i+n)]=1;return o;}
+  function cosine(a,b){let dot=0,na=0,nb=0;for(const k in a){na+=1;if(b[k])dot++;}for(const k in b)nb++;return na&&nb?dot/Math.sqrt(na*nb):0;}
+  // 概念/词干预建索引（120 节点，一次性、确定性、有界内存）
+  const DOCIDX=(function(){const idx={};Object.keys(SLICE).forEach(function(dom){(SLICE[dom]||[]).forEach(function(row){
+    const id=row[0],title=String(row[1]||''),line=String(row[3]||'');
+    const cs=conceptSet(title+' '+line);const st={};toks(title+' '+line).forEach(function(t){st[stem(t)]=1;});
+    const ng=grams(String(title+' '+line).toLowerCase().replace(/[^a-z]+/g,''));
+    idx[id]={concepts:cs,stems:st,grams:ng};
+  });});return idx;})();
   // 在线学习：命中权重表（经验驱动，越用越靠前；确定性、有界、本地持久化）
   const HIT_KEY='agi_knowledge_hits_v1';
   function loadHits(){try{const h=JSON.parse(localStorage.getItem(HIT_KEY)||'{}');return (h&&typeof h==='object'&&!Array.isArray(h))?h:{}}catch(e){return {}}}
@@ -16615,6 +16681,10 @@ const KnowledgeFeed = (function () {
   function recall(query, opts){
     const o=opts||{}, limit=Math.max(1,Math.min(20,Number(opts.limit)||6));
     const q={}; toks(query).forEach(function(t){q[t]=1}); const qn=Object.keys(q).length;
+    // v131 查询侧信号：词干集、概念槽集、字符3-gram
+    const qStem={}; toks(query).forEach(function(t){qStem[stem(t)]=1});
+    const qCon=conceptSet(query); const qConN=Object.keys(qCon).length;
+    const qNg=grams(String(query||'').toLowerCase().replace(/[^a-z]+/g,''));
     const hits=loadHits();
     const out=[];
     Object.keys(SLICE).forEach(function(dom){
@@ -16623,16 +16693,34 @@ const KnowledgeFeed = (function () {
         const ts={}; toks(title+' '+line).forEach(function(t){ts[t]=1});
         let inter=0; Object.keys(q).forEach(function(t){if(ts[t])inter++});
         const lexical=qn? +(inter/Math.sqrt(qn*(Object.keys(ts).length||1))).toFixed(4):0;
-        const learned=Math.min(1,(Number(hits[id])||0)/20)*0.25;   // 经验加成，有界
-        const score=+(lexical+learned).toFixed(4);
-        if(score>0) out.push({id:id,domain:dom,domainLabel:DOMAIN_LABEL[dom]||dom,title:title,year:year,line:line,score:score,lexical:lexical,learned:+learned.toFixed(4)});
+        const idx=DOCIDX[id]||{concepts:{},stems:{},grams:{}};
+        // 语义路 1：词干余弦（learning≈learn）
+        let sInter=0; for(const k in qStem){if(idx.stems[k])sInter++;}
+        const qStemN=Object.keys(qStem).length||1, dStemN=Object.keys(idx.stems).length||1;
+        const stemSim=+(sInter/Math.sqrt(qStemN*dStemN)).toFixed(4);
+        // 语义路 2：概念槽余弦（中英近义，语义相似用词不同）
+        let cInter=0; for(const k in qCon){if(idx.concepts[k])cInter++;}
+        const dConN=Object.keys(idx.concepts).length||1;
+        const conceptSim=qConN?+(cInter/Math.sqrt(qConN*dConN)).toFixed(4):0;
+        // 语义路 3：字符 3-gram 余弦（容忍词形/拼写差异）
+        const charSim=+(cosine(qNg,idx.grams)*0.65).toFixed(4);
+        // 混合：词法为主，三路语义加权封顶，经验加成有界
+        const semantic=Math.min(0.72, stemSim*0.22+conceptSim*0.42+charSim*0.12);
+        const learned=Math.min(1,(Number(hits[id])||0)/20)*0.25;
+        const score=+(Math.min(1,lexical+semantic+learned)).toFixed(4);
+        // 零命中不编造：任一信号源为正才入列（纯经验加成不算命中）
+        if(score>0 && (lexical>0||stemSim>0||conceptSim>0||charSim>0)) out.push({
+          id:id,domain:dom,domainLabel:DOMAIN_LABEL[dom]||dom,title:title,year:year,line:line,
+          score:score,lexical:lexical,learned:+learned.toFixed(4),
+          semantic:+semantic.toFixed(4),stem:+stemSim.toFixed(4),concept:+conceptSim.toFixed(4),char:+charSim.toFixed(4)
+        });
       });
     });
     out.sort(function(a,b){return b.score-a.score||b.year.localeCompare(a.year)||a.id.localeCompare(b.id)});
-    return {chain:out.slice(0,limit),count:Math.min(limit,out.length),total:out.length,boundary:BOUNDARY,source:'KnowledgeFeed.recall'};
+    return {chain:out.slice(0,limit),count:Math.min(limit,out.length),total:out.length,boundary:BOUNDARY,source:'KnowledgeFeed.recall',v:2};
   }
-  function stats(){const s={};Object.keys(SLICE).forEach(function(d){s[d]=SLICE[d].length});return {v:VERSION,domains:s,total:Object.keys(SLICE).reduce(function(a,d){return a+SLICE[d].length},0),hits:Object.keys(loadHits()).length,boundary:BOUNDARY};}
-  return {VERSION:VERSION,BOUNDARY:BOUNDARY,recall:recall,reinforce:reinforce,stats:stats,DOMAIN_LABEL:DOMAIN_LABEL};
+  function stats(){const s={};Object.keys(SLICE).forEach(function(d){s[d]=SLICE[d].length});return {v:VERSION,domains:s,total:Object.keys(SLICE).reduce(function(a,d){return a+SLICE[d].length},0),hits:Object.keys(loadHits()).length,channels:['lexical','stem','concept','charGram'],boundary:BOUNDARY};}
+  return {VERSION:VERSION,BOUNDARY:BOUNDARY,recall:recall,reinforce:reinforce,stats:stats,DOMAIN_LABEL:DOMAIN_LABEL,SYN:SYN};
 })();
 try { window.KnowledgeFeed = KnowledgeFeed; } catch (e) {}
 
@@ -23057,7 +23145,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v130 initialized');
+  log('info', 'AGI Engine build v131 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -28770,8 +28858,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v130') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v130', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v131') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v131', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -28792,7 +28880,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=130').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=131').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {

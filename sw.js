@@ -99,9 +99,10 @@
      *       v128：论文内核接入对话主链路——BrainBus._call 与 CortexBrain.neural 新增 research 分支（此前仅REGISTRY加权却零召回，注册但未激活），免费/BYOK 双通道注入真实论文召回链正文+来源卡+诚实边界（此前论文正文只在UI面板可见）；修正 sw.js?bv=126→128 版本不一致；零命中不编造，STAGES=6 不变。
      *       v129：论文静态元数据升级为自主研究智能体 ResearchAgent——目标分解→多跳超图检索→跨域桥接→反思收敛→自检输出的确定性多步自治循环；信号门零命中不编造；接入 CortexBrain.orchestrateAgent(unified.agent) 与免费/BYOK 对话主链路；宪法六/七条支持自主智能化方向，叙事由自我矮化改为如实积极+一句最小锚点；STAGES=6 不变。
      *       v130：认知进化引擎+知识供给层——神经引擎接入对话闭环(此前stats全零)、记忆动力学在线学习(reinforce/resonate/tick)、用户反馈自主迭代;联网抓公开arXiv知识(维护侧)审核后静态编入KnowledgeFeed;新增第13能力源knowledge;技术向善为方向、零用户数据抓取/运行时零网络/反虚假宣传三护栏不拆;STAGES=6不变。
+     *       v131：语义向量检索(第一性原理诊断的最高杠杆)——KnowledgeFeed 从纯词法升级为四路确定性召回：词法精确命中+词干归一(learning≈learn)+概念槽(中英近义/神经可塑性≈neural plasticity)+字符3-gram余弦(容忍词形);命中权重保持在线学习;零命中不编造、非语义理解、score非真理概率三锚点保留;纯本地零网络;旧字段兼容、neural 主链与 STAGES=6 零改动。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v130';
+const CACHE = 'agi-engine-v131';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
