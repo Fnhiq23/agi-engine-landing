@@ -67,9 +67,13 @@
  *       v96：全站联系邮箱统一为官方支持邮箱。
  *       v97：内部文档与开发脚本移出公开面，robots.txt 改通用目录屏蔽。
  *       v98：第104轮十队联合清洗——修导出脱敏失效真bug、收敛可见文案与自曝注释；统一版本。
+ *       v116：第116轮修复"附件发送后对话框里看不见"——用户设备旧 SW(v98)一直吐旧壳，
+ *            新代码未加载；升版本触发 activate 清旧缓存、install 重新预缓存最新 app.html，
+ *            controllerchange 自动 reload 生效。含附件卡片气泡渲染 + 人性化交互。
+ *            全站公开页 build 标记同步到 v116，与 SW CACHE 一致。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v98';
+const CACHE = 'agi-engine-v116';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

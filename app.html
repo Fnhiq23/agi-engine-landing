@@ -4149,7 +4149,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v98
+    AGI Engine · build v116
   </div>
 </div>
 
@@ -8555,26 +8555,56 @@ function chatMaybeGuide(text, trigger) {
 }
 // 第116轮：把附件卡片渲染进用户气泡（可离线、可复现；无像素时仅图标+文件名）。
 // cards 为 MMAttach.toCards() 的轻量快照；来源历史 m.attach 同样结构。
+// 第116轮 b：人性化——更大缩略图 + 明确分类徽标 + 本机感知标记；点缩略图弹出本机预览。
 function chatAttachCardsHtml(cards) {
   if (!Array.isArray(cards) || !cards.length) return '';
   const e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  const label = bi('本条消息附带（本机处理 · 原件未上传）', 'Attached to this message (on-device · originals not uploaded)');
-  const chips = cards.map(function (x) {
-    const ic = x.kind === 'image' ? '🖼' : x.kind === 'video' ? '▶' : x.kind === 'pdf' ? '▤' : '📄';
-    const thumb = x.thumb ? '<img src="' + x.thumb + '" alt="" style="width:30px;height:30px;object-fit:cover;border-radius:5px;flex:0 0 auto;">' : '';
+  const label = bi('本条消息附带 ' + cards.length + ' 个附件 · 本机处理，原件未上传', cards.length + ' attachment(s) · on-device, originals not uploaded');
+  const kindLabel = { image: bi('图片', 'Image'), video: bi('视频', 'Video'), pdf: bi('PDF', 'PDF'), doc: bi('文档', 'Doc') };
+  const chips = cards.map(function (x, i) {
+    const k = x.kind || 'doc';
+    const ic = k === 'image' ? '🖼' : k === 'video' ? '▶' : k === 'pdf' ? '▤' : '📄';
+    const kl = kindLabel[k] || kindLabel.doc;
+    const thumb = x.thumb
+      ? '<img src="' + x.thumb + '" alt="' + e(kl) + '" onclick="mmPreviewAttach(this.src,\'' + e(x.name).replace(/'/g, '\\\'') + '\')" style="width:46px;height:46px;object-fit:cover;border-radius:7px;flex:0 0 auto;cursor:zoom-in;">'
+      : '<span onclick="mmPreviewAttach(null,\'' + e(x.name).replace(/'/g, '\\\'') + '\')" style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:24px;border:1px dashed var(--border);border-radius:7px;flex:0 0 auto;cursor:pointer;">' + ic + '</span>';
     let meta = '';
-    if (x.kind === 'image' && x.w) meta = x.w + '×' + x.h;
-    else if (x.kind === 'video') meta = (x.dur ? x.dur + 's' : '') + (x.w ? ' · ' + x.w + '×' + x.h : '');
+    if (k === 'image' && x.w) meta = x.w + '×' + x.h;
+    else if (k === 'video') meta = (x.dur ? x.dur + 's' : '') + (x.w ? ' · ' + x.w + '×' + x.h : '');
     if (x.bytes) meta += (meta ? ' · ' : '') + Math.round(x.bytes / 1024) + 'KB';
-    const sensed = x.sensed ? '<span title="' + e(bi('本机已感知结构，非语义识别', 'On-device structure sensed, not semantic')) + '" style="color:var(--accent);">◎</span>' : '';
-    return '<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 8px;margin:0 5px 5px 0;border:1px solid var(--border);border-radius:9px;background:rgba(127,127,127,.07);max-width:190px;font-size:11px;">' +
-      thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;flex-direction:column;">' +
-      '<span title="' + e(x.name) + '">' + ic + ' ' + e(x.name) + '</span>' +
-      (meta ? '<span style="color:var(--muted);font-size:10px;">' + e(meta) + ' ' + sensed + '</span>' : sensed) +
+    const sensed = x.sensed ? '<span title="' + e(bi('本机已感知结构，非语义识别', 'On-device structure sensed, not semantic')) + '" style="color:var(--accent);font-size:10px;"> ◎' + bi('已感知', 'sensed') + '</span>' : '';
+    return '<span class="mm-chat-att" style="display:inline-flex;align-items:center;gap:8px;padding:6px 9px;margin:0 5px 5px 0;border:1px solid var(--border);border-radius:10px;background:rgba(127,127,127,.08);max-width:230px;font-size:11px;">' +
+      thumb + '<span style="overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;gap:1px;">' +
+      '<span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + e(x.name) + '">' + e(x.name) + '</span>' +
+      '<span style="color:var(--muted);font-size:10px;white-space:nowrap;">' + ic + ' ' + e(kl) + (meta ? ' · ' + e(meta) : '') + sensed + '</span>' +
       '</span></span>';
   }).join('');
-  return '<div class="mm-chat-attachments" style="margin-bottom:6px;">' +
-    '<div style="font-size:10px;color:var(--muted);margin-bottom:3px;">📎 ' + e(label) + '</div>' + chips + '</div>';
+  return '<div class="mm-chat-attachments" style="margin-bottom:7px;padding:7px;border:1px solid var(--border);border-radius:11px;background:rgba(127,127,127,.04);">' +
+    '<div style="font-size:10px;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:5px;">📎 ' + e(label) + '</div>' + chips + '</div>';
+}
+// 第116轮 b：点缩略图弹出本机预览（不联网、原件不出设备）。无像素时给出诚实说明。
+function mmPreviewAttach(src, name) {
+  try {
+    const ov = document.getElementById('mmPreviewOverlay');
+    let box = ov;
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'mmPreviewOverlay';
+      box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;';
+      document.body.appendChild(box);
+    }
+    const title = bi('本机预览 · 原件未上传', 'On-device preview · original not uploaded');
+    if (src) {
+      box.innerHTML = '<div style="color:#fff;font-size:13px;opacity:.85;">' + esc(name) + ' · ' + esc(title) + '</div>' +
+        '<img src="' + src + '" alt="" style="max-width:88vw;max-height:72vh;object-fit:contain;border-radius:12px;">' +
+        '<button type="button" onclick="this.parentNode.remove()" style="padding:8px 22px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;font-size:13px;cursor:pointer;">' + bi('关闭', 'Close') + '</button>';
+    } else {
+      box.innerHTML = '<div style="color:#fff;font-size:14px;">📄 ' + esc(name) + '</div>' +
+        '<div style="color:#bbb;font-size:12px;max-width:80vw;text-align:center;">' + esc(bi('该附件未保留画面像素（文档/过大图片），对话中仅显示名称与本机感知结果。', 'No pixels kept for this attachment (document / oversized image); only its name and on-device perception are shown.')) + '</div>' +
+        '<button type="button" onclick="this.parentNode.remove()" style="padding:8px 22px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;font-size:13px;cursor:pointer;">' + bi('关闭', 'Close') + '</button>';
+    }
+    box.onclick = function (ev) { if (ev.target === box) box.remove(); };
+  } catch (e) {}
 }
 
 function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
@@ -18866,6 +18896,10 @@ function sendChat(preset, opts) {
   if (!(opts && opts.reuseUser)) {
     const cardHtml = (typeof chatAttachCardsHtml === 'function') ? chatAttachCardsHtml(attachCards) : '';
     appendChatMsg('user', cardHtml + esc(text).replace(/\n/g, '<br>'), new Date().toISOString(), text, text);
+    // 人性化即时反馈：明确告诉用户附件已随消息进入对话（此前静默，用户以为没发出去）。
+    if (attachCards.length && typeof socToast === 'function') {
+      try { socToast(bi('📎 已附带 ' + attachCards.length + ' 个附件，见上方消息', attachCards.length + ' attachment(s) attached — see message above'), 'success'); } catch (e) {}
+    }
   }
 
   // FIX(change): 按自然日重置免费额度；累计 chats 仅用于成就统计。
@@ -20957,7 +20991,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v98 initialized');
+  log('info', 'AGI Engine build v116 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -26489,8 +26523,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
-      if (sessionStorage.getItem('agi_sw_reloaded') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded', '1');
+      // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
+      if (sessionStorage.getItem('agi_sw_reloaded_v116') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v116', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26509,7 +26544,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
+    // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
+    // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
+    navigator.serviceWorker.register('sw.js?bv=116').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
