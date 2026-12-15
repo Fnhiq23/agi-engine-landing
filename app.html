@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v118
+    AGI Engine · build v119
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v118</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v119</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -21022,7 +21022,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v118 initialized');
+  log('info', 'AGI Engine build v119 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -24055,77 +24055,113 @@ const MMAttach = (function () {
 
   // 视频：本机读取元数据 + 多帧采样（L-V1）；检测场景切换/运动强度；不上传原视频。
   // 旧版只抽 1 帧且声明"无法理解视频内容"——第115轮升级为有限帧序列的结构感知。
+  // 第118轮重构：移动端(.mov/HEVC)的媒体事件可能永不触发——旧版 preload='metadata' 却等
+  // onloadeddata 语义矛盾、onseeked 在未缓冲位置常不来、且全程零超时，Promise 永久 pending
+  // 导致进度条永远卡在"读取画面 22%"。本次加入整体硬超时 + 逐帧 seek 超时 + loadedmetadata
+  // 兜底 + 部分结果降级，保证 Promise 必定 settle。
   function probeVideo(file) {
     return new Promise(function (resolve) {
-      const url = URL.createObjectURL(file);
-      const v = document.createElement('video');
-      v.preload = 'metadata'; v.muted = true; v.playsInline = true;
-      let done = false;
-      const finish = function (frame) {
-        if (done) return; done = true;
-        try { URL.revokeObjectURL(url); } catch (e) {}
-        resolve(frame);
-      };
-      v.onloadeddata = function () {
-        try {
-          const w = v.videoWidth || 0, h = v.videoHeight || 0;
-          const dur = v.duration || 0;
-          if (!w || !h) return finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null });
-          const scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
-          const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
-          const N = Math.max(2, Math.min((typeof VisualPerception !== 'undefined' && VisualPerception.MAX_FRAMES) || 5, 5));
-          const frames = [];
-          const result = { w: w, h: h, dur: Math.round(dur * 10) / 10, dataUrl: '', thumb: '', bytes: file.size, frames: [], video: null };
-          let idx = 0, firstData = '', firstThumb = '', pendingOcr = null, ocrPromise = null;
+      var url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      var HARD_MS = 4500, SEEK_MS = 650, OCR_MS = 900;
+      v.preload = 'auto'; v.muted = true; v.playsInline = true;
+      var done = false, metaReady = false, firstDone = false, sampling = false;
+      var result = { w:0, h:0, dur:0, dataUrl:'', thumb:'', bytes:file.size, frames:[], video:null, degraded:false };
+      var pendingOcr = null, ocrPromise = null, hardTimer = null, seekTimer = null;
 
-          const grabFrame = function () {
-            try {
-              const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-              cv.getContext('2d').drawImage(v, 0, 0, cw, ch);
-              let profile = null;
-              try { if (typeof VisualPerception !== 'undefined') profile = VisualPerception.profileCanvas(cv); } catch (e) {}
-              const t = Math.round((v.currentTime || 0) * 10) / 10;
-              frames.push({ t: t, profile: profile });
-              if (!firstData) {
-                let data = cv.toDataURL('image/jpeg', 0.7);
-                firstData = data.length <= MAX_IMG_BYTES * 1.4 ? data : '';
-                firstThumb = tinyThumb(cv);
-                // 首帧 OCR（可选、超时降级）；Promise 先建好，settle 时汇入结果
-                if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
-                  ocrPromise = Promise.resolve(VisualPerception.ocrCanvas(cv, 1200))
-                    .then(function (o) { pendingOcr = o || { available:false, text:'' }; return pendingOcr; })
-                    .catch(function () { pendingOcr = { available:false, text:'' }; return pendingOcr; });
-                }
-              }
-            } catch (e) {}
-            nextFrame();
-          };
-          const nextFrame = function () {
-            idx++;
-            if (idx >= N) return settle();
-            const t = Math.min(Math.max(0.01, dur * 0.02 + (dur * 0.96) * (idx / (N - 1))), Math.max(0.02, dur - 0.01));
-            try { v.onseeked = grabFrame; v.currentTime = t; }
-            catch (e) { grabFrame(); }
-          };
-          const settle = function () {
-            let video = null;
-            try { if (typeof VisualPerception !== 'undefined') video = VisualPerception.videoSummary(frames); } catch (e) {}
-            result.dataUrl = firstData; result.thumb = firstThumb; result.frames = frames; result.video = video;
-            const seal = function () {
-              if (video) video.ocr = pendingOcr || { available:false, text:'' };
-              finish(result);
-            };
-            // OCR 若已回立即封口，否则最多再等一个短超时（不无限阻塞）
-            if (pendingOcr || !ocrPromise) return seal();
-            Promise.race([ocrPromise, new Promise(function (r) { setTimeout(r, 1300); })]).then(seal).catch(seal);
-          };
-          // 首帧（t≈0）抓取 → 时间点采样其余帧
-          try { v.onseeked = grabFrame; v.currentTime = 0.01; }
-          catch (e) { grabFrame(); }
-        } catch (e) { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null }); }
-      };
-      v.onerror = function () { finish({ w: 0, h: 0, dur: 0, dataUrl: '', bytes: file.size, frames: [], video: null }); };
-      v.src = url;
+      function cleanup() {
+        clearTimeout(hardTimer); clearTimeout(seekTimer);
+        try { v.onseeked = null; v.onloadeddata = null; v.onloadedmetadata = null; v.onerror = null; } catch (e) {}
+        try { v.pause(); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }
+      // 唯一封口函数：无论走哪条路径都必然 resolve，绝不留下 pending 的僵尸进度条。
+      function seal(degraded) {
+        if (done) return; done = true;
+        clearTimeout(hardTimer); clearTimeout(seekTimer);
+        result.degraded = !!degraded || result.frames.length < 2;
+        if (result.frames.length) {
+          try { if (typeof VisualPerception !== 'undefined') result.video = VisualPerception.videoSummary(result.frames); } catch (e) {}
+        }
+        var finishNow = function () {
+          if (result.video) result.video.ocr = pendingOcr || { available:false, text:'' };
+          else result.ocr = pendingOcr || { available:false, text:'' };
+          cleanup();
+          resolve(result);
+        };
+        if (pendingOcr || !ocrPromise) return finishNow();
+        Promise.race([ocrPromise, new Promise(function (r) { setTimeout(r, OCR_MS); })]).then(finishNow).catch(finishNow);
+      }
+      // 用当前 video 元素抓一帧（不依赖 seek 的可靠性）
+      function grab(tag) {
+        if (done) return;
+        var w = v.videoWidth || result.w, h = v.videoHeight || result.h;
+        if (!w || !h) return;
+        try {
+          var scale = Math.min(1, MAX_IMG_EDGE / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          cv.getContext('2d').drawImage(v, 0, 0, cw, ch);
+          var profile = null;
+          try { if (typeof VisualPerception !== 'undefined') profile = VisualPerception.profileCanvas(cv); } catch (e) {}
+          result.frames.push({ t: Math.round((v.currentTime || 0) * 10) / 10, profile: profile });
+          if (!result.dataUrl) {
+            var data = cv.toDataURL('image/jpeg', 0.7);
+            result.dataUrl = data.length <= MAX_IMG_BYTES * 1.4 ? data : '';
+            result.thumb = tinyThumb(cv);
+            if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.ocrCanvas === 'function') {
+              ocrPromise = Promise.resolve(VisualPerception.ocrCanvas(cv, 800))
+                .then(function (o) { pendingOcr = o || { available:false, text:'' }; return pendingOcr; })
+                .catch(function () { pendingOcr = { available:false, text:'' }; return pendingOcr; });
+            }
+          }
+        } catch (e) {}
+        if (tag === 'first') firstDone = true;
+      }
+      function onMeta() {
+        if (done || metaReady) return; metaReady = true;
+        result.w = v.videoWidth || 0; result.h = v.videoHeight || 0;
+        var d = v.duration;
+        result.dur = (isFinite(d) && d > 0) ? Math.round(d * 10) / 10 : 0;
+        if (!result.w || !result.h) { seal(true); return; }
+        if (v.readyState >= 2) grab('first'); // HAVE_CURRENT_DATA：当前帧已可用，直接抓，不等 seeked
+      }
+      function onData() {
+        if (done) return;
+        if (!metaReady) onMeta();
+        if (!firstDone) grab('first');
+        if (sampling) return; // seek 过程中的 loadeddata 不得重入采样
+        sampling = true;
+        var N = Math.max(2, Math.min((typeof VisualPerception !== 'undefined' && VisualPerception.MAX_FRAMES) || 5, 5));
+        sampleFrom(1, N, result.dur || 2);
+      }
+      function sampleFrom(idx, N, dur) {
+        if (done || idx >= N) { seal(!firstDone); return; }
+        var t = Math.min(Math.max(0.01, dur * 0.02 + (dur * 0.96) * (idx / (N - 1))), Math.max(0.02, dur - 0.01));
+        var advanced = false;
+        function advance() {
+          if (advanced || done) return; advanced = true;
+          clearTimeout(seekTimer);
+          try { v.onseeked = null; } catch (e) {}
+          grab('frame');
+          sampleFrom(idx + 1, N, dur);
+        }
+        try {
+          v.onseeked = advance;
+          seekTimer = setTimeout(advance, SEEK_MS); // 单帧 seek 兜底：onseeked 不来也强制前进
+          v.currentTime = t;
+        } catch (e) { advance(); }
+      }
+      v.onloadedmetadata = onMeta;
+      v.onloadeddata = onData;
+      v.onerror = function () { seal(true); };
+      // 整体硬超时：移动端媒体事件再不配合，也保证 Promise 在 HARD_MS 内 settle。
+      hardTimer = setTimeout(function () {
+        if (done) return;
+        if (!firstDone && (v.videoWidth || result.w)) grab('first'); // 最后捞一次首帧
+        seal(true);
+      }, HARD_MS);
+      try { v.src = url; v.load(); } catch (e) { seal(true); }
     });
   }
 
@@ -24172,13 +24208,24 @@ const MMAttach = (function () {
     render();
   }
   function hasPending() { return items.some(function (x) { return x.status === 'processing'; }); }
-  // 等待所有处理中附件结束（成功或失败）；轮询 + 8s 超时兜底，绝不卡死发送。
+  // 等待所有处理中附件结束（成功或失败）；轮询 + 20s 超时兜底，绝不卡死发送。
+  // 第118轮：超时后把残留 processing 明确标 error（用户看得见失败），杜绝僵尸"读取画面 22%"。
   function whenReady() {
     if (!hasPending()) return Promise.resolve();
     return new Promise(function (resolve) {
-      const started = Date.now();
-      const t = setInterval(function () {
-        if (!hasPending() || Date.now() - started > 8000) { clearInterval(t); resolve(); }
+      var started = Date.now();
+      var t = setInterval(function () {
+        if (!hasPending()) { clearInterval(t); resolve(); return; }
+        if (Date.now() - started > 20000) {
+          clearInterval(t);
+          items.forEach(function (x) {
+            if (x.status === 'processing') {
+              patch(x.id, { status:'error', stage:'error', progress:100,
+                text: '[附件 ' + x.name + '：本机处理超时，未包含内容。]' });
+            }
+          });
+          resolve();
+        }
       }, 50);
     });
   }
@@ -24213,7 +24260,7 @@ const MMAttach = (function () {
           base.frames = r.frames; base.video = r.video; base.ocr = (r.video && r.video.ocr) || { available:false, text:'' };
           const vpText = (typeof VisualPerception !== 'undefined')
             ? VisualPerception.describe({ kind:'video', name:base.name, video:r.video, ocr:base.ocr }) : '';
-          base.text = '[视频附件 ' + base.name + '：' + (r.w ? r.w + '×' + r.h + '，' : '') + '时长 ' + (r.dur || '未知') + ' 秒，' + Math.round(f.size / 1024) + 'KB。元数据' + (r.dataUrl ? '与首帧画面' : '') + '在本机；免费通道无法理解视频内容，以下为本机结构感知。]\n' + vpText;
+          base.text = '[视频附件 ' + base.name + '：' + (r.w ? r.w + '×' + r.h + '，' : '') + '时长 ' + (r.dur || '未知') + ' 秒，' + Math.round(f.size / 1024) + 'KB。元数据' + (r.dataUrl ? '与首帧画面' : '') + '在本机；免费通道无法理解视频内容，以下为本机结构感知。' + (r.degraded ? '（本机读取超时，仅保留有限画面信息。）' : '') + ']\n' + vpText;
           base.preview = r.dataUrl;
         } else if (kind === 'pdf') {
           const t = await pdfText(f);
@@ -26623,8 +26670,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v118') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v118', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v119') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v119', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26645,7 +26692,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=118').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=119').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {

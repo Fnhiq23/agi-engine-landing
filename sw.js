@@ -75,9 +75,12 @@
  *            用户无需翻到主页底部即可确认是否最新版；升版本确保旧壳被清、新徽标到达设备。
  *       v118：第117轮整体重构附件上传——选中即占位入列 + 状态机/进度条 + 失败可见 +
  *            chatSendAsync() 等待附件就绪消除"传了却看不见"竞态；升版本确保新流程到达设备。
+ *       v119：第118轮根治视频附件进度卡 22%——probeVideo 加整体硬超时 + 逐帧 seek 超时 +
+ *            loadedmetadata 兜底，媒体事件不来也必定 settle；whenReady 超时项明确标错，
+ *            不再留下永久"读取画面 22%"的僵尸进度条。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v118';
+const CACHE = 'agi-engine-v119';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
