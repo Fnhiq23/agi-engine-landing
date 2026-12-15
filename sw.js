@@ -96,9 +96,10 @@
  *       v125：60语言识别边界修复——含假名/谚文即判ja/ko(不再被汉字数量淹没)。
  *       v126：三份认知文档落地——递归/归因/因果层UI出口脱敏(COGNITION-13)、有界递归解析+精确Shapley归因+门控执行闭环(COGNITION-07)、SkillRouter.parse有界memo；注入orchestrateCognition.parsing;STAGES=6。
  *       v127：论文知识内核 ResearchCorpus——三域真实 arXiv 元数据离线抓取(q-bio.NC/cs.AI·LG/仿生词面)共3139篇实馆藏+37篇API核验经典种子；题材过滤+经典优先编入1200篇切片；超图化(节点+10主题超边+跨域桥接)、神经协同(确定性稀疏图传播)、智能化(画像→有序召回)；旁路orchestrateResearch汇入unified.research，REGISTRY.research；来源卡走SurvivalGuard双门；运行时零网络/数据静态编入；真实馆藏数诚实报告、容量1000+/域是目标非现状；STAGES=6不变。
+     *       v128：论文内核接入对话主链路——BrainBus._call 与 CortexBrain.neural 新增 research 分支（此前仅REGISTRY加权却零召回，注册但未激活），免费/BYOK 双通道注入真实论文召回链正文+来源卡+诚实边界（此前论文正文只在UI面板可见）；修正 sw.js?bv=126→128 版本不一致；零命中不编造，STAGES=6 不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v127';
+const CACHE = 'agi-engine-v128';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

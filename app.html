@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v127
+    AGI Engine · build v128
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v127</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v128</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -14914,7 +14914,7 @@ const BrainBus = {
   },
   zh: function () { try { return /^zh/i.test(String(AGI_LANG || '')); } catch (e) { return false; } },
   // 已注册的能力源（统一寻址清单）。每个源暴露 recallForChat(query,n) 或等价接口。
-  SOURCES: ['skillgraph','hyperpool','soulweave','cognition','neural','reasoning','memory','knowledge'],
+  SOURCES: ['skillgraph','hyperpool','soulweave','cognition','neural','reasoning','research','memory','knowledge'],
   // 源调用器：集中适配各引擎的不同接口，返回统一条目 {src,kind,body,score}。零命中返回 []。
   _call: function (src, query, n) {
     const out = [];
@@ -14943,6 +14943,18 @@ const BrainBus = {
         if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.recallForChat) {
           (ReasoningEngine.recallForChat(query, n) || []).forEach(function (k) { out.push({ src:'reasoning', kind:k.kindLabel || k.kind, body:k.body, score:k.score }); });
         }
+      } else if (src === 'research') {
+        // 第128轮·论文知识内核接入统一寻址：公开 arXiv 元数据有序召回链（词表命中+确定性图传播）。
+        // 诚实：非语义理解/非权威排名/非模型级理解；元数据存在≠认可结论≠同行评审。零命中返回 []。
+        try {
+          if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
+            const rr = ResearchCorpus.recall(String(query || ''), { limit: n, rounds: 3 });
+            (rr && rr.chain || []).forEach(function (p) {
+              const dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
+              out.push({ src:'research', kind:String(dl)+'·论文', body:'arXiv:'+String(p.id||'').split(':').pop()+' '+String(p.title||'').slice(0,90)+' ('+(p.year||'')+')', score:Number(p.act)||0 });
+            });
+          }
+        } catch (e) {}
       }
     } catch (e) {}
     return out.filter(function (x) { return x && x.body; });
@@ -15217,6 +15229,22 @@ const CortexBrain = {
                 const d = VisualPerception.describe(entry);
                 if (d) items.push({ src:'visual', kind:entry.kind, kindLabel:self.REGISTRY[id][self.zh()?'zh':'en'],
                   body:d, score:1.0 });
+              });
+            }
+          } catch (e) {}
+        } else if (id === 'research') {
+          // 第128轮·论文知识内核作为大脑记忆源真正参与六化神经阶段：此前 research 仅在 REGISTRY
+          //   被路由加权，却落入 BrainBus._call（旧版无 research 分支）→ 永远零召回。
+          //   现走 ResearchCorpus.recall 确定性有序链（词表命中+图传播），零命中不编造。
+          // 诚实：元数据非语义理解/非权威排名/非模型级理解；score=内部激活权重非真理概率。
+          try {
+            if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
+              const rr = ResearchCorpus.recall(query, { limit: n, rounds: 3 });
+              (rr && rr.chain || []).forEach(function (p) {
+                const dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || '论文';
+                items.push({ src:'research', kind:'paper', kindLabel:self.zh()?(dl+'·论文元数据'):(dl+'·paper meta'),
+                  body:'arXiv:'+String(p.id||'').split(':').pop()+' '+String(p.title||'').slice(0,90)+' ('+(p.year||'')+')', score:Number(p.act)||0,
+                  note:'公开元数据，非论文结论背书' });
               });
             }
           } catch (e) {}
@@ -21904,6 +21932,38 @@ function buildPersonalContext(query, opts) {
         }
       }
     } catch (e) {}
+    // 第128轮·论文知识内核接入对话主链路：从真实 arXiv 元数据超图按当前问题召回有序论文链，
+    //   作为背景供模型参考。此前论文正文只在 cortexResearch() UI 面板可见、从不进 prompt——
+    //   本次补齐"大脑调动论文内核服务对话"的最后一环（免费通道）。
+    // 诚实边界：公开元数据、词表命中+确定性图传播；非语义理解/非权威排名/非模型级理解；
+    //   元数据存在≠认可论文结论≠同行评审背书；零命中整段不出现、绝不编造。
+    try {
+      if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
+        const _rr = ResearchCorpus.recall(query, { limit: meta ? 6 : 3, rounds: 3 });
+        const _chain = (_rr && _rr.chain) || [];
+        if (_chain.length) {
+          if (Array.isArray(chatRecallSources)) {
+            chatRecallSources.push({ title: (o.lang === 'en' ? 'research corpus' : '论文内核') + ' · unified', day: '', q: '有序召回 ' + _chain.length });
+          }
+          _chain.forEach(function (p) {
+            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
+            pushRecallCard('research', 'paper', _dl + (o.lang === 'en' ? ' · paper meta' : ' · 论文元数据'),
+              'arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '') + ' (' + (p.year || '') + ')',
+              o.lang === 'en'
+                ? 'Public arXiv metadata; lexical-hit + deterministic graph propagation, NOT semantic understanding / authoritative ranking; existence is NOT endorsement of conclusions or peer review. score is an internal activation weight, not truth probability.'
+                : '公开 arXiv 元数据；词表命中+确定性图传播，非语义理解/非权威排名；存在≠认可结论≠同行评审背书。score 为内部激活权重、非真理概率。',
+              { score: p.act, domain: p.domain });
+          });
+          const _rlines = _chain.map(function (p) {
+            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
+            return '- [' + _dl + '] arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '').slice(0, 110) + ' (' + (p.year || '') + ')';
+          }).join('\n');
+          parts.push((o.lang === 'en'
+            ? 'RESEARCH CORPUS — an ordered chain recalled from THIS DEVICE\'s static paper-metadata hypergraph (public arXiv records across brain science / AI / bionics, matched by lexical hits + deterministic graph propagation). These are metadata only: NOT semantic understanding, NOT authoritative ranking, NOT peer-review endorsement; a title\'s existence does NOT validate its conclusions. score is an internal activation weight, NOT a truth probability. Use as neutral academic background only when relevant; never present these as verified facts or fabricate details.\n'
+            : '【论文知识内核】从本机静态论文元数据超图按当前问题召回的有序链（脑科学/AI/仿生学的公开 arXiv 记录，词表命中+确定性图传播）。仅为元数据：非语义理解、非权威排名、非同行评审背书；标题存在≠结论成立。score 为内部激活权重、非真理概率。相关时仅作中立学术背景，绝不当作已证实结论、也不编造细节。\n') + _rlines);
+        }
+      }
+    } catch (e) {}
     // 身份层：用户主动填写的人格素材，仅用于语气/已选事实，不角色扮演
     const IL = (typeof idLayer === 'function') ? idLayer() : null;
     if (IL) {
@@ -22445,7 +22505,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v127 initialized');
+  log('info', 'AGI Engine build v128 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -24090,6 +24150,22 @@ Current date: ${new Date().toLocaleDateString()}.`;
         const _uni = CognitiveKernel.injectForChat(qForKernel, { channel: 'byok' });
         if (_uni && _uni.count) {
           systemPrompt += '\n\nCOGNITIVE KERNEL — unified, integrity-scored recall from THIS DEVICE (relevance×recency×importance). Internal ranking weights, NOT truth probabilities; rule-based orchestration, NOT AGI / consciousness / autonomous agent:\n' + _uni.text;
+        }
+      }
+    } catch (e) {}
+
+    // 第128轮·BYOK 通道对称接入论文知识内核正文（与免费通道一致）。
+    // 诚实边界：公开元数据、词表命中+确定性图传播；非语义理解/非权威排名；零命中整段不出现。
+    try {
+      if (typeof ResearchCorpus !== 'undefined' && typeof ResearchCorpus.recall === 'function') {
+        const _rrB = ResearchCorpus.recall(qForKernel, { limit: 3, rounds: 3 });
+        const _chainB = (_rrB && _rrB.chain) || [];
+        if (_chainB.length) {
+          const _rlinesB = _chainB.map(function (p) {
+            const _dl = (typeof ResearchCorpus.DOMAIN_LABEL !== 'undefined' && ResearchCorpus.DOMAIN_LABEL[p.domain]) || p.domain || 'paper';
+            return '- [' + _dl + '] arXiv:' + String(p.id || '').split(':').pop() + ' ' + String(p.title || '').slice(0, 110) + ' (' + (p.year || '') + ')';
+          }).join('\n');
+          systemPrompt += '\n\nRESEARCH CORPUS — ordered chain recalled from THIS DEVICE\'s static paper-metadata hypergraph (public arXiv records across brain science / AI / bionics; lexical-hit + deterministic graph propagation). Metadata only: NOT semantic understanding / authoritative ranking / peer-review endorsement; a title\'s existence does NOT validate its conclusions. score is an internal activation weight, NOT a truth probability. Use as neutral academic background only when relevant; never present as verified facts or fabricate details:\n' + _rlinesB;
         }
       }
     } catch (e) {}
@@ -28135,8 +28211,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v127') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v127', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v128') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v128', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -28157,7 +28233,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=126').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=128').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
