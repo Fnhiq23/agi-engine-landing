@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v125
+    AGI Engine · build v126
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v125</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v126</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -8133,7 +8133,8 @@ let chatRecallCards = [];
 // credibility 为强制的诚实边界标注（宪法第三条诚实优先 / 第六条不虚构能力）。
 function pushRecallCard(source, type, kindLabel, body, credibility, extra) {
   if (!Array.isArray(chatRecallCards)) chatRecallCards = [];
-  const b = String(body == null ? '' : body).replace(/\s+/g, ' ').trim();
+  // COGNITION-13 §6.2：来源卡原始副本落卡前脱敏（A4 必修）
+  const b = redactForUI(String(body == null ? '' : body)).replace(/\s+/g, ' ').trim();
   if (!b) return;
   const card = {
     source: String(source || 'local'),
@@ -10455,7 +10456,24 @@ const SkillRouter = (function () {
       });
     } catch (e) { return []; }
   }
-  return { parse:parse, match:match, lexicon:LEX, _candidates:candidates };
+  // COGNITION-IMPLEMENTATION §7 债务：单次编排对同一 query 重复调用 parse（parseIntent/perceive）。
+  // parse 为纯函数，加有界 FIFO memo（上限 200，返回浅副本防调用方污染缓存）。
+  const _memo = new Map(), _MEMO_CAP = 200;
+  function parseMemo(text) {
+    const k = String(text || '').slice(0, 4000);
+    if (_memo.has(k)) {
+      const v = _memo.get(k);
+      return { action: Object.assign({}, v.action), target: Object.assign({}, v.target),
+        domain: Object.assign({}, v.domain), constraint: Object.assign({}, v.constraint) };
+    }
+    const r = parse(k);
+    if (_memo.size >= _MEMO_CAP) _memo.delete(_memo.keys().next().value);
+    _memo.set(k, r);
+    return { action: Object.assign({}, r.action), target: Object.assign({}, r.target),
+      domain: Object.assign({}, r.domain), constraint: Object.assign({}, r.constraint) };
+  }
+  return { parse:parseMemo, parseRaw:parse, match:match, lexicon:LEX, _candidates:candidates,
+    _memoSize: function () { return _memo.size; } };
 })();
 window.skillRouter = SkillRouter;
 
@@ -14288,8 +14306,8 @@ const ReasoningEngine = {
       return r.runs.slice(-6).reverse().map(function (x) {
         const l = ReasoningEngine.label(x.engine);
         return '<div style="padding:3px 0;border-bottom:1px solid var(--border);">' +
-          '<span style="color:' + (x.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(bi(l.zh, l.en)) + '</span> · ' + esc(x.summary) +
-          (x.detail ? '<div style="color:var(--muted);font-size:10.5px;">' + esc(x.detail) + '</div>' : '') + '</div>';
+          '<span style="color:' + (x.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(bi(l.zh, l.en)) + '</span> · ' + esc(redactForUI(x.summary)) +
+          (x.detail ? '<div style="color:var(--muted);font-size:10.5px;">' + esc(redactForUI(x.detail)) + '</div>' : '') + '</div>';
       }).join('');
     })(this.ensure()));
   }
@@ -14301,9 +14319,10 @@ Object.assign(ReasoningEngine, {
   _v: function (id) { const el = document.getElementById(id); return el ? el.value : ''; },
   _fmt: function (r) {
     if (!r) return '';
-    if (!r.ok) return '<span style="color:var(--amb);">' + esc(r.error || 'invalid input') + ' · ' + esc(r.summary || '') + '</span>';
-    return '<b style="color:var(--acc);">' + esc(r.summary) + '</b>' +
-      (r.detail ? '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(r.detail) + '</div>' : '');
+    // COGNITION-13 §6.2：新认知 UI 结果唯一出口，先脱敏再转义（A1 必修）
+    if (!r.ok) return '<span style="color:var(--amb);">' + esc(redactForUI(r.error || 'invalid input')) + ' · ' + esc(redactForUI(r.summary || '')) + '</span>';
+    return '<b style="color:var(--acc);">' + esc(redactForUI(r.summary)) + '</b>' +
+      (r.detail ? '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(redactForUI(r.detail)) + '</div>' : '');
   },
   uiLink: function () {
     const r = this.link.run(this._v('rsLinkNodes'), this._v('rsLinkEdges'));
@@ -14394,11 +14413,11 @@ Object.assign(ReasoningEngine, {
       iterate: { mode: this._v('rsIterMode'), a: this._v('rsIterA'), b: this._v('rsIterB'), x0: this._v('rsIterX0'), tol: this._v('rsIterTol'), maxIter: this._v('rsIterMax') }
     };
     const r = this.solve(task, opts);
-    this._set('rsSolveResult', '<b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(r.summary) + '</b>' +
-      '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(r.detail) + '</div>' +
+    this._set('rsSolveResult', '<b style="color:' + (r.ok ? 'var(--acc)' : 'var(--amb)') + ';">' + esc(redactForUI(r.summary)) + '</b>' +
+      '<div style="color:var(--muted);font-size:10.5px;margin-top:3px;">' + esc(redactForUI(r.detail)) + '</div>' +
       '<div style="margin-top:5px;">' + Object.keys(r.result).map(function (k) {
         const sub = r.result[k]; const l = ReasoningEngine.label(k);
-        return '<div style="padding:3px 0;">· ' + esc(bi(l.zh, l.en)) + ' — ' + esc(sub.summary || '') + '</div>';
+        return '<div style="padding:3px 0;">· ' + esc(bi(l.zh, l.en)) + ' — ' + esc(redactForUI(sub.summary || '')) + '</div>';
       }).join('') + '</div>');
     this.render();
   }
@@ -15447,14 +15466,34 @@ const CortexBrain = {
             illegalRejected: t.fromBalanced([2]) === null };
         }
       } catch (e) {}
-      // 4) 三态一致性：OOD 越界 + 因果相关提示 → 保守降置信（诚实）
+      // 5) COGNITION-07 三提案 API 注入大脑：有界递归解析 → 精确Shapley归因 → 门控执行闭环
+      const parsing = { recursive: null, attribution: null, execution: null };
+      try {
+        if (typeof UniversalSemantics !== 'undefined' && typeof UniversalSemantics.parseRecursive === 'function') {
+          const pr = UniversalSemantics.parseRecursive(query, o, { maxDepth: 2 });
+          parsing.recursive = { rounds: pr.rounds, stopped: pr.stopped, structScore: pr.structScore };
+          if (typeof UniversalSemantics.attribute === 'function') {
+            const at = UniversalSemantics.attribute(pr.insight);
+            parsing.attribution = { method: at.method, dominant: at.dominant, shares: at.shares,
+              margin: at.margin, significant: at.significant, subsets: at.subsetsEvaluated };
+          }
+        }
+      } catch (e) {}
+      try {
+        if (typeof this.executeInsight === 'function') {
+          const items = (base && base.six && Array.isArray(base.six.nodes)) ? base.six.nodes : [];
+          const ex = this.executeInsight(unified, null, { items: items, query: query });
+          parsing.execution = { gate: ex.gate, actions: (ex.actions || []).map(function (a) { return a.op; }), nonCausal: ex.nonCausal };
+        }
+      } catch (e) {}
+      // 6) 三态一致性：OOD 越界 + 因果相关提示 → 保守降置信（诚实）
       const executed = [attr, caus, iter, rec, cf].filter(function (x) { return x && x.status === 'ok'; });
       unified.cognition = {
-        v: 2, ood: { zone: ood.zone, tri: ood.tri, outlierScore: ood.outlierScore, reasons: ood.reasons || [] },
+        v: 3, ood: { zone: ood.zone, tri: ood.tri, outlierScore: ood.outlierScore, reasons: ood.reasons || [] },
         recursion: rec, attribution: attr, causal: caus, iteration: iter, counterfactual: cf,
-        foundations3: f3,
+        foundations3: f3, parsing: parsing,
         executed: executed.length, skipped: 5 - executed.length,
-        honesty: '全域认知为确定性本机算子的复用封装：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习、无人区仅表示超出已知范围而非理解未知；USP为结构画像非语义理解、60语言为启发式识别非等质、三进制为软件仿真无硬件优势；非AGI，score非真理概率。'
+        honesty: '全域认知为确定性本机算子的复用封装：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习、无人区仅表示超出已知范围而非理解未知；USP为结构画像非语义理解、60语言为启发式识别非等质、三进制为软件仿真无硬件优势；结构再解析有界收敛不产新语义、执行为门控白名单本机链路非因果结论；非AGI，score非真理概率。'
       };
       const c = this.state(); if (c && c.stats) c.stats.cognition = (Number(c.stats.cognition) || 0) + 1;
       const _ex = unified.cognition.executed, _sk = unified.cognition.skipped;
@@ -15482,6 +15521,70 @@ const CortexBrain = {
       const c = this.state(); if (c && c.stats) c.stats.compute = (Number(c.stats.compute) || 0) + 1;
       return plan;
     } catch (e) { return null; }
+  },
+
+  // ── COGNITION-07 §4 落地：解析→门控→白名单执行闭环（确定性本机，零网络）──
+  // 诚实：动作非因果结论；外发/存储需用户显式确认；gate=block ⇒ actions=[]。
+  executeInsight: function (unified, attribution, opts) {
+    const WHITELIST = ['answer', 'recall', 'compute.dispatch', 'store.node', 'ask.clarify'];
+    try {
+      const o = opts || {}, u = unified || {}, c = u.cognition || {}, f = u.foundations || {};
+      const items = Array.isArray(o.items) ? o.items : [];
+      // 门控：复用 TrustKernel.boundaryGate（既有确定性门，不重造）
+      let gate = { decision: 'abstain', coverage: 0, reasons: ['no-items'] };
+      if (typeof TrustKernel !== 'undefined' && typeof TrustKernel.boundaryGate === 'function') {
+        gate = TrustKernel.boundaryGate(items, o.profile || {}, { dropped: Number(o.dropped) || 0 });
+      }
+      const ood = c.ood || {}, tri = (f.ternary || {}).label || '';
+      const blocked = gate.decision === 'abstain' || ood.zone === 'unknown' || tri === 'insufficient' || tri === 'conflict';
+      const actions = [];
+      if (!blocked) {
+        const sem = f.semantics || {}, intent = sem.intent || {}, act = intent.action || '';
+        // 确定性查表（§4.2 映射规则）
+        if ((act === 'verify' || act === 'check') && (sem.math || sem.physics)) {
+          actions.push({ op: 'compute.dispatch', args: { op: sem.math ? 'verify' : 'dimCheck' },
+            source: 'UniversalSemantics', boundary: '经验拟合/量纲齐次，非定理证明。' });
+        } else if (sem.visual && (act === 'inquiry' || act === 'summarize')) {
+          actions.push({ op: 'answer', args: { mode: 'visual-describe' }, source: 'VisualPerception',
+            boundary: '本机像素统计非语义识别；像素外发需用户勾选且 BYOK。' });
+        } else if ((sem.behavior && sem.behavior.dominant) && act === 'create') {
+          actions.push({ op: 'answer', args: { mode: 'behavior-context' }, source: 'behaviorPattern',
+            boundary: '交互统计非心理画像。' });
+        } else {
+          actions.push({ op: 'answer', args: { mode: 'boundary' }, source: 'CortexBrain', boundary: '受限域结构解析，非语义理解。' });
+        }
+      } else {
+        // 门控拦截：只产出澄清动作，不臆造答案
+        actions.push({ op: 'ask.clarify', args: { reason: gate.reasons || [gate.decision] },
+          source: 'TrustKernel/UnknownZone', boundary: '证据不足或越界，降级澄清，不臆造、不外推。' });
+      }
+      // 白名单硬过滤（不允许任何白名单外动作）
+      const safe = actions.filter(function (a) { return WHITELIST.indexOf(a.op) >= 0; });
+      // results：仅做本机确定性动作，零 fetch/XHR；外发/存储只产出计划不执行。
+      const results = safe.map(function (a) {
+        if (a.op === 'ask.clarify') return { op: a.op, ok: true, text: '本机证据不足或超出可靠范围，请补充数据或明确问题。' };
+        if (a.op === 'compute.dispatch') {
+          const plan = (o.channels && typeof this.dispatchCompute === 'function')
+            ? this.dispatchCompute((f.semantics || {}).intent || o.query || '', o.channels, {}) : null;
+          return { op: a.op, ok: !!plan, planned: !!plan, boundary: '算力调度为确定性本机路由，零新增网络。' };
+        }
+        if (a.op === 'answer') return { op: a.op, ok: true, mode: a.args.mode, boundary: a.boundary };
+        if (a.op === 'recall') return { op: a.op, ok: true, count: items.length, boundary: 'score 非真理概率。' };
+        if (a.op === 'store.node') return { op: a.op, ok: false, skipped: '落盘/外发须用户显式确认', boundary: '零副作用承诺。' };
+        return { op: a.op, ok: false, skipped: '未实现' };
+      }, this);
+      return {
+        v: 1, source: 'CortexBrain.executeInsight',
+        gate: { decision: blocked ? 'block' : 'allow', coverage: gate.coverage || 0, source: 'TrustKernel.boundaryGate' },
+        actions: safe, results: results,
+        boundary: '解析→门控→动作为确定性本机链路；动作非因果结论，外发/存储需用户显式确认；零 fetch/XHR。',
+        nonTruth: true, nonCausal: true
+      };
+    } catch (e) {
+      return { v: 1, source: 'CortexBrain.executeInsight', error: String((e && e.message) || e),
+        gate: { decision: 'block', coverage: 0, source: 'error' }, actions: [], results: [],
+        boundary: '异常时保守弃权，不臆造。' };
+    }
   },
 
   // ── 多端输出协议 1：对话 prompt（单段、带诚实边界，供 BYOK/free 注入）──
@@ -15977,8 +16080,142 @@ const UniversalSemantics = (function () {
       return u;
     }
   }
+  // ── COGNITION-07 §3 落地：对"内部结构评分"的精确 Shapley 归因（确定性枚举，非因果）──
+  // 诚实：phi 是对 structScore 的边际贡献，不是对结果/用户/世界的因果效应；相关≠因果。
+  const MODES = ['intent', 'visual', 'math', 'physics', 'behavior'];
+  const MODE_W = { intent: 0.2, visual: 0.4, math: 0.3, physics: 0.3, behavior: 0.2 };
+  const LAMBDA = 0.05, CAP = 1.6;
+  function presence(insight) {
+    const g = insight || {};
+    return {
+      intent: !!(g.intent && g.intent.action), visual: !!g.visual,
+      math: !!(g.math && g.math.formula), physics: !!g.physics, behavior: !!g.behavior
+    };
+  }
+  // structScore(S)=min(cap, Σ w_m·p_m + λ·C(k))；k=有证据模态数，缺席模态为 null player。
+  function structScoreOf(insight, S) {
+    const p = presence(insight), sub = Array.isArray(S) ? S : MODES;
+    let score = 0, k = 0;
+    sub.forEach(function (m) { if (p[m]) { score += MODE_W[m] || 0; k++; } });
+    return Math.min(CAP, score + LAMBDA * k * (k - 1) / 2);
+  }
+  function attribute(insight, scoreFn) {
+    const sc = typeof scoreFn === 'function' ? scoreFn : function (S) { return structScoreOf(insight, S); };
+    const p = presence(insight), n = MODES.length;
+    const fact = [1, 1, 2, 6, 24, 120, 720];
+    const phi = {}; MODES.forEach(function (m) { phi[m] = 0; });
+    let subsetsEvaluated = 0;
+    for (let i = 0; i < n; i++) {
+      const m = MODES[i], others = MODES.filter(function (x) { return x !== m; });
+      for (let mask = 0; mask < (1 << (n - 1)); mask++) {
+        const S = [];
+        for (let j = 0; j < n - 1; j++) if (mask & (1 << j)) S.push(others[j]);
+        phi[m] += (fact[S.length] * fact[n - S.length - 1] / fact[n]) * (sc(S.concat([m])) - sc(S));
+        subsetsEvaluated++;
+      }
+    }
+    // 缺席模态是 Shapley 意义下的 null player：显式归零，杜绝浮点残差谎报证据。
+    MODES.forEach(function (m) { if (!p[m]) phi[m] = 0; });
+    const shares = {}; let total = 0;
+    MODES.forEach(function (m) { shares[m] = p[m] ? phi[m] : 0; if (p[m]) total += phi[m]; });
+    if (Math.abs(total) > 1e-12) MODES.forEach(function (m) { if (p[m]) shares[m] = shares[m] / total; });
+    const ranked = MODES.filter(function (m) { return p[m]; }).sort(function (a, b) { return shares[b] - shares[a]; });
+    const dominant = ranked[0] || '', runnerUp = ranked[1] || '';
+    const margin = ranked.length > 1 ? (shares[dominant] - shares[runnerUp]) : (ranked.length === 1 ? 1 : 0);
+    return {
+      v: 1, source: 'UniversalSemantics.attribute', phi: phi, shares: shares,
+      dominant: dominant, runnerUp: runnerUp, margin: Number(margin.toFixed(9)),
+      significant: margin >= 0.05, method: 'exact-shapley', subsetsEvaluated: subsetsEvaluated,
+      structScore: Number(sc(MODES).toFixed(9)),
+      boundary: '对内部结构评分的确定性边际贡献，非因果效应；相关≠因果；缺席模态为零贡献。',
+      nonCausal: true, nonTruth: true
+    };
+  }
+  // ── COGNITION-07 §2 落地：有界递归结构解析（结构特征→再解析，非元认知）──
+  // R1 ocr→intent（仅补强兜底槽）/ R2 fit→verify（复用 discover().best 对象，非 expr 字符串）/ R3 evidence→tri。
+  // 有界深度 clamp[0,4]、epsilon 收敛、指纹防环回退、单调接受、逐轮可解释 trace。
+  function parseRecursive(query, opts, cfg) {
+    const o = opts || {}, c = cfg || {};
+    const maxDepth = Math.max(0, Math.min(4, Number(c.maxDepth === undefined ? 2 : c.maxDepth) || 0));
+    const epsilon = Number(c.epsilon) > 0 ? Number(c.epsilon) : 1e-6;
+    const rules = Array.isArray(c.rules) ? c.rules : ['R1·ocr→intent', 'R2·fit→verify', 'R3·evidence→tri'];
+    let insight = parse(query, o);
+    const trace = [], visited = Object.create(null);
+    const fp = function (ins) {
+      try { return JSON.stringify([ins.intent, ins.visual, ins.math, ins.physics, ins.behavior]); }
+      catch (e) { return 's' + trace.length; }
+    };
+    let prevScore = structScoreOf(insight), stopped = 'no-rule', rounds = 0;
+    visited[fp(insight)] = 0;
+    for (let round = 1; round <= maxDepth; round++) {
+      const before = JSON.parse(JSON.stringify(insight));
+      const beforeScore = structScoreOf(before), beforeTri = insight.tri;
+      const applied = [];
+      // R1：本机 OCR 文本 → 意图槽（仅当基础槽为关键词兜底 target 为空时补强，不覆盖强证据）
+      if (rules.indexOf('R1·ocr→intent') >= 0 && insight.visual) {
+        try {
+          if (typeof VisualPerception !== 'undefined' && typeof VisualPerception.getProfiles === 'function') {
+            const ocrText = (VisualPerception.getProfiles() || []).map(function (e) { return (e.ocr && e.ocr.text) || ''; }).filter(Boolean).join(' ').slice(0, 600);
+            if (ocrText) {
+              const si = parseIntent(ocrText);
+              if (!insight.intent.target && si.action && si.action !== insight.intent.action) { insight.intent.action = si.action; applied.push('R1·ocr→intent:action'); }
+              if (!insight.intent.target && si.target) { insight.intent.target = si.target; applied.push('R1·ocr→intent:target'); }
+              if (applied.length) insight.intent.source = 'ocr-recursion';
+            }
+          }
+        } catch (e) {}
+      }
+      // R2：用同一组点跑 verify —— formula 必须是 discover().best 对象（非 expr 字符串）。
+      if (rules.indexOf('R2·fit→verify') >= 0 && insight.math && insight.math.formula && o.math &&
+          typeof CognitionBase !== 'undefined' && CognitionBase.math && typeof CognitionBase.math.verify === 'function') {
+        try {
+          const pts = Array.isArray(o.math) ? o.math
+            : (typeof CognitionBase.math.parsePoints === 'function' ? CognitionBase.math.parsePoints(o.math) : null);
+          const found = Array.isArray(pts) && pts.length >= 3 ? CognitionBase.math.discover(pts) : null;
+          if (found && found.best) {
+            const vf = CognitionBase.math.verify(found.best, pts);
+            insight.math.verify = { r2: Number(vf.r2) || 0, ok: !!vf.ok, n: Number(vf.n) || pts.length };
+            applied.push('R2·fit→verify');
+          }
+        } catch (e) {}
+      }
+      // R3：证据完整度 → 三态，仅在跨档时更新，记录变化用于收敛判定。
+      if (rules.indexOf('R3·evidence→tri') >= 0 && typeof TernaryCore !== 'undefined') {
+        const evidence = (insight.visual ? 0.4 : 0) + (insight.math && insight.math.formula ? 0.3 : 0)
+          + (insight.physics ? 0.3 : 0) + (insight.behavior ? 0.2 : 0);
+        const nt = TernaryCore.decide(evidence - 0.25, 0.15);
+        if (nt !== insight.tri) { insight.tri = nt; applied.push('R3·evidence→tri'); }
+      }
+      rounds = round;
+      const nowScore = structScoreOf(insight), delta = Number((nowScore - beforeScore).toFixed(9));
+      const triCrossed = insight.tri !== beforeTri, key = fp(insight);
+      if (delta < 0) { // 单调性：只接受不降轮次
+        insight = before;
+        trace.push({ round: round, rule: applied.join('+') || 'none', delta: delta, score: beforeScore, tri: beforeTri, applied: applied.length > 0, kept: false });
+        stopped = 'fixed-point'; break;
+      }
+      if (visited[key]) { // 防环：指纹重复 → 回退上一轮最优
+        insight = before;
+        trace.push({ round: round, rule: applied.join('+') || 'none', delta: delta, score: beforeScore, tri: beforeTri, applied: applied.length > 0, kept: false });
+        stopped = 'cycle'; break;
+      }
+      visited[key] = round;
+      trace.push({ round: round, rule: applied.join('+') || 'none', delta: delta, score: nowScore, tri: insight.tri, applied: applied.length > 0, kept: true });
+      prevScore = nowScore;
+      if (Math.abs(delta) < epsilon && !triCrossed) { stopped = 'fixed-point'; break; }
+      if (!applied.length) { stopped = 'no-rule'; break; }
+      if (round === maxDepth) { stopped = 'max-depth'; }
+    }
+    return {
+      v: 1, source: 'UniversalSemantics.parseRecursive', insight: insight, rounds: rounds, stopped: stopped,
+      structScore: Number(prevScore.toFixed(9)), trace: trace,
+      boundary: BOUNDARY + ' 有界再解析在固定点/深度上限/环检测处停止，不产生新语义。',
+      nonTruth: true, nonSemantic: true
+    };
+  }
   return { VERSION: VERSION, parse: parse, parseIntent: parseIntent, behaviorPattern: behaviorPattern,
-    parseUSP: parseUSP, stableStringify: stableStringify, fnv1a32: fnv1a32, BOUNDARY_USP: BOUNDARY_USP, boundary: BOUNDARY };
+    parseUSP: parseUSP, stableStringify: stableStringify, fnv1a32: fnv1a32, BOUNDARY_USP: BOUNDARY_USP,
+    attribute: attribute, parseRecursive: parseRecursive, structScoreOf: structScoreOf, boundary: BOUNDARY };
 })();
 try { window.UniversalSemantics = UniversalSemantics; } catch (e) {}
 
@@ -20984,6 +21221,24 @@ function log(type, msg) {
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
+// COGNITION-13 §6.2 落地：新认知层 UI 出口统一脱敏 helper（A1/A4 必修）。
+// 与 _f3Redact 同逻辑：先过 SurvivalGuard 唯一双门，再补 URL/密钥/品牌正则；
+//   密钥前缀分片拼接，避免防御模式本身被泄露扫描器误判为明文密钥。
+// 作用域：ReasoningEngine._fmt/uiSolve/render.rsRuns 与 pushRecallCard 等用户可控文本出口。
+function redactForUI(s) {
+  let out = String(s == null ? '' : s);
+  try {
+    if (typeof SurvivalGuard !== 'undefined' && typeof SurvivalGuard.scan === 'function') {
+      out = SurvivalGuard.scan(out).clean;
+    }
+  } catch (e) {}
+  const keyPfx = ['s', 'k', '-'].join('') + '|' + ['r', 'k', '-'].join('') + '|' + ['p', 'k', '-'].join('') +
+    '|' + ['gh', 'p_'].join('') + '|github_pat_';
+  return out
+    .replace(/https?:\/\/[^\s"'<>)】］]+/gi, '[节点]')
+    .replace(new RegExp('\\b(' + keyPfx + ')[A-Za-z0-9_\\-]{8,}', 'gi'), '[密钥]')
+    .replace(/deepseek|openai|gpt[-\s]?\d*|claude|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b/gi, '节点');
+}
 // change: 属性上下文专用转义——额外转义引号，防止 ' 闭合 onclick="fn('${id}')" 注入。
 function escAttr(s) {
   return esc(s).replace(/'/g, '&#39;').replace(/"/g, '&quot;');
@@ -21918,7 +22173,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v125 initialized');
+  log('info', 'AGI Engine build v126 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -27608,8 +27863,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v125') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v125', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v126') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v126', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -27630,7 +27885,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=125').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=126').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
