@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v138
+    AGI Engine · build v139
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v138</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v139</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -4546,6 +4546,18 @@ var qrcode = function() {
         <div class="card-title" data-i18n="id_ver_head">版本历史 · 可回滚</div>
         <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;" data-i18n="id_ver_note">每次保存生成一个快照（最多 20 个）。回滚只覆盖当前档案，旧版本仍保留。全部存本机。</div>
         <div id="idVersionList"></div>
+      </div>
+
+      <!-- 第139轮·09号第四项：跨会话画像视图（默认关/只读聚合/用户可控） -->
+      <div class="card">
+        <div class="card-title" data-bi="◇ 跨会话画像视图（默认关 · 只读）|◇ Cross-session profile view (off by default · read-only)">◇ 跨会话画像视图（默认关 · 只读）</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="只聚合你本机已有的身份档案 / 记忆分类 / 文体指纹 / 事实节点，每条标注来源、首见、近见、数量与版本。不新建画像存储、不注入对话、不后台建模——你点「生成快照」才在内存里生成一次。它不是 AI 对你的画像、不含生物特征。|Only aggregates what already exists on your device — identity files / memory categories / stylometry / fact nodes — each tagged with source, first-seen, last-seen, count and version. No new profile store, no chat injection, no background modeling — generated in memory only when you click Generate. Not an AI profile of you, no biometric data.">只聚合你本机已有的身份档案 / 记忆分类 / 文体指纹 / 事实节点，每条标注来源、首见、近见、数量与版本。<strong>不新建画像存储、不注入对话、不后台建模</strong>——你点"生成快照"才在内存里生成一次。它不是 AI 对你的画像、不含生物特征。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px;">
+          <button class="btn btn-secondary btn-sm" onclick="uiProfileSnapshot()" data-bi="▤ 生成快照（只读）|▤ Generate snapshot (read-only)">▤ 生成快照（只读）</button>
+          <button class="btn btn-secondary btn-sm" onclick="uiProfileExport()" data-bi="⬇ 导出快照|⬇ Export snapshot">⬇ 导出快照</button>
+        </div>
+        <div id="idProfileResult" style="font-size:11.5px;line-height:1.7;"></div>
+        <div style="font-size:10.5px;color:var(--amb);line-height:1.6;margin-top:7px;" data-bi="删除画像信号请到「三类人格档案」点删除身份数据、到「记忆与治理」点统一擦除；本视图不持有独立存储，无单独删除项。|To erase profile signals, delete identity files in the files card and use unified erasure in the memory-governance panel. This view holds no separate store and has no standalone delete.">删除画像信号请到"三类人格档案"点删除身份数据、到"记忆与治理"点统一擦除；本视图不持有独立存储。</div>
       </div>
 
       <div class="card">
@@ -23499,7 +23511,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v138 initialized');
+  log('info', 'AGI Engine build v139 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -27297,6 +27309,147 @@ function idWipeLayer() {
   GAME.identityLayer = { soul:'', identity:'', user:'', versions:[], fpInject:false, hbInject:false, lastInteraction:0, fingerprint:null };
   saveGame(); idRenderAll(); idSetMsg(idT('id_wiped'), true);
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 第139轮 · 09号第四项：跨会话画像视图 ProfileView（默认关 · 只读聚合 · 用户可控）
+// 根因（09-memory#3）：画像信号散落在身份层/分类记忆/文体指纹/HyperPool事实节点，
+//   无"来源可溯/版本演化/用户可见可控"的统一视图。本视图只【聚合本机已有数据】，
+//   不新建画像存储、不注入对话主链、不后台建模——避免"被建模"观感。
+// 隐私护栏：默认不生成（须显式点），只读，可导出，擦除联动已有 idWipeLayer/MemoryErasure。
+// ═══════════════════════════════════════════════════════════════════════════
+const ProfileView = (function () {
+  const SCHEMA = 'agi-profile-view/1';
+  const _t = function (v) { const n = Date.parse(v); return isNaN(n) ? 0 : n; };
+  const _redact = function (s) {
+    return (typeof redactForUI === 'function') ? redactForUI(s) : String(s == null ? '' : s);
+  };
+  // 只读快照：聚合四类已有信号。每条带 source/label/firstSeen/lastSeen/count/version。
+  // 只输出元数据与分类，不输出可反推的完整原文（正文摘要已脱敏且截断）。
+  function snapshot() {
+    try {
+      if (typeof GAME === 'undefined') return { ok:false, error:'no-game' };
+      const items = [];
+      const L = (typeof idLayer === 'function') ? idLayer() : (GAME.identityLayer || {});
+      const CATS = (typeof CAT_LABELS !== 'undefined') ? CAT_LABELS : {};
+      // 1) 身份层档案：三类本地文件，带版本数 + 最后交互时间
+      const files = ['soul','identity','user'].filter(function (k) { return String(L[k] || '').trim(); });
+      if (files.length) {
+        items.push({ source:'identityLayer', label:files.join('/'),
+          firstSeen: (L.versions && L.versions.length) ? String(L.versions[L.versions.length - 1].ts || '').slice(0,19) : '',
+          lastSeen: L.lastInteraction ? new Date(L.lastInteraction).toISOString().slice(0,19) : '',
+          count: files.length, version: (L.versions && L.versions.length) || 0,
+          note:'本地身份档案（非数字人/非生物特征）' });
+      }
+      // 2) 文体指纹：只记生成时间与样本数，不记 n-gram 内容（避免反推原文）
+      if (L.fingerprint && typeof L.fingerprint === 'object') {
+        items.push({ source:'stylometry', label:'local-stylometry-v1',
+          firstSeen: String(L.fingerprint.computedAt || '').slice(0,19),
+          lastSeen: String(L.fingerprint.computedAt || '').slice(0,19),
+          count: Math.max(0, Number(L.fingerprint.samples) || 0), version: 1,
+          note:'字符 n-gram 统计，非语义/非人格真伪' });
+      }
+      // 3) 记忆分类聚合：按 CAT_LABELS 分组，取每组 first/last time
+      const mems = Array.isArray(GAME.memories) ? GAME.memories.filter(function (m) { return m && !m.deleted && m.content; }) : [];
+      if (mems.length) {
+        const byCat = {};
+        mems.forEach(function (m) {
+          const c = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content) : 'general');
+          const t = _t(m.time || m.updatedAt);
+          if (!byCat[c]) byCat[c] = { n:0, min:0, max:0 };
+          const g = byCat[c]; g.n++;
+          if (t) { g.min = g.min ? Math.min(g.min, t) : t; g.max = Math.max(g.max, t); }
+        });
+        Object.keys(byCat).forEach(function (c) {
+          const g = byCat[c];
+          items.push({ source:'memory', label:(CATS[c] || c),
+            firstSeen: g.min ? new Date(g.min).toISOString().slice(0,19) : '',
+            lastSeen: g.max ? new Date(g.max).toISOString().slice(0,19) : '',
+            count: g.n, version: 0,
+            note:'本机记忆分类计数，不含正文' });
+        });
+      }
+      // 4) HyperPool 事实节点：按 kind 聚合权重/数量，不输出 body
+      try {
+        if (typeof HyperPool !== 'undefined' && HyperPool.load) {
+          const p = HyperPool.load();
+          if (p && p.functions) {
+            const byKind = {};
+            Object.keys(p.functions).forEach(function (id) {
+              const f = p.functions[id]; if (!f) return;
+              const k = String(f.kind || 'fact');
+              if (!byKind[k]) byKind[k] = { n:0, w:0, t:0 };
+              const g = byKind[k]; g.n++; g.w += Math.max(0, Number(f.w) || 0);
+              if (Number(f.t)) g.t = g.t ? Math.max(g.t, Number(f.t)) : Number(f.t);
+            });
+            Object.keys(byKind).forEach(function (k) {
+              const g = byKind[k];
+              items.push({ source:'hyperpool', label:k,
+                firstSeen:'', lastSeen: g.t ? new Date(g.t).toISOString().slice(0,19) : '',
+                count: g.n, version: 0,
+                weightSum: +g.w.toFixed(2), note:'事实节点计数（权重为内部排序值非真理概率）' });
+            });
+          }
+        }
+      } catch (e) {}
+      return {
+        ok:true, schema:SCHEMA, generatedAt:new Date().toISOString(),
+        defaultOff:true, injectedToChat:false,
+        count: items.length, items: items,
+        note:'只读聚合本机已有信号，非 AI 对你的画像、不含生物特征、不注入对话、不后台建模。删除请到身份层/记忆治理面板显式操作。'
+      };
+    } catch (e) { return { ok:false, error:String(e && e.message || 'error') }; }
+  }
+  function exportSnapshot() {
+    const s = snapshot();
+    if (!s.ok) return false;
+    try {
+      const blob = new Blob([JSON.stringify(s, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'profile-view-' + Date.now() + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+  // 擦除联动：只调用既有擦除入口，不新建删除逻辑。返回各入口是否存在。
+  function eraseTargets() {
+    return {
+      identityLayer: typeof idWipeLayer === 'function',
+      allMemory: typeof MemoryErasure !== 'undefined' && typeof MemoryErasure.wipe === 'function',
+      note:'请在身份层面板点「删除全部身份数据」、在记忆治理面板点「统一擦除全部」；本视图不持有独立存储。'
+    };
+  }
+  return { snapshot:snapshot, exportSnapshot:exportSnapshot, eraseTargets:eraseTargets, SCHEMA:SCHEMA };
+})();
+function uiProfileSnapshot() {
+  const box = document.getElementById('idProfileResult'); if (!box) return;
+  const s = ProfileView.snapshot();
+  if (!s.ok) { box.innerHTML = '<span style="color:var(--amb);">' + esc(profileRedact(s.error || 'invalid')) + '</span>'; return; }
+  const srcLabel = { identityLayer:'身份档案', stylometry:'文体指纹', memory:'记忆分类', hyperpool:'事实节点' };
+  const rows = s.items.map(function (it) {
+    const sl = srcLabel[it.source] || it.source;
+    const span = (it.firstSeen || it.lastSeen)
+      ? (String(it.firstSeen || '—').slice(0,10) + ' → ' + String(it.lastSeen || '—').slice(0,10)) : '—';
+    return '<div style="padding:5px 0;border-bottom:1px solid var(--border);">' +
+      '<b style="color:var(--acc);">' + esc(sl) + '</b> · ' + esc(profileRedact(it.label)) +
+      ' · ' + it.count + ' 条' + (it.version ? ' · v' + it.version : '') +
+      (it.weightSum != null ? ' · 权重和 ' + it.weightSum : '') +
+      '<br><span style="color:var(--muted);font-size:10.5px;">来源 ' + esc(it.source) + ' · ' + esc(span) + ' · ' + esc(profileRedact(it.note || '')) + '</span></div>';
+  }).join('');
+  box.innerHTML = '<div style="color:var(--grn);">✓ 只读快照已生成（内存，未持久化）· ' + s.count +
+    ' 类信号 · ' + esc(String(s.generatedAt).slice(0,19).replace('T',' ')) +
+    ' · 默认关/未注入对话</div>' +
+    (rows || '<div style="color:var(--muted);">暂无可聚合的画像信号。</div>') +
+    '<div style="color:var(--muted);font-size:10.5px;margin-top:6px;">' + esc(s.note) + '</div>';
+}
+function uiProfileExport() {
+  const box = document.getElementById('idProfileResult');
+  const ok = ProfileView.exportSnapshot();
+  if (box && !ok) box.innerHTML = '<span style="color:var(--amb);">快照生成失败，无法导出。</span>';
+}
+function profileRedact(s) { return (typeof redactForUI === 'function') ? redactForUI(s) : String(s == null ? '' : s); }
+
 // ── 人格一致性：文体计量学风格指纹（字符 n-gram + 功能词 + 平均句长），纯本地无 LLM ──
 const ID_STOP_ZH = ['的','了','是','我','你','他','在','和','就','都','而','及','与','也','这','那','有','不','人','一个','我们','可以','什么','怎么'];
 const ID_STOP_EN = ['the','a','an','is','are','i','you','we','it','to','of','and','in','that','for','on','with','this','be','have'];
@@ -29221,8 +29374,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v138') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v138', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v139') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v139', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29243,7 +29396,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=138').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=139').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
