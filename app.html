@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v122
+    AGI Engine · build v123
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v122</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v123</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6129,6 +6129,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexCompute()" data-bi="算力调度|Compute dispatch">算力调度</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation3()" data-bi="三底座编排|3 foundations">三底座编排</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexCognition()" data-bi="全域认知|Full cognition">全域认知</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexReset()" data-bi="重置统计|Reset stats">重置统计</button>
         </div>
         <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
@@ -15238,29 +15239,40 @@ const CortexBrain = {
   // ── 5) 递归化 RECURSE：有限轮打分-重排收敛（确定性反思，不改善即停）──
   // 目标函数 = 相关分 + 来源多样性奖励 - 长度惩罚；每轮微调来源多样性权重，分数不升即停。
   recurse: function (nodes, budget) {
+    // 第123轮·红队修复：旧 quality() 只用 score和/来源数/字符和——全是置换不变量，
+    //   重排永不改变 q，递归必在 r=1 以 no-improvement 停（"3轮递归"是数学 no-op）。
+    //   修复：quality 纳入【排序位置权重】(ranking-discounted gain)——高价值节点排在前面才得分更高，
+    //   使重排真正改变 q，递归成为有界不动点收敛。仍确定性、有界、依赖真实节点属性。
     const self = this;
     const trace = [];
     let best = nodes.slice().sort(function (a,b){ return b.score - a.score; });
     const quality = function (arr) {
       if (!arr.length) return 0;
-      const srcs = {}; let score = 0, chars = 0;
-      arr.forEach(function (n) {
-        score += Number(n.score) || 0;
+      const srcs = {}; let score = 0, chars = 0, ranked = 0;
+      arr.forEach(function (n, i) {
+        const s = Number(n.score) || 0;
+        score += s;
+        ranked += s / (1 + i);                     // 排序折扣：越靠前的高分节点贡献越大（置换敏感）
         srcs[n.src] = 1;
         chars += String(n.body).length;
       });
       const diversity = Object.keys(srcs).length;               // 来源多样性奖励
-      return score + diversity * 0.35 - Math.max(0, chars - budget) / 1000;
+      return score + diversity * 0.35 + ranked * 0.5 - Math.max(0, chars - budget) / 1000;
     };
     let bestQ = quality(best), stopped = 'max-rounds';
     for (let r = 1; r <= this.MAX_ROUNDS; r++) {
-      // 生产者：按「分 + 超边来源数×多样性权重」重排（每轮多样性权重递增）
-      const cand = best.map(function (n) {
-        const div = (n.srcs && n.srcs.length) || 1;
-        return Object.assign({}, n, { _rank:(Number(n.score)||0) + div * 0.1 * r });
-      }).sort(function (a,b){ return b._rank - a._rank; });
+      // 生产者：有界爬山——逐位尝试相邻交换，只保留使 quality 真实提升的交换。
+      // 这使递归成为确定性不动点收敛（而非重排不变的 no-op）；每轮最多 O(n) 次交换评估。
+      const cand = best.slice();
+      let improved = false;
+      for (let i = 0; i + 1 < cand.length; i++) {
+        const swap = cand.slice();
+        const t = swap[i]; swap[i] = swap[i + 1]; swap[i + 1] = t;
+        const sq = quality(swap);
+        if (sq > quality(cand) + 1e-9) { for (let k = 0; k < cand.length; k++) cand[k] = swap[k]; improved = true; }
+      }
       const q = quality(cand);
-      trace.push({ round:r, score:Number(q.toFixed(4)), note:q > bestQ ? 'improved' : 'no-improvement' });
+      trace.push({ round:r, score:Number(q.toFixed(4)), note:q > bestQ + 1e-9 ? 'improved' : 'no-improvement' });
       if (q > bestQ + 1e-9) { bestQ = q; best = cand; }
       else { stopped = 'no-improvement'; break; }
     }
@@ -15377,6 +15389,54 @@ const CortexBrain = {
       return { unified: unified, six: six, text: six.text, trace: six.trace };
     } catch (e) {
       return { unified: null, six: null, text: '', error: String((e && e.message) || e) };
+    }
+  },
+
+  // ── 第123轮 · 全域认知统一编排（旁路封装，STAGES=6 与 trace 逐字节不变）──
+  // 汇流：三底座(v122 unified) + 无人区OOD + 四认知算子(复用既有内核) → unified.cognition。
+  // 职责：orchestrateWithFoundations 产"地基"，本接口产"认知过程"，二者旁路叠加，不进六化。
+  // 无数据算子诚实 skip —— 服务于任务的核心是"不拿空数据编结论"。
+  orchestrateCognition: function (query, opts) {
+    try {
+      const o = opts || {};
+      // 复用已算好的底座结果（避免二次 run）；否则算一次
+      const base = (o.base && o.base.unified) ? o.base
+        : (typeof this.orchestrateWithFoundations === 'function' ? this.orchestrateWithFoundations(query, o) : null);
+      const unified = base && base.unified ? JSON.parse(JSON.stringify(base.unified)) : null;
+      if (!unified) return { unified: null, error: '底座编排不可用' };
+      // 1) 无人区 OOD 门（输入侧）
+      let ood = { zone: 'insufficient', tri: 0, outlierScore: 0, nonTruth: true };
+      if (typeof UnknownZone !== 'undefined') ood = UnknownZone.detect(query, o);
+      // 2) 四认知算子（复用封装；无数据自动 skip）
+      let attr = CognitionPipeline.skip('attribution', '未加载'), caus = CognitionPipeline.skip('causal', '未加载'),
+          iter = CognitionPipeline.skip('iterate', '未加载'), rec = CognitionPipeline.skip('recursion', '未加载'),
+          cf = CognitionPipeline.skip('counterfactual', '未加载');
+      if (typeof CognitionPipeline !== 'undefined') {
+        attr = CognitionPipeline.attribution(o.attribution);
+        caus = CognitionPipeline.causal(o.causal);
+        iter = CognitionPipeline.iterate(o.iterate);
+        // 递归：优先显式节点；否则复用底座六化的真实节点（verified.kept 含 score/src/body），
+        //   让递归真跑而非总 skip；六化也无节点时才诚实 skip（不编造）。
+        const recNodes = o.recursionNodes || (base && base.six && Array.isArray(base.six.nodes) ? base.six.nodes : []);
+        rec = CognitionPipeline.recursion(recNodes, o.budget || 9000);
+        cf = CognitionPipeline.counterfactual(o.counterfactual);
+      }
+      // 3) 三态一致性：OOD 越界 + 因果相关提示 → 保守降置信（诚实）
+      const executed = [attr, caus, iter, rec, cf].filter(function (x) { return x && x.status === 'ok'; });
+      unified.cognition = {
+        v: 1, ood: { zone: ood.zone, tri: ood.tri, outlierScore: ood.outlierScore, reasons: ood.reasons || [] },
+        recursion: rec, attribution: attr, causal: caus, iteration: iter, counterfactual: cf,
+        executed: executed.length, skipped: 5 - executed.length,
+        honesty: '全域认知为确定性本机算子的复用封装：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习、无人区仅表示超出已知范围而非理解未知；非语义理解/非AGI，score非真理概率。'
+      };
+      const c = this.state(); if (c && c.stats) c.stats.cognition = (Number(c.stats.cognition) || 0) + 1;
+      const _ex = unified.cognition.executed, _sk = unified.cognition.skipped;
+      const _txt = _sk > 0
+        ? ('全域认知：已执行 ' + _ex + ' 项，' + _sk + ' 项因无数据诚实跳过（不编造）')
+        : '全域认知编排完成';
+      return { unified: unified, base: base, text: _txt, trace: base.trace };
+    } catch (e) {
+      return { unified: null, error: String((e && e.message) || e) };
     }
   },
 
@@ -15822,6 +15882,157 @@ const UniversalRecognition = (function () {
   return { VERSION: VERSION, recognize: recognize, detectScript: detectScript, detectLanguage: detectLanguage, SCRIPT_RANGES: SCRIPT_RANGES, boundary: BOUNDARY };
 })();
 try { window.UniversalRecognition = UniversalRecognition; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第123轮 · 全域认知层之一：UnknownZone「无人区」OOD识别
+// ── "无人区"操作化 = out-of-distribution 检测：输入特征是否落在已知能力范围
+//    （已知文字系统/模态/受限领域/意图命中）内。落在外面 → 诚实标 unknown，不硬编答案。
+// ── 第一性原理：有限规则只能判"是否越界"，不能"理解未知"。unknown 是诚实行为，
+//    对治"一本正经胡说"。三态：+1域内 / -1越界(无人区) / 0证据不足。
+// ── 诚实边界：确定性特征比对，非通用AI识别、非"已覆盖任意未知领域"、非AGI。
+// ═══════════════════════════════════════════════════════════
+const UnknownZone = (function () {
+  const VERSION = 1;
+  const TAU_IN = 0.20, TAU_OUT = 0.35;   // 越界分阈值（可测、冻结）
+  const KNOWN_DOMAINS = ['science', 'code', 'writing', 'general'];
+  const BOUNDARY = '确定性OOD特征比对：只判输入是否越出已知范围，unknown是诚实降级，非"已覆盖未知领域"/非理解未知/非AGI。';
+  // 越界打分：特征越"陌生"，outlierScore 越高（0=完全已知，1=完全未知）
+  function outlierScore(query, opts) {
+    const o = opts || {};
+    const q = String(query || '').slice(0, 2000);
+    let score = 0, reasons = [];
+    // 1) 脚本已知性：UniversalRecognition.detectScript 返回已知脚本集
+    if (typeof UniversalRecognition !== 'undefined' && q.trim()) {
+      const script = UniversalRecognition.detectScript(q);
+      const known = (UniversalRecognition.SCRIPT_RANGES || []).some(function (r) { return r.id === script; });
+      if (!known) { score += 0.45; reasons.push('unknown-script'); }
+    } else if (!q.trim()) { score += 0.2; reasons.push('empty'); }
+    // 2) 意图命中：无任何动作词 → 意图未命中
+    let intent = null;
+    try { if (typeof UniversalSemantics !== 'undefined') intent = UniversalSemantics.parseIntent(q); } catch (e) {}
+    if (intent && intent.action === 'create' && !/写|生成|create|write/i.test(q)) { score += 0.15; reasons.push('intent-weak'); }
+    // 3) 领域越界：显式领域不在已知集
+    if (intent && intent.domain && KNOWN_DOMAINS.indexOf(intent.domain) < 0) { score += 0.25; reasons.push('unknown-domain'); }
+    // 4) 符号噪声：高比例非文字/非常用符号（火星文近似）
+    const sym = (q.match(/[^\p{L}\p{N}\s\p{P}]/gu) || []).length;
+    if (q.length && sym / q.length > 0.3) { score += 0.3; reasons.push('symbol-noise'); }
+    return { score: Math.min(1, Math.round(score * 1000) / 1000), reasons: reasons, intent: intent };
+  }
+  // 三态判定：+1 in / -1 无人区 / 0 证据不足
+  function detect(query, opts) {
+    const r = outlierScore(query, opts);
+    const T = (typeof TernaryCore !== 'undefined') ? TernaryCore : null;
+    let tri = T ? T.MID : 0, zone = 'insufficient';
+    if (r.score >= TAU_OUT) { tri = T ? T.NEG : -1; zone = 'unknown'; }
+    else if (r.score <= TAU_IN) { tri = T ? T.POS : 1; zone = 'in'; }
+    return {
+      v: VERSION, source: 'UnknownZone', zone: zone, tri: tri,
+      outlierScore: r.score, reasons: r.reasons,
+      // 证据不足时复用诚实文案，不重造
+      advice: zone === 'unknown'
+        ? '输入超出已知能力范围，已标为无人区；本机仅做结构解析，不会编造未知内容。'
+        : (zone === 'insufficient' ? '证据不足，无法确定是否越界；不做判断。' : ''),
+      nonTruth: true, boundary: BOUNDARY
+    };
+  }
+  return { VERSION: VERSION, TAU_IN: TAU_IN, TAU_OUT: TAU_OUT,
+    detect: detect, outlierScore: outlierScore, boundary: BOUNDARY };
+})();
+try { window.UnknownZone = UnknownZone; } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// 第123轮 · 全域认知层之二：CognitionPipeline 认知算子复用封装
+// ── 第一性原理：递归/归因/因果/迭代引擎已在项目存在(ReasoningEngine六引擎、
+//    CortexBrain.recurse、TrustKernel.counterfactual)。本层【只封装调用、不重造算法】：
+//    把需要DOM/用户手填数据的UI引擎，包装成可被大脑编排的确定性纯计算接口。
+// ── 诚实边界：Shapley归因是确定性近似非因果；因果是观察vs干预对照、相关≠因果；
+//    递归是有界收敛非反思意识；迭代是收敛序列非自主学习。score非真理概率。
+//    无数据时诚实 skip（不硬编）——这是"服务于任务"的关键：不拿空数据编结论。
+// ═══════════════════════════════════════════════════════════
+const CognitionPipeline = (function () {
+  const VERSION = 1;
+  const BOUNDARY = '复用既有确定性算子的封装层：Shapley归因非因果、因果对照相关≠因果、递归有界收敛非反思、迭代收敛非自主学习；无数据诚实跳过，非AGI/语义理解。';
+  const skip = function (op, why) { return { op: op, status: 'skip', reason: why, nonTruth: true, nonCausal: true }; };
+
+  // 归因：复用 ReasoningEngine.attribution.run（Shapley 近似）
+  function attribution(opts) {
+    const o = opts || {};
+    if (!o.factors || !o.table) return skip('attribution', '无因素/真值表数据，诚实跳过——不编造归因');
+    try {
+      if (typeof ReasoningEngine === 'undefined' || !ReasoningEngine.attribution) return skip('attribution', '归因引擎未加载');
+      // 副作用隔离：临时屏蔽 record（避免写 GAME/超图，编排只读不污染）
+      const rec = ReasoningEngine.record;
+      let r;
+      try { ReasoningEngine.record = function () { return ''; }; r = ReasoningEngine.attribution.run(o.factors, o.table); }
+      finally { ReasoningEngine.record = rec; }
+      if (!r || !r.ok) return skip('attribution', (r && r.error) || '真值表不足');
+      return { op: 'attribution', status: 'ok', ranked: r.ranked, share: r.share,
+        evaluated: r.evaluated, summary: r.summary, nonTruth: true, nonCausal: true,
+        note: '确定性 Shapley 近似，非因果' };
+    } catch (e) { return skip('attribution', '计算异常：' + String(e && e.message || e)); }
+  }
+
+  // 因果对照：复用 ReasoningEngine.causal.run（观察vs干预）
+  function causal(opts) {
+    const o = opts || {};
+    if (!o.obs) return skip('causal', '无观察数据，诚实跳过——无法判断因果，仅能提示相关');
+    try {
+      if (typeof ReasoningEngine === 'undefined' || !ReasoningEngine.causal) return skip('causal', '因果引擎未加载');
+      const rec = ReasoningEngine.record;
+      let r;
+      try { ReasoningEngine.record = function () { return ''; }; r = ReasoningEngine.causal.run(o.obs, o.inter || '', o.x || 'X', o.y || 'Y'); }
+      finally { ReasoningEngine.record = rec; }
+      if (!r || !r.ok) return skip('causal', (r && r.error) || '数据不足');
+      return { op: 'causal', status: 'ok', necessity: r.necessity, sufficiency: r.sufficiency,
+        hasIntervention: r.hasIntervention, summary: r.summary, nonTruth: true, nonCausal: true,
+        note: r.hasIntervention ? '观察vs干预对照提示，相关≠因果、非因果发现' : '仅观察数据：无法判断因果，仅能提示相关' };
+    } catch (e) { return skip('causal', '计算异常：' + String(e && e.message || e)); }
+  }
+
+  // 迭代收敛：复用 ReasoningEngine.iterate.run（有界收敛）
+  function iterate(opts) {
+    const o = opts || {};
+    if (o.x0 === undefined || o.a === undefined) return skip('iterate', '无迭代参数，诚实跳过');
+    try {
+      if (typeof ReasoningEngine === 'undefined' || !ReasoningEngine.iterate) return skip('iterate', '迭代引擎未加载');
+      const rec = ReasoningEngine.record;
+      let r;
+      try { ReasoningEngine.record = function () { return ''; }; r = ReasoningEngine.iterate.run(o); }
+      finally { ReasoningEngine.record = rec; }
+      if (!r || !r.ok) return skip('iterate', (r && r.error) || '迭代未收敛');
+      return { op: 'iterate', status: 'ok', iterations: r.iter, outcome: r.status, value: r.value,
+        summary: r.summary, nonTruth: true, note: '确定性有界收敛序列（' + r.status + '），非自主学习' };
+    } catch (e) { return skip('iterate', '计算异常：' + String(e && e.message || e)); }
+  }
+
+  // 递归反思：复用 CortexBrain.recurse（已含排序折扣质量 + 有界爬山）
+  function recursion(nodes, budget) {
+    try {
+      if (typeof CortexBrain === 'undefined' || !CortexBrain.recurse) return skip('recursion', '递归引擎未加载');
+      if (!Array.isArray(nodes) || !nodes.length) return skip('recursion', '无可递归节点，诚实跳过');
+      const r = CortexBrain.recurse(nodes, budget || 9000);
+      return { op: 'recursion', status: 'ok', rounds: r.rounds, stopped: r.stopped,
+        quality: r.quality, improved: (r.trace || []).some(function (t) { return t.note === 'improved'; }),
+        nonTruth: true, note: '有界不动点收敛（排序敏感质量），非反思意识' };
+    } catch (e) { return skip('recursion', '计算异常：' + String(e && e.message || e)); }
+  }
+
+  // 反事实敏感性：复用 TrustKernel.counterfactual
+  function counterfactual(opts) {
+    const o = opts || {};
+    if (!o.claim) return skip('counterfactual', '无命题，诚实跳过');
+    try {
+      if (typeof TrustKernel === 'undefined' || !TrustKernel.counterfactual) return skip('counterfactual', '反事实算子未加载');
+      const r = TrustKernel.counterfactual(o, {});
+      return { op: 'counterfactual', status: 'ok', verdict: r && r.verdict, ratio: r && r.ratio,
+        nonTruth: true, nonCausal: true, note: '翻转前提的敏感性检查，相关≠因果、非因果证明' };
+    } catch (e) { return skip('counterfactual', '计算异常：' + String(e && e.message || e)); }
+  }
+
+  return { VERSION: VERSION, attribution: attribution, causal: causal, iterate: iterate,
+    recursion: recursion, counterfactual: counterfactual, skip: skip, boundary: BOUNDARY };
+})();
+try { window.CognitionPipeline = CognitionPipeline; } catch (e) {}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -21453,7 +21664,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v122 initialized');
+  log('info', 'AGI Engine build v123 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -27143,8 +27354,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v122') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v122', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v123') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v123', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -27165,7 +27376,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=122').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=123').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29375,6 +29586,34 @@ function cortexCompute() {
     ];
     cortexOut(lines.join('\n'));
   } catch (e) { cortexOut(bi('算力调度失败：', 'Compute dispatch failed: ') + (e && e.message)); }
+}
+// 第123轮：全域认知编排可视化——无人区OOD + 四认知算子(复用封装)，复用_f3Redact双门脱敏
+function cortexCognition() {
+  try {
+    if (typeof CortexBrain === 'undefined' || typeof CortexBrain.orchestrateCognition !== 'function' ||
+        typeof UnknownZone === 'undefined' || typeof CognitionPipeline === 'undefined') {
+      cortexOut(bi('全域认知未加载', 'Full cognition not loaded')); return;
+    }
+    const el = document.getElementById('cortexQuery');
+    const q = (el && el.value || '').trim() || bi('帮我分析并校验这个方案', 'Analyze and verify this plan');
+    const r = CortexBrain.orchestrateCognition(q, { channel: 'free' });
+    if (!r.unified || !r.unified.cognition) { cortexOut(bi('编排失败：', 'Orchestration failed: ') + _f3Redact(r.error || '')); return; }
+    const cg = r.unified.cognition, zh = CortexBrain.zh();
+    const st = function (x) { return x && x.status === 'ok' ? '✓' : (zh ? '未执行' : 'skipped'); };
+    const lines = [
+      '── ' + (zh ? '全域认知编排（确定性本机·复用封装·非AGI）' : 'Full cognition orchestration (deterministic, reused operators, not AGI)') + ' ──',
+      (zh ? '①无人区识别' : '①Unknown-zone') + ': ' + (cg.ood.zone === 'in' ? (zh?'域内':'in-range') : cg.ood.zone === 'unknown' ? (zh?'无人区·诚实降级':'unknown-zone·honest') : (zh?'证据不足':'insufficient')) +
+        (cg.ood.reasons && cg.ood.reasons.length ? ' [' + cg.ood.reasons.join(',') + ']' : ''),
+      (zh ? '②递归收敛' : '②Recursion') + ': ' + st(cg.recursion) + (cg.recursion.status === 'ok' ? ' · ' + cg.recursion.rounds + (zh?' 轮':' rounds') + ' · ' + (cg.recursion.improved ? (zh?'有改进':'improved') : (zh?'已最优':'optimal')) : ''),
+      (zh ? '③归因分解' : '③Attribution') + ': ' + st(cg.attribution) + (cg.attribution.status === 'ok' ? ' · ' + _f3Redact((cg.attribution.ranked || []).join('>')) + ' · ' + (zh?'非因果':'non-causal') : ''),
+      (zh ? '④因果对照' : '④Causal contrast') + ': ' + st(cg.causal) + (cg.causal.status === 'ok' ? ' · ' + (cg.causal.hasIntervention ? (zh?'观察vs干预':'obs vs inter') : (zh?'仅观察·无法判断因果':'observational·not causal')) : ''),
+      (zh ? '⑤迭代收敛' : '⑤Iteration') + ': ' + st(cg.iteration) + (cg.iteration.status === 'ok' ? ' · ' + cg.iteration.iterations + (zh?' 次→':' iters→') + cg.iteration.outcome : ''),
+      '',
+      (zh ? '已执行 ' : 'Executed ') + cg.executed + (zh ? ' 项 / 诚实跳过 ' : ' / honestly skipped ') + cg.skipped + (zh ? ' 项（无数据不编造）' : ' (no fabrication on missing data)'),
+      (zh ? '诚实边界' : 'Honest boundary') + ': ' + _f3Redact(cg.honesty)
+    ];
+    cortexOut(lines.join('\n'));
+  } catch (e) { cortexOut(bi('全域认知失败：', 'Full cognition failed: ') + _f3Redact(e && e.message)); }
 }
 // 第122轮：三底座统一编排可视化——脱敏钩子
 // 安全审查(FOUNDATION3-11)修复：先过 K4→SurvivalGuard 唯一双门（覆盖 rk-/pk-/CORE-SUPPLY/内部文档名

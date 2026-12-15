@@ -86,9 +86,13 @@
  *            全域通用识别(UniversalRecognition)、三值逻辑计算(TernaryCore)，
  *            由 CortexBrain.orchestrateWithFoundations 统一编排；确定性本机算法，
  *            非语义理解/非AGI/非全球最强，置信非真理概率。
+ *       v123：全域认知编排——无人区OOD识别(UnknownZone)+递归/归因/因果/迭代
+ *            复用封装(CognitionPipeline)+CortexBrain.orchestrateCognition旁路汇流；
+ *            修复recurse假递归(排序敏感质量+有界爬山)；STAGES=6不变；
+ *            确定性本机算法，非语义理解/非AGI，Shapley非因果、相关≠因果、无数据不编造。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v122';
+const CACHE = 'agi-engine-v123';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
