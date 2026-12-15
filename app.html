@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v137
+    AGI Engine · build v138
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v137</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v138</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -5051,12 +5051,15 @@ var qrcode = function() {
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="艾宾浩斯式几何衰减 w←w·exp(−Δt/τ)、召回命中强化、新节点对共现邻居共振。启发式权重更新，显式 tick 触发、无后台进程，不是生物遗忘。|Ebbinghaus-style geometric decay w←w·exp(−Δt/τ), reinforce on hit, resonance to co-occurring neighbors on new nodes. Heuristic weight updates, explicit tick, no background process — not biological forgetting.">艾宾浩斯式几何衰减 w←w·exp(−Δt/τ)、召回命中强化、新节点对共现邻居共振。启发式权重更新，显式 tick 触发、无后台进程，不是生物遗忘。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiDynamics()" data-bi="⏱ 运行遗忘 tick|⏱ Run decay tick">⏱ 运行遗忘 tick</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiDecayStatus()" data-bi="▤ 衰减轨迹|▤ Decay trace">▤ 衰减轨迹</button>
+                  <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiColdMemory()" data-bi="❄ 冷记忆预览|❄ Cold memory">❄ 冷记忆预览</button>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <input type="text" id="ckResonateText" class="demo-memory-input" style="flex:1;min-width:180px;" placeholder="输入新节点文本，看共现邻居共振" data-bi-ph="新节点文本|New node text">
                   <button class="btn btn-secondary btn-sm" onclick="CognitiveKernel.uiResonate()" data-bi="∼ 共振|∼ Resonate">∼ 共振</button>
                 </div>
                 <div id="ckDynamicsResult" style="font-size:11.5px;line-height:1.7;"></div>
+                <div style="font-size:10.5px;color:var(--amb);line-height:1.6;margin-top:6px;" data-bi="衰减轨迹只记 id/权重/年龄/半衰期，不含正文；权重是内部排序值非真理概率，非生物遗忘。冷记忆仅预览、不自动删除；删除须你在记忆治理面板显式确认。|Decay trace logs only id/weight/age/half-life, no body; weights are internal ranking values not truth probabilities, not biological forgetting. Cold memory is preview-only, never auto-deleted; deletion requires your explicit confirmation in the memory governance panel.">衰减轨迹只记 id/权重/年龄/半衰期，<strong>不含正文</strong>；权重是内部排序值非真理概率，非生物遗忘。冷记忆仅预览、不自动删除；删除须你在记忆治理面板显式确认。</div>
               </details>
 
               <details style="background:var(--bg);border-radius:9px;padding:11px;margin-bottom:9px;">
@@ -14552,6 +14555,10 @@ const CognitiveKernel = {
     ['emitted','injected','scanned','downgraded','dropped','reflects','ticks'].forEach(function (k) {
       if (typeof GAME.kernel.stats[k] !== 'number') GAME.kernel.stats[k] = 0;
     });
+    // 第138轮·09号：有界衰减轨迹日志（只存 id/权重/时间，不存正文）
+    // 注意：decayLog 本就是数组，只有【非数组】时才初始化——切勿在 isArray 为真时重置（会每次 ensure 清空）。
+    if (!Array.isArray(GAME.kernel.decayLog)) GAME.kernel.decayLog = [];
+    if (typeof GAME.kernel.lastTickAt !== 'number') GAME.kernel.lastTickAt = 0;
     return GAME.kernel;
   },
   _set: function (id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; },
@@ -14753,21 +14760,79 @@ const CognitiveKernel = {
 
   // ── K3 记忆动力学 ──
   K3: {
-    tick: function () {
+    MAX_DECAY_LOG: 40,
+    COLD_W: 0.11,          // 冷记忆阈值：衰减保底 0.1，接近保底视为冷
+    TICK_MIN_MS: 6 * 3600 * 1000, // 确定性 tick 最小间隔（半衰期 τ=72h 的 1/12）
+    // 第138轮·09号：确定性 tick 判据——基于 Date.now() 的真实时间间隔，
+    // 替代依赖累计调用次数的 ticks%every（非确定性时点）。无后台进程，仍显式调用。
+    due: function (now) {
       try {
-        const p = (typeof HyperPool !== 'undefined') ? HyperPool.load() : null;
+        const k = CognitiveKernel.ensure(); if (!k) return false;
+        const last = Number(k.lastTickAt) || 0;
+        return (Number(now || Date.now()) - last) >= CognitiveKernel.K3.TICK_MIN_MS;
+      } catch (e) { return false; }
+    },
+    tick: function (opts) {
+      try {
+        const o = opts || {}, p = (typeof HyperPool !== 'undefined') ? HyperPool.load() : null;
         if (!p || !p.functions) return { ok:false, error:'no-pool' };
-        const now = Date.now(); let decayed = 0;
+        const now = Number(o.now) || Date.now();
+        const tau = CognitiveKernel.TAU, halfLifeH = tau * Math.LN2 / 3600000;
+        let decayed = 0; const traces = [];
         Object.keys(p.functions).forEach(function (id) {
           const f = p.functions[id]; if (!f) return;
           const age = Math.max(0, now - (Number(f.t) || now));
           const baseW = Math.max(0, CognitiveKernel._num(f.w, 1));
-          const decayedW = baseW * Math.exp(-age / CognitiveKernel.TAU);
-          if (decayedW < baseW - 1e-6) { f.w = Math.max(0.1, decayedW); decayed++; }
+          const decayedW = baseW * Math.exp(-age / tau);
+          if (decayedW < baseW - 1e-6) {
+            const newW = Math.max(0.1, decayedW);
+            f.w = newW; decayed++;
+            // 轨迹只记 id/权重/年龄/半衰期，绝不记 body 正文
+            traces.push({ id: String(id).slice(0, 64), oldW: +baseW.toFixed(4), newW: +newW.toFixed(4),
+              ageH: +(age / 3600000).toFixed(2), halfLifeH: +halfLifeH.toFixed(2) });
+          }
         });
         if (typeof HyperPool.persist === 'function') HyperPool.persist();
-        const k = CognitiveKernel.ensure(); if (k) k.stats.ticks = (k.stats.ticks || 0) + 1;
-        return { ok:true, decayed: decayed, tauHours: CognitiveKernel.TAU / 3600000 };
+        const k = CognitiveKernel.ensure();
+        if (k) {
+          k.stats.ticks = (k.stats.ticks || 0) + 1;
+          k.lastTickAt = now;
+          if (!Array.isArray(k.decayLog)) k.decayLog = [];
+          traces.forEach(function (t) { k.decayLog.push(Object.assign({ at: now }, t)); });
+          if (k.decayLog.length > CognitiveKernel.K3.MAX_DECAY_LOG) {
+            k.decayLog = k.decayLog.slice(-CognitiveKernel.K3.MAX_DECAY_LOG);
+          }
+        }
+        return { ok:true, decayed: decayed, tauHours: tau / 3600000, halfLifeHours: +halfLifeH.toFixed(2),
+          traces: traces.slice(-12), traceCount: traces.length, logSize: k ? k.decayLog.length : 0 };
+      } catch (e) { return { ok:false, error:String(e && e.message || 'error') }; }
+    },
+    // 可观测：输出有界衰减轨迹（纯元数据，零正文）
+    decayStatus: function () {
+      try {
+        const k = CognitiveKernel.ensure();
+        const log = (k && Array.isArray(k.decayLog)) ? k.decayLog.slice() : [];
+        return { ok:true, count: log.length, cap: CognitiveKernel.K3.MAX_DECAY_LOG,
+          lastTickAt: (k && Number(k.lastTickAt)) || 0, due: CognitiveKernel.K3.due(),
+          halfLifeHours: +(CognitiveKernel.TAU * Math.LN2 / 3600000).toFixed(2),
+          entries: log.slice(-12) };
+      } catch (e) { return { ok:false, error:String(e && e.message || 'error') }; }
+    },
+    // 冷记忆预览：列出接近衰减保底的节点（只 id/权重/正文摘要），供"确认删除"联动擦除入口。
+    // 只预览，不自动删——删除须经用户显式确认并走既有 govHardForget / MemoryErasure。
+    coldMemory: function (limit) {
+      try {
+        const p = HyperPool.load(); if (!p || !p.functions) return { ok:false, error:'no-pool' };
+        const cold = [];
+        Object.keys(p.functions).forEach(function (id) {
+          const f = p.functions[id]; if (!f || CognitiveKernel._num(f.w, 1) > CognitiveKernel.K3.COLD_W) return;
+          cold.push({ id: String(id).slice(0, 64), w: +CognitiveKernel._num(f.w, 1).toFixed(4),
+            body: String(f.body || '').slice(0, 80), uses: Number(f.uses) || 0 });
+        });
+        cold.sort(function (a, b) { return a.w - b.w; });
+        const cap = Math.max(1, Math.min(50, Number(limit) || 20));
+        return { ok:true, threshold: CognitiveKernel.K3.COLD_W, count: cold.length, items: cold.slice(0, cap),
+          note: '仅为接近衰减保底的节点预览；非生物遗忘，删除须用户显式确认。' };
       } catch (e) { return { ok:false, error:String(e && e.message || 'error') }; }
     },
     reinforce: function (id, hit) {
@@ -14949,6 +15014,35 @@ Object.assign(CognitiveKernel, {
   uiDynamics: function () {
     const r = this.K3.tick();
     this._set('ckDynamicsResult', this._fmt(r)); this.render();
+  },
+  // 第138轮·09号：衰减轨迹 / 冷记忆预览的专出口——逐字段双门脱敏 + 转义（不含正文）
+  uiDecayStatus: function () {
+    const r = this.K3.decayStatus();
+    if (!r.ok) { this._set('ckDynamicsResult', '<span style="color:var(--amb);">' + esc(redactForUI(r.error || 'invalid')) + '</span>'); return; }
+    const head = '半衰期 ' + r.halfLifeHours + 'h · 轨迹 ' + r.count + '/' + r.cap +
+      ' · ' + (r.due ? '已到 tick 周期' : '未到 tick 周期') +
+      (r.lastTickAt ? ' · 上次 ' + new Date(r.lastTickAt).toLocaleString() : ' · 尚未 tick');
+    const rows = r.entries.map(function (e) {
+      return '<div style="font-size:10.5px;color:var(--muted);padding:2px 0;">' +
+        esc(redactForUI(String(e.id))) + ' · w ' + e.oldW + '→' + e.newW +
+        ' · age ' + e.ageH + 'h · 半衰期 ' + e.halfLifeH + 'h</div>';
+    }).join('');
+    this._set('ckDynamicsResult', '<b style="color:var(--acc);">' + esc(head) + '</b>' +
+      (rows || '<div style="color:var(--muted);font-size:10.5px;">暂无衰减轨迹（运行一次 tick 或等待真实时间流逝）。</div>'));
+    this.render();
+  },
+  uiColdMemory: function () {
+    const r = this.K3.coldMemory();
+    if (!r.ok) { this._set('ckDynamicsResult', '<span style="color:var(--amb);">' + esc(redactForUI(r.error || 'invalid')) + '</span>'); return; }
+    const head = '冷记忆（w≤' + r.threshold + '）共 ' + r.count + ' 条 · 仅预览不自动删除';
+    const rows = r.items.map(function (it) {
+      return '<div style="font-size:10.5px;color:var(--muted);padding:2px 0;">' +
+        esc(redactForUI(String(it.id))) + ' · w ' + it.w + ' · 用 ' + it.uses +
+        ' · ' + esc(redactForUI(it.body)) + '</div>';
+    }).join('');
+    this._set('ckDynamicsResult', '<b style="color:var(--acc);">' + esc(head) + '</b>' +
+      (rows || '<div style="color:var(--muted);font-size:10.5px;">暂无冷记忆。删除请到「记忆与治理」面板显式确认。</div>'));
+    this.render();
   },
   uiResonate: function () {
     const r = this.K3.resonate(this._v('ckResonateText'));
@@ -16618,14 +16712,15 @@ const CognitiveEvolution = (function () {
           if (CognitiveKernel.K3.reinforce(id, hit)) out.reinforced++;
         }
       });
-      // 周期性衰减：按 opts.tickEvery 控制频率，避免每次对话都全量 tick
-      const every = clampNum(o.tickEvery, 1, 1000, 12);
+      // 周期性衰减（第138轮）：改用基于 Date.now() 的确定性半衰期间隔判据，
+      // 替代 ticks%every（依赖累计调用次数、非确定性时点）；forceTick 仍可手动强制。
       const st = CognitiveKernel.ensure && CognitiveKernel.ensure();
-      const ticks = (st && Number((st.stats && st.stats.ticks) || 0)) || 0;
-      if (o.forceTick || (ticks % every === 0) || (st && (st.stats.calls || 0) % every === 0)) {
+      const due = (typeof CognitiveKernel.K3.due === 'function') && CognitiveKernel.K3.due();
+      if (o.forceTick || due) {
         if (typeof CognitiveKernel.K3.tick === 'function') {
           const tk = CognitiveKernel.K3.tick();
           out.decayed = (tk && tk.decayed) || 0;
+          out.decayTraces = (tk && tk.traceCount) || 0;
         }
       }
       if (st && st.stats) st.stats.calls = (st.stats.calls || 0) + 1;
@@ -23404,7 +23499,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v137 initialized');
+  log('info', 'AGI Engine build v138 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29126,8 +29221,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v137') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v137', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v138') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v138', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29148,7 +29243,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=137').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=138').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {

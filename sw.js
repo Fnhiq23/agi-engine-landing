@@ -106,9 +106,10 @@
      *       v135：收尾两项——(11号)新增brainUnifiedEvidence:把六化verified统一产物经双门+子串去重(跳过上方各源已注入正文)+预算封顶受控注入对话主链(免费/BYOK双通道),让统一大脑从透明度报表变成真影响模型输入的产能;零命中不编造(词面信号门);(D14)RelayHealth实测成功率滑窗(每通道近20次/全局50,sessionStorage本机),relayPickChannel的fallback按实测软排序、踩雷通道降权,零额外网络(只从真实对话成败学,不主动探测/不耗额度);order/preferId粘性分支不变。STAGES=6/三硬护栏/诚实锚点不变。
      *       v136：09号名实兑现——新增MemoryErasure跨存储统一擦除编排器,兑现OG「可验证擦除」承诺(此前govHardForget只移GAME.memories数组,HyperMem/HyperPool/LongContext分片/StoreX快照/身份层/AMP槽均未清且无回执,宣称>代码事实);逐层擦除18层(内存/7个localStorage数据key/7个StoreX快照/HyperPool/LongContext独立IDB/身份层)并汇总可导出JSON回执(各层归零证明+SHA256前16位哈希+时间戳+设备标签,零正文);主存档agi_game_v3刻意保留(会话/设置非记忆数据)仅清其中memories;逐层try-catch fail-safe/审计只留哈希/显式声明不在范围项(导出文件/浏览器缓存/SW缓存/会话历史)/纯本机零网络。STAGES=6/三硬护栏/不谎称AGI不变。
      *       v137：09号第二项——HyperMem恢复路径(修复「存了但跨会话接不上」断裂):新增HyperMem.load()从agi_hypermem_v1本地骨架恢复(校验v===1/bins结构/edges数组,坏JSON/坏版本/坏结构fail-closed返回null),只恢复术语/实体/风格指纹/骨架/超边,正文仍由relayArchive+LongContext管(origin与正文分离);长文续写任务(endless+seed)的session.mem优先load恢复,普通问答/仅有seed非endless仍newSession避免串味;Persist往返实测段数/术语/实体/超边全还原,recent清空。STAGES=6/三硬护栏/零网络/不谎称AGI不变。
+     *       v138：09号第三项——遗忘曲线可观测化+确定性tick:K3.tick输出逐条衰减轨迹(id/旧w/新w/age小时/半衰期,零正文)写有界decayLog(上限40);新增K3.due()基于Date.now()真实间隔(6h=Tau/12)判据替代ticks%every非确定性触发,forceTick仍手动强制;新增K3.decayStatus()/coldMemory()可观测入口(冷记忆仅预览不自动删,联动记忆治理显式确认);UI加衰减轨迹/冷记忆预览按钮。修复ensure()中isArray判断写反致每次ensure清空decayLog的真bug。STAGES=6/三硬护栏/零网络/不谎称AGI/非生物遗忘不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v137';
+const CACHE = 'agi-engine-v138';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
