@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v132
+    AGI Engine · build v133
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v132</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v133</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -12240,6 +12240,28 @@ const CognitionBase = {
       const r2 = self._r2(points, function (x) { return self.forward(formula, x); });
       return { ok: r2 >= 0.9, r2: r2, mape: cnt ? sape / cnt : NaN, n: points.length, residual: sse };
     },
+    // ── 第132轮·名实兑现：独立留出验证，消除"同批数据既拟合又验证"的同源循环。──
+    // 确定性切分（按原序列奇偶，可复现）：偶数索引拟合，奇数索引留出评估；不 shuffle、不随机。
+    // 阈值随样本量校准：小样本要求更严（防 4 点过拟合天然高 R²），大样本放宽到 0.85。
+    holdoutValidate: function (points, model) {
+      const self = this;
+      if (!Array.isArray(points) || points.length < 6) return { ok: false, verdict: 'insufficient', r2Holdout: NaN, nTrain: 0, nTest: 0, note: '样本不足（需≥6）无法留出验证' };
+      const train = points.filter(function (_, i) { return i % 2 === 0; });
+      const test = points.filter(function (_, i) { return i % 2 === 1; });
+      const f = self.fit(train, model || 'linear');
+      if (!f) return { ok: false, verdict: 'fit-failed', r2Holdout: NaN, nTrain: train.length, nTest: test.length, note: '训练集拟合失败，不虚构' };
+      const r2Holdout = self._r2(test, function (x) { return self.forward(f, x); });
+      let sape = 0, cnt = 0;
+      test.forEach(function (p) { const pred = self.forward(f, p[0]); if (isFinite(pred) && Math.abs(p[1]) > 1e-9) { sape += Math.abs((p[1] - pred) / p[1]); cnt++; } });
+      const mapeHoldout = cnt ? sape / cnt : NaN;
+      // 校准阈值：n 小 → 门槛高；n≥12 → 0.85。避免 4 选 1 过拟合被误判为 consistent。
+      const thr = test.length < 6 ? 0.95 : (test.length < 10 ? 0.90 : 0.85);
+      const ok = isFinite(r2Holdout) && r2Holdout >= thr;
+      return { ok: ok, verdict: ok ? 'consistent' : 'weak', model: model || 'linear',
+        r2Holdout: +r2Holdout.toFixed(4), mapeHoldout: isFinite(mapeHoldout) ? +mapeHoldout.toFixed(4) : null,
+        threshold: thr, nTrain: train.length, nTest: test.length,
+        note: '独立留出（奇偶切分），非同批重算；阈值随样本量校准' };
+    },
 
     // ── 第68轮：多变量关系拟合 ────────────────────────────────
     // 文本 → 多行样本：每行 "x1,x2,...,y"，最后一项为因变量 y；也支持 [[x1,x2,y],...]。
@@ -12485,8 +12507,20 @@ const CognitionBase = {
   // ── 引擎三：验证引擎（本机数据 × 外部数据 双交叉）──────────
   verify: {
     // 公式 × 双源数据 → 一致 / 冲突 / 弱一致 / 数据不足
-    cross: function (formula, internal, external) {
+    cross: function (formula, internal, external, opts) {
       const m = CognitionBase.math;
+      const o = opts || {};
+      // 第132轮·名实兑现：holdout 模式用独立留出消除同源循环；默认保留历史口径（兼容既有断言）。
+      if (o.holdout && o.model) {
+        const hi = m.holdoutValidate(internal, o.model), he = m.holdoutValidate(external, o.model);
+        let verdict;
+        if (!isFinite(hi.r2Holdout) || !isFinite(he.r2Holdout)) verdict = 'insufficient';
+        else if (hi.ok && he.ok) verdict = 'consistent';
+        else if ((hi.ok && he.r2Holdout < (he.threshold - 0.15)) || (he.ok && hi.r2Holdout < (hi.threshold - 0.15))) verdict = 'conflict';
+        else verdict = 'weak';
+        return { kind: 'formula', mode: 'holdout', verdict: verdict, internal: hi, external: he,
+          claim: formula && formula.expr, ts: Date.now() };
+      }
       const ri = m.verify(formula, internal), re = m.verify(formula, external);
       let verdict;
       if (internal.length < 3 || external.length < 3) verdict = 'insufficient';
@@ -15616,9 +15650,11 @@ const CortexBrain = {
       } } catch (e) {}
       if (!unified) unified = { v: 1, source: 'CortexBrain.orchestrateAgent', taskType: r.type };
       unified.agent = {
-        v: 1, goal: r.goal, type: r.type, text: r.text, lines: r.lines, count: r.count,
+        v: 2, goal: r.goal, type: r.type, text: r.text, lines: r.lines, count: r.count,
         plan: r.plan.subs.map(function (s) { return { kind: s.kind, key: s.key }; }),
         reflection: r.reflection, verification: r.verification, trace: r.trace,
+        synthesis: r.synthesis ? { claim: r.synthesis.claim, count: r.synthesis.count, k4: r.synthesis.k4,
+          supporting: (r.synthesis.supporting || []).slice(0, 6) } : null,
         iterations: r.iterations, timings: r.timings, boundary: r.boundary
       };
       const c = this.state(); if (c && c.stats) c.stats.agent = (Number(c.stats.agent) || 0) + 1;
@@ -16328,7 +16364,49 @@ const ResearchAgent = (function () {
       if (chars + line.length > cap) return;
       chars += line.length; final.push(line);
     });
-    return { lines: final, chars: chars, kept: final.length, deduped: uniq.length, droppedK4: droppedK4 };
+    return { lines: final, keptItems: kept, chars: chars, kept: final.length, deduped: uniq.length, droppedK4: droppedK4 };
+  }
+
+  // ── 5b) SYNTHESIZE（第132轮·名实兑现）：把验证后的证据组织成「主张 + 支撑」结构。
+  // 诚实边界：claim 只陈述这批公开文献的**覆盖分布与主题命中**（可从 findings 逐条核验），
+  // 不声称任何"研究表明 X 有效/因果成立"——那等于把元数据当结论背书。K4 扫的是这句真实陈述，非论文标题。
+  function synthesize(kept, query, verification) {
+    const items = (kept || []).slice(0, 20);
+    const q = String(query || '');
+    if (!items.length) return { claim: '', supporting: [], count: 0, k4: null };
+    const domCount = {};
+    items.forEach(function (n) { domCount[n.domain] = (domCount[n.domain] || 0) + 1; });
+    const dl = { neuroscience: '脑科学', ai: '人工智能', bionics: '仿生学' };
+    const domPart = Object.keys(domCount).sort(function (a, b) { return domCount[b] - domCount[a]; })
+      .map(function (d) { return (dl[d] || d) + ' ' + domCount[d] + ' 篇'; }).join('、');
+    const themes = [];
+    try {
+      if (typeof ResearchCorpus !== 'undefined') {
+        const TH = ResearchCorpus.THEMES || {};
+        Object.keys(TH).forEach(function (th) {
+          if ((TH[th] || []).some(function (w) { return q.toLowerCase().indexOf(String(w).toLowerCase()) >= 0; })) themes.push(th);
+        });
+      }
+    } catch (e) {}
+    const themePart = themes.length ? '；查询命中主题线索：' + themes.join('、') : '';
+    // 主张：确定性的覆盖陈述，可被 supporting 逐条核验；绝不上升为论文结论背书。
+    let claim = '围绕「' + q.slice(0, 40) + '」检索到 ' + items.length + ' 条公开论文元数据（域分布：' + domPart + '）' + themePart +
+      '；这些是题录与抽取信息，非论文结论，也不代表同行评审认可。';
+    const supporting = items.map(function (n) {
+      return { domain: n.domain, domainLabel: dl[n.domain] || n.domain, id: String(n.id || '').split(':').pop(),
+        title: String(n.title || '').slice(0, 120), year: Number(n.year) || 0, via: n.via || 'recall' };
+    });
+    // K4 自检扫真实主张句（而非论文标题），让诚信门对产出真正生效。
+    let k4 = null;
+    try {
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K4 && typeof CognitiveKernel.K4.scan === 'function') {
+        const r = CognitiveKernel.K4.scan(claim);
+        k4 = { ok: !!r.ok, dropped: r.dropped ? r.dropped.length : 0 };
+        if (!r.ok && typeof r.clean === 'string' && r.clean) { claim = r.clean; k4.repaired = true; }
+      }
+    } catch (e) {}
+    return { claim: claim, supporting: supporting, count: supporting.length, k4: k4,
+      verification: { kept: verification && verification.kept || 0, droppedK4: verification && verification.droppedK4 || 0 } };
   }
 
   // ── 6) RUN：完整自治循环，产出多端统一结构化研究结论
@@ -16344,7 +16422,7 @@ const ResearchAgent = (function () {
         text: '', lines: [], count: 0, chars: 0, noSignal: true,
         plan: { goal: q.slice(0, 200), type: (profile && profile.type) || 'general', subs: [], created: Date.now() },
         reflection: { domains: 0, routes: 0, findings: 0, converged: true, note: '零有效信号，不编造' },
-        verification: { kept: 0, deduped: 0, droppedK4: 0 }, iterations: 0,
+        verification: { kept: 0, deduped: 0, droppedK4: 0 }, synthesis: { claim: '', supporting: [], count: 0, k4: null }, iterations: 0,
         timings: { totalMs: Math.max(0, Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0)) },
         trace: [{ stage: 'signal-gate', passed: false }], boundary: BOUNDARY };
     }
@@ -16367,19 +16445,27 @@ const ResearchAgent = (function () {
     if (!ref) ref = reflect(findings, o);
     const v = verify(findings, o);
     trace.push({ stage: 'verify', kept: v.kept });
+    // 第132轮·名实兑现：新增 synthesize——把验证后的证据组织为可核查的「主张+支撑」，K4 真扫主张句。
+    const syn = synthesize(v.keptItems, q, v);
+    trace.push({ stage: 'synthesize', claims: syn.count, k4: syn.k4 ? syn.k4.ok : null });
+    // text 以真实结构化主张开头，后附证据行；lines 保持纯证据行（来源卡契约 count===lines.length 不变）。
+    // 主张另存于 synthesis.claim，供 unified.agent 与对话文本使用；零命中不编造。
+    const text = syn.claim ? (syn.claim + '\n' + v.lines.join('\n')) : v.lines.join('\n');
+    const lines = v.lines;
     const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     return {
       v: VERSION, source: 'ResearchAgent.run', goal: p.goal, type: p.type,
-      text: v.lines.join('\n'), lines: v.lines, count: v.kept, chars: v.chars,
+      text: text, lines: lines, count: v.kept, chars: v.chars + (syn.claim ? syn.claim.length : 0),
       plan: p, reflection: { domains: ref.domains, routes: ref.routes, converged: ref.converged, note: ref.note },
       verification: { kept: v.kept, deduped: v.deduped, droppedK4: v.droppedK4 },
+      synthesis: syn,
       iterations: iter + 1, timings: { totalMs: Math.max(0, Math.round(t1 - t0)) },
       trace: trace, boundary: BOUNDARY
     };
   }
 
   return { VERSION: VERSION, BOUNDARY: BOUNDARY, plan: plan, retrieve: retrieve,
-           bridge: bridge, reflect: reflect, verify: verify, run: run };
+           bridge: bridge, reflect: reflect, verify: verify, synthesize: synthesize, run: run };
 })();
 try { window.ResearchAgent = ResearchAgent; } catch (e) {}
 
@@ -16547,6 +16633,17 @@ const CognitiveEvolution = (function () {
     const hits = (Array.isArray(recallTexts) ? recallTexts : []).map(function (x) {
       return typeof x === 'string' ? { body:x, score:0.4 } : (x || {});
     });
+    // 第132轮·名实兑现（05号报告）：主链此前只传纯文本，learn 的定向强化分支(带 poolId/id)永不触发。
+    // 这里对同一 query 做一次真实 KnowledgeFeed 召回，把带 id 的命中补进 hits，使 reinforce "越用越准"真正闭环。
+    // 零网络、真实来源；零命中时不补（零命中不编造）。
+    try {
+      if (typeof KnowledgeFeed !== 'undefined' && typeof KnowledgeFeed.recall === 'function' && q) {
+        const kr = KnowledgeFeed.recall(q, { limit: clampNum(o.topN, 1, 12, 6) });
+        (kr && kr.chain || []).forEach(function (n) {
+          hits.push({ poolId: 'knowledge|' + n.id, id: n.id, body: String(n.title || '') + ' ' + String(n.line || ''), score: Number(n.score) || 0.2 });
+        });
+      }
+    } catch (e) {}
     const ln = learn(hits, o);
     const it = iterate(q, nb, o);
     return {
@@ -23153,7 +23250,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v132 initialized');
+  log('info', 'AGI Engine build v133 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -28866,8 +28963,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v132') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v132', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v133') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v133', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -28888,7 +28985,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=132').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=133').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
