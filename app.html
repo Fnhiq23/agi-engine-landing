@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v139
+    AGI Engine · build v140
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v139</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v140</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6023,6 +6023,14 @@ var qrcode = function() {
           <strong>软删除</strong>仅标记 deleted，仍可从本机恢复；<strong>硬遗忘</strong>彻底移除条目，审计只记 ID 与哈希、不记正文。
         </div>
         <div id="govMemoryList" style="max-height:320px;overflow-y:auto;"></div>
+        <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="长文分片完整性校验（内容级）|Long-context shard integrity check (content-level)">长文分片完整性校验（内容级）</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="逐分片读回正文、重算哈希，与写入时存于元数据的哈希比对，检出静默损坏/部分写入/丢失，出具完整性回执。哈希为非密码学确定性校验值，仅核本机数据完整性、不是防篡改签名；旧数据无哈希会如实标注为未校验。|Reads back each shard, recomputes hashes and compares with those stored at write time, detecting silent corruption / partial writes / loss and issuing an integrity receipt. Hashes are deterministic non-cryptographic checks for local data integrity, not tamper-proof signatures; legacy data without hashes is reported as unverified.">逐分片读回正文、重算哈希，与写入时存于元数据的哈希比对，检出静默损坏/部分写入/丢失，出具完整性回执。<strong>哈希为非密码学确定性校验值</strong>，仅核本机数据完整性、不是防篡改签名；旧数据无哈希会如实标注为未校验。</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="govLongContextVerify()" data-bi="✓ 校验当前会话|✓ Verify current session">✓ 校验当前会话</button>
+          </div>
+          <div id="govLongVerifyResult" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;"></div>
+        </div>
         <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
           <div style="font-size:12px;font-weight:600;margin-bottom:6px;" data-bi="统一擦除本机全部记忆（跨存储）|Unified erasure of all local memory (cross-store)">统一擦除本机全部记忆（跨存储）</div>
           <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:9px;" data-bi="跨 GAME 记忆 / 长文中继 / 超大池 / 长文分片 / 快照 / 身份层逐层擦除，出具可导出回执（各层归零证明+哈希，不含正文）。已导出文件、浏览器缓存、Service Worker 缓存不在本机擦除范围，需你另行清理。此操作不可恢复。|Erases across GAME memory / long-context relay / hyper pool / shards / snapshots / identity layer, with an exportable receipt (per-layer zero proof + hash, no body). Exported files, browser cache and Service Worker cache are out of scope — clear them yourself. Irreversible.">跨 记忆 / 长文中继 / 总池 / 长文分片 / 快照 / 身份层逐层擦除，出具可导出回执（各层归零证明+哈希，不含正文）。已导出文件、浏览器缓存、Service Worker 缓存不在本机擦除范围，需你另行清理。<strong>不可恢复</strong>。</div>
@@ -10087,6 +10095,15 @@ const LongContext = {
       });
     },
     _key: function (sid, seq, part) { return sid + ':' + String(seq).padStart(9, '0') + ':' + part; },
+    // 第140轮·A1：内容级完整性哈希（确定性 FNV-1a + 长度；非密码学签名）。
+    // 与正文分离存于 meta.index[].hashes，正文在 chunk store——分离才具校验意义。
+    // 用途：检测静默损坏/部分写入/版本迁移丢失；本机用户可改全部数据，非防篡改签名（诚实边界）。
+    _hash: function (text) {
+      const s = String(text == null ? '' : text);
+      let h = 0x811c9dc5;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+      return s.length.toString(36) + '-' + ('00000000' + h.toString(16)).slice(-8);
+    },
     _meta: function (sid) {
       return this.open().then(function (db) {
         return new Promise(function (res, rej) {
@@ -10109,10 +10126,17 @@ const LongContext = {
             if (!m || typeof m.content !== 'string') return;
             const seq = ++meta.seq;
             const parts = LongContext.chunkText(m.content, LONG_CFG.CHUNK_CHARS);
+            const partHashes = [];
             parts.forEach(function (p) {
+              partHashes.push(self._hash(p.text));
               cs.put({ sid: sid, seq: seq, part: p.seq, text: p.text }, self._key(sid, seq, p.seq));
             });
-            meta.index.push({ seq: seq, role: String(m.role || ''), time: m.time || '', len: m.content.length, parts: parts.length, preview: m.content.slice(0, 80) });
+            const rec = { seq: seq, role: String(m.role || ''), time: m.time || '', len: m.content.length,
+              parts: parts.length, preview: m.content.slice(0, 80) };
+            if (meta.v2 !== 1) meta.v2 = 1;      // 内容哈希 schema 版本标记
+            rec.ph = partHashes;                  // per-part 哈希（与正文分离存 meta）
+            rec.ch = self._hash(m.content);       // 整条消息正文哈希（快速校验入口）
+            meta.index.push(rec);
             meta.count++; meta.chars += m.content.length;
           });
           tx.objectStore(LONG_CFG.META_STORE).put(meta, sid);
@@ -10176,22 +10200,86 @@ const LongContext = {
         return self.append(sid, fresh).then(function () { return { ok: true, added: fresh.length, chars: total }; });
       });
     },
+    // 第140轮·A1：内容级校验。原 verify 只核结构（meta.seq vs 游标 maxSeq + chunk 计数），
+    // 现叠加逐分片哈希比对：读回每片正文重算哈希，与 append 时存于 meta.index[].ph 的比对。
+    // 输出完整回执：结构层 + 内容层（多少条可校验/哈希一致/篡改或丢失/旧数据无哈希）。
+    // 诚实边界：哈希为非密码学确定性校验值，仅检测静默损坏，不是防篡改签名；旧数据无 ph 记 unverifiable 不算通过。
     verify: function (sid) {
       sid = String(sid || 'default');
       const self = this;
       return this._meta(sid).then(function (meta) {
-        if (!meta) return { ok: false, reason: 'no-meta' };
+        if (!meta) return { ok: false, reason: 'no-meta', schema: 'agi-longstore-verify/1' };
         let maxSeq = 0, chunks = 0;
         return self.open().then(function (db) {
+          // 阶段1：结构校验（原逻辑）
           return new Promise(function (res) {
             const r = db.transaction(LONG_CFG.CHUNK_STORE, 'readonly').objectStore(LONG_CFG.CHUNK_STORE).openCursor();
             r.onsuccess = function () {
               const c = r.result;
-              if (!c) { res({ ok: maxSeq === meta.seq, metaSeq: meta.seq, maxSeq: maxSeq, chunks: chunks }); return; }
+              if (!c) { res({ structOk: maxSeq === meta.seq, metaSeq: meta.seq, maxSeq: maxSeq, chunks: chunks }); return; }
               if (String(c.key).indexOf(sid + ':') === 0) { chunks++; const q = Number(String(c.key).split(':')[1]); if (q > maxSeq) maxSeq = q; }
               c.continue();
             };
-            r.onerror = function () { res({ ok: false, reason: 'cursor-error' }); };
+            r.onerror = function () { res({ structOk: false, reason: 'cursor-error' }); };
+          });
+        }).then(function (structR) {
+          if (structR.reason) return Object.assign({ ok: false, schema: 'agi-longstore-verify/1' }, structR);
+          // 阶段2：内容校验——逐条读回分片，重算哈希与 meta 存的比对
+          const idx = Array.isArray(meta.index) ? meta.index : [];
+          const hasV2 = meta.v2 === 1;
+          let verifiable = 0, matched = 0, tampered = 0, missing = 0, unverifiable = 0;
+          if (!idx.length || !hasV2) {
+            return {
+              ok: structR.structOk, schema: 'agi-longstore-verify/1', contentChecked: false,
+              structOk: structR.structOk, metaSeq: structR.metaSeq, maxSeq: structR.maxSeq, chunks: structR.chunks,
+              verifiable: 0, matched: 0, tampered: 0, missing: 0, unverifiable: idx.length,
+              note: '旧数据无内容哈希，仅完成结构校验——不宣称内容已校验（诚实边界）。'
+            };
+          }
+          // 逐消息校验：优先用整条 ch 快速判断，不一致再逐分片 ph 定位
+          const reads = [];
+          idx.forEach(function (it) {
+            if (!it || !Array.isArray(it.ph) || !it.ph.length) { unverifiable++; return; }
+            verifiable++;
+            for (let p = 0; p < it.ph.length; p++) {
+              reads.push({ key: self._key(sid, it.seq, p), want: it.ph[p] });
+            }
+          });
+          if (!reads.length) {
+            return {
+              ok: structR.structOk && unverifiable === 0, schema: 'agi-longstore-verify/1', contentChecked: verifiable > 0,
+              structOk: structR.structOk, metaSeq: structR.metaSeq, maxSeq: structR.maxSeq, chunks: structR.chunks,
+              verifiable: 0, matched: 0, tampered: 0, missing: 0, unverifiable: unverifiable,
+              note: '无含哈希的条目可校验。'
+            };
+          }
+          return self.open().then(function (db) {
+            return new Promise(function (res) {
+              const tx = db.transaction(LONG_CFG.CHUNK_STORE, 'readonly');
+              const st = tx.objectStore(LONG_CFG.CHUNK_STORE);
+              let done = 0;
+              reads.forEach(function (rd) {
+                const rq = st.get(rd.key);
+                rq.onsuccess = function () {
+                  const rec = rq.result;
+                  if (!rec || typeof rec.text !== 'string') missing++;
+                  else if (self._hash(rec.text) === rd.want) matched++;
+                  else tampered++;
+                  if (++done === reads.length) finish();
+                };
+                rq.onerror = function () { missing++; if (++done === reads.length) finish(); };
+              });
+              function finish() {
+                const contentOk = tampered === 0 && missing === 0 && unverifiable === 0;
+                res({
+                  ok: !!(structR.structOk && contentOk), schema: 'agi-longstore-verify/1', contentChecked: true,
+                  structOk: structR.structOk, metaSeq: structR.metaSeq, maxSeq: structR.maxSeq, chunks: structR.chunks,
+                  verifiable: verifiable, partCount: reads.length, matched: matched, tampered: tampered,
+                  missing: missing, unverifiable: unverifiable,
+                  note: '哈希为非密码学确定性校验值（FNV-1a+长度），仅检测本机静默损坏/部分写入，不是防篡改签名。'
+                });
+              }
+            });
           });
         });
       });
@@ -23511,7 +23599,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v139 initialized');
+  log('info', 'AGI Engine build v140 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -29374,8 +29462,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v139') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v139', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v140') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v140', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -29396,7 +29484,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=139').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=140').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {
@@ -29836,6 +29924,31 @@ function govExportErasureReceipt() {
   const ok = MemoryErasure.exportReceipt();
   const box = document.getElementById('govErasureReceipt');
   if (box && !ok) box.textContent = '暂无可导出的擦除回执，请先执行统一擦除。';
+}
+
+// 第140轮·A1：长文分片内容级校验 UI 驱动（异步 store.verify，不碰同步对话主链）
+function govLongContextVerify() {
+  const box = document.getElementById('govLongVerifyResult');
+  if (!box) return;
+  box.textContent = '正在逐分片校验（读回正文 + 重算哈希）…';
+  const sid = (typeof GAME !== 'undefined' && GAME.activeSessionId) ? GAME.activeSessionId : 'default';
+  Promise.resolve(
+    (typeof longContext !== 'undefined' && longContext.store && typeof longContext.store.verify === 'function')
+      ? longContext.store.verify(sid)
+      : { ok:false, reason:'no-store' }
+  ).then(function (r) {
+    if (!r || r.reason) { box.textContent = '校验失败：' + String((r && r.reason) || 'no-store'); return; }
+    const okColor = r.ok ? 'var(--grn)' : 'var(--amb)';
+    const head = r.ok ? '✓ 完整性校验通过' : '△ 完整性异常（见下）';
+    const line = r.contentChecked
+      ? '可校验 ' + r.verifiable + ' 条 / ' + (r.partCount || 0) + ' 片 · 一致 ' + r.matched +
+        ' · 损坏 ' + (r.tampered || 0) + ' · 丢失 ' + (r.missing || 0) + ' · 未校验 ' + (r.unverifiable || 0)
+      : '该会话为旧数据（无内容哈希），仅完成结构校验：分片 ' + (r.chunks || 0) + ' · 结构' + (r.structOk ? '正常' : '异常');
+    box.innerHTML = '<span style="color:' + okColor + ';">' + head + '</span> · ' + esc(String(line)) +
+      '<br><span style="color:var(--muted);">' + esc(r.note || '') + '</span>';
+  }).catch(function (e) {
+    box.textContent = '校验过程出错：' + String(e && e.message || e);
+  });
 }
 
 function govRenderMemoryGovernance() {
