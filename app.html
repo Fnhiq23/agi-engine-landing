@@ -4156,7 +4156,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v117
+    AGI Engine · build v118
   </div>
 </div>
 
@@ -4327,7 +4327,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 第117轮：顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v117</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v118</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -4393,7 +4393,7 @@ var qrcode = function() {
             <input type="file" id="mmFileInput" accept=".txt,.md,.markdown,.csv,.json,.log,.js,.py,.html,.css,.xml,.yaml,.yml,.tsv,.ini,.conf,.sql,.sh,text/*,application/pdf,image/*,video/*" style="display:none;" multiple onchange="mmAttachInput(event)">
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
             <button type="button" id="chatToolsFab" class="chat-tools-fab" onclick="chatToolsShowToggle()" aria-label="工具" aria-expanded="false" title="工具箱 / 分享 / 技能" data-bi-title="工具箱 / 分享 / 技能|Tools / Share / Skill">⚙</button>
-            <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="sendChat()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
+            <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="chatSendAsync()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
           </div>
           <!-- 第47轮：移除输入区下方的 Enter/语音常驻提示（含双语）；快捷键与语音联网说明并入发送/语音按钮 title -->
@@ -8419,9 +8419,29 @@ function chatUseSuggest(i) {
   if (typeof chatScroll === 'function') chatScroll(true);
   try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
 }
+// 第117轮：用户主动发送的异步入口——先等所有附件处理完成，再从托盘冻结卡片。
+// 这是"上传成功却在对话框看不见"竞态的根治点：绝不在附件 processing 时 sendChat()。
+let chatSendSerial = 0;
+async function chatSendAsync() {
+  const my = ++chatSendSerial; // 每次点击都作废之前仍在等待的发送，只让最后一次生效。
+  if (typeof MMAttach !== 'undefined' && MMAttach.hasPending && MMAttach.hasPending()) {
+    // 给按钮一个明确的"准备中"反馈，避免用户以为没响应而连点。
+    const btn = document.getElementById('chatSendBtn');
+    const prev = btn ? btn.textContent : '';
+    if (btn) btn.textContent = '⏳ ' + (typeof bi === 'function' ? bi('准备附件…', 'Preparing…') : '准备附件…');
+    try { await MMAttach.whenReady(); } catch (e) {}
+    if (btn && btn.textContent.indexOf('⏳') >= 0) btn.textContent = prev;
+    if (my !== chatSendSerial) return; // 期间又点了新的一次，只让最后一次生效
+  }
+  try { sendChat(); }
+  catch (e) {
+    // 极端兜底：sendChat 同步抛错时把原文放回，绝不静默丢失用户输入。
+    try { const i = document.getElementById('chatInput'); if (i && !i.value) i.value = chatLastUserText || ''; } catch (e2) {}
+  }
+}
 function chatInputKeydown(e) {
   if (e.key === 'Enter' && !e.shiftKey && !chatComposing && !e.isComposing && e.keyCode !== 229) {
-    e.preventDefault(); sendChat();
+    e.preventDefault(); chatSendAsync();
   }
 }
 // 失败可重试：把原文放回输入框，用户不必重新打字
@@ -21002,7 +21022,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v117 initialized');
+  log('info', 'AGI Engine build v118 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // Check if this is a referral
@@ -24129,16 +24149,57 @@ const MMAttach = (function () {
     } catch (e) { return ''; }
   }
 
+  // 第117轮：附件状态机——选中即占位入列（用户立刻看见），异步处理期间实时显示阶段进度，
+  // 完成后标 ready、失败标 error。发送入口 chatSend() 会 await 所有 processing 项就绪，
+  // 从根上消除"处理未完成就点发送 → toCards() 空数组 → 气泡没附件"的竞态。
+  const STAGE = {
+    queued:     { zh:'排队中',   en:'Queued' },
+    decoding:   { zh:'读取画面', en:'Decoding' },
+    compressing:{ zh:'压缩画面', en:'Compressing' },
+    sensing:    { zh:'本机感知', en:'Sensing' },
+    extracting: { zh:'抽取文本', en:'Extracting text' },
+    ready:      { zh:'已就绪',   en:'Ready' },
+    error:      { zh:'处理失败', en:'Failed' }
+  };
+  function stageLabel(k, zh) {
+    const s = STAGE[k] || STAGE.queued;
+    return zh ? s.zh : s.en;
+  }
+  function patch(id, fields) {
+    const x = items.find(function (it) { return it.id === id; });
+    if (!x) return;
+    Object.keys(fields).forEach(function (k) { x[k] = fields[k]; });
+    render();
+  }
+  function hasPending() { return items.some(function (x) { return x.status === 'processing'; }); }
+  // 等待所有处理中附件结束（成功或失败）；轮询 + 8s 超时兜底，绝不卡死发送。
+  function whenReady() {
+    if (!hasPending()) return Promise.resolve();
+    return new Promise(function (resolve) {
+      const started = Date.now();
+      const t = setInterval(function () {
+        if (!hasPending() || Date.now() - started > 8000) { clearInterval(t); resolve(); }
+      }, 50);
+    });
+  }
+
   async function addFiles(fileList) {
     const files = Array.from(fileList || []);
     let added = 0, skipped = 0, notes = [];
     for (const f of files) {
       if (items.length >= MAX_ITEMS) { skipped++; continue; }
       const kind = kindOf(f);
-      const base = { id: uid(), kind: kind, name: String(f.name || '附件').slice(0, 120), bytes: f.size, addedAt: new Date().toISOString(), visionData: '' };
+      // 立即占位入列：status=processing，用户点选后马上看见一条"排队中"，不再有静默空窗。
+      const base = { id: uid(), kind: kind, name: String(f.name || '附件').slice(0, 120),
+        bytes: f.size, addedAt: new Date().toISOString(), visionData: '',
+        status: 'processing', progress: 8, stage: 'queued', text: '' };
+      items.unshift(base);
+      render();
       try {
+        patch(base.id, { stage: (kind === 'image' || kind === 'video') ? 'decoding' : 'extracting', progress: 22 });
         if (kind === 'image') {
           const r = await compressImage(f);
+          patch(base.id, { stage: 'sensing', progress: 78 });
           base.w = r.w; base.h = r.h; base.visionData = r.dataUrl; base.thumb = r.thumb || '';
           base.profile = r.profile; base.ocr = r.ocr;
           const vpText = (typeof VisualPerception !== 'undefined')
@@ -24147,6 +24208,7 @@ const MMAttach = (function () {
           base.preview = r.dataUrl;
         } else if (kind === 'video') {
           const r = await probeVideo(f);
+          patch(base.id, { stage: 'sensing', progress: 82 });
           base.w = r.w; base.h = r.h; base.dur = r.dur; base.visionData = r.dataUrl; base.thumb = r.thumb || '';
           base.frames = r.frames; base.video = r.video; base.ocr = (r.video && r.video.ocr) || { available:false, text:'' };
           const vpText = (typeof VisualPerception !== 'undefined')
@@ -24163,8 +24225,14 @@ const MMAttach = (function () {
           base.text = '[文档附件 ' + base.name + ']\n' + String(t).slice(0, MAX_TEXT);
           base.preview = '';
         }
-        items.unshift(base); added++;
-      } catch (e) { skipped++; notes.push(base.name + ' 读取失败'); }
+        patch(base.id, { status: 'ready', stage: 'ready', progress: 100 });
+        added++;
+      } catch (e) {
+        // 失败也要可见：留在托盘、红色标记、给出原因；不静默跳过。
+        patch(base.id, { status: 'error', stage: 'error', progress: 100,
+          text: '[附件 ' + base.name + '：本机处理失败，未包含内容。]' });
+        skipped++; notes.push(base.name + ' 处理失败');
+      }
     }
     syncPerception();
     render();
@@ -24193,7 +24261,9 @@ const MMAttach = (function () {
   // 第116轮：轻量附件卡片快照——用于"用户气泡内呈现 + 落盘历史"，不含像素/正文全文。
   // 只保留展示所需的最小字段（类型/名/尺寸/时长/体积/缩略图/感知标记），原件不进历史。
   function toCards() {
-    return items.map(function (x) {
+    // 只冻结处理完成的附件；processing/error 的不进对话（发送入口会先 await 就绪，
+    // 这里再做一次防御，确保即便被绕过也不会把空壳/失败项塞进气泡）。
+    return items.filter(function (x) { return x.status === 'ready'; }).map(function (x) {
       return {
         kind: x.kind,
         name: String(x.name || '附件').slice(0, 120),
@@ -24232,13 +24302,27 @@ const MMAttach = (function () {
     if (!box) return;
     if (!items.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = 'flex';
+    const zh = (typeof AGI_LANG !== 'undefined' && /^zh/i.test(AGI_LANG));
     box.innerHTML = items.map(function (x) {
       const ic = x.kind === 'image' ? '🖼' : x.kind === 'video' ? '▶' : x.kind === 'pdf' ? '▤' : '📄';
       const thumb = x.preview ? '<img src="' + x.preview + '" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px;">' : '<span style="font-size:20px;">' + ic + '</span>';
       const sensed = (x.kind === 'image' && x.profile) || (x.kind === 'video' && x.video)
         ? '<span title="' + esc0(bi('本机已感知结构（亮度/主色/场景切换等），非语义识别', 'On-device structure sensed (brightness/hue/scene cuts), not semantic')) + '" style="font-size:11px;color:var(--accent);">◎</span>' : '';
+      // 第117轮：状态/进度可视化——处理中显示进度条+阶段，失败红色，成功打勾。
+      let status = '';
+      if (x.status === 'processing') {
+        const pct = Math.max(5, Math.min(100, x.progress || 8));
+        status = '<span style="display:flex;align-items:center;gap:5px;margin-top:2px;">' +
+          '<span style="display:inline-block;width:54px;height:4px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;">' +
+          '<span style="display:block;height:100%;width:' + pct + '%;background:var(--accent);transition:width .2s;"></span></span>' +
+          '<span style="color:var(--accent);font-size:10px;white-space:nowrap;">' + esc0(stageLabel(x.stage, zh)) + ' ' + pct + '%</span></span>';
+      } else if (x.status === 'error') {
+        status = '<span style="color:#ff6b6b;font-size:10px;">✗ ' + esc0(stageLabel('error', zh)) + '</span>';
+      } else {
+        status = '<span style="color:var(--grn);font-size:10px;">✓ ' + esc0(stageLabel('ready', zh)) + '</span>' + sensed;
+      }
       return '<span class="mm-chip" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:10px;font-size:11px;max-width:220px;">' +
-        thumb + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc0(x.name) + '">' + esc0(x.name) + '</span>' + sensed +
+        thumb + '<span style="display:flex;flex-direction:column;overflow:hidden;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc0(x.name) + '">' + esc0(x.name) + '</span>' + status + '</span>' +
         '<span onclick="MMAttach.remove(\'' + x.id + '\')" style="cursor:pointer;color:var(--muted);font-weight:bold;" aria-label="移除">×</span></span>';
     }).join('');
     const cb = document.getElementById('mmVisionChk');
@@ -24257,18 +24341,22 @@ const MMAttach = (function () {
   return { addFiles: addFiles, describeText: describeText, buildVisionContent: buildVisionContent,
     hasPixels: hasPixels, setSendVision: setSendVision, getSendVision: getSendVision,
     isVisionModel: isVisionModel, toCards: toCards,
+    hasPending: hasPending, whenReady: whenReady,
     remove: remove, clear: clear, consume: consume, count: count, render: render, MAX_ITEMS: MAX_ITEMS,
     syncPerception: syncPerception,
     getVisualItems: function () { return items.filter(function (x) { return x.kind === 'image' || x.kind === 'video'; }); } };
 })();
 
 async function mmAttachInput(event) {
-  const out = await MMAttach.addFiles(event.target.files || []);
-  try { event.target.value = ''; } catch (e) {}
-  let msg = out.added ? ('已附加 ' + out.added + ' 项（本机处理，原件未上传）') : '';
-  if (out.skipped) msg += (msg ? '；' : '') + out.skipped + ' 项被跳过（超过 ' + MMAttach.MAX_ITEMS + ' 项或读取失败）';
+  // 关键：先把 FileList 拷贝出来再清空 value——清空 value 会连带清空 event.target.files。
+  const picked = (event && event.target && event.target.files) ? Array.from(event.target.files) : [];
+  try { event.target.value = ''; } catch (e) {} // 清空，允许连续选同一文件
+  // 附件已同步占位入列，用户此刻已在输入框上方看到"排队中/进度条"；无需 await 才有反馈。
+  const out = await MMAttach.addFiles(picked);
+  let msg = out.added ? ('已就绪 ' + out.added + ' 项（本机处理，原件未上传）') : '';
+  if (out.skipped) msg += (msg ? '；' : '') + out.skipped + ' 项失败或超限（见上方红色标记，可点 × 移除后重试）';
   if (out.notes && out.notes.length) msg += ' · ' + out.notes.join('；').slice(0, 160);
-  if (typeof socToast === 'function' && msg) socToast(msg, out.added ? 'success' : 'error');
+  if (typeof socToast === 'function' && msg) socToast(msg, (out.added && !out.skipped) ? 'success' : (out.added ? 'info' : 'error'));
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -26535,8 +26623,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // 第116轮 b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v117') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v117', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v118') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v118', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -26557,7 +26645,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // 第116轮 b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=117').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=118').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {

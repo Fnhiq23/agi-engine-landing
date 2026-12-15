@@ -73,9 +73,11 @@
  *            全站公开页 build 标记同步到 v116，与 SW CACHE 一致。
  *       v117：第117轮把构建版本徽标加进对话页顶部（模式徽标旁常驻可见，脱离刷新/切语言），
  *            用户无需翻到主页底部即可确认是否最新版；升版本确保旧壳被清、新徽标到达设备。
+ *       v118：第117轮整体重构附件上传——选中即占位入列 + 状态机/进度条 + 失败可见 +
+ *            chatSendAsync() 等待附件就绪消除"传了却看不见"竞态；升版本确保新流程到达设备。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v117';
+const CACHE = 'agi-engine-v118';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
