@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v153
+    AGI Engine · build v154
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v153</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v154</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6378,6 +6378,47 @@ var qrcode = function() {
 // FIX(change 感知管道): 生产默认注入公网后端；历史遗留为空会导致 App 全链路埋点/订阅/认领静默失效（"感知失灵"）。
 const DEFAULT_BACKEND = 'https://acb7adbd80f066c9d.app.workbuddy.host';
 const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replace(/\/$/, '');
+
+// ════════════════════════════════════════════════════════════════════════════
+// KernelBridge · 核心算法后端化桥接层（宪法 v4.0：核心资产在服务端，前端只交互）
+// ----------------------------------------------------------------------------
+// 大脑六阶段编排（CortexBrain.run）是该项目的核心算法资产，已迁移到服务端 Worker
+// （/api/v1/brain/run）。本桥接层负责：后端优先调用 → 失败/关闭/超时一律回退本地，
+// 保证核心算法"能走后端就走后端、后端抖动也绝不白屏"。Key 永不离开浏览器——
+// 本桥只传问题文本与非凭据选项，契约层（Worker api.mjs）拒绝任何凭据字段。
+// 灰度开关：window.AGI_KERNEL_REMOTE = false 可一键回滚到纯本地（默认 true）。
+// 地址覆盖：window.AGI_KERNEL_BASE = '<url>' 用于本地/自托管验证。
+// ════════════════════════════════════════════════════════════════════════════
+const DEFAULT_KERNEL_BASE = 'https://agi-engine-deepseek-base.gewu-quote.workers.dev';
+const KERNEL_BASE = ((window.AGI_KERNEL_BASE || DEFAULT_KERNEL_BASE) || '').replace(/\/$/, '');
+const KernelBridge = (function () {
+  const ENABLED_KEY = 'AGI_KERNEL_REMOTE';
+  let stat = { calls: 0, remote: 0, fallback: 0, lastError: null };
+  function enabled() { return window[ENABLED_KEY] !== false && !!KERNEL_BASE; }
+  function brainRun(q, opts) {
+    stat.calls++;
+    if (!enabled()) { stat.fallback++; return Promise.resolve(null); }
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
+    const init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: String(q || ''), opts: opts || {} }),
+    };
+    if (ctl) init.signal = ctl.signal;
+    return fetch(KERNEL_BASE + '/api/v1/brain/run', init)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        clearTimeout(timer);
+        if (d && d.ok && d.data && d.data.nodes && d.data.trace) { stat.remote++; return d.data; }
+        stat.fallback++; return null;
+      })
+      .catch(function (e) { clearTimeout(timer); stat.fallback++; stat.lastError = String((e && e.message) || e); return null; });
+  }
+  function getStat() { return Object.assign({}, stat); }
+  if (typeof window !== 'undefined') window.__kernelBridgeStat = getStat;
+  return { brainRun: brainRun, enabled: enabled, getStat: getStat, base: KERNEL_BASE };
+})();
 
 // Wire the "Already paid?" link to the backend claim page.
 function wireClaimLink() {
@@ -23798,7 +23839,8 @@ function brainUnifiedEvidence(query, opts) {
     const covered = String(o.coveredText || '');
     if (typeof CortexBrain === 'undefined' || typeof CortexBrain.run !== 'function') return null;
     const q = String(query || '');
-    const cb = CortexBrain.run(q, { channel: o.channel || 'free', budget: o.budget || 6000 });
+    // 核心资产后端化：若调用方已预取到服务端六阶段结果则复用，避免同一问题重复计算。
+    const cb = (o && o.remoteCb) || CortexBrain.run(q, { channel: o.channel || 'free', budget: o.budget || 6000 });
     const nodes = (cb && cb.nodes) || [];
     if (!nodes.length) return null;
     // 零命中不编造：CortexBrain 对乱串也会经 SkillRouter 兜底产节点，须验证证据与查询有真实词面交集。
@@ -24724,7 +24766,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v153 initialized');
+  log('info', 'AGI Engine build v154 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26411,9 +26453,11 @@ Current date: ${new Date().toLocaleDateString()}.`;
     } catch (e) {}
 
     // BYOK 通道同样接入统一编排模型分层编排摘要（不放重复正文，避免与上方各段膨胀）。
+    // 核心资产后端化：六阶段编排优先由服务端 KernelBridge 计算，失败回退本地 CortexBrain。
     try {
       if (typeof CortexBrain !== 'undefined' && typeof CortexBrain.run === 'function') {
-        const _cb = CortexBrain.run(qForKernel, { channel: 'byok' });
+        const _cbRemote = await KernelBridge.brainRun(qForKernel, { channel: 'byok' });
+        const _cb = _cbRemote || CortexBrain.run(qForKernel, { channel: 'byok' });
         const _t = _cb.trace, _p = _t.profile, _v = _t.verification;
         const _recalled = _t.activated.reduce(function (a, b) { return a + b.n; }, 0);
         if (_t.activated.length) {
@@ -26431,7 +26475,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
         // 11号：分层统一证据受控注入（与免费通道对称，systemPrompt 已去重，双门+预算）
         try {
           if (typeof brainUnifiedEvidence === 'function') {
-            const _ue = brainUnifiedEvidence(qForKernel, { channel:'byok', coveredText: systemPrompt, topK:5, charBudget:1200 });
+            const _ue = brainUnifiedEvidence(qForKernel, { channel:'byok', coveredText: systemPrompt, topK:5, charBudget:1200, remoteCb: _cbRemote });
             if (_ue && _ue.text) systemPrompt += '\n\n' + _ue.text;
           }
         } catch (e) {}
@@ -30601,8 +30645,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v153') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v153', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v154') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v154', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -30623,7 +30667,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
     // b：带版本号注册，强制浏览器绕过 HTTP 缓存重新拉取 sw.js 本体——
     // 否则 URL 不变的 sw.js 可能被旧缓存锁住，v100 永远装不上、用户一直看旧壳。
-    navigator.serviceWorker.register('sw.js?bv=153').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?bv=154').then(function (reg) {
       if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
       // waiting 的新 SW：通知它 skipWaiting 立即接管（不再只限首次安装场景）
       if (reg && reg.waiting) {

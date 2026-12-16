@@ -122,9 +122,10 @@
      *       v151：无障碍修复——静态 HTML 中硬编码的 aria-label 在切换界面语言时不跟随，导致非英语屏幕阅读器用户听到另一门语言；改为运行时双语映射(data-aria-bi)，切语言时幂等同步，不覆盖既有 data-bi-title 逻辑。仅此一项对外可见改动。
      *       v152：公开面文案收敛——对外可见文案去除内部项目代号，统一为功能中性表述；公开元数据注释中性化。功能与缓存策略不变。
      *       v153：内外有别治理——对外文案只保留可理解的产品陈述与防误导声明，内部实现说明仅在内部；发布门禁修复扫描路径并接入统一泄露签名库。功能与缓存策略不变。
+     *       v154：核心资产后端化第一步——BYOK 主链大脑六阶段编排优先由服务端 KernelBridge(/api/v1/brain/run)计算，失败/关闭/超时一律回退本地 CortexBrain；Key 永不离开浏览器。灰度开关 AGI_KERNEL_REMOTE 可一键回滚。其余模块与缓存策略不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v153';
+const CACHE = 'agi-engine-v154';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
