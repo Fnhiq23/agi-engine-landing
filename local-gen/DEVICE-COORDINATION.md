@@ -24,6 +24,7 @@
 │   nn_brain.py     v4 真 PyTorch Transformer   │
 │   neural_brain.py v3 认知模型 + job 闭环       │
 │   dialog2image.py 统一入口                    │
+│   chat.py v2 对话模块（已接大脑真语义视频）    │
 │   → NN 精化认知表示 → submit engine job        │
 └─────────────────────────────────────────────┘
    │  engine-job-*.json（status=submitted）
@@ -44,7 +45,9 @@
 | 层 | 组件 | 做什么 | 不做什么 |
 |---|---|---|---|
 | 设备本地认知 | `device-cognition.html` | 浏览器本地语义解析，产出 job spec | 不上传用户正文、不跑真生图、不连模型服务 |
-| 云端编排 | `nn_brain.py` / `neural_brain.py` / `dialog2image.py` | NN 推理精化认知表示、合成 prompt、submit job、commit 回写 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
+| 云端编排 | `nn_brain.py` / `neural_brain.py` / `dialog2image.py` / `chat.py` v2 | NN 推理精化认知表示、合成 prompt、submit job、commit 回写；chat.py v2 把对话接入大脑真语义图/视频 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
+
+> **对话模块真语义视频（2026-12-17）**：`chat.py` v2 已接入大脑模型——带语义线索的图/视频需求（如"做一个10秒赛博朋克全息数据流光视频"）经 `nn_brain` 认知后产出 `VideoGen` job，上层 Agent 执行真视频、再 `--done` 回写闭环；程序化/文件需求仍走 v1 本地通道（免费）。修复了"数据流光"被文件规则裸"数据"误判的路由 bug，路由判定 4/4。诚实边界：v1 的"10秒视频"是本地动态图形，非真语义视频。
 | 模型执行 | 上层 Agent `ImageGen`/`VideoGen` | 真模型生成 1536×1024 高清图、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
 
 ## 3. 设备能力边界（诚实）

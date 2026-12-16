@@ -1,93 +1,241 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""对话层 × 本地生成层 协同编排（零外部算力/模型/网络）。
+"""对话层 v2 × 大脑模型 × 双生成通道（本地程序化 + 真语义模型）。
 
-架构：
-  用户对话(自然语言) → 本地意图解析(纯规则/正则，无模型) → 编排 generate.py → 产物
+相对 v1 的升级（本次）：
+  v1：对话 → 本地规则 → generate.py 程序化合成（零模型，视频也只是动态图形）。
+  v2：对话 → 大脑模型 nn_brain（真实 PyTorch Transformer 认知）→ 双通道：
+        · 真语义通道（engine）：识别到风格/审美/高清/主体语义 → 出 ImageGen/VideoGen job，
+          由上层 Agent 模型工具执行真语义图/视频，再 --done 回写闭环。
+        · 本地程序化通道（local）：文件 / 显式"程序化/分形" → generate.py，零模型。
+  关键点：v1 的"10秒视频"是程序化动态图形，不是真语义视频；v2 才把对话接到了真语义视频链路。
 
-"两种方式协同"的含义：
-  - 对话层：听懂用户要什么（文件/图/视频/全部），可追问、可确认、可解释边界；
-  - 生成层：generate.py 纯本地程序化合成，不调用任何外部模型。
-  意图解析也完全本地，因此整条链路在"不调用外部算力与模型"约束下成立。
+诚实边界（不可删改）：
+  - 对话层是编排，不自己生成像素、不调 GPU/生图模型；真语义图/视频由上层 Agent 的
+    ImageGen/VideoGen 工具执行，消耗积分、须授权。本层只产出可核验的 job。
+  - 大脑模型 nn_brain 是轻量认知分类网络（76814 参数，权重本地落盘），不是 AGI/意识。
+  - 本机无 GPU，nn_brain 的 GPU 适配层降级 CPU；不声称用了 GPU 或"全球最强"。
+  - 用户设备无法被远程调度算力；"设备协同"= 设备本地认知(device-cognition.html) + 本编排 + 上层模型执行。
 
 用法：
-  python3 chat.py "生成4张图"          # 单次命令
-  python3 chat.py "做一个10秒视频"
-  python3 chat.py "全部生成"
-  python3 chat.py                      # 进入交互对话（输入 quit 退出）
+  python3 chat.py "做一个10秒赛博朋克数据流光视频"      # 真语义视频 → VideoGen job
+  python3 chat.py "画一只赛博朋克风格的猫，高清"         # 真语义图 → ImageGen job
+  python3 chat.py "生成4张分形图"                        # 本地程序化（v1 兼容）
+  python3 chat.py "生成报告文件"                         # 本地文件（v1 兼容）
+  python3 chat.py --local "做一个10秒视频"               # 强制走本地程序化视频
+  python3 chat.py --done <job_id> <产物...>              # 上层执行后回写登记
+  python3 chat.py --status                               # 查看闭环登记表
+  python3 chat.py                                        # 交互对话（quit 退出）
 """
+import argparse
+import json
 import os
 import re
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 GEN = os.path.join(HERE, "generate.py")
 OUT = os.path.join(HERE, "output")
 
-# 对话 → 意图 的本地规则表（顺序敏感：先具体后宽泛）
-RULES = [
-    ("all",   r"(全部|所有|都生成|一键|全套|all|everything)"),
-    ("images", r"(4\s*张|四张|图|图片|生图|图像|image|picture|fractal|分形|波形|网络图|渐变|海报|插画)"),
-    ("video", r"(10\s*秒|十秒|视频|影片|video|mp4|动画|短片)"),
-    ("files", r"(文件|文档|报告|csv|json|yaml|pdf|表格|数据|导出|file|doc|report)"),
+# v1 本地规则（仅用于文件 / 显式程序化意图）
+LOCAL_RULES = [
+    # 注意：不能用裸「数据」——会误吃「数据流光视频」这类真语义主体。
+    ("files", r"(文件|文档|报告|csv|json|yaml|pdf|表格|数据集|数据表|数据文件|导出|file|doc|report)"),
+    ("images", r"(分形|波形|关系网络|渐变场|程序化|确定性|fractal|波形图|网络图)"),
+    ("video", r"(程序化视频|动态图形|本地视频)"),
 ]
+LOCAL_HINT = re.compile(r"(程序化|确定性|本地生成|分形|波形|关系网络|渐变场|零模型|不要模型)", re.I)
+SEMANTIC_HINT = re.compile(
+    r"(赛博朋克|写实|水墨|油画|像素|极简|全息|科幻|抽象|水彩|霓虹|超现实|"
+    r"画一只|画一个|风格|唯美|高清|超清|4k|8k|一只|一个|数据流光|realistic|cyberpunk|anime)", re.I)
+# 图/视频意图（用于把语义生成需求从「文件」里抢回来）
+MEDIA_INTENT = re.compile(
+    r"(视频|影片|动画|短片|video|mp4|画|图片|图像|生图|海报|插画|\d+\s*秒|图)", re.I)
 
 HELP = (
-    "我可以纯本地生成（不调用外部算力/模型/网络）：\n"
-    "  · 各种文件：md / csv / json / yaml / txt / svg / html / pdf\n"
-    "  · 4 张程序化图（分形 / 波形 / 网络 / 渐变）\n"
-    "  · 10 秒动态视频（mp4）\n"
-    "直接说，例如「生成4张图」「做一个10秒视频」「生成报告文件」「全部生成」。"
+    "我可以走两条通道：\n"
+    "  · 真语义通道（大脑模型 + 上层 ImageGen/VideoGen，耗积分、须授权）：\n"
+    "      「画一只赛博朋克风格的猫，高清」「做一个10秒全息数据流光视频」\n"
+    "  · 本地程序化通道（零模型、免费）：\n"
+    "      「生成4张分形图」「生成报告文件」「做程序化视频」\n"
+    "说明：v1 的「10秒视频」是本地动态图形，非真语义视频；真语义视频请带风格/主体描述。"
 )
 
 
-def parse_intent(text):
-    """本地规则解析：返回 (only, 说明)。纯正则，无模型。"""
-    t = (text or "").strip()
-    if not t:
-        return None, "空输入"
-    if re.search(r"(帮助|help|能做什么|你会什么|\?)", t, re.I):
-        return "help", "帮助"
-    for only, pat in RULES:
-        if re.search(pat, t, re.I):
-            return only, pat
-    return None, "未识别"
+# ---------- 大脑模型认知（nn_brain，真实神经网络） ----------
+def brain_available():
+    try:
+        import nn_brain
+        return (os.path.exists(nn_brain.MODEL_PATH) and os.path.exists(nn_brain.VOCAB_PATH))
+    except Exception:
+        return False
 
 
+def cognize(text):
+    """调用大脑模型 v4 做认知；返回 (cog, err)。"""
+    try:
+        import nn_brain
+        result = nn_brain.predict(text)
+        if isinstance(result, tuple):
+            return (result[0], result[1]) if len(result) >= 2 else (result[0], None)
+        return result, None
+    except Exception as exc:
+        return None, "%s: %s" % (type(exc).__name__, exc)
+
+
+def submit(cog, count=None, size=None):
+    import nn_brain
+    return nn_brain.submit_job(cog, count, size)
+
+
+# ---------- v1 本地通道（保留） ----------
 def run_generate(only):
     cmd = [sys.executable, GEN, "--outdir", OUT]
     if only in ("files", "images", "video"):
         cmd += ["--only", only]
     proc = subprocess.run(cmd, capture_output=True, text=True)
-    out = (proc.stdout or "") + (proc.stderr or "")
-    return proc.returncode, out
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
-def respond(text):
-    only, why = parse_intent(text)
-    if only == "help":
-        print("[对话层] " + HELP)
-        return True
-    if only is None:
-        print("[对话层] 没听懂「%s」。%s" % (text, HELP))
-        return False
-    label = {"all": "全部", "files": "文件", "images": "4张图", "video": "10秒视频"}[only]
-    print("[对话层] 识别意图：生成%s → 交给本地生成层（不调用外部模型）" % label)
+def local_route(text):
+    for only, pat in LOCAL_RULES:
+        if re.search(pat, text, re.I):
+            return only
+    return None
+
+
+def run_local(only):
+    label = {"files": "文件", "images": "程序化图", "video": "程序化视频"}[only]
+    print("[对话层] 本地程序化通道：生成%s（零模型，不调 GPU）" % label)
     rc, out = run_generate(only)
-    line = [l for l in out.splitlines() if l.startswith(("[文件]", "[图像]", "[视频]", "DONE", "[WARN]"))]
-    for l in line:
-        print("  " + l)
-    print("[对话层] %s" % ("完成，产物在 " + OUT if rc == 0 else "生成层报错，请检查上方输出"))
+    for l in out.splitlines():
+        if l.startswith(("[文件]", "[图像]", "[视频]", "DONE", "[WARN]")):
+            print("  " + l)
+    print("[对话层] %s" % ("完成，产物在 " + OUT if rc == 0 else "生成层报错"))
     return rc == 0
 
 
+# ---------- 真语义通道（engine） ----------
+def count_in(text):
+    m = re.search(r"(\d+)\s*张|([一二三四五六七八九十])\s*张", text)
+    if not m:
+        return None
+    if m.group(1):
+        return int(m.group(1))
+    cn = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+    return cn.get(m.group(2))
+
+
+def run_engine(text, force_local=False):
+    if not brain_available():
+        print("[对话层] 大脑模型未训练，请先运行：python3 nn_brain.py --train")
+        return False
+    cog, err = cognize(text)
+    if err or not cog:
+        print("[对话层] 大脑认知失败：%s" % (err or "未知错误"))
+        return False
+    print("[大脑模型 v4] 认知：意图=%s(%.0f%%) 风格=%s(%.0f%%) 主体=%s"
+          % (cog["intent"], cog["intent_conf"] * 100, cog["style"],
+             cog["style_conf"] * 100, cog["subject"]))
+    print("  prompt: " + cog["prompt"])
+    print("[对话层] 真语义通道：提交 %s job（上层 Agent 执行，耗积分、须授权）"
+          % ("VideoGen" if cog["intent"] == "video" else "ImageGen"))
+    path, job = submit(cog, count_in(text))
+    tool = job["model_task"]
+    print("  已提交: " + path)
+    print("  模型任务: %s" % tool)
+    for k, v in job["params"].items():
+        print("    %s: %s" % (k, v))
+    print("[提示] 上层执行后回写：python3 chat.py --done %s <产物路径...>" % job["id"])
+    return True
+
+
+def respond(text, force_local=False):
+    t = (text or "").strip()
+    if not t:
+        print("[对话层] 空输入。")
+        return False
+    if re.search(r"(帮助|help|能做什么|你会什么|\?)", t, re.I):
+        print("[对话层] " + HELP)
+        return True
+
+    # 强制本地
+    if force_local:
+        only = local_route(t) or ("images" if re.search(r"图|image", t, re.I) else "video")
+        return run_local(only)
+
+    # 显式程序化 → 本地通道（v1 兼容，免费）
+    if LOCAL_HINT.search(t):
+        only = local_route(t) or "images"
+        return run_local(only)
+
+    # 图/视频意图优先：带语义线索 → 大脑真语义通道（即使含"数据"等文件词）
+    if MEDIA_INTENT.search(t):
+        if SEMANTIC_HINT.search(t):
+            return run_engine(t)
+        # 不带语义线索的"视频/图" → 本地程序化（v1 兼容，免费）
+        only = local_route(t) or ("video" if re.search(r"视频|动画|\d+\s*秒", t, re.I) else "images")
+        return run_local(only)
+
+    # 纯文件意图 → 本地通道
+    if local_route(t) == "files":
+        return run_local("files")
+
+    # 其余 → 大脑模型真语义通道
+    return run_engine(t)
+
+
+def status():
+    try:
+        from neural_brain import NeuralEngine
+        rows = NeuralEngine.status()
+    except Exception as exc:
+        print("[错误] 无法读取登记表：%s" % exc)
+        return 1
+    print("=== 对话层 · 闭环登记表 ===")
+    if not rows:
+        print("(空)")
+    for r in rows:
+        print("  %s  %s  artifacts=%d  at=%s"
+              % (r.get("id"), r.get("status"), len(r.get("artifacts", [])), r.get("at")))
+    return 0
+
+
+def done(items):
+    if not items or len(items) < 2:
+        print("--done 需提供 job_id 及至少一个产物路径", file=sys.stderr)
+        return 1
+    try:
+        from neural_brain import NeuralEngine
+        entry = NeuralEngine.commit(items[0], items[1:])
+    except Exception as exc:
+        print("[错误] 回写失败：%s" % exc, file=sys.stderr)
+        return 1
+    print("已回写登记: " + json.dumps(entry, ensure_ascii=False))
+    return 0
+
+
 def main():
-    args = sys.argv[1:]
-    if args:
-        respond(" ".join(args))
+    ap = argparse.ArgumentParser(description="对话层 v2：大脑模型 + 真语义图/视频 / 本地程序化")
+    ap.add_argument("text", nargs="*", help="对话输入")
+    ap.add_argument("--local", action="store_true", help="强制走本地程序化通道（免费，非真语义）")
+    ap.add_argument("--done", nargs="+", metavar=("JOB_ID", "ARTIFACT"), help="上层执行后回写登记")
+    ap.add_argument("--status", action="store_true", help="查看闭环登记表")
+    args = ap.parse_args()
+
+    if args.status:
+        return status()
+    if args.done:
+        return done(args.done)
+
+    if args.text:
+        respond(" ".join(args.text), force_local=args.local)
         return 0
-    print("[对话层] 本地协同模式。输入 quit/exit 退出。")
+
+    print("[对话层] v2 交互模式。输入 quit/exit 退出。")
     print("[对话层] " + HELP)
     while True:
         try:
@@ -98,7 +246,7 @@ def main():
         if line.lower() in ("quit", "exit", "q"):
             print("[对话层] 退出。")
             break
-        respond(line)
+        respond(line, force_local=args.local)
     return 0
 
 
