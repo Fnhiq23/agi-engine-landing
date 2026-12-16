@@ -10,6 +10,6 @@ node_modules/
 .DS_Store
 *.log
 
-# 内部战略文档（Kill Criteria 等 Tier-1 机密，宪法第八条：不对外发布）
+# 构建与开发中间文件，不纳入交付
 internal/
 
