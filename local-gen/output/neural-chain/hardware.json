@@ -1,0 +1,8 @@
+{
+  "cuda": false,
+  "mps": false,
+  "device_count": 0,
+  "torch": "2.15.0+cu132",
+  "reason": "本机无可用 GPU（cuda_available=False / device_count=0），降级 CPU；GPU 直调物理不可行",
+  "device": "cpu"
+}

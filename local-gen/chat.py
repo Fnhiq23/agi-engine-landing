@@ -65,20 +65,35 @@ HELP = (
 )
 
 
-# ---------- 大脑模型认知（nn_brain，真实神经网络） ----------
-def brain_available():
+# ---------- 大脑模型认知（优先 v5 全神经链，回退 v4） ----------
+def _brain_backend():
+    """优先 neural_chain v5（12 层全神经链），不可用时回退 nn_brain v4。"""
+    try:
+        import neural_chain
+        if os.path.exists(neural_chain.MODEL_PATH) and os.path.exists(neural_chain.VOCAB_PATH):
+            return neural_chain
+    except Exception:
+        pass
     try:
         import nn_brain
-        return (os.path.exists(nn_brain.MODEL_PATH) and os.path.exists(nn_brain.VOCAB_PATH))
+        if os.path.exists(nn_brain.MODEL_PATH) and os.path.exists(nn_brain.VOCAB_PATH):
+            return nn_brain
     except Exception:
-        return False
+        pass
+    return None
+
+
+def brain_available():
+    return _brain_backend() is not None
 
 
 def cognize(text):
-    """调用大脑模型 v4 做认知；返回 (cog, err)。"""
+    """调用大脑模型做认知；优先 v5 全神经链，返回 (cog, err)。"""
+    backend = _brain_backend()
+    if backend is None:
+        return None, "大脑模型未训练，请先运行 python3 neural_chain.py --train"
     try:
-        import nn_brain
-        result = nn_brain.predict(text)
+        result = backend.predict(text)
         if isinstance(result, tuple):
             return (result[0], result[1]) if len(result) >= 2 else (result[0], None)
         return result, None
@@ -87,8 +102,10 @@ def cognize(text):
 
 
 def submit(cog, count=None, size=None):
-    import nn_brain
-    return nn_brain.submit_job(cog, count, size)
+    backend = _brain_backend()
+    if backend is None:
+        raise RuntimeError("大脑模型未训练")
+    return backend.submit_job(cog, count, size)
 
 
 # ---------- v1 本地通道（保留） ----------
@@ -131,18 +148,19 @@ def count_in(text):
 
 def run_engine(text, force_local=False):
     if not brain_available():
-        print("[对话层] 大脑模型未训练，请先运行：python3 nn_brain.py --train")
+        print("[对话层] 大脑模型未训练，请先运行：python3 neural_chain.py --train")
         return False
     cog, err = cognize(text)
     if err or not cog:
         print("[对话层] 大脑认知失败：%s" % (err or "未知错误"))
         return False
-    print("[大脑模型 v4] 认知：意图=%s(%.0f%%) 风格=%s(%.0f%%) 主体=%s"
-          % (cog["intent"], cog["intent_conf"] * 100, cog["style"],
-             cog["style_conf"] * 100, cog["subject"]))
+    _tag = "v5 全神经链" if cog.get("source") == "neural_chain_v5" else "v4"
+    _engine = cog.get("engine") or ("VideoGen" if cog["intent"] == "video" else "ImageGen")
+    print("[大脑模型 %s] 认知：意图=%s(%.0f%%) 风格=%s 引擎=%s 主体=%s"
+          % (_tag, cog["intent"], cog["intent_conf"] * 100, cog["style"],
+             _engine, cog["subject"]))
     print("  prompt: " + cog["prompt"])
-    print("[对话层] 真语义通道：提交 %s job（上层 Agent 执行，耗积分、须授权）"
-          % ("VideoGen" if cog["intent"] == "video" else "ImageGen"))
+    print("[对话层] 真语义通道：提交 %s job（上层 Agent 执行，耗积分、须授权）" % _engine)
     path, job = submit(cog, count_in(text))
     tool = job["model_task"]
     print("  已提交: " + path)

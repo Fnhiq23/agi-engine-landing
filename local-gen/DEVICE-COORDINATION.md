@@ -21,11 +21,11 @@
    ▼
 ┌─────────────────────────────────────────────┐
 │ 层2 云端编排层                                │
-│   nn_brain.py     v4 真 PyTorch Transformer   │
-│   neural_brain.py v3 认知模型 + job 闭环       │
-│   dialog2image.py 统一入口                    │
-│   chat.py v2 对话模块（已接大脑真语义视频）    │
-│   → NN 精化认知表示 → submit engine job        │
+│   neural_chain.py  v5 全神经网络链(12层)★      │
+│   nn_brain.py      v4 Transformer(回退)        │
+│   neural_brain.py  v3 job 闭环登记             │
+│   dialog2image.py / chat.py 统一/对话入口      │
+│   → 全神经认知+引擎路由 → submit engine job     │
 └─────────────────────────────────────────────┘
    │  engine-job-*.json（status=submitted）
    ▼
@@ -45,7 +45,7 @@
 | 层 | 组件 | 做什么 | 不做什么 |
 |---|---|---|---|
 | 设备本地认知 | `device-cognition.html` | 浏览器本地语义解析，产出 job spec | 不上传用户正文、不跑真生图、不连模型服务 |
-| 云端编排 | `nn_brain.py` / `neural_brain.py` / `dialog2image.py` / `chat.py` v2 | NN 推理精化认知表示、合成 prompt、submit job、commit 回写；chat.py v2 把对话接入大脑真语义图/视频 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
+| 云端编排 | `neural_chain.py` v5 / `nn_brain.py` v4(回退) / `neural_brain.py` / `dialog2image.py` / `chat.py` | 12 层全神经链做认知+槽位+引擎路由，submit job、commit 回写；对话入口优先用 v5 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
 
 > **对话模块真语义视频（2026-12-17）**：`chat.py` v2 已接入大脑模型——带语义线索的图/视频需求（如"做一个10秒赛博朋克全息数据流光视频"）经 `nn_brain` 认知后产出 `VideoGen` job，上层 Agent 执行真视频、再 `--done` 回写闭环；程序化/文件需求仍走 v1 本地通道（免费）。修复了"数据流光"被文件规则裸"数据"误判的路由 bug，路由判定 4/4。诚实边界：v1 的"10秒视频"是本地动态图形，非真语义视频。
 | 模型执行 | 上层 Agent `ImageGen`/`VideoGen` | 真模型生成 1536×1024 高清图、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
@@ -78,7 +78,7 @@
 |---|---|---|
 | 1 | 用户对话：输入"画一只赛博朋克风格的猫，高清" | 中文自然语言 |
 | 2 | 设备本地解析：`device-cognition.html` 本地跑语义解析 | job spec（语义字段） |
-| 3 | 云端 NN 精化：`nn_brain.py` 推理认知表示 + 置信度 | cognition（intent/style/prompt） |
+| 3 | 云端全神经精化：`neural_chain.py` v5 走 12 层神经链，认知+槽位+EngineRouter 路由 | cognition（intent/style/subject/engine/prompt） |
 | 4 | 提交 job：合成英文 prompt，写 `engine-job-*.json` | `status=submitted` |
 | 5 | 上层 `ImageGen` 真生图 + `--commit` 回写 | 1536×1024 图，`status=done` |
 
@@ -115,11 +115,12 @@
 ```bash
 cd /workspace/agi-engine-landing/local-gen/
 
-python3 nn_brain.py --probe      # 硬件探测（本机 cuda=false / 降级 CPU）
-python3 nn_brain.py --train --epochs 60   # 本地训练 + 权重落盘 cognitive_net.pt
-python3 nn_brain.py --demo       # 端到端演示
-python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --predict  # NN 推理认知表示
-python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --job --count 1  # 提交生图 job
+python3 neural_chain.py --probe          # 硬件探测（本机 cuda=false / 降级 CPU）
+python3 neural_chain.py --train --epochs 80 # 训练全神经链 + 权重落盘 neural_chain.pt
+python3 neural_chain.py --arch            # 12 层结构 / 参数量
+python3 neural_chain.py "画一只赛博朋克风格的猫" --trace  # 逐层张量追踪
+python3 neural_chain.py "画一只赛博朋克风格的猫，高清" --predict  # 全神经认知 JSON
+python3 neural_chain.py "画一只赛博朋克风格的猫，高清" --job --count 1  # 引擎路由→job
 # 上层 ImageGen 授权执行后：
 python3 neural_brain.py --commit <job_id> <图片路径>  # 回写闭环
 python3 neural_brain.py --status  # 查看登记表
@@ -131,19 +132,22 @@ python3 neural_brain.py --status  # 查看登记表
 
 | 未采纳说法 | 不采纳的原因 |
 |---|---|
-| "全球最强" 模型 | 本机无 GPU、无预训练权重、未装 `diffusers`；规模无法验证。采用可验证的轻量 Transformer（76814 参数），如实标注规模。 |
+| "全球最强" 模型 | 本机无 GPU、无预训练权重、未装 `diffusers`；规模无法验证。采用可验证的轻量网络（v4 76814 / v5 全链 146914 参数），如实标注规模，不套"全球最强"。 |
 | "GPU 直调本机" | 实测 `nvidia-smi` 不存在、`cuda_available=False`、`device_count=0`、无 ROCm/OpenCL/Vulkan，GPU 直调本机物理不可行；`pick_device` 仅适配有 GPU 的机器。 |
 | "AGI / 意识" | `CognitiveNet` 是轻量认知**分类网络**（意图/风格分类），非 AGI、非意识；训练/推理全本地、零网络。 |
 
 补充：认知网络是轻量分类模型，云端 Agent 无法远程调度用户设备算力；"设备协同"= 设备本地认知解析 + 云端编排 + 上层模型执行真生图。
 
-## 10. 版本演进 v1 → v4
+## 10. 版本演进 v1 → v5
 
 | 版本 | 文件 | 能力 | 算力 |
 |---|---|---|---|
 | v1 | `generate.py` / `chat.py` | 纯本地程序化生成（零模型） | CPU |
 | v2 | `brain.py` | 双通道：local / semantic（产出 spec） | CPU |
 | v3 | `neural_brain.py` | 认知模型 + 神经引擎 job 闭环 | CPU（编排） |
-| v4 | `nn_brain.py` | 真 PyTorch Transformer + GPU 直调适配 + 权重落盘 | CPU 本机 / GPU 自动（有 GPU 机器） |
+| v4 | `nn_brain.py` | 真 PyTorch Transformer + GPU 直调适配 + 权重落盘 | CPU 本机 / GPU 自动 |
+| v5 | `neural_chain.py` | **全神经网络链**：12 层 nn.Module（含主体指针网络/质量/数量/时长/prompt 决策/引擎路由）端到端联合训练，`--trace` 逐层可核验 | CPU 本机 / GPU 自动 |
 
-> v4 权重：`output/nn-brain/cognitive_net.pt`（318KB，30 个 state_dict 键）；训练 408 样本、60 epoch、loss 2.57→0.0014、意图/风格分类 100%（训练集）。
+> v4 权重：`output/nn-brain/cognitive_net.pt`（318KB，30 键；408 样本/60 epoch/意图风格 100%）。
+> v5 权重：`output/neural-chain/neural_chain.pt`（12 层/146914 参数；2278 样本/80 epoch/loss 0.0002/7 头全 1.0，主体 span 用指针网络）。
+> v5 已接入 `chat.py` / `dialog2image.py`（source=`neural_chain_v5`，v4 作回退）。

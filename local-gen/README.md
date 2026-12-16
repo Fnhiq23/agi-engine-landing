@@ -1,11 +1,45 @@
-# 多模态生成器 · 对话 × 生成协同（v4 真实神经网络）
+# 多模态生成器 · 对话 × 生成协同（v5 全神经网络链）
 
 > v1：纯本地程序化通道（零外部算力/模型/网络）
 > v2：双通道（local 程序化 / semantic 产出 spec）
 > v3（`neural_brain.py`）：认知模型 + 神经生图引擎编排层，端到端语义化生图闭环
-> v4（`nn_brain.py`）：**真实 PyTorch Transformer 神经网络**替代规则认知层 + GPU 直调适配层 + 权重落盘
+> v4（`nn_brain.py`）：真实 PyTorch Transformer 神经网络替代规则认知层 + GPU 直调适配层 + 权重落盘
+> v5（`neural_chain.py`）：**全神经网络链**——内部 12 层（含主体/质量/数量/时长/prompt 决策/引擎路由）全部由真实 `nn.Module` 串联，端到端联合训练，对话入口已接入
 
-## v4 真实神经网络（本次新增）
+## v5 全神经网络链（最新）
+
+相对 v4 的质变：v4 只有 Transformer + 意图/风格两个头，其余槽位与引擎选择全是正则规则；
+v5 把「内部所有层与各引擎」全部做成神经网络，首尾以张量相接，可联合训练、逐层追踪。
+
+```
+语义需求 → neural_chain.py → NeuralBrainChain（12 层全 nn.Module）
+  层1  TokenStream         字符嵌入 + 位置编码
+  层2  ContextEncoder      Transformer 上下文编码
+  层3  MaskedPool          掩码均值池化
+  层4  IntentNet           意图分类  → images/video/files
+  层5  StyleNet            风格分类  → cyberpunk/sci-fi/...
+  层6  SubjectTagger       指针网络  → 主体起点/终点（抽取连续片段，非正则）
+  层7  QualityNet          质量分类
+  层8  CountNet            数量分类
+  层9  SecondsNet          时长分类
+  层10 SlotFusion          各槽位软分布融合 → cond 条件向量
+  层11 PromptComposerNet   prompt 决策（细节/风格强度）
+  层12 EngineRouter        引擎路由 → ImageGen/VideoGen/LocalProgrammatic
+  → job → 上层执行 → 回写闭环
+```
+
+- **端到端联合训练**：2278 样本 / 146914 参数 / 80 epoch；7 个神经头全部 1.0（主体 span 1.0），权重落盘 `neural-chain/neural_chain.pt`。
+- **逐层可核验**：`--trace` 打印每层输出张量形状，证明链上每层真实执行、层间以张量传递。
+- **主体提取用指针网络**：v4 的字符 BIO 会把"赛博朋克风格的猫"误标成"风猫"；v5 用 span pointer 抽连续片段，输出"猫"，从结构上杜绝跳字/串字。
+- **引擎路由也是神经层**：`EngineRouter` 输出走哪个引擎——"各引擎由神经链驱动"落到实处。
+- **对话入口已接入**：`chat.py` / `dialog2image.py` 优先用 v5（source=`neural_chain_v5`），不可用回退 v4；本地程序化通道保留。
+
+诚实边界（不可删改）：
+- 本链是**轻量级、弱监督**网络：标签由本地规则合成语料蒸馏，不是海量数据学到的通用认知；不是"全球最强"，更不是 AGI/意识。
+- 真像素生成仍由上层 ImageGen/VideoGen 执行；神经链负责认知、槽位决策与引擎路由，不在本地生成像素。
+- 本机无 GPU（见下表），GPU 直调适配层降级 CPU；`EngineRouter` 选的是"用哪个引擎"，不等于本地能跑生图模型。
+
+## v4 真实神经网络（v5 的前身）
 
 ```
 语义需求 → nn_brain.py
@@ -154,3 +188,27 @@ python3 neural_brain.py --status                                         # 查�
 
 local 通道：Python 3.11、numpy、Pillow、openpyxl、reportlab、ffmpeg（libopenh264 回退链）。
 semantic 通道：上层 Agent 的 ImageGen / VideoGen 工具（需授权）。
+neural_chain 通道：Python 3.11、torch 2.15（CPU 即可，有 CUDA/MPS 自动直调）；无网络、无外部权重。
+
+## v5 验证记录（2026-12-17）
+
+| 项 | 结果 |
+|---|---|
+| 端到端训练 | 2278 样本 / 80 epoch / loss 0.0002 / 146914 参数 |
+| 7 个神经头精度 | 意图/风格/质量/数量/时长/引擎/主体span 全部 **1.0**（主体 1.0） |
+| 12 层逐层追踪 | `--trace` 全部输出真实张量形状（TokenStream→EngineRouter） |
+| 主体提取泛化 | "…赛博朋克风格的猫，霓虹逆光，高清" → `猫`（v4 误标"风猫"已消除） |
+| 引擎路由 | 文本→VideoGen、图→ImageGen、文件→LocalProgrammatic（3/3） |
+| 对话入口 | chat.py / dialog2image.py 均 source=`neural_chain_v5`，本地通道兼容 |
+| 权重落盘 | `output/neural-chain/neural_chain.pt`（含 12 层 state_dict） |
+| 零网络调用 | grep 无 requests/urllib/socket/urlopen |
+
+用法：
+```
+python3.11 neural_chain.py --probe                # 硬件探测
+python3.11 neural_chain.py --train --epochs 80     # 端到端训练+落盘
+python3.11 neural_chain.py --arch                  # 12 层结构/参数量
+python3.11 neural_chain.py "..." --trace           # 逐层张量追踪
+python3.11 neural_chain.py "..." --predict         # 全神经认知 JSON
+python3.11 neural_chain.py "..." --job             # 神经引擎路由→job
+```

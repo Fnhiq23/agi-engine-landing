@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-17T04:06:54+08:00",
+  "device": "cpu",
+  "device_reason": "本机无可用 GPU（cuda_available=False / device_count=0），降级 CPU；GPU 直调物理不可行",
+  "samples": 2278,
+  "vocab_size": 109,
+  "epochs": 80,
+  "params": 146914,
+  "layers": [
+    "TokenStream",
+    "ContextEncoder",
+    "MaskedPool",
+    "IntentNet",
+    "StyleNet",
+    "SubjectTagger",
+    "QualityNet",
+    "CountNet",
+    "SecondsNet",
+    "SlotFusion",
+    "PromptComposerNet",
+    "EngineRouter"
+  ],
+  "final": {
+    "intent_acc": 1.0,
+    "style_acc": 1.0,
+    "quality_acc": 1.0,
+    "count_acc": 1.0,
+    "seconds_acc": 1.0,
+    "engine_acc": 1.0,
+    "subject_acc": 1.0
+  },
+  "model_path": "/workspace/agi-engine-landing/local-gen/output/neural-chain/neural_chain.pt",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 3.2458,
+      "intent_acc": 0.9622,
+      "style_acc": 0.6418,
+      "quality_acc": 0.874,
+      "count_acc": 0.9614,
+      "seconds_acc": 0.9671,
+      "engine_acc": 0.9697,
+      "subject_acc": 0.8784
+    },
+    {
+      "epoch": 41,
+      "loss": 0.0056,
+      "intent_acc": 1.0,
+      "style_acc": 1.0,
+      "quality_acc": 1.0,
+      "count_acc": 1.0,
+      "seconds_acc": 1.0,
+      "engine_acc": 1.0,
+      "subject_acc": 0.9991
+    },
+    {
+      "epoch": 80,
+      "loss": 0.0002,
+      "intent_acc": 1.0,
+      "style_acc": 1.0,
+      "quality_acc": 1.0,
+      "count_acc": 1.0,
+      "seconds_acc": 1.0,
+      "engine_acc": 1.0,
+      "subject_acc": 1.0
+    }
+  ]
+}

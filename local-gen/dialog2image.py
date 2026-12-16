@@ -29,17 +29,27 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 # 复用已有模块（脚本在 local-gen 目录内运行，HERE 已入 sys.path）。
+# 大脑后端优先 v5 全神经链 neural_chain，回退 v4 nn_brain。
 try:
     import nn_brain
+    import neural_chain
     from neural_brain import NeuralEngine
 except Exception as exc:
-    sys.stderr.write("[错误] 无法加载依赖模块 nn_brain / neural_brain：%s: %s\n"
+    sys.stderr.write("[错误] 无法加载依赖模块 neural_chain / nn_brain / neural_brain：%s: %s\n"
                      % (type(exc).__name__, exc))
     sys.exit(2)
 
 
+def _backend():
+    """优先 v5 神经链；模型文件存在才用，否则回退 v4。"""
+    if (os.path.exists(neural_chain.MODEL_PATH)
+            and os.path.exists(neural_chain.VOCAB_PATH)):
+        return neural_chain
+    return nn_brain
+
+
 COG_SUMMARY_KEYS = ("intent", "intent_conf", "style", "style_conf", "subject",
-                    "quality", "count", "source", "device")
+                    "engine", "engine_conf", "quality", "count", "source", "device")
 
 
 def _emit(msg, as_json=False):
@@ -48,14 +58,17 @@ def _emit(msg, as_json=False):
 
 
 def _predict(text):
-    """调用 nn_brain.predict，兼容其返回 (cog, err) 或单独 cog 两种形态。"""
-    result = nn_brain.predict(text)
+    """调用大脑模型 predict（优先 v5 全神经链），兼容 (cog, err) 或单独 cog。"""
+    result = _backend().predict(text)
     if isinstance(result, tuple):
         return (result[0], result[1]) if len(result) >= 2 else (result[0], None)
     return result, None
 
 
 def _model_ready():
+    if (os.path.exists(neural_chain.MODEL_PATH)
+            and os.path.exists(neural_chain.VOCAB_PATH)):
+        return True
     return (os.path.exists(nn_brain.MODEL_PATH)
             and os.path.exists(nn_brain.VOCAB_PATH))
 
@@ -63,8 +76,8 @@ def _model_ready():
 def _require_model(as_json=False):
     if _model_ready():
         return True
-    _emit("[提示] 模型文件不存在或未训练，请先训练大脑 v4（纯本地、无网络）：", as_json)
-    _emit("       python3.11 nn_brain.py --train", as_json)
+    _emit("[提示] 模型文件不存在或未训练，请先训练大脑 v5 全神经链（纯本地、无网络）：", as_json)
+    _emit("       python3.11 neural_chain.py --train", as_json)
     return False
 
 
@@ -87,7 +100,14 @@ def _run_one(text, count=None, size=None, as_json=False):
         _emit("[错误] NN 认知失败：%s" % (err or "未知错误"), as_json)
         return None
 
-    job_path, job = nn_brain.submit_job(cog, count, size)
+    job_path, job = _backend().submit_job(cog, count, size)
+
+    if job_path is None:
+        _emit("[神经引擎路由] %s（无需上层模型工具）"
+              % job.get("reason", "神经引擎路由到本地程序化通道"), as_json)
+        if as_json:
+            print(json.dumps(job, ensure_ascii=False, indent=2))
+        return job
 
     if as_json:
         # 纯 JSON：上层 Agent 解析 params 后调用 ImageGen。
