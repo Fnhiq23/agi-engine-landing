@@ -1,0 +1,5 @@
+# 运行态产物：随本机训练累积，不作为交付物入库
+profile/
+checkpoint.json
+checkpoint.history/
+*.log
