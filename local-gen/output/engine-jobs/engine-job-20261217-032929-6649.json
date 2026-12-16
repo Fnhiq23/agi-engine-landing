@@ -1,0 +1,32 @@
+{
+  "id": "20261217-032929-6649",
+  "model_task": "ImageGen",
+  "params": {
+    "prompt": "山水, ink, ultra detailed, no text",
+    "size": "1536x1024",
+    "quality": "high",
+    "count": 3
+  },
+  "cognition": {
+    "raw": "水墨风格的山水画，三张",
+    "intent": "images",
+    "subject": "山水",
+    "style": "ink",
+    "style_zh": "水墨",
+    "intent_conf": 0.9994,
+    "style_conf": 0.999,
+    "quality": null,
+    "count": 3,
+    "seconds": null,
+    "channel": "engine",
+    "need_engine": true,
+    "prompt": "山水, ink, ultra detailed, no text",
+    "source": "neural_net",
+    "device": "cpu",
+    "at": "2026-12-17T03:29:29+08:00"
+  },
+  "status": "submitted",
+  "at": "2026-12-17T03:29:29+08:00",
+  "brain": "v4-neural-net",
+  "executor": "上层 Agent 模型工具（ImageGen / VideoGen）"
+}

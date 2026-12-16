@@ -1,0 +1,13 @@
+# 零度智链 · 本地生成演示
+generated_at: 2026-12-17T02:56:15+08:00
+seed: 20261217
+policy:
+  external_compute: false
+  external_model: false
+  network: false
+generator:
+  image_route: procedural-deterministic
+  video:
+    fps: 24
+    seconds: 10
+    resolution: [640, 360]

@@ -1,0 +1,33 @@
+{
+  "id": "20261217-031459-3659",
+  "model_task": "ImageGen",
+  "params": {
+    "prompt": "一只 风格的猫, cyberpunk, close-up, neon glow, ultra detailed, no text",
+    "size": "1536x1024",
+    "quality": "high",
+    "count": 1
+  },
+  "cognition": {
+    "raw": "画一只赛博朋克风格的猫，霓虹逆光，特写，高清",
+    "intent": "images",
+    "subject": "一只 风格的猫",
+    "style": "赛博朋克",
+    "style_en": "cyberpunk",
+    "composition": "close-up",
+    "lighting": "neon glow",
+    "mood": null,
+    "quality": "高清",
+    "count": null,
+    "seconds": null,
+    "channel": "engine",
+    "need_engine": true,
+    "prompt": "一只 风格的猫, cyberpunk, close-up, neon glow, ultra detailed, no text",
+    "at": "2026-12-17T03:14:59+08:00"
+  },
+  "status": "done",
+  "at": "2026-12-17T03:14:59+08:00",
+  "executor": "上层 Agent 模型工具（ImageGen / VideoGen）",
+  "artifacts": [
+    "output/engine-run/A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png"
+  ]
+}

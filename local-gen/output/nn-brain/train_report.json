@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-17T03:19:25+08:00",
+  "device": "cpu",
+  "device_reason": "本机无可用 GPU（cuda_available=False / device_count=0），降级 CPU；GPU 直调在物理上不可行",
+  "samples": 408,
+  "vocab_size": 92,
+  "epochs": 60,
+  "final_intent_acc": 1.0,
+  "final_style_acc": 1.0,
+  "params": 76814,
+  "model_path": "/workspace/agi-engine-landing/local-gen/output/nn-brain/cognitive_net.pt",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 2.5745,
+      "intent_acc": 0.8186,
+      "style_acc": 0.2475
+    },
+    {
+      "epoch": 31,
+      "loss": 0.0019,
+      "intent_acc": 1.0,
+      "style_acc": 1.0
+    },
+    {
+      "epoch": 60,
+      "loss": 0.0014,
+      "intent_acc": 1.0,
+      "style_acc": 1.0
+    }
+  ]
+}

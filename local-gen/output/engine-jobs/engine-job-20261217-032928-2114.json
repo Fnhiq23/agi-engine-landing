@@ -1,0 +1,35 @@
+{
+  "id": "20261217-032928-2114",
+  "model_task": "VideoGen",
+  "params": {
+    "prompt": "数据流光, cinematic holographic, ultra detailed, no text",
+    "size": "1536x1024",
+    "quality": "high",
+    "seconds": 10
+  },
+  "cognition": {
+    "raw": "做一个10秒全息数据流光动画",
+    "intent": "video",
+    "subject": "数据流光",
+    "style": "none",
+    "style_zh": null,
+    "intent_conf": 0.9973,
+    "style_conf": 0.9998,
+    "quality": null,
+    "count": null,
+    "seconds": 10,
+    "channel": "engine",
+    "need_engine": true,
+    "prompt": "数据流光, cinematic holographic, ultra detailed, no text",
+    "source": "neural_net",
+    "device": "cpu",
+    "at": "2026-12-17T03:29:28+08:00"
+  },
+  "status": "done",
+  "at": "2026-12-17T03:29:28+08:00",
+  "brain": "v4-neural-net",
+  "executor": "上层 Agent 模型工具（ImageGen / VideoGen）",
+  "artifacts": [
+    "output/nn-video/Holographic_data_stream_flowin_2026-12-16T19-32-36.mp4"
+  ]
+}

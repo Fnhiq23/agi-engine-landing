@@ -1,0 +1,26 @@
+[
+  {
+    "id": "20261217-031459-3659",
+    "status": "done",
+    "artifacts": [
+      "output/engine-run/A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png"
+    ],
+    "at": "2026-12-17T03:15:34+08:00"
+  },
+  {
+    "id": "20261217-031952-9285",
+    "status": "done",
+    "artifacts": [
+      "output/nn-run/A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png"
+    ],
+    "at": "2026-12-17T03:20:14+08:00"
+  },
+  {
+    "id": "20261217-032928-2114",
+    "status": "done",
+    "artifacts": [
+      "output/nn-video/Holographic_data_stream_flowin_2026-12-16T19-32-36.mp4"
+    ],
+    "at": "2026-12-17T03:32:55+08:00"
+  }
+]

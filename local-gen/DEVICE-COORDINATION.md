@@ -1,0 +1,146 @@
+# 设备协同架构与部署
+
+> 一句话定位：设备本地做语义认知解析、云端做神经网络精化与编排、上层模型工具执行真生图——三层各司其职，诚实标注能力边界。
+
+本文档描述 `local-gen/` 中"对话语义化生成真实高清图"的真实落地链路。所有结论以本机 2026-12-17 实测为准，不夸大、不虚构。
+
+---
+
+## 1. 三层架构数据流
+
+```
+[用户手机 / PC 浏览器]
+   │  对话文本（自然语言）
+   ▼
+┌─────────────────────────────────────────────┐
+│ 层1 设备本地认知层  device-cognition.html     │
+│   纯前端 · 浏览器本地语义解析 · 零网络零上传   │
+│   → 产出 job spec（仅结构化语义）              │
+└─────────────────────────────────────────────┘
+   │  job spec（语义字段，不含隐私正文）
+   ▼
+┌─────────────────────────────────────────────┐
+│ 层2 云端编排层                                │
+│   nn_brain.py     v4 真 PyTorch Transformer   │
+│   neural_brain.py v3 认知模型 + job 闭环       │
+│   dialog2image.py 统一入口                    │
+│   → NN 精化认知表示 → submit engine job        │
+└─────────────────────────────────────────────┘
+   │  engine-job-*.json（status=submitted）
+   ▼
+┌─────────────────────────────────────────────┐
+│ 层3 模型执行层  上层 Agent 工具                │
+│   ImageGen / VideoGen · 真模型生成高清图       │
+│   消耗积分 · 须用户授权                        │
+│   → --commit 回写 → status=done               │
+└─────────────────────────────────────────────┘
+   │
+   ▼
+真实高清图 1536×1024（落盘 output/*-run/）
+```
+
+## 2. 每层职责
+
+| 层 | 组件 | 做什么 | 不做什么 |
+|---|---|---|---|
+| 设备本地认知 | `device-cognition.html` | 浏览器本地语义解析，产出 job spec | 不上传用户正文、不跑真生图、不连模型服务 |
+| 云端编排 | `nn_brain.py` / `neural_brain.py` / `dialog2image.py` | NN 推理精化认知表示、合成 prompt、submit job、commit 回写 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
+| 模型执行 | 上层 Agent `ImageGen`/`VideoGen` | 真模型生成 1536×1024 高清图、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
+
+## 3. 设备能力边界（诚实）
+
+| 边界 | 说明 |
+|---|---|
+| 无法远程调动设备 GPU/CPU | 云端 Agent 不能远程调用用户手机的算力；设备不被当作远程计算节点 |
+| 设备承担本地认知解析 | 设备层只在本地浏览器把对话解析为结构化语义 spec，零网络零上传 |
+| 真生图靠上层模型 | 像素级图像由上层 `ImageGen`/`VideoGen` 工具生成，消耗积分且须授权 |
+| GPU 直调本机不可行 | 本机物理无 GPU（见第 5 节）；`pick_device` 仅在有 GPU 的机器自动启用 CUDA/MPS |
+
+## 4. 硬件事实（2026-12-17 实测）
+
+| 项 | 实测值 |
+|---|---|
+| `nvidia-smi` | 不存在 |
+| `torch.cuda.is_available()` | `False`（torch 2.15.0+cu132） |
+| `torch.cuda.device_count()` | `0` |
+| MPS | `False` |
+| `/dev/dri` | 仅 `card0` 渲染节点，无显卡型号 |
+| ROCm / OpenCL / Vulkan | 均无工具 |
+| CPU | AMD EPYC 9K65（云沙箱 5 核） |
+| 结论 | **GPU 直调本机物理不可行**；`pick_device` 适配层 GPU-ready，换到有 GPU 机器即自动启用 |
+
+## 5. 端到端流程（5 步）
+
+| 步 | 环节 | 产物 |
+|---|---|---|
+| 1 | 用户对话：输入"画一只赛博朋克风格的猫，高清" | 中文自然语言 |
+| 2 | 设备本地解析：`device-cognition.html` 本地跑语义解析 | job spec（语义字段） |
+| 3 | 云端 NN 精化：`nn_brain.py` 推理认知表示 + 置信度 | cognition（intent/style/prompt） |
+| 4 | 提交 job：合成英文 prompt，写 `engine-job-*.json` | `status=submitted` |
+| 5 | 上层 `ImageGen` 真生图 + `--commit` 回写 | 1536×1024 图，`status=done` |
+
+## 6. 隐私与数据流向
+
+| 环节 | 数据 | 是否上传 |
+|---|---|---|
+| 设备本地解析 | 用户原始对话正文 | **否**，全程留在浏览器本地 |
+| 传出内容 | job spec / cognition | 仅结构化语义字段（intent、style、prompt、size、count） |
+| 隐私边界 | 原始正文、个人信息 | **不含**在 spec 中；spec 只含生成所需语义，不含用户隐私正文 |
+| 落盘产物 | engine-job / registry | 可核验的语义与状态记录，无隐私正文 |
+
+## 7. 真实产物证据清单（6 张高清图 1536×1024 + 3 条视频）
+
+| # | 路径 | 来源通道 | 说明 |
+|---|---|---|---|
+| 1 | `output/semantic/A_luminous_AI_brain_made_of_in_2026-12-16T19-04-47.png` | semantic | 发光 AI 大脑，真模型 |
+| 2 | `output/semantic/A_vast_glowing_knowledge_graph_2026-12-16T19-05-23.png` | semantic | 知识图谱，真模型 |
+| 3 | `output/semantic/Abstract_fractal_geometry_with_2026-12-16T19-05-06.png` | semantic | 抽象分形几何，真模型 |
+| 4 | `output/semantic/Futuristic_zero_knowledge_bloc_2026-12-16T19-05-40.png` | semantic | 零知识区块链，真模型 |
+| 5 | `output/engine-run/A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png` | engine v3 | 赛博朋克猫，闭环登记 |
+| 6 | `output/nn-run/A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png` | engine v4 | NN 驱动真生图，闭环登记 |
+
+视频证据（复用，未新增生成）：
+
+| # | 路径 | 来源 | 规格 |
+|---|---|---|---|
+| V1 | `output/nn-video/Holographic_data_stream_flowin_2026-12-16T19-32-36.mp4` | v4 NN「数据流光」语义 job，闭环登记 | 1344×768 / h264+aac / 243帧 / 10.125s |
+| V2 | `output/semantic/showcase-semantic-10s.mp4` | semantic 图生视频 | 1152×768 / h264+aac / 10.125s |
+| V3 | `output/showcase-10s.mp4` | v1 程序化视频（零模型） | 640×360 / h264 / 240帧 / 10.0s |
+
+## 8. 部署 / 使用步骤
+
+```bash
+cd /workspace/agi-engine-landing/local-gen/
+
+python3 nn_brain.py --probe      # 硬件探测（本机 cuda=false / 降级 CPU）
+python3 nn_brain.py --train --epochs 60   # 本地训练 + 权重落盘 cognitive_net.pt
+python3 nn_brain.py --demo       # 端到端演示
+python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --predict  # NN 推理认知表示
+python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --job --count 1  # 提交生图 job
+# 上层 ImageGen 授权执行后：
+python3 neural_brain.py --commit <job_id> <图片路径>  # 回写闭环
+python3 neural_brain.py --status  # 查看登记表
+```
+
+依赖：Python 3.11、PyTorch（torch 2.15.0+cu132）、numpy、Pillow；真生图依赖上层 Agent 的 `ImageGen`/`VideoGen`（需授权）。
+
+## 9. 诚实边界声明（不可删改）
+
+| 未采纳说法 | 不采纳的原因 |
+|---|---|
+| "全球最强" 模型 | 本机无 GPU、无预训练权重、未装 `diffusers`；规模无法验证。采用可验证的轻量 Transformer（76814 参数），如实标注规模。 |
+| "GPU 直调本机" | 实测 `nvidia-smi` 不存在、`cuda_available=False`、`device_count=0`、无 ROCm/OpenCL/Vulkan，GPU 直调本机物理不可行；`pick_device` 仅适配有 GPU 的机器。 |
+| "AGI / 意识" | `CognitiveNet` 是轻量认知**分类网络**（意图/风格分类），非 AGI、非意识；训练/推理全本地、零网络。 |
+
+补充：认知网络是轻量分类模型，云端 Agent 无法远程调度用户设备算力；"设备协同"= 设备本地认知解析 + 云端编排 + 上层模型执行真生图。
+
+## 10. 版本演进 v1 → v4
+
+| 版本 | 文件 | 能力 | 算力 |
+|---|---|---|---|
+| v1 | `generate.py` / `chat.py` | 纯本地程序化生成（零模型） | CPU |
+| v2 | `brain.py` | 双通道：local / semantic（产出 spec） | CPU |
+| v3 | `neural_brain.py` | 认知模型 + 神经引擎 job 闭环 | CPU（编排） |
+| v4 | `nn_brain.py` | 真 PyTorch Transformer + GPU 直调适配 + 权重落盘 | CPU 本机 / GPU 自动（有 GPU 机器） |
+
+> v4 权重：`output/nn-brain/cognitive_net.pt`（318KB，30 个 state_dict 键）；训练 408 样本、60 epoch、loss 2.57→0.0014、意图/风格分类 100%（训练集）。

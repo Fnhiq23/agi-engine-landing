@@ -1,0 +1,156 @@
+# 多模态生成器 · 对话 × 生成协同（v4 真实神经网络）
+
+> v1：纯本地程序化通道（零外部算力/模型/网络）
+> v2：双通道（local 程序化 / semantic 产出 spec）
+> v3（`neural_brain.py`）：认知模型 + 神经生图引擎编排层，端到端语义化生图闭环
+> v4（`nn_brain.py`）：**真实 PyTorch Transformer 神经网络**替代规则认知层 + GPU 直调适配层 + 权重落盘
+
+## v4 真实神经网络（本次新增）
+
+```
+语义需求 → nn_brain.py
+   ├─ pick_device()  GPU 直调适配：CUDA/MPS 可用即直调，无 GPU 降级 CPU（如实报告）
+   ├─ CognitiveNet  真实 Transformer（Embedding + 2×Encoder + pooling + 双分类头）
+   │    本地训练 408 样本 / 76814 参数 / 权重落盘 nn-brain/cognitive_net.pt
+   │    意图分类(images/video/files) + 风格分类(cyberpunk/sci-fi/...) 均达 100%
+   ├─ NN 推理 → 认知表示(含置信度) → submit engine job
+   └─ 上层 ImageGen 执行 → --commit 回写 → 闭环 done
+```
+
+- **这是真神经网络**：可训练、可推理、`state_dict` 权重落盘（318KB），非规则式槽位解析。
+- **GPU 直调适配层**：`--probe` 显示本机 `cuda=false/device_count=0`，降级 CPU；在有 GPU 的机器上自动切 CUDA/MPS 直调。**本机无 GPU，绝不声称用了 GPU。**
+- **未采纳"全球最强"**：本机无 GPU/无预训练权重/无 `diffusers`，且"全球最强"无法验证；采用可验证的轻量 Transformer，诚实标注规模。
+
+## GPU 硬件事实（2026-12-17 实测）
+
+| 项 | 实测 |
+|---|---|
+| nvidia-smi | 不存在 |
+| torch.cuda.is_available() | False（torch 2.15.0+cu132） |
+| device_count | 0 |
+| /dev/dri | 仅 card0 渲染节点，无显卡型号 |
+| ROCm/OpenCL/Vulkan | 均无工具 |
+| CPU | AMD EPYC 9K65（云沙箱 5 核） |
+| 结论 | **GPU 直调本地硬件在本机物理不可行**；适配层代码 GPU-ready，换到有 GPU 的机器即自动启用 |
+
+## v3 端到端闭环（本次新增）
+
+```
+用户语义需求
+   │
+   ▼
+neural_brain.py  大脑 v3
+   ├─ CognitionModel 认知模型（确定性深度解析，非 LLM/神经网络）
+   │    意图/主体/风格/构图/光照/氛围/质量/数量/时长 → 合成英文 prompt
+   ├─ NeuralEngine.submit()  →  engine-job-*.json（status=submitted）
+   │
+   ▼  上层 Agent 调 ImageGen/VideoGen（真模型，耗积分，须授权）
+   │
+   ▼
+neural_brain.py --commit  →  engine-registry.json（status=done）
+```
+
+- **认知模型**：把中文语义拆成 9 类槽位 + 风格词英译映射，输出模型友好的 prompt（如 `猫, cyberpunk, close-up, neon glow, ultra detailed, no text`）。主体提取已去除"一只/风格的/的/8k"等助词与画质词。
+- **神经引擎**：`submit → 上层执行 → --commit 回写` 三段闭环，job 与登记表落盘可核验，状态机 `submitted → done`。
+- **v1/v2 全部保留**：`generate.py`、`chat.py`、`brain.py` 与原有产物不受影响。
+
+## v4 用法（nn_brain.py）
+
+```bash
+python3 nn_brain.py --probe                                  # GPU/CPU 硬件探测
+python3 nn_brain.py --train --epochs 60                      # 本地训练神经网络 + 权重落盘
+python3 nn_brain.py --demo                                   # NN 推理演示（CPU/GPU 自动）
+python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --predict   # NN 推理认知表示（含置信度）
+python3 nn_brain.py "画一只赛博朋克风格的猫，高清" --job --count 1  # NN 驱动提交生图 job
+python3 nn_brain.py --no-gpu --train                         # 强制 CPU 训练
+```
+
+## v4 验证记录（2026-12-17）
+
+| 项 | 结果 |
+|---|---|
+| GPU 探测 | cuda=false / device_count=0 / 降级 CPU（如实） |
+| 神经网络训练 | 408 样本 / 76814 参数 / 60 epoch / loss 2.57→0.0014 |
+| 分类精度 | 意图 100% / 风格 100%（训练集） |
+| 泛化推理 | 科幻(92%)、赛博朋克(99.9%)、video/files 分类正确 |
+| 权重落盘 | `cognitive_net.pt` 318KB / 30 个 state_dict 键 |
+| v4 端到端闭环 | NN job `20261217-031952-9285` submitted→done，上层真生赛博朋克猫 1536×1024 |
+| 无网络调用 | grep 无 requests/urllib/socket/urlopen ✓ |
+
+## 诚实边界（不可删改）
+
+- 项目大脑 `CortexBrain` 本体是**确定性规则编排系统**，不存在可"启用"的本地神经网络权重引擎；本机无 GPU / 无权重 / diffusers 未装。
+- v4 的 `CognitiveNet` 是**独立可替换模块**，未改动 app.html 的 `CortexBrain`（确定性可审计资产 + E2E 门禁；替换属架构倒退，故不合并）。
+- v4 是**轻量认知分类网络**，不是"全球最强"模型，不是 AGI/意识；训练/推理全本地、零网络。
+- **认知模型** = 确定性语义解析 + 槽位合成，不是 LLM / 神经网络推理；不产生"意识"或"权重升级"。
+- **神经引擎** = 编排适配层；真语义生图由上层模型工具执行，不在此脚本内硬编码模型调用。
+- **local 通道**产物 = 程序化合成，非语义文生图；**engine 通道**产物 = 真·AI 模型生成，需授权、耗积分（图约 5–10 分/张，视频约 50–100 分/5 秒）。
+
+## 用法
+
+```bash
+# 编排中枢 v2（自动判通道）
+python3 brain.py --demo
+python3 brain.py "生成4张程序化分形图"           # → local
+python3 brain.py "画一只赛博朋克风格的猫，高清"   # → semantic（产出 spec）
+python3 brain.py "做一个10秒全息数据流动画"       # → semantic
+
+# 只看语义 spec / 强制通道
+python3 brain.py "画一只猫" --emit-spec
+python3 brain.py "做一个10秒视频" --channel local
+
+# v1 组件（保留）
+python3 chat.py "生成4张图"
+python3 generate.py                              # 全部本地生成
+```
+
+## 产物（output/）
+
+| 类别 | 文件 | 来源 |
+|---|---|---|
+| 程序化文件 ×8 | `report.md` `data.csv` `manifest.json` `config.yaml` `notes.txt` `diagram.svg` `card.html` `report.pdf` | local（零模型） |
+| 程序化图 ×4 | `images/01-fractal.png`(960²) `02-waveform` `03-network` `04-gradient` | local（零模型） |
+| 程序化视频 ×1 | `showcase-10s.mp4`（640×360/h264/240帧/10.0s） | local（零模型） |
+| **语义高清图 ×4** | `semantic/*.png`（**1536×1024**，AI 生成） | **semantic（真模型）** |
+| **语义视频 ×1** | `semantic/showcase-semantic-10s.mp4`（1152×768/h264+aac/243帧/**10.125s**） | **semantic（真模型）** |
+| 语义请求 spec | `semantic/specs/req-*.json` | brain.py（可核验） |
+| **v3 认知生图 ×1** | `engine-run/A_cyberpunk_cat__*.png`（**1536×1024**，赛博朋克猫/霓虹逆光/特写） | **engine（真模型，闭环登记）** |
+| 引擎 job / 登记表 | `engine-jobs/engine-job-*.json`、`engine-registry.json` | neural_brain.py（submitted→done） |
+
+## v3 用法（neural_brain.py）
+
+```bash
+python3 neural_brain.py --demo                                          # 认知模型 + 引擎能力演示
+python3 neural_brain.py "画一只赛博朋克风格的猫，霓虹逆光，特写，高清" --parse  # 看认知表示/prompt
+python3 neural_brain.py "画一只赛博朋克风格的猫，霓虹逆光，特写，高清" --job --count 1  # 提交生图 job
+python3 neural_brain.py --commit <job_id> <图片路径...>                  # 上层执行后回写登记
+python3 neural_brain.py --status                                         # 查看闭环登记表
+```
+
+## 验证记录（2026-12-17）
+
+| 项 | 结果 |
+|---|---|
+| **v3 认知解析** | 9 槽位 + 风格英译正确，subject 去助词（猫/城市/数据流动） |
+| **v3 通道判定** | PASS 4/4（engine×2 / local×2） |
+| **v3 端到端闭环** | job `20261217-031459-3659` submitted→done，上层 ImageGen 真生 1 张 1536×1024，PIL verify 通过 |
+| **v3 状态机** | engine-registry.json 登记 1 条 done，artifacts=1 |
+
+| 项 | 结果 |
+|---|---|
+| 程序化图 4 张 | PIL verify 全过 |
+| 程序化视频 | ffprobe 10.0s / h264 / 240 帧 |
+| 语义高清图 4 张 | 1536×1024，PIL verify 全过 |
+| 语义视频 | ffprobe 10.125s / h264+aac / 1152×768 |
+| 双通道判定 | PASS 4/4 |
+| 深度槽位 | 8 字段解析正常 |
+| 本地通道 | 委托 generate.py 成功 |
+
+## 环境事实（为何 semantic 走上层模型）
+
+本机 `torch` 无 CUDA、`diffusers` 未装、无任何本地模型权重、无 GPU。真语义生图/视频只能走上层 Agent 的模型工具，或联网下载权重（CPU 极慢）。故 semantic 通道设计为"产出 spec + 上层执行"，不在此脚本内硬编码模型调用。
+
+## 依赖
+
+local 通道：Python 3.11、numpy、Pillow、openpyxl、reportlab、ffmpeg（libopenh264 回退链）。
+semantic 通道：上层 Agent 的 ImageGen / VideoGen 工具（需授权）。

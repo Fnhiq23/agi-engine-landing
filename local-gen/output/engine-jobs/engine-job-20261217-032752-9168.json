@@ -1,0 +1,32 @@
+{
+  "id": "20261217-032752-9168",
+  "model_task": "ImageGen",
+  "params": {
+    "prompt": "城市, sci-fi, ultra detailed, no text",
+    "size": "1920x1080",
+    "quality": "high",
+    "count": 1
+  },
+  "cognition": {
+    "raw": "科幻风格的全息城市，8k",
+    "intent": "images",
+    "subject": "城市",
+    "style": "sci-fi",
+    "style_zh": "科幻",
+    "intent_conf": 0.9998,
+    "style_conf": 0.9643,
+    "quality": "8k",
+    "count": null,
+    "seconds": null,
+    "channel": "engine",
+    "need_engine": true,
+    "prompt": "城市, sci-fi, ultra detailed, no text",
+    "source": "neural_net",
+    "device": "cpu",
+    "at": "2026-12-17T03:27:52+08:00"
+  },
+  "status": "submitted",
+  "at": "2026-12-17T03:27:52+08:00",
+  "brain": "v4-neural-net",
+  "executor": "上层 Agent 模型工具（ImageGen / VideoGen）"
+}

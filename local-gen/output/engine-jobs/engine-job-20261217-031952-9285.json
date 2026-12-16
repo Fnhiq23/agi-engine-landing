@@ -1,0 +1,35 @@
+{
+  "id": "20261217-031952-9285",
+  "model_task": "ImageGen",
+  "params": {
+    "prompt": "猫, cyberpunk, ultra detailed, no text",
+    "size": "1536x1024",
+    "quality": "high",
+    "count": 1
+  },
+  "cognition": {
+    "raw": "画一只赛博朋克风格的猫，霓虹逆光，高清",
+    "intent": "images",
+    "subject": "猫",
+    "style": "cyberpunk",
+    "style_zh": "赛博朋克",
+    "intent_conf": 0.9995,
+    "style_conf": 0.9996,
+    "quality": "高清",
+    "count": null,
+    "seconds": null,
+    "channel": "engine",
+    "need_engine": true,
+    "prompt": "猫, cyberpunk, ultra detailed, no text",
+    "source": "neural_net",
+    "device": "cpu",
+    "at": "2026-12-17T03:19:52+08:00"
+  },
+  "status": "done",
+  "at": "2026-12-17T03:19:52+08:00",
+  "brain": "v4-neural-net",
+  "executor": "上层 Agent 模型工具（ImageGen / VideoGen）",
+  "artifacts": [
+    "output/nn-run/A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png"
+  ]
+}

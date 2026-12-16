@@ -1,0 +1,23 @@
+{
+  "brain_spec": {
+    "raw": "画一只赛博朋克风格的猫，高清",
+    "intent": "images",
+    "subject": "一只 风格的猫，",
+    "style": "赛博朋克",
+    "quality": "高清",
+    "count": null,
+    "seconds": null,
+    "channel": "semantic",
+    "need_model": true,
+    "at": "2026-12-17T03:09:49+08:00"
+  },
+  "model_request": {
+    "model_task": "ImageGen",
+    "params": {
+      "prompt": "一只 风格的猫，, 赛博朋克, ultra detailed, no text",
+      "size": "1536x1024",
+      "quality": "high",
+      "count": 4
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "topic": "零度智链 · 本地生成演示",
+  "generated_at": "2026-12-17T02:56:15+08:00",
+  "seed": 20261217,
+  "policy": {
+    "external_compute": false,
+    "external_model": false,
+    "network": false,
+    "image_route": "procedural-deterministic"
+  },
+  "files": [
+    "report.md",
+    "data.csv",
+    "manifest.json",
+    "config.yaml",
+    "notes.txt",
+    "diagram.svg",
+    "card.html",
+    "report.pdf"
+  ],
+  "images": [
+    "01-fractal.png",
+    "02-waveform.png",
+    "03-network.png",
+    "04-gradient.png"
+  ],
+  "video": {
+    "file": "showcase-10s.mp4",
+    "seconds": 10,
+    "fps": 24,
+    "frames": 240
+  }
+}
