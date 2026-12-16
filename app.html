@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v158
+    AGI Engine · build v159
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v158</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v159</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6445,6 +6445,26 @@ const KernelBridge = (function () {
   if (typeof window !== 'undefined') window.__kernelBridgeStat = getStat;
   return { brainRun: brainRun, call: call, enabled: enabled, getStat: getStat, base: KERNEL_BASE };
 })();
+
+// 核心资产后端化 v159：远端 TrustKernel 文本的诚实化——后端返回的边界头/判词硬编码"纯本机零网络/on-device"，
+// 但算法实际在服务端执行，本地措辞会失真。仅在远端路径把这些本机专属措辞替换为服务端语义；本地回退文本原样保留。
+function normalizeRemoteTrustText(s) {
+  var t = String(s || '');
+  var reps = [
+    [/纯本机零网络/g, '服务端确定性计算'],
+    [/全部为确定性算子、服务端确定性计算/g, '确定性算子由服务端执行'],
+    [/本机证据不足/g, '证据不足'],
+    [/本机证据较充分/g, '当前证据较充分'],
+    [/本机证据仅供谨慎参考/g, '当前证据仅供谨慎参考'],
+    [/这只是本机证据状况的如实说明/g, '这只是当前证据状况的如实说明'],
+    [/on-device & zero-network/g, 'executed by service'],
+    [/Insufficient on-device evidence/g, 'Insufficient evidence'],
+    [/about local evidence only/g, 'about current evidence only'],
+    [/Local evidence is for cautious reference only/g, 'Current evidence is for cautious reference only']
+  ];
+  for (var i = 0; i < reps.length; i++) t = t.replace(reps[i][0], reps[i][1]);
+  return t;
+}
 
 // Wire the "Already paid?" link to the backend claim page.
 function wireClaimLink() {
@@ -22788,6 +22808,9 @@ function sendChat(preset, opts) {
     // 核心资产后端化 v158：免费主链认知进化预取缓存（输入仅 query+研究结论，不上传本机召回正文）。
     let _evoArgsFree;
     let _evoRemoteFree;
+    // 核心资产后端化 v159：免费主链可信判定层预取缓存（输入仅 query+服务端大脑节点，本机节点不上传）。
+    let _trustArgsFree;
+    let _trustRemoteFree;
     const attemptRelay = async function () {
       if (!pending.isConnected || myGen !== chatGen) return; // 旧请求回调作废，不碰新一轮状态
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
@@ -22842,11 +22865,26 @@ function sendChat(preset, opts) {
           finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
         }
       }
+      // 核心资产后端化 v159：服务端优先取可信判定层四算子。items 用服务端大脑节点（_cbRemoteFree.nodes），
+      // 大脑本地回退时(_cbRemoteFree===null)短路——本机节点永不上传（隐私承诺：服务器不读取用户内容）。
+      if (typeof _trustRemoteFree === 'undefined') {
+        _trustArgsFree = [text, { channel: 'free', items: (_cbRemoteFree && _cbRemoteFree.nodes) || [] }];
+        _trustRemoteFree = (_cbRemoteFree === null) ? null
+          : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
+            ? await KernelBridge.call('TrustKernel', 'injectForChat', _trustArgsFree,
+                function (d) { return d && typeof d.text === 'string' && typeof d.count === 'number'; })
+            : null;
+        // await 后二次护栏（与前刀一致）。
+        if (!pending.isConnected || myGen !== chatGen) return;
+        if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+          finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
+        }
+      }
       // 本轮记忆回执：先清空来源，再构建 personal（构建过程会把命中的过往片段写入 chatRecallSources）。
       chatRecallSources = [];
       const turnSources = [];
       const personalCtx = (typeof buildPersonalContext === 'function')
-        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree, remoteResearch: _agentRemoteFree, researchArgs: _agentArgsFree, remoteEvo: _evoRemoteFree, evoArgs: _evoArgsFree })
+        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree, remoteResearch: _agentRemoteFree, researchArgs: _agentArgsFree, remoteEvo: _evoRemoteFree, evoArgs: _evoArgsFree, remoteTrust: _trustRemoteFree })
         : '';
       if (Array.isArray(chatRecallSources)) chatRecallSources.forEach(function (s) { turnSources.push(s); });
       Promise.resolve(relayGenerate({
@@ -23977,6 +24015,8 @@ function buildPersonalContext(query, opts) {
   // evoArgs 为轻量输入（query+研究结论，非本机召回正文）；未预取/后端不可达回退本地（向后兼容）。
   const _remoteEvo = o.remoteEvo || null;
   const _evoArgs = o.evoArgs || null;
+  // 核心资产后端化 v159：调用方可预取服务端可信判定层结果，经 remoteTrust 透传复用；文本经诚实化后消费。
+  const _remoteTrust = o.remoteTrust || null;
   const parts = [];
   // 每轮重建认知来源卡（与 chatRecallSources 由调用方重置不同，这里兜底自清）。
   chatRecallCards = [];
@@ -24417,8 +24457,12 @@ function buildPersonalContext(query, opts) {
         _sum, _zh?'六化编排决策链；内部权重非真理概率、规则式非AGI。':'Six-fold decision chain; internal weights not truth probabilities, rule-based not AGI.',
         { type:_p.type, sources:Object.keys(_t.hyper.sources), rounds:_t.recursion.rounds, kept:_v.kept });
       // 可信判定层四算子注入（boundary/multilens/counterfactual/temporal）——与 BYOK 通道对称
+      // 核心资产后端化 v159：服务端优先（items 为服务端大脑节点）；远端文本经诚实化去除"纯本机零网络"失真标注。
       try {
-        var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(query, { channel:'free', items:(_cb && _cb.nodes) || [] }) : null;
+        var _tkRemoteOk = _remoteTrust && typeof _remoteTrust.text === 'string' && typeof _remoteTrust.count === 'number';
+        var _tk = _tkRemoteOk
+          ? { text: normalizeRemoteTrustText(_remoteTrust.text), cards: _remoteTrust.cards || [] }
+          : ((typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(query, { channel:'free', items:(_cb && _cb.nodes) || [] }) : null);
         if (_tk && _tk.text) { parts.push(_tk.text); (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
       } catch (e) {}
       // 11号：分层统一证据受控注入（上方各源正文已去重，双门+预算；让统一大脑真正影响模型输入）
@@ -24870,7 +24914,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v158 initialized');
+  log('info', 'AGI Engine build v159 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26581,7 +26625,16 @@ Current date: ${new Date().toLocaleDateString()}.`;
           for (var _ti = messages.length - 1; _ti >= 0; _ti--) {
             if (messages[_ti] && messages[_ti].role === 'user' && typeof messages[_ti].content === 'string') { _tkQ = messages[_ti].content; break; }
           }
-          var _tk = (typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(_tkQ, { channel:'byok', items:(_cb && _cb.nodes) || [] }) : null;
+          // 核心资产后端化 v159：服务端优先（items 仅用服务端大脑节点 _cbRemote.nodes，本机节点不上传）；
+          // 远端文本经诚实化去除"纯本机零网络"失真标注；失败/关闭回退本地原逻辑。
+          var _tkArgsB = [_tkQ, { channel:'byok', items:(_cbRemote && _cbRemote.nodes) || [] }];
+          var _tkRemoteB = (typeof KernelBridge!=='undefined' && typeof KernelBridge.call==='function')
+            ? await KernelBridge.call('TrustKernel', 'injectForChat', _tkArgsB,
+                function (d) { return d && typeof d.text === 'string' && typeof d.count === 'number'; })
+            : null;
+          var _tk = _tkRemoteB
+            ? { text: normalizeRemoteTrustText(_tkRemoteB.text), cards: _tkRemoteB.cards || [] }
+            : ((typeof TrustKernel!=='undefined' && TrustKernel.injectForChat) ? TrustKernel.injectForChat(_tkQ, { channel:'byok', items:(_cb && _cb.nodes) || [] }) : null);
           if (_tk && _tk.text) { systemPrompt += '\n\n' + _tk.text; (_tk.cards||[]).forEach(function (c) { pushRecallCard(c.source, c.type, c.kindLabel, c.body, c.credibility, c.extra); }); }
         } catch (e) {}
         // 11号：分层统一证据受控注入（与免费通道对称，systemPrompt 已去重，双门+预算）
@@ -30757,8 +30810,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v158') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v158', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v159') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v159', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
