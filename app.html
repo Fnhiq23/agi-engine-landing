@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v157
+    AGI Engine · build v158
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v157</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v158</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -22785,6 +22785,9 @@ function sendChat(preset, opts) {
     // 核心资产后端化 v157：免费主链研究智能体预取缓存（与大脑编排并列，同轮复用、失败回退本地）。
     let _agentArgsFree;
     let _agentRemoteFree;
+    // 核心资产后端化 v158：免费主链认知进化预取缓存（输入仅 query+研究结论，不上传本机召回正文）。
+    let _evoArgsFree;
+    let _evoRemoteFree;
     const attemptRelay = async function () {
       if (!pending.isConnected || myGen !== chatGen) return; // 旧请求回调作废，不碰新一轮状态
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
@@ -22820,11 +22823,30 @@ function sendChat(preset, opts) {
           finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
         }
       }
+      // 核心资产后端化 v158：服务端优先取认知进化闭环。输入仅 query + 研究结论文本（与 BYOK 对称），
+      // 不上传本机召回正文（隐私承诺：服务器不读取用户内容）。算法在后端执行，结果 lines 回传。
+      if (typeof _evoRemoteFree === 'undefined') {
+        const _evoLang = (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh';
+        const _evoSrcFree = [text, (_agentRemoteFree && _agentRemoteFree.text) || '']
+          .filter(function (x) { return String(x || '').length >= 3; }).slice(0, 8);
+        _evoArgsFree = [text, _evoSrcFree, { channel: 'free', lang: _evoLang, limit: 12, topN: 5, maxRounds: 3 }];
+        // 后端不可达（大脑编排已判定）时短路，避免第三次 4.5s 超时叠加。
+        _evoRemoteFree = (_cbRemoteFree === null) ? null
+          : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
+            ? await KernelBridge.call('CognitiveEvolution', 'run', _evoArgsFree,
+                function (d) { return d && Array.isArray(d.lines); })
+            : null;
+        // await 后二次护栏（与前刀一致，切会话/停止立即作废本轮）。
+        if (!pending.isConnected || myGen !== chatGen) return;
+        if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+          finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
+        }
+      }
       // 本轮记忆回执：先清空来源，再构建 personal（构建过程会把命中的过往片段写入 chatRecallSources）。
       chatRecallSources = [];
       const turnSources = [];
       const personalCtx = (typeof buildPersonalContext === 'function')
-        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree, remoteResearch: _agentRemoteFree, researchArgs: _agentArgsFree })
+        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree, remoteResearch: _agentRemoteFree, researchArgs: _agentArgsFree, remoteEvo: _evoRemoteFree, evoArgs: _evoArgsFree })
         : '';
       if (Array.isArray(chatRecallSources)) chatRecallSources.forEach(function (s) { turnSources.push(s); });
       Promise.resolve(relayGenerate({
@@ -23951,6 +23973,10 @@ function buildPersonalContext(query, opts) {
   // researchArgs 为预取所用参数，本地回退时保持一致；未预取/后端不可达时为 null，自动回退本地（向后兼容）。
   const _remoteResearch = o.remoteResearch || null;
   const _researchArgs = o.researchArgs || null;
+  // 核心资产后端化 v158：调用方可预取服务端 CognitiveEvolution 闭环结果，经 remoteEvo 透传复用；
+  // evoArgs 为轻量输入（query+研究结论，非本机召回正文）；未预取/后端不可达回退本地（向后兼容）。
+  const _remoteEvo = o.remoteEvo || null;
+  const _evoArgs = o.evoArgs || null;
   const parts = [];
   // 每轮重建认知来源卡（与 chatRecallSources 由调用方重置不同，这里兜底自清）。
   chatRecallCards = [];
@@ -24280,21 +24306,27 @@ function buildPersonalContext(query, opts) {
       if (usr) up.push((o.lang === 'en' ? 'USER PROFILE:\n' : '【用户画像】\n') + usr.slice(0, 1500));
       if (up.length) parts.push(up.join('\n\n'));
     }
-    // 认知进化闭环接入对话（免费通道）：把本轮真实召回正文喂进神经引擎（此前空转），
-    //   接通记忆动力学学习闭环（召回命中即强化/共振/衰减），并以反思形成可观测迭代轨迹。
-    //   零网络增量、有界、确定性；摘要如实标注"确定性启发式演化、非模型训练/通用AGI"。
-    //   只在有召回正文时出现；不重复原始召回正文，只输出进化层独有的协同/学习/迭代信号。
+    // 认知进化闭环接入对话（免费通道）：确定性启发式演化（神经协同/记忆动力学/反思沉淀）。
+    //   核心资产后端化 v158：算法优先在服务端执行（输入仅 query+研究结论，不上传本机召回正文），
+    //   失败/关闭回退本地。诚实文案随实际执行位置如实标注，不再一概宣称"零网络/on-device"。
     try {
       if (typeof CognitiveEvolution !== 'undefined' && typeof CognitiveEvolution.run === 'function' && parts.length) {
+        // 远端结果经结构校验（lines 数组）后复用；否则本地回退保持原语义（用 parts 召回正文，行为零变化）。
+        const _evoOk = _remoteEvo && Array.isArray(_remoteEvo.lines);
         const _evoTexts = parts.filter(function (p) { return typeof p === 'string' && p.length >= 3; }).slice(-8);
-        const _evo = CognitiveEvolution.run(query, _evoTexts, { channel:'free', lang:o.lang, limit:12, topN:5, maxRounds:3 });
+        const _evo = _evoOk ? _remoteEvo : CognitiveEvolution.run(query, _evoTexts, { channel:'free', lang:o.lang, limit:12, topN:5, maxRounds:3 });
         if (_evo && _evo.lines && _evo.lines.length) {
           if (Array.isArray(chatRecallSources)) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'cognitive evolution' : '认知进化') + ' · closed-loop', day:'', q: (o.lang === 'en' ? '神经协同+学习+迭代' : '神经协同+学习+迭代') });
           }
-          const _evoCap = (o.lang === 'en'
-            ? 'COGNITIVE EVOLUTION — a deterministic, on-device closed loop over THIS conversation\'s recalled context: neural sync (temporary external neurons → signal propagation), memory dynamics (hit-driven reinforce/resonate/decay), and bounded reflection-deposition. This is heuristic experience-driven evolution — NOT model training, backprop, weight update, or general AGI; activation/score are internal weights, not truth probabilities; zero network. One honesty anchor applies.\n'
-            : '【认知进化】本机对本次对话召回上下文执行确定性闭环：神经协同（临时外部神经元→信号传播）、记忆动力学（命中驱动强化/共振/衰减）、有界反思沉淀。这是启发式经验驱动演化——非模型训练/反向传播/权重更新/通用AGI；激活/score 为内部权重非真理概率；零网络增量。适用同一诚实锚点。\n');
+          // 诚实文案按执行位置二元标注：远端=服务端执行（不谎称零网络）；本地=on-device 零网络。
+          const _evoCap = _evoOk
+            ? (o.lang === 'en'
+              ? 'COGNITIVE EVOLUTION — a deterministic closed loop executed by the service over THIS query and its research context: neural sync (temporary neurons → signal propagation), memory dynamics (reinforce/resonate/decay), bounded reflection-deposition. Only the query and public research metadata were sent for computation; your on-device recall text was NOT uploaded. Heuristic experience-driven evolution — NOT model training, backprop, weight update, or general AGI; activation/score are internal weights, not truth probabilities. One honesty anchor applies.\n'
+              : '【认知进化】服务端对本轮查询及其研究上下文执行确定性闭环：神经协同（临时神经元→信号传播）、记忆动力学（强化/共振/衰减）、有界反思沉淀。仅查询与公开研究元数据参与计算，你本机的召回正文未上传。这是启发式经验驱动演化——非模型训练/反向传播/权重更新/通用AGI；激活/score 为内部权重非真理概率。适用同一诚实锚点。\n')
+            : (o.lang === 'en'
+              ? 'COGNITIVE EVOLUTION — a deterministic, on-device closed loop over THIS conversation\'s recalled context: neural sync (temporary external neurons → signal propagation), memory dynamics (hit-driven reinforce/resonate/decay), and bounded reflection-deposition. This is heuristic experience-driven evolution — NOT model training, backprop, weight update, or general AGI; activation/score are internal weights, not truth probabilities; zero network. One honesty anchor applies.\n'
+              : '【认知进化】本机对本次对话召回上下文执行确定性闭环：神经协同（临时外部神经元→信号传播）、记忆动力学（命中驱动强化/共振/衰减）、有界反思沉淀。这是启发式经验驱动演化——非模型训练/反向传播/权重更新/通用AGI；激活/score 为内部权重非真理概率；零网络增量。适用同一诚实锚点。\n');
           parts.push(_evoCap + _evo.lines.join('\n'));
         }
       }
@@ -24838,7 +24870,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v157 initialized');
+  log('info', 'AGI Engine build v158 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -30725,8 +30757,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v157') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v157', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v158') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v158', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
