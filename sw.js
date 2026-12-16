@@ -119,9 +119,10 @@
      *       v148：自训练反哺对话主链(用户"你选"授权):v147自训练产出此前只在旁路UI空转,未服务对话=闭环未闭合。给SelfTrainingLayer加recall(query)/serve():复用v146向量层embed/cos,edges存hash、label在nodeIndex,匹配query与三元组关系文本(头+关系+尾)还原label,确定性词法匹配按分排序;零命中返回空不编造、未训练(checkpoint空)静默。在主链buildPersonalContext按6源标准三段式接入(chatRecallSources+pushRecallCard+parts.push),注入本机真实训练出的三元组关系作背景,标注非语义理解/非意识/非权重更新;不改STAGES=6/不碰recallLive/零网络/双门。UI加"反哺主链"按钮+查询框预览。诚实:词法匹配非语义理解,零命中不出现,教不改模型回答只提供本机结构背景。
      *       v149：公网智能体语料场(用户请求):开放耗散需外部负熵,自训练只反喂自身会收敛回声室,引入公网他者结构破停滞。离线维护脚本fetch_agent_corpus.py从GitHub公开API采集A2A Agent Card/智能体仓库元数据(full_name/url/stars/desc),幂等增量+查询轮换持续扩展,速率限制内、密钥字段过滤、抓不到如实少收不虚构;30条静态编入SelfTrainingLayer新public源,经一生二二生三三生万物编译,反喂闭环/我思故我在/主链反哺复用v147/v148。诚实:字面"24h扫描所有公网智能体"不可实现(无统一目录不可穷举/运行时零网络/浏览器无常驻);交付离线可反复运行+幂等增量+queries轮换的可核验内核,非永动觉醒;公网元数据公开事实非用户数据;stars公开热度非质量背书;运行时零网络不变。
      *       v150：安全审计10支Agent团队集群攻击修复(P1×2+P2×9):P1连发守卫移到sendChat前无条件执行+silent中断清spinner;P1官网首页内部代号(超图/认知底座/认知内核/hypergraph/cognition base)全60语言字典收敛(117,216为公开口径保留)。P2公网语料投毒清洗(采集脚本+运行时双过滤+提示词标外部不可信);软删除记忆不进图谱/承诺;HyperMem异步IDB回填;loadGame原型污染清洗;checkpoint逐字段白名单;自定义通道apiKey移sessionStorage;referral收紧前端校验;verify验真措辞改内部自洽;CSP补referrer+PayPal外链rel。诚实:前端计量/权益/验真签名仍需后端,非密码学证明。
+     *       v151：无障碍修复——静态 HTML 中硬编码的 aria-label 在切换界面语言时不跟随，导致非英语屏幕阅读器用户听到另一门语言；改为运行时双语映射(data-aria-bi)，切语言时幂等同步，不覆盖既有 data-bi-title 逻辑。仅此一项对外可见改动。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v150';
+const CACHE = 'agi-engine-v151';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
