@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v156
+    AGI Engine · build v157
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v156</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v157</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -22782,6 +22782,9 @@ function sendChat(preset, opts) {
     // 核心资产后端化 v155：免费主链大脑编排预取缓存（per-turn 只取一次，自动换线重试复用）。
     // undefined=尚未预取；null=后端不可达/灰度关闭（回退本地，重试不再重复打后端）；对象=服务端六阶段结果。
     let _cbRemoteFree;
+    // 核心资产后端化 v157：免费主链研究智能体预取缓存（与大脑编排并列，同轮复用、失败回退本地）。
+    let _agentArgsFree;
+    let _agentRemoteFree;
     const attemptRelay = async function () {
       if (!pending.isConnected || myGen !== chatGen) return; // 旧请求回调作废，不碰新一轮状态
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
@@ -22801,11 +22804,27 @@ function sendChat(preset, opts) {
           finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
         }
       }
+      // 核心资产后端化 v157：服务端优先取研究智能体（纯静态 arXiv 元数据计算，后端有真实数据）。
+      // 与大脑编排同轮预取、per-turn 缓存；后端不可达时短路，避免第二次超时叠加拖慢首 token。
+      if (typeof _agentRemoteFree === 'undefined') {
+        const _metaF = (typeof isMemoryMetaQuestion === 'function') ? isMemoryMetaQuestion(text) : false;
+        _agentArgsFree = [text, { channel: 'free', perSub: _metaF ? 6 : 4, maxFinal: _metaF ? 8 : 5 }];
+        _agentRemoteFree = (_cbRemoteFree === null) ? null  // 大脑编排已判定后端不可达 → 短路，不再重试 call
+          : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
+            ? await KernelBridge.call('ResearchAgent', 'run', _agentArgsFree,
+                function (d) { return d && typeof d.count === 'number' && typeof d.text === 'string'; })
+            : null;
+        // await 后二次护栏（与第二刀一致，切会话/停止立即作废本轮）。
+        if (!pending.isConnected || myGen !== chatGen) return;
+        if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
+          finish(); settleStoppedChat(pending, null); chatStopped = false; chatScroll(); return;
+        }
+      }
       // 本轮记忆回执：先清空来源，再构建 personal（构建过程会把命中的过往片段写入 chatRecallSources）。
       chatRecallSources = [];
       const turnSources = [];
       const personalCtx = (typeof buildPersonalContext === 'function')
-        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree })
+        ? buildPersonalContext(text, { lang: (typeof AGI_LANG !== 'undefined' && /^en/i.test(AGI_LANG)) ? 'en' : 'zh', remoteCb: _cbRemoteFree, remoteResearch: _agentRemoteFree, researchArgs: _agentArgsFree })
         : '';
       if (Array.isArray(chatRecallSources)) chatRecallSources.forEach(function (s) { turnSources.push(s); });
       Promise.resolve(relayGenerate({
@@ -23928,6 +23947,10 @@ function buildPersonalContext(query, opts) {
   // 核心资产后端化 v155：调用方可预取服务端 CortexBrain 编排结果，经 remoteCb 透传复用；
   // 未预取/后端不可达时为 undefined，下面各处自动回退本地 CortexBrain.run（向后兼容）。
   const _remoteCb = o.remoteCb || null;
+  // 核心资产后端化 v157：调用方可预取服务端 ResearchAgent 多步研究结果，经 remoteResearch 透传复用；
+  // researchArgs 为预取所用参数，本地回退时保持一致；未预取/后端不可达时为 null，自动回退本地（向后兼容）。
+  const _remoteResearch = o.remoteResearch || null;
+  const _researchArgs = o.researchArgs || null;
   const parts = [];
   // 每轮重建认知来源卡（与 chatRecallSources 由调用方重置不同，这里兜底自清）。
   chatRecallCards = [];
@@ -24223,7 +24246,10 @@ function buildPersonalContext(query, opts) {
     // 零命中不编造：信号门未过则整段不出现。
     try {
       if (typeof ResearchAgent !== 'undefined' && typeof ResearchAgent.run === 'function') {
-        const _agent = ResearchAgent.run(query, { channel: 'free', perSub: meta ? 6 : 4, maxFinal: meta ? 8 : 5 });
+        // 核心资产后端化 v157：多步研究优先复用服务端预取结果（经结构校验），否则回退本地。
+        const _agentArgsFree = _researchArgs || [query, { channel: 'free', perSub: meta ? 6 : 4, maxFinal: meta ? 8 : 5 }];
+        const _agentRemoteOk = _remoteResearch && typeof _remoteResearch.count === 'number' && typeof _remoteResearch.text === 'string';
+        const _agent = _agentRemoteOk ? _remoteResearch : ResearchAgent.run(_agentArgsFree[0], _agentArgsFree[1]);
         if (_agent && _agent.count > 0 && !_agent.noSignal) {
           if (Array.isArray(chatRecallSources)) {
             chatRecallSources.push({ title: (o.lang === 'en' ? 'research agent' : '研究智能体') + ' · multi-step', day: '', q: (o.lang === 'en' ? '多步研究 ' : '多步研究 ') + _agent.count + ' 条' });
@@ -24812,7 +24838,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v156 initialized');
+  log('info', 'AGI Engine build v157 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -30699,8 +30725,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v156') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v156', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v157') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v157', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {

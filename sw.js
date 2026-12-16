@@ -125,9 +125,10 @@
      *       v154：核心资产后端化第一步——BYOK 主链大脑六阶段编排优先由服务端 KernelBridge(/api/v1/brain/run)计算，失败/关闭/超时一律回退本地 CortexBrain；Key 永不离开浏览器。灰度开关 AGI_KERNEL_REMOTE 可一键回滚。其余模块与缓存策略不变。
      *       v155：核心资产后端化第二步——免费主链（平台免费模型，用户主体）大脑编排亦由服务端优先计算：attemptRelay 异步预取 + per-turn 缓存复用（换线重试不重复打后端）+ await 后竞态/停止二次护栏，结果经 buildPersonalContext(remoteCb) 注入；失败/关闭/超时回退本地，灰度开关不变。其余模块与缓存策略不变。
      *       v156：核心资产后端化第三步——KernelBridge 增加通用 call 端点代理；BYOK 主链 ResearchAgent.run（多步研究）+ CognitiveEvolution.run（认知进化闭环）改为服务端优先计算，带结构校验，失败/关闭/超时/桩空集回退本地；Key 不出浏览器，灰度开关不变。免费通道认知进化依赖本机召回数据暂不后端化。其余缓存策略不变。
+     *       v157：核心资产后端化第四步——免费主链(50亿用户主体)研究智能体 ResearchAgent.run 亦由服务端优先计算（attemptRelay 预取 + per-turn 缓存复用 + 结构校验 + 后端不可达短路 + await 后竞态护栏），失败/关闭/超时回退本地；Key 不出浏览器，灰度开关不变。其认知进化因依赖本机召回数据暂不后端化。其余缓存策略不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v156';
+const CACHE = 'agi-engine-v157';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
