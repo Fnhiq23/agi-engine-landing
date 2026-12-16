@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v162
+    AGI Engine · build v163
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v162</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v163</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -5698,6 +5698,24 @@ var qrcode = function() {
           <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="gatewayReset()" data-bi="清空自定义·恢复默认|Clear custom · restore default">清空自定义·恢复默认</button>
         </div>
         <div id="gatewayStatus" style="font-size:12px;color:var(--muted);line-height:1.7;"></div>
+      </div>
+
+      <!-- v163 · WebAuthn 密钥门禁（解锁 Key 与内存态） -->
+      <div class="card" id="biokeyCard">
+        <div class="card-title" data-bi="🔐 WebAuthn 密钥门禁|🔐 WebAuthn key gate">🔐 WebAuthn 密钥门禁</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
+          <span data-bi="用你的生物识别（面容/指纹）或硬件密钥作为门禁：只有你在场验证后，本机 API Key 才会解密进入内存用于对话；否则 Key 保持上锁，即使有人拿到你的设备存储也读不到明文。|Use your biometrics (Face/Touch ID) or a security key as a gate: your local API key is decrypted into memory only after you verify in person. Otherwise it stays locked — even someone with your device storage cannot read the plaintext.">用你的生物识别（面容/指纹）或硬件密钥作为门禁：只有你在场验证后，本机 API Key 才会解密进入内存用于对话；否则 Key 保持上锁，即使有人拿到你的设备存储也读不到明文。</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;margin-bottom:12px;">
+          <span data-bi="诚实边界：若设备支持 WebAuthn PRF，解密密钥由认证器派生、明文主密钥会从本机删除（锁与钥匙分离）；若不支持，则降级为「应用层门禁」——仍需你在场验证才解锁，但主密钥仍在本机，防不住能读设备存储的攻击者。Key 与生物信息永不离开本机、不上传、不进导出包。|Honest boundary: if your device supports WebAuthn PRF, the decryption key is derived by the authenticator and the plaintext master key is removed from this device (key and lock separated). If not, it falls back to an 'app-layer gate' — still requires your presence to unlock, but the master key remains on-device and cannot stop an attacker who reads device storage. Your key and biometrics never leave this device, are never uploaded, and never enter exports.">诚实边界：若设备支持 WebAuthn PRF，解密密钥由认证器派生、明文主密钥会从本机删除（锁与钥匙分离）；若不支持，则降级为「应用层门禁」——仍需你在场验证才解锁，但主密钥仍在本机，防不住能读设备存储的攻击者。Key 与生物信息永不离开本机、不上传、不进导出包。</span>
+        </div>
+        <div id="biokeyStatus" style="font-size:12px;line-height:1.8;margin-bottom:12px;color:var(--muted);">—</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" style="min-height:44px;" onclick="biokeyEnroll()" data-bi="🔑 启用并绑定本机 Key|🔑 Enable & bind local key">🔑 启用并绑定本机 Key</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="biokeyUnlock()" data-bi="▸ 解锁 Key|▸ Unlock key">▸ 解锁 Key</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="biokeyLock()" data-bi="▣ 立即上锁|▣ Lock now">▣ 立即上锁</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="biokeyDisable()" data-bi="✕ 解除绑定|✕ Unbind">✕ 解除绑定</button>
+        </div>
       </div>
 
       <!-- 内核模型池 · 本地模型自配（L2 元数据 + 用户自配权重，不入库、不假装连上） -->
@@ -7547,6 +7565,7 @@ function switchTab(tab) {
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
   if (tab === 'settings' && typeof gatewayRender === 'function') gatewayRender(); // v162 多活网关端点池
+  if (tab === 'settings' && typeof biokeyRender === 'function') biokeyRender(); // v163 WebAuthn 密钥门禁
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
     if (typeof vaultRenderSkillSelect === 'function') vaultRenderSkillSelect();
@@ -22923,6 +22942,15 @@ function sendChat(preset, opts) {
       if (chatStopped) { settleStoppedChat(pending, result ? { result: result } : null); chatStopped = false; return; }
       if (result && result.error) {
         const msg = String(result.error);
+        // v163: Key 上锁——给可点击的解锁引导，不把内部错误码直接甩给用户。
+        if (msg === 'KEY_LOCKED') {
+          bubble.innerHTML = '<div style="line-height:1.8;">' + esc(bi('🔐 Key 已上锁。为保护你的密钥，需本人验证后才能用于对话。', '🔐 Key locked. Verify in person before it can be used for chat.')) +
+            '<br><button type="button" class="btn btn-primary btn-sm" style="min-height:40px;margin-top:8px;" onclick="switchTab(\'settings\')">' +
+            esc(bi('去设置页解锁 →', 'Go to Settings to unlock →')) + '</button></div>';
+          chatRestoreText(text);
+          if (typeof chatRefreshMode === 'function') chatRefreshMode();
+          return;
+        }
         bubble.innerHTML = chatErrorHtml(msg);
         chatRestoreText(text);
         if (/429|频繁|额度不足|rate limit/i.test(msg)) chatMaybeGuide(text, 'ratelimit');
@@ -25151,7 +25179,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v162 initialized');
+  log('info', 'AGI Engine build v163 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26516,6 +26544,7 @@ const LLMConnector = (() => {
     model: '',
     enabled: false,
     localNoKey: false,   // 本机端点免 Key 标记，不作为凭据
+    bioLocked: false,    // v163: WebAuthn 门禁上锁态（仅内存，刷新重建）
     tokensUsed: 0,
     costEstimate: 0,
   };
@@ -26554,10 +26583,22 @@ const LLMConnector = (() => {
 
   // 异步水合：内存 key 从密文解出；旧版明文自动迁移为密文并覆盖明文。
   async function hydrate() {
+    state.bioLocked = false;
     try {
       const raw = JSON.parse(localStorage.getItem('agi_llm_v4') || '{}');
       if (raw.apiKeyEnc && typeof KeyGuard !== 'undefined') {
-        state.apiKey = await KeyGuard.open(raw.apiKeyEnc);
+        // v163: WebAuthn 门禁。已注册且处于上锁态时，绝不自动把明文 Key 解到内存——
+        // 必须先经 BioKeyGuard.unlock() 完成用户在场验证。未注册用户走原路径，行为不变。
+        const bio = (typeof BioKeyGuard !== 'undefined') ? BioKeyGuard : null;
+        if (bio && bio.isEnabled() && bio.isLocked()) {
+          state.apiKey = '';
+          state.bioLocked = true;
+          state.enabled = false;
+        } else if (bio && bio.isEnabled() && bio.isUnlocked()) {
+          state.apiKey = await bio.openIfUnlocked(raw.apiKeyEnc) || '';
+        } else {
+          state.apiKey = await KeyGuard.open(raw.apiKeyEnc);
+        }
       } else if (raw.apiKey) {
         state.apiKey = String(raw.apiKey);
         await persistKey();
@@ -26621,6 +26662,10 @@ const LLMConnector = (() => {
       // 给内核池标注当前通道用；不暴露任何 Key 值/长度/前缀。
       localNoKey: !!state.localNoKey,
       loopback: !!(state.localNoKey || state.provider === 'local' || llmIsLoopbackURL(state.customBaseURL)),
+      // v163: WebAuthn 门禁态（只给状态，不暴露 Key）
+      bioLocked: !!state.bioLocked,
+      bioEnrolled: (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isEnabled()),
+      bioMode: (typeof BioKeyGuard !== 'undefined' ? BioKeyGuard.mode() : null),
     };
   }
 
@@ -26637,6 +26682,10 @@ const LLMConnector = (() => {
   async function chat(messages, options = {}) {
     // M03: 若内存尚无明文 key（刷新后首次调用），先从密文异步解出，绝不从落盘读明文。
     if (!state.apiKey && typeof hydrate === 'function') await hydrate();
+    // v163: WebAuthn 门禁——上锁态拒绝发送，return 明确的解锁信号供 UI 提示。
+    if (state.bioLocked || (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isLocked())) {
+      return { error: 'KEY_LOCKED', errorZh: 'Key 已上锁，请在设置页用生物识别/硬件密钥解锁后再对话。', errorEn: 'Key locked. Unlock with biometrics/security key in Settings first.' };
+    }
     if (!state.enabled || !state.apiKey) {
       return { error: 'LLM not configured. Please add your API key in Settings.' };
     }
@@ -27017,9 +27066,11 @@ Current date: ${new Date().toLocaleDateString()}.`;
   function disconnect() {
     // M03: 一键清除——主密钥与密文一并删除，明文无法恢复。
     if (typeof KeyGuard !== 'undefined') KeyGuard.clear();
+    // v163: 一并解除 WebAuthn 门禁绑定，清内存态。
+    if (typeof BioKeyGuard !== 'undefined') { try { BioKeyGuard.disable(); } catch (e) {} try { BioKeyGuard.lock(); } catch (e) {} }
     state = {
       provider: null, apiKey: '', customBaseURL: '', customModel: '',
-      model: '', enabled: false, localNoKey: false, tokensUsed: 0, costEstimate: 0,
+      model: '', enabled: false, localNoKey: false, bioLocked: false, tokensUsed: 0, costEstimate: 0,
     };
     save();
     if (typeof govAudit === 'function') govAudit('key_clear', '用户主动清除，不可恢复');
@@ -27041,6 +27092,10 @@ Current date: ${new Date().toLocaleDateString()}.`;
     hydrate,
     persistKey,
     CONFIG,
+    // v163: WebAuthn 门禁内存态接口
+    setRuntimeKey: function (k) { state.apiKey = String(k || ''); state.enabled = !!state.apiKey; state.bioLocked = false; },
+    clearRuntimeKey: function () { state.apiKey = ''; state.bioLocked = (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isEnabled()); },
+    isLocked: function () { return !!(state.bioLocked || (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isLocked())); },
   };
 })();
 
@@ -31047,8 +31102,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v162') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v162', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v163') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v163', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -31212,6 +31267,315 @@ const KeyGuard = {
     return true;
   }
 };
+
+// ── v163 · BioKeyGuard —— WebAuthn 解锁 Key 与内存态 ──
+// 目标：把"解密 Key 的密钥"从"本机可读的 localStorage"升级为"必须用户在场
+//       (生物识别/硬件密钥) 才能经认证器派生"的硬件绑定，做到锁与钥匙分离。
+// 两种模式（诚实标注，绝不谎称强度）：
+//   prf  = 认证器支持 WebAuthn PRF(hmac-secret) 扩展：AES 密钥由认证器对固定 salt
+//          的 PRF 输出经 HKDF 派生，派生密钥 extractable=false 且永不落盘/外发；
+//          启用后删除明文主密钥 → 同源脚本即使读遍 localStorage 也无法解出 Key。
+//   gate = 不支持 PRF 时降级为"应用层门禁"：仍需用户在场完成 WebAuthn 断言(UV)才
+//          解锁，但主密钥仍落盘本机。此模式只防静默解锁，不防同源脚本读盘——
+//          文案中对用户明确说明，不冒充硬件绑定。
+// 灰度：window.AGI_WEBAUTHN_KEY === false 时整模块禁用（未注册用户行为完全不变）。
+const BioKeyGuard = (function () {
+  const STORE = 'agi_biokey_v1';           // 仅本机独立存储；不进任何导出白名单
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const _s2b = s => Uint8Array.from(atob(String(s)), c => c.charCodeAt(0));
+  const _b2s = b => { let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
+  const _u2b64u = b => btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const _b64u2u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+
+  // 内存态（刷新即丢失 → 天然"上锁"）：PRF 派生密钥 / 门禁放行标记
+  let _prfKey = null;       // CryptoKey(AES-GCM, extractable=false)
+  let _gateUnlocked = false;
+
+  function enabledByFlag() { return window.AGI_WEBAUTHN_KEY !== false; }
+  function isAvailable() {
+    if (!enabledByFlag()) return false;
+    return !!(window.PublicKeyCredential && navigator.credentials &&
+      typeof navigator.credentials.create === 'function' && typeof navigator.credentials.get === 'function' &&
+      window.crypto && crypto.subtle);
+  }
+  function config() {
+    try {
+      const c = JSON.parse(localStorage.getItem(STORE) || '{}');
+      if (!c || c.v !== 1 || !c.enabled) return null;
+      if (c.mode !== 'prf' && c.mode !== 'gate') return null;
+      if (!c.credentialId || !c.saltB64) return null;
+      return c;
+    } catch (e) { return null; }
+  }
+  function isEnabled() { return !!config(); }
+  function isUnlocked() { return !!(config() && (_prfKey || _gateUnlocked)); }
+  function isLocked() { return isEnabled() && !isUnlocked(); }
+  function mode() { const c = config(); return c ? c.mode : null; }
+
+  // 解析 authenticatorData 的 UP(bit0)/UV(bit2) 标志——本地诚实校验"用户在场"
+  function flags(authData) {
+    try {
+      const u = new Uint8Array(authData);
+      if (u.length < 33) return { up: false, uv: false };
+      const f = u[32];
+      return { up: !!(f & 0x01), uv: !!(f & 0x04) };
+    } catch (e) { return { up: false, uv: false }; }
+  }
+  function prfFirst(ext) {
+    try {
+      const p = ext && ext.prf; if (!p) return null;
+      const r = (p.results && typeof p.results === 'object') ? p.results : p;
+      const f = r.first;
+      if (f == null) return null;
+      if (f instanceof ArrayBuffer) return new Uint8Array(f);
+      if (f instanceof Uint8Array) return f;
+      return _b64u2u(String(f));
+    } catch (e) { return null; }
+  }
+  async function derive(first, salt) {
+    const raw = (first instanceof Uint8Array) ? first : (first instanceof ArrayBuffer ? new Uint8Array(first) : _b64u2u(first));
+    const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: salt, info: enc.encode('agi-biokey-v1/prf') },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function sealWith(key, plain) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(String(plain)));
+    return { v: 2, alg: 'AES-256-GCM-PRF', iv: _b2s(iv), data: _b2s(new Uint8Array(ct)) };
+  }
+  async function openWith(key, env) {
+    if (!env || !env.iv || !env.data) return '';
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _s2b(env.iv) }, key, _s2b(env.data));
+    return dec.decode(pt);
+  }
+  function getAssertion(credentialIdB64u, salt) {
+    return navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: 'public-key', id: _b64u2u(credentialIdB64u), transports: ['internal'] }],
+      userVerification: 'required', timeout: 60000,
+      extensions: { prf: { eval: { first: salt } } },
+    }});
+  }
+  function writeKeyEnc(env) {
+    const raw = JSON.parse(localStorage.getItem('agi_llm_v4') || '{}');
+    raw.apiKeyEnc = env; delete raw.apiKey;
+    localStorage.setItem('agi_llm_v4', JSON.stringify(raw));
+  }
+  function readKeyEnc() {
+    try { return JSON.parse(localStorage.getItem('agi_llm_v4') || '{}').apiKeyEnc || null; } catch (e) { return null; }
+  }
+
+  // 注册并绑定本机 Key。要求调用前 LLMConnector 内存中已有 Key（configure/hydrate 后）。
+  async function enroll() {
+    if (!isAvailable()) return { ok: false, error: 'unsupported' };
+    let apiKey = (typeof LLMConnector !== 'undefined' && LLMConnector.getKey) ? LLMConnector.getKey() : '';
+    try {
+      const st = (typeof LLMConnector !== 'undefined' && LLMConnector.getStatus) ? LLMConnector.getStatus() : {};
+      if (st.localNoKey) return { ok: false, error: 'local-no-key' };
+    } catch (e) {}
+    if (!apiKey && typeof LLMConnector !== 'undefined' && LLMConnector.hydrate) {
+      try { await LLMConnector.hydrate(); apiKey = LLMConnector.getKey(); } catch (e) {}
+    }
+    if (!apiKey) return { ok: false, error: 'no-key' };
+
+    const salt = crypto.getRandomValues(new Uint8Array(32));
+    let cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'AGI Engine' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'agi-local-key', displayName: 'AGI Local Key' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000, attestation: 'none', extensions: { prf: {} },
+      }});
+    } catch (e) { return { ok: false, error: 'create-failed' }; }
+    if (!cred || !cred.rawId) return { ok: false, error: 'no-credential' };
+    const credId = _u2b64u(new Uint8Array(cred.rawId));
+
+    let assertion;
+    try { assertion = await getAssertion(credId, salt); }
+    catch (e) { return { ok: false, error: 'assert-failed' }; }
+    const fl = flags(assertion && assertion.response && assertion.response.authenticatorData);
+    if (!fl.up || !fl.uv) return { ok: false, error: 'uv-required' };
+
+    let ext = {}; try { ext = assertion.getClientExtensionResults ? assertion.getClientExtensionResults() : {}; } catch (e) {}
+    const first = prfFirst(ext);
+    let resolvedMode, keyEnc;
+    if (first) {
+      try {
+        const key = await derive(first, salt);
+        keyEnc = await sealWith(key, apiKey);
+        resolvedMode = 'prf';
+      } catch (e) { resolvedMode = null; }
+    }
+    if (resolvedMode !== 'prf') {
+      // 降级门禁：仍用 KeyGuard 常规 master 封装，诚实标注主密钥落盘
+      try {
+        keyEnc = await (typeof KeyGuard !== 'undefined' ? KeyGuard.seal(apiKey) : Promise.reject());
+        resolvedMode = 'gate';
+      } catch (e) { return { ok: false, error: 'seal-failed' }; }
+    }
+
+    localStorage.setItem(STORE, JSON.stringify({
+      v: 1, enabled: true, mode: resolvedMode, credentialId: credId,
+      saltB64: _b2s(salt), createdAt: new Date().toISOString(),
+    }));
+    writeKeyEnc(keyEnc);
+    if (resolvedMode === 'prf') {
+      // 锁与钥匙分离：删除明文主密钥，旧路径(KeyGuard.open)从此解不开该密文
+      try { localStorage.removeItem('agi_keyguard_master'); } catch (e) {}
+      try { _prfKey = await derive(first, salt); } catch (e) { _prfKey = null; }
+      _gateUnlocked = false;
+    } else {
+      _prfKey = null; _gateUnlocked = true;
+    }
+    try { govAudit('biokey_enroll', resolvedMode + ' · WebAuthn key gate enabled'); } catch (e) {}
+    return { ok: true, mode: resolvedMode };
+  }
+
+  // 用户在场解锁：WebAuthn 断言(UV) → PRF/HKDF → 解出 Key → 注入内存态
+  async function unlock() {
+    const c = config();
+    if (!c) return { ok: false, error: 'not-enabled' };
+    if (!isAvailable()) return { ok: false, error: 'unsupported' };
+    const salt = _s2b(c.saltB64);
+    let assertion;
+    try { assertion = await getAssertion(c.credentialId, salt); }
+    catch (e) { return { ok: false, error: 'assert-failed' }; }
+    const fl = flags(assertion && assertion.response && assertion.response.authenticatorData);
+    if (!fl.up || !fl.uv) return { ok: false, error: 'uv-required' };
+    let ext = {}; try { ext = assertion.getClientExtensionResults ? assertion.getClientExtensionResults() : {}; } catch (e) {}
+    const env = readKeyEnc();
+    let apiKey = '';
+    if (c.mode === 'prf') {
+      const first = prfFirst(ext);
+      if (!first) return { ok: false, error: 'prf-missing' };
+      try {
+        const key = await derive(first, salt);
+        apiKey = await openWith(key, env);
+        if (apiKey) _prfKey = key;
+      } catch (e) { return { ok: false, error: 'decrypt-failed' }; }
+    } else {
+      try { apiKey = await (typeof KeyGuard !== 'undefined' ? KeyGuard.open(env) : Promise.reject()); }
+      catch (e) { return { ok: false, error: 'decrypt-failed' }; }
+      if (apiKey) _gateUnlocked = true;
+    }
+    if (!apiKey) return { ok: false, error: 'decrypt-failed' };
+    if (typeof LLMConnector !== 'undefined' && LLMConnector.setRuntimeKey) LLMConnector.setRuntimeKey(apiKey);
+    try { govAudit('biokey_unlock', '用户生物识别/硬件密钥解锁成功 · ' + c.mode); } catch (e) {}
+    return { ok: true, mode: c.mode };
+  }
+
+  // 若已解锁则用内存态密钥解封；返回 null 表示"被门禁挡住"（未解锁/解密失败）
+  async function openIfUnlocked(env) {
+    const c = config();
+    if (!c || !env) return null;
+    if (c.mode === 'prf') {
+      if (!_prfKey) return null;
+      try { return await openWith(_prfKey, env); } catch (e) { return null; }
+    }
+    if (!_gateUnlocked) return null;
+    try { return await (typeof KeyGuard !== 'undefined' ? KeyGuard.open(env) : Promise.reject()); } catch (e) { return null; }
+  }
+
+  // 上锁：清内存态密钥 + 通知 LLMConnector 清明文 Key（落盘密文保留）
+  function lock() {
+    _prfKey = null; _gateUnlocked = false;
+    if (typeof LLMConnector !== 'undefined' && LLMConnector.clearRuntimeKey) LLMConnector.clearRuntimeKey();
+    try { govAudit('biokey_lock', '用户主动上锁 · Key 已从内存清除'); } catch (e) {}
+    return true;
+  }
+  function disable() {
+    localStorage.removeItem(STORE);
+    _prfKey = null; _gateUnlocked = false;
+    return true;
+  }
+
+  return { isAvailable, isEnabled, isUnlocked, isLocked, mode, config, enroll, unlock, openIfUnlocked, lock, disable,
+    // 供测试注入/观察，不暴露任何真实密钥
+    _debug: { flags, prfFirst } };
+})();
+// 页面隐藏时自动上锁（可选，默认开启）——Key 不常驻内存
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden' && typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isUnlocked()) {
+    try { BioKeyGuard.lock(); } catch (e) {}
+  }
+});
+
+function biokeyStatusText() {
+  const b = (typeof BioKeyGuard !== 'undefined') ? BioKeyGuard : null;
+  if (!b || !b.isAvailable()) return { ok: false, text: bi('此浏览器/设备不支持 WebAuthn 平台认证器（或灰度已关闭）。可继续使用原有加密存储，不受影响。', 'WebAuthn platform authenticator unavailable (or disabled by flag). Existing encrypted storage keeps working.') };
+  if (!b.isEnabled()) return { ok: true, text: bi('未启用。先在上方「模型接入」配置 Key，再点「启用并绑定本机 Key」。', 'Not enabled. Configure a key in "Model setup" first, then enable & bind.') };
+  const mode = b.mode() === 'prf' ? bi('硬件绑定（PRF）', 'Hardware-bound (PRF)') : bi('应用层门禁（降级）', 'App-layer gate (fallback)');
+  const state = b.isUnlocked() ? bi('已解锁 · Key 在内存中', 'Unlocked · key in memory') : bi('已上锁 · Key 不在内存', 'Locked · key not in memory');
+  return { ok: true, text: '✅ ' + bi('已绑定', 'Enrolled') + ' · ' + mode + ' · ' + state };
+}
+
+function biokeyRender() {
+  const el = document.getElementById('biokeyStatus');
+  if (!el) return;
+  const s = biokeyStatusText();
+  el.textContent = s.text;
+  el.style.color = s.ok ? 'var(--grn)' : 'var(--muted)';
+}
+
+async function biokeyEnroll() {
+  const el = document.getElementById('biokeyStatus');
+  const set = (t, ok) => { if (el) { el.textContent = t; el.style.color = ok ? 'var(--grn)' : 'var(--acc)'; } };
+  if (typeof BioKeyGuard === 'undefined' || !BioKeyGuard.isAvailable()) {
+    set(bi('此设备不支持 WebAuthn。', 'WebAuthn unavailable on this device.'), false); return;
+  }
+  set(bi('正在唤起生物识别/硬件密钥…请按提示验证。', 'Waiting for biometrics/security key… follow the prompt.'), true);
+  const r = await BioKeyGuard.enroll();
+  if (r.ok) {
+    set(bi('✅ 已启用（' + (r.mode === 'prf' ? '硬件绑定 PRF' : '应用层门禁') + '）。Key 现已解锁在内存；上锁或离开页面后需重新验证。', '✅ Enabled (' + (r.mode === 'prf' ? 'hardware-bound PRF' : 'app-layer gate') + '). Key is unlocked in memory; re-verify after locking or leaving the page.'), true);
+  } else {
+    const msg = {
+      'no-key': bi('请先在上方配置 API Key 再绑定。', 'Configure an API key first.'),
+      'local-no-key': bi('本机端点免 Key，无需 WebAuthn 门禁。', 'Local endpoint needs no key; WebAuthn gate unnecessary.'),
+      'uv-required': bi('验证未完成或设备未通过用户验证，请重试。', 'Verification incomplete or user not verified. Retry.'),
+      'create-failed': bi('创建凭据失败：需在支持的浏览器（Safari/Chrome）且已设置面容/指纹/PIN。', 'Credential creation failed: use a supported browser with Face/Touch ID/PIN set.'),
+      'assert-failed': bi('验证失败或已取消。', 'Verification failed or cancelled.'),
+    }[r.error] || bi('绑定失败：' + r.error, 'Enroll failed: ' + r.error);
+    set(msg, false);
+  }
+  if (typeof chatRefreshMode === 'function') chatRefreshMode();
+}
+
+async function biokeyUnlock() {
+  const el = document.getElementById('biokeyStatus');
+  const set = (t, ok) => { if (el) { el.textContent = t; el.style.color = ok ? 'var(--grn)' : 'var(--acc)'; } };
+  if (typeof BioKeyGuard === 'undefined' || !BioKeyGuard.isEnabled()) {
+    set(bi('尚未绑定 Key，请先启用。', 'Not enrolled yet. Enable first.'), false); return;
+  }
+  set(bi('正在验证…请按提示完成生物识别/硬件密钥。', 'Verifying… complete the biometric/security key prompt.'), true);
+  const r = await BioKeyGuard.unlock();
+  if (r.ok) {
+    set(bi('✅ 已解锁，Key 已进入内存，可以对话。', '✅ Unlocked. Key is in memory; you can chat now.'), true);
+  } else {
+    const msg = (r.error === 'uv-required') ? bi('用户验证未完成，请重试。', 'User verification incomplete. Retry.') : bi('解锁失败：' + r.error, 'Unlock failed: ' + r.error);
+    set(msg, false);
+  }
+  if (typeof chatRefreshMode === 'function') chatRefreshMode();
+}
+
+function biokeyLock() {
+  if (typeof BioKeyGuard === 'undefined') return;
+  BioKeyGuard.lock();
+  biokeyRender();
+  if (typeof chatRefreshMode === 'function') chatRefreshMode();
+}
+
+function biokeyDisable() {
+  if (typeof BioKeyGuard === 'undefined') return;
+  if (!BioKeyGuard.isEnabled()) { biokeyRender(); return; }
+  if (!window.confirm(bi('解除绑定会删除本机 WebAuthn 凭据记录；已加密的 Key 将因失去解锁凭据而无法再解出，需要重新配置 API Key。确定继续？', 'Disabling removes the local WebAuthn credential record. The encrypted key can no longer be decrypted and you will need to re-enter your API key. Continue?'))) return;
+  BioKeyGuard.disable();
+  biokeyRender();
+  if (typeof chatRefreshMode === 'function') chatRefreshMode();
+}
 
 function govClearKey() {
   if (!window.confirm('确定清除本机 API Key？清除后无法恢复，需要重新输入 Key。')) return;
@@ -32386,6 +32750,7 @@ function govInit() {
     }
   } catch (e) {}
   try { govRenderAll(); } catch (e) {}
+  try { if (typeof biokeyRender === 'function') biokeyRender(); } catch (e) {} // v163 WebAuthn 门禁状态
   try { govMaybeFirstRunBanner(); } catch (e) {}
 }
 

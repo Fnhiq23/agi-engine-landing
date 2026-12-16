@@ -67,7 +67,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 <ul>
   <li><strong>不存储你的记忆、笔记或对话内容。</strong> 这些内容保存在你自己浏览器的 localStorage 中，我们的服务器不接收、不存储、不读取它们。</li>
   <li><strong>免费模型通道的对话转发（诚实说明）。</strong> 若你在设置中未配置自己的 API Key、改用平台提供的免费/自动调转模型，对话正文会经我们的服务器短暂转发给模型商，用于通道调度与每日额度控制；我们不写入数据库、不用于训练，转发后即丢弃。这是与"自带 Key 直连"不同的一条通道。若你希望对话完全不经过我们的服务器，请在设置中填入你自己的 API Key（直连模型商），或切换到本机的本地模型（零出网）。</li>
-  <li><strong>不收集你的 LLM API Key。</strong> 你的 API Key 由你在浏览器端填写，并用于直连你所选的第三方服务商（任意兼容接口的服务商或本地模型）。API Key 不上传至我们的服务器。</li>
+  <li><strong>不收集你的 LLM API Key。</strong> 你的 API Key 由你在浏览器端填写，并用于直连你所选的第三方服务商（任意兼容接口的服务商或本地模型）。API Key 不上传至我们的服务器。本地以 AES-256-GCM 加密保存；你可在设置中开启 <strong>WebAuthn 密钥门禁</strong>：支持 WebAuthn PRF 的设备会把解密密钥交由认证器派生并删除本机明文主密钥（锁钥分离），须经你的生物识别/硬件密钥在场验证才解锁到内存；不支持 PRF 的设备仅获得"应用层门禁"（仍需你在场验证，但主密钥仍在本机，无法阻止能读取设备存储的攻击者）。生物信息与 Key 永不离开本机、不上传、不进入导出包。此功能为可选，未开启不影响原有使用。</li>
   <li><strong>不收集你的模型使用记录。</strong> 你与模型服务商之间的请求与响应，由该服务商按其隐私政策处理；我们无法访问。</li>
   <li><strong>不收集精确地理位置、通讯录、相册、设备传感器数据。</strong></li>
   <li><strong>不出售、不出租、不共享你的个人数据给第三方用于广告或营销。</strong></li>
@@ -79,6 +79,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <tbody>
     <tr><td>记忆、笔记、对话内容</td><td>你自己浏览器的 localStorage</td><td>仅你本人（及能使用该设备/浏览器的人）</td></tr>
     <tr><td>导出的加密备份副本</td><td>仅在你主动导出后保存到你选择的本地位置</td><td>仅持有你口令的人</td></tr>
+    <tr><td>WebAuthn 门禁配置（凭据 ID / 盐 / 密文）</td><td>你自己浏览器的 localStorage（独立键，不进导出包）</td><td>仅你本人；解锁需你在场通过设备生物识别/硬件密钥验证</td></tr>
     <tr><td>匿名埋点事件</td><td>我们的服务端数据库</td><td>产品运营方（用于汇总统计）</td></tr>
     <tr><td>付款认领状态</td><td>我们的服务端数据库</td><td>产品运营方（用于核对付款与开通权限）</td></tr>
     <tr><td>匿名同频信号（仅主动开启时）</td><td>服务端内存（不落盘、不写支付数据库）</td><td>仅临时持有相同话题令牌的另一端；到期或退出即清除</td></tr>
@@ -132,6 +133,6 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <p>联系：<a href="mailto:fnhiq23@qq.com">fnhiq23@qq.com</a></p>
 </footer>
 </div>
-<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v162 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v163 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
 </body>
 </html>
