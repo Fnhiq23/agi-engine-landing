@@ -6773,7 +6773,7 @@ function updateTokenPill() {
 function showTokenInfo() {
   try {
     const used = fmtTokens(typeof GAME !== 'undefined' ? GAME.freeTokensUsed : 0);
-    const msg = (typeof GAME !== 'undefined' && GAME.isPro)
+    let msg = (typeof GAME !== 'undefined' && GAME.isPro)
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
