@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v159
+    AGI Engine · build v160
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v159</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v160</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -21630,7 +21630,14 @@ async function relayPickChannel(channels, signal, preferId, preferFamily, deadli
     }
     if (readyBest) return readyBest;
     if (!best) return null;
-    const wait = Math.max(200, Math.min(2000, Number(best.cooldownUntil) - Date.now()));
+    // 失败终态优化：全部通道都在冷却、且最早恢复时间已超出本轮 deadline 时，继续空等
+    // 到 deadline 也不会有任何通道就绪（纯浪费）。立即返回 null 让 relayGenerate 尽早收敛
+    // 到失败终态（finish 清 pending + chatRestoreText 回填输入），而非让用户干等 20s×重试次数。
+    // 仅在"整体都不可用且来不及恢复"时触发；只要有一个通道能在 deadline 内恢复，仍照常等待。
+    const _soonest = Number(best.cooldownUntil) - Date.now();
+    const _remaining = deadline - Date.now();
+    if (_remaining <= 0 || _soonest >= _remaining) return null;
+    const wait = Math.max(200, Math.min(2000, _soonest));
     // 接口适配：冷却等待监听 abort，点停止立即退出，不再空转最多2秒。
     await new Promise(function (r) {
       if (!signal) { setTimeout(r, wait); return; }
@@ -22775,7 +22782,10 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
+    // 全局硬超时兜底定时器（下方 isLongTask 判定后启动，任一正常终态经 finish 清理）。
+    let watchdog = null;
     const finish = function () {
+      if (watchdog) { clearInterval(watchdog); watchdog = null; }
       // 只有当前请求才能复位全局状态；旧请求回调（已被新一轮接管）到此直接跳过。
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
@@ -22794,11 +22804,37 @@ function sendChat(preset, opts) {
     if (pending.dataset) pending.dataset.endless = isLongTask ? '1' : '0';
     const bubble = function () { return pending.querySelector('.demo-msg'); };
     const setProgress = function (n) {
+      // 失败终态修复：一旦进入自动换线重连，立即把用户原文回填到输入框。
+      // chatRestoreText 仅在输入框为空时写入，绝不覆盖用户重连期间的新输入。
+      // 这样即使后续重试链较长，用户问题也不会"发送后消失"，随时可重发/编辑。
+      try { chatRestoreText(text); } catch (e) {}
       const b = bubble();
       if (b) b.innerHTML = '<div class="relay-status relay-running"><span class="relay-dot"></span>' +
         esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
       chatScroll();
     };
+    // 全局硬超时兜底（v160）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
+    // 后端预取、选通道、模型首字节还是自动换线的任一环，都不让用户无限期看到"正在深度思考"。
+    // 只在气泡【始终没有实质输出】时才砍断：dataset.raw 一旦有正文即为正常生成中，不误伤慢速长答。
+    // 长文任务本就允许长时间生成，不启用此兜底。
+    if (!isLongTask) {
+      const _hardDeadline = Date.now() + 40000;
+      watchdog = setInterval(function () {
+        if (!pending.isConnected || myGen !== chatGen) { clearInterval(watchdog); watchdog = null; return; }
+        const bb = bubble();
+        if (bb && String(bb.dataset.raw || '').trim()) return; // 有正文=正常流式输出，放行
+        if (Date.now() < _hardDeadline) return;
+        // 超时收敛：作废在途请求 + 清 busy + 清 pending + 回填输入 + 给一键重试。
+        clearInterval(watchdog); watchdog = null;
+        if (chatAbort === myAbort) { try { myAbort.abort(); } catch (e) {} chatAbort = null; chatSetBusy(false); }
+        chatGen++; // 作废本轮所有在途回调，防止晚到结果覆盖超时终态或重复落盘
+        pending.classList.remove('chat-pending');
+        const wb = bubble();
+        if (wb) wb.innerHTML = relayErrorHtml(bi('响应超时，请点重试再试一次。你的问题已保留。', 'Response timed out — tap Retry. Your question is kept.'), tries);
+        try { chatRestoreText(text); } catch (e) {}
+        chatScroll();
+      }, 1500);
+    }
     // 核心资产后端化 v155：免费主链大脑编排预取缓存（per-turn 只取一次，自动换线重试复用）。
     // undefined=尚未预取；null=后端不可达/灰度关闭（回退本地，重试不再重复打后端）；对象=服务端六阶段结果。
     let _cbRemoteFree;
@@ -24914,7 +24950,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v159 initialized');
+  log('info', 'AGI Engine build v160 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -30810,8 +30846,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v159') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v159', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v160') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v160', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
