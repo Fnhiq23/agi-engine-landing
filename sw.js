@@ -121,9 +121,10 @@
      *       v150：安全审计10支Agent团队集群攻击修复(P1×2+P2×9):P1连发守卫移到sendChat前无条件执行+silent中断清spinner;P1官网首页内部代号(超图/认知底座/认知内核/hypergraph/cognition base)全60语言字典收敛(117,216为公开口径保留)。P2公网语料投毒清洗(采集脚本+运行时双过滤+提示词标外部不可信);软删除记忆不进图谱/承诺;HyperMem异步IDB回填;loadGame原型污染清洗;checkpoint逐字段白名单;自定义通道apiKey移sessionStorage;referral收紧前端校验;verify验真措辞改内部自洽;CSP补referrer+PayPal外链rel。诚实:前端计量/权益/验真签名仍需后端,非密码学证明。
      *       v151：无障碍修复——静态 HTML 中硬编码的 aria-label 在切换界面语言时不跟随，导致非英语屏幕阅读器用户听到另一门语言；改为运行时双语映射(data-aria-bi)，切语言时幂等同步，不覆盖既有 data-bi-title 逻辑。仅此一项对外可见改动。
      *       v152：公开面文案收敛——对外可见文案去除内部项目代号，统一为功能中性表述；公开元数据注释中性化。功能与缓存策略不变。
+     *       v153：内外有别治理——对外文案只保留可理解的产品陈述与防误导声明，内部实现说明仅在内部；发布门禁修复扫描路径并接入统一泄露签名库。功能与缓存策略不变。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v152';
+const CACHE = 'agi-engine-v153';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
