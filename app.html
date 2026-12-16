@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v164
+    AGI Engine · build v165
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v164</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v165</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -25179,7 +25179,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v164 initialized');
+  log('info', 'AGI Engine build v165 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26577,7 +26577,22 @@ const LLMConnector = (() => {
     const meta = Object.assign({}, state);
     delete meta.apiKey; delete meta.apiKeyEnc; delete meta._sealed; delete meta._legacyPlain;
     // 本机免 Key 不落盘任何凭据（占位串也不加密存储），只留 localNoKey 标记供水合重建。
-    if (!state.localNoKey && state.apiKey && typeof KeyGuard !== 'undefined') meta.apiKeyEnc = await KeyGuard.seal(state.apiKey);
+    if (!state.localNoKey && state.apiKey) {
+      // v165 根因修复：PRF 硬件绑定生效时，密文必须由认证器派生的密钥封装，绝不能回退
+      // KeyGuard 主密钥——PRF 注册时已删主密钥，若这里重新 seal 会生成新主密钥并覆盖密文，
+      // 刷新后 PRF 解锁对 AES-256-GCM(v1) 密文解密失败 → Key 永久锁死。
+      let prfEnv = null;
+      try {
+        if (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isEnabled() && BioKeyGuard.isUnlocked() && BioKeyGuard.mode() === 'prf' && BioKeyGuard.reseal) {
+          prfEnv = await BioKeyGuard.reseal(state.apiKey);
+        }
+      } catch (e) {}
+      if (prfEnv) {
+        meta.apiKeyEnc = prfEnv;
+      } else if (typeof KeyGuard !== 'undefined') {
+        meta.apiKeyEnc = await KeyGuard.seal(state.apiKey);
+      }
+    }
     localStorage.setItem('agi_llm_v4', JSON.stringify(meta));
   }
 
@@ -31102,8 +31117,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v164') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v164', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v165') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v165', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -31486,7 +31501,25 @@ const BioKeyGuard = (function () {
         const key = await derive(first, salt);
         apiKey = await openWith(key, env);
         if (apiKey) _prfKey = key;
-      } catch (e) { return { ok: false, error: 'decrypt-failed' }; }
+      } catch (e) {
+        // v165 自愈：历史缺陷曾把 PRF 密文覆盖成 KeyGuard 主密钥封装（alg= AES-256-GCM v1），
+        // 导致刷新后 PRF 派生密钥解不开而永久锁死。此处兜底用主密钥解开，再用 PRF 派生
+        // 密钥重封回去，恢复"锁钥分离"。仅当密文算法与模式不符时才尝试，避免削弱正常路径。
+        try {
+          if (typeof KeyGuard !== 'undefined' && env && env.alg !== 'AES-256-GCM-PRF') {
+            apiKey = await KeyGuard.open(env);
+            if (apiKey) {
+              const key = await derive(first, salt);
+              const fixed = await sealWith(key, apiKey);
+              writeKeyEnc(fixed);
+              _prfKey = key;
+              try { localStorage.removeItem('agi_keyguard_master'); } catch (e2) {} // 恢复锁钥分离：删掉覆盖期间新建的主密钥
+              try { govAudit('biokey_selfheal', '检测到历史 PRF 密文被覆盖，已用 PRF 密钥重封恢复锁钥分离'); } catch (e2) {}
+            }
+          }
+        } catch (e2) {}
+        if (!apiKey) return { ok: false, error: 'decrypt-failed' };
+      }
     } else {
       try { apiKey = await (typeof KeyGuard !== 'undefined' ? KeyGuard.open(env) : Promise.reject()); }
       catch (e) { return { ok: false, error: 'decrypt-failed' }; }
@@ -31511,6 +31544,15 @@ const BioKeyGuard = (function () {
     try { return await (typeof KeyGuard !== 'undefined' ? KeyGuard.open(env) : Promise.reject()); } catch (e) { return null; }
   }
 
+  // v165: 在 PRF 已解锁态下，用当前内存派生密钥重封一份新明文 Key。
+  // 供 LLMConnector.persistKey 在 WebAuthn 绑定生效时走 PRF 通道，避免回退到
+  // KeyGuard 主密钥覆盖密文（那会导致刷新后无法解锁）。返回 null 表示当前不可重封。
+  async function reseal(plain) {
+    const c = config();
+    if (!c || c.mode !== 'prf' || !_prfKey || !plain) return null;
+    try { return await sealWith(_prfKey, plain); } catch (e) { return null; }
+  }
+
   // 上锁：清内存态密钥 + 通知 LLMConnector 清明文 Key（落盘密文保留）
   function lock(reason) {
     disarmIdle(); // v164: 上锁即停空闲计时
@@ -31526,10 +31568,13 @@ const BioKeyGuard = (function () {
     disarmIdle();
     localStorage.removeItem(STORE);
     _prfKey = null; _gateUnlocked = false;
+    // v165: 解除绑定必须一并清掉 LLMConnector 内存里的明文 Key，否则"已解绑"状态下
+    // 仍可继续对话（isLocked 因 config 消失而返回 false），形成安全假象。
+    if (typeof LLMConnector !== 'undefined' && LLMConnector.clearRuntimeKey) LLMConnector.clearRuntimeKey();
     return true;
   }
 
-  return { isAvailable, isEnabled, isUnlocked, isLocked, mode, config, enroll, unlock, openIfUnlocked, lock, disable,
+  return { isAvailable, isEnabled, isUnlocked, isLocked, mode, config, enroll, unlock, openIfUnlocked, reseal, lock, disable,
     // v164: 用户活动续期 + 空闲计时观察（供 UI/测试；无真实密钥）
     resetIdle, idleMs, idleRemainingMs: function () { return _idleTimer ? Math.max(0, _lastActive + idleMs() - Date.now()) : 0; },
     // 供测试注入/观察，不暴露任何真实密钥

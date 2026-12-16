@@ -133,9 +133,10 @@
      *       v162：前端多活端点池——核心算法后端地址从单点升级为端点池（自定义+默认兜底），运行时按"上次成功优先+逐点故障转移"选择，全部不可达才回退本地；设置页新增网关端点增删/自检 UI；端点只存本机隔离存储不进导出包；请求体仅非凭据字段，Key 永不离开浏览器。定向覆盖 workers.dev 单点故障。
      *       v163：WebAuthn 解锁 Key 与内存态——BioKeyGuard 把"解密 Key 的密钥"从本机可读 localStorage 升级为"须用户在场经认证器派生"：PRF 支持时删除明文主密钥实现锁钥分离，不支持时降级应用层门禁并诚实标注；默认上锁、解锁才进内存、页面隐藏自动上锁、刷新保持上锁；门禁配置只存本机不进导出包；未注册用户行为完全不变；灰度开关 AGI_WEBAUTHN_KEY。
      *       v164：解锁态空闲自动上锁——默认 15 分钟无用户操作即自动上锁并清内存 Key（可 window.AGI_BIOKEY_IDLE_MS 覆盖）；pointer/键/触摸/滚动事件续期（1s 节流）；流式生成中不打断、页面隐藏仍立即上锁；审计标注上锁原因；UI 明示空闲时长。
+     *       v165：修复 PRF 锁钥分离缺陷——绑定后换 Key 时 persistKey 必须走 BioKeyGuard.reseal 用派生密钥重封，不再回退 KeyGuard 主密钥覆盖密文（否则刷新后永久解不开）；unlock 对历史被覆盖密文用主密钥兜底解开并 PRF 重封自愈、删主密钥恢复锁钥分离且有审计；disable 解绑同步清内存明文 Key；E2E 49/49。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v164';
+const CACHE = 'agi-engine-v165';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
