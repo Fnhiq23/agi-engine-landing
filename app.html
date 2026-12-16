@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v155
+    AGI Engine · build v156
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v155</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v156</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6415,9 +6415,35 @@ const KernelBridge = (function () {
       })
       .catch(function (e) { clearTimeout(timer); stat.fallback++; stat.lastError = String((e && e.message) || e); return null; });
   }
+  // 通用对象调用（核心资产后端化第三刀）：把纯计算模块交给服务端 /api/v1/call。
+  // validate 为可选结构校验函数，后端返回结构不符合预期时视为失败并回退本地（防脏数据/桩空集）。
+  // 只传 obj/method/args（非凭据），契约层拒绝凭据字段——Key 永不离开浏览器。
+  function call(obj, method, args, validate, opts) {
+    stat.calls++;
+    if (!enabled()) { stat.fallback++; return Promise.resolve(null); }
+    const o = opts || {};
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, o.timeout || 4500);
+    const init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ obj: String(obj || ''), method: String(method || ''), args: Array.isArray(args) ? args : [] }),
+    };
+    if (ctl) init.signal = ctl.signal;
+    return fetch(KERNEL_BASE + '/api/v1/call', init)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        clearTimeout(timer);
+        if (d && d.ok && d.data && (typeof validate !== 'function' || validate(d.data))) {
+          stat.remote++; return d.data;
+        }
+        stat.fallback++; return null;
+      })
+      .catch(function (e) { clearTimeout(timer); stat.fallback++; stat.lastError = String((e && e.message) || e); return null; });
+  }
   function getStat() { return Object.assign({}, stat); }
   if (typeof window !== 'undefined') window.__kernelBridgeStat = getStat;
-  return { brainRun: brainRun, enabled: enabled, getStat: getStat, base: KERNEL_BASE };
+  return { brainRun: brainRun, call: call, enabled: enabled, getStat: getStat, base: KERNEL_BASE };
 })();
 
 // Wire the "Already paid?" link to the backend claim page.
@@ -24786,7 +24812,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v155 initialized');
+  log('info', 'AGI Engine build v156 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26453,7 +26479,11 @@ Current date: ${new Date().toLocaleDateString()}.`;
     // 宪法第六/七条支持自主智能化方向；保留一句最小锚点不谎称已实现通用AGI/意识。零命中不编造。
     try {
       if (typeof ResearchAgent !== 'undefined' && typeof ResearchAgent.run === 'function') {
-        const _agentB = ResearchAgent.run(qForKernel, { channel: 'byok', perSub: 3, maxFinal: 4 });
+        // 核心资产后端化第三刀：自主研究智能体多步检索优先服务端，失败/关闭/超时/结构异常回退本地。
+        const _agentArgsB = [qForKernel, { channel: 'byok', perSub: 3, maxFinal: 4 }];
+        const _agentRemoteB = await KernelBridge.call('ResearchAgent', 'run', _agentArgsB,
+          function (d) { return d && typeof d.count === 'number' && typeof d.text === 'string'; });
+        const _agentB = _agentRemoteB || ResearchAgent.run(_agentArgsB[0], _agentArgsB[1]);
         if (_agentB && _agentB.count > 0 && !_agentB.noSignal) {
           const _rfB = _agentB.reflection || {}, _vfB = _agentB.verification || {};
           systemPrompt += '\n\nAUTONOMOUS RESEARCH AGENT — a deterministic multi-step research run over THIS DEVICE\'s public arXiv-metadata hypergraph: ' + (_agentB.plan && _agentB.plan.subs ? _agentB.plan.subs.length : 0) + ' sub-questions, multi-hop retrieval + cross-domain bridging, coverage reflection (' + (_rfB.domains || 0) + ' domains) over ' + (_agentB.iterations || 1) + ' iterations, self-checked to keep ' + (_vfB.kept || 0) + ' evidence items. Use as academic background when relevant; papers are metadata, not verified conclusions. Honesty anchor: deterministic rule-based agent, not a claim of achieved general AGI/consciousness.:\n' + _agentB.text;
@@ -26465,7 +26495,11 @@ Current date: ${new Date().toLocaleDateString()}.`;
     try {
       if (typeof CognitiveEvolution !== 'undefined' && typeof CognitiveEvolution.run === 'function') {
         const _evoSrcB = [qForKernel, (typeof _agentB !== 'undefined' && _agentB && _agentB.text) || ''].filter(function (x) { return String(x || '').length >= 3; }).slice(0, 8);
-        const _evoB = CognitiveEvolution.run(qForKernel, _evoSrcB, { channel:'byok', lang:'en', limit:10, topN:4, maxRounds:3 });
+        // 核心资产后端化第三刀：认知进化闭环优先服务端，失败回退本地。
+        const _evoArgsB = [qForKernel, _evoSrcB, { channel:'byok', lang:'en', limit:10, topN:4, maxRounds:3 }];
+        const _evoRemoteB = await KernelBridge.call('CognitiveEvolution', 'run', _evoArgsB,
+          function (d) { return d && Array.isArray(d.lines); });
+        const _evoB = _evoRemoteB || CognitiveEvolution.run(_evoArgsB[0], _evoArgsB[1], _evoArgsB[2]);
         if (_evoB && _evoB.lines && _evoB.lines.length) {
           systemPrompt += '\n\nCOGNITIVE EVOLUTION — a deterministic, on-device closed loop over THIS conversation\'s recalled context: neural sync (temporary external neurons → signal propagation), memory dynamics (hit-driven reinforce/resonate/decay), bounded reflection-deposition. Heuristic experience-driven evolution — NOT model training, backprop, weight update, or general AGI; activation/score are internal weights not truth probabilities; zero network.\n' + _evoB.lines.join('\n');
         }
@@ -30665,8 +30699,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v155') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v155', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v156') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v156', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
