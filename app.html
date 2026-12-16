@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v165
+    AGI Engine · build v166
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v165</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v166</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6447,7 +6447,11 @@ function _readKernelEndpoints() {
     const raw = JSON.parse(localStorage.getItem(KERNEL_ENDPOINTS_KEY) || '[]');
     if (!Array.isArray(raw)) return [];
     return raw.map(_normEndpoint).filter(function (u) {
-      return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(u);
+      // 安全审计 P1：拒绝 URL userinfo 形式（https://trusted.com@evil.com/ 会把对话正文发往 evil.com）。
+      // 端点不得含 @，且 host 必须是合法域名/IP；回环仅 localhost/127.0.0.1。
+      if (/[\s@]/.test(u)) return false;
+      return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(u) ||
+             /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/[^\s]*)?/i.test(u);
     }).slice(0, 16); // 上限 16 个，防滥用
   } catch (e) { return []; }
 }
@@ -6526,7 +6530,15 @@ const KernelBridge = (function () {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const timer = setTimeout(function () { if (ctl) ctl.abort(); }, timeout || 5000);
     return fetch(u + '/api/v1/meta', { signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { clearTimeout(timer); return { ok: r.ok, status: r.status }; })
+      .then(function (r) {
+        clearTimeout(timer);
+        if (!r.ok) return { ok: false, status: r.status };
+        // 安全审计 P2：任意 HTTP 200 不代表兼容 Kernel——校验响应体特征字段，避免误标"兼容服务"。
+        return r.json().then(function (d) {
+          var compatible = !!(d && (d.transport || d.routes || d.kernelApi || d.build || d.version));
+          return { ok: compatible, status: r.status, compatible: compatible };
+        }).catch(function () { return { ok: false, status: r.status, compatible: false }; });
+      })
       .catch(function (e) { clearTimeout(timer); return { ok: false, error: String((e && e.message) || e) }; });
   }
   function getStat() { return Object.assign({}, stat); }
@@ -6720,11 +6732,18 @@ function initSubscriptionButtons() {
         btn.textContent = 'Creating subscription…';
         try {
           const refCode = (GAME.referrerCode || readRefBy() || '').toString().slice(0,16);
-          const r = await fetch(BACKEND_BASE + '/api/subscription/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ plan, clientId: GAME.clientId, refCode, returnUrl: location.href }),
-          });
+          // 安全审计 P2：后端挂起时按钮不能永久停在 "Creating…"——加超时降级。
+          const subCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          const subTimer = setTimeout(function () { if (subCtl) subCtl.abort(); }, 15000);
+          let r;
+          try {
+            r = await fetch(BACKEND_BASE + '/api/subscription/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: subCtl ? subCtl.signal : undefined,
+              body: JSON.stringify({ plan, clientId: GAME.clientId, refCode, returnUrl: location.href }),
+            });
+          } finally { clearTimeout(subTimer); }
           const d = await r.json();
           // 官网安全审计：approvalUrl 来自后端响应，加 PayPal 域名白名单校验，
           // 防后端被篡改/中间人把付费用户导向钓鱼页（生存红线：外部动作显式受控）。
@@ -6781,6 +6800,9 @@ function track(type, channel) {
   // 这与"本地优先/隐私优先/自部署"叙事一致；线上 https 部署埋点保持不变（不破坏漏斗）。
   // 自部署者若确实想上报自己的后端，可通过 window.AGI_BACKEND_BASE 显式配置，届时按 http(s) 正常发送。
   if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+  // 安全审计 P1：显式 opt-out——部署方可设 window.AGI_TELEMETRY_OPTOUT=true 彻底关闭埋点，
+  // 不依赖协议判断（自托管 https 也能退出），尊重隐私且不影响官方默认漏斗。
+  if (typeof window !== 'undefined' && window.AGI_TELEMETRY_OPTOUT === true) return;
   try {
     const refCode = (GAME.referrerCode || readRefBy() || '').toString().slice(0,16);
     fetch(BACKEND_BASE + '/api/event', {
@@ -25179,7 +25201,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v165 initialized');
+  log('info', 'AGI Engine build v166 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26587,8 +26609,14 @@ const LLMConnector = (() => {
           prfEnv = await BioKeyGuard.reseal(state.apiKey);
         }
       } catch (e) {}
+      const prfBound = (typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isEnabled() && BioKeyGuard.mode() === 'prf');
       if (prfEnv) {
         meta.apiKeyEnc = prfEnv;
+      } else if (prfBound) {
+        // 安全审计 P1：PRF 已绑定但此刻无派生密钥（如上锁态被写配置）时，绝不回退 KeyGuard
+        // 主密钥——那会重建已删除的主密钥并覆盖认证器封装的密文，造成锁钥分离窗口破坏。
+        // 保留 meta 中原有 apiKeyEnc，不写密文；待用户解锁后由后续 reseal 更新。
+        if (typeof log === 'function') log('warn', 'persistKey skipped: PRF bound but no derived key available');
       } else if (typeof KeyGuard !== 'undefined') {
         meta.apiKeyEnc = await KeyGuard.seal(state.apiKey);
       }
@@ -31351,7 +31379,7 @@ const BioKeyGuard = (function () {
       return c;
     } catch (e) { return null; }
   }
-  function isEnabled() { return !!config(); }
+  function isEnabled() { return enabledByFlag() && !!config(); }
   function isUnlocked() { return !!(config() && (_prfKey || _gateUnlocked)); }
   function isLocked() { return isEnabled() && !isUnlocked(); }
   function mode() { const c = config(); return c ? c.mode : null; }
