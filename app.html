@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v160
+    AGI Engine · build v161
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v160</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v161</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6388,6 +6388,7 @@ const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replac
 // 本桥只传问题文本与非凭据选项，契约层（Worker api.mjs）拒绝任何凭据字段。
 // 灰度开关：window.AGI_KERNEL_REMOTE = false 可一键回滚到纯本地（默认 true）。
 // 地址覆盖：window.AGI_KERNEL_BASE = '<url>' 用于本地/自托管验证。
+// v161 免费对话可用性修复：见 RELAY_PROXY_DEFAULT（默认关闭坏中转）与 deepseek-base 直连通道。
 // ════════════════════════════════════════════════════════════════════════════
 const DEFAULT_KERNEL_BASE = 'https://agi-engine-deepseek-base.gewu-quote.workers.dev';
 const KERNEL_BASE = ((window.AGI_KERNEL_BASE || DEFAULT_KERNEL_BASE) || '').replace(/\/$/, '');
@@ -21172,12 +21173,17 @@ const RELAY_CFG = {
 const RELAY_PROXY_KEY = 'agi_relay_proxy_cfg';
 // 默认启用服务端代理。Worker 已取消 Bearer 令牌鉴权（仅 Origin 白名单+IP限流），
 // 故前端无需令牌；这里只内置公开的中继地址（非机密），用户零输入即可用。私域 Key 通道仍直连。
-const RELAY_PROXY_DEFAULT = { enabled: true, url: 'https://agi-relay.gewu-quote.workers.dev', token: '' };
+// v161 可用性修复：默认【关闭】relay 中转。2026-12-16 GitHub 干净网络实测该中转上游
+// 全废（base→HTTP 502 upstream error、ovh→HTTP 429 channel busy），而把默认对话全塞给它，
+// 导致真机"已接入节点"绿灯却每条对话都超时——这是"还是不行"的根因。base Worker 自带
+// 可用的直连 chat（OVH 真 DeepSeek + Workers AI 兜底，实测 0.7s 返回），故默认走直连。
+// relay 降级为可选隐藏端点：仅用户在设置里显式开启才启用（自托管/私域场景）。
+  const RELAY_PROXY_DEFAULT = { enabled: false, url: 'https://agi-relay.gewu-quote.workers.dev', token: '' };
 const RELAY_PROXY = { enabled: false, url: '', token: '', loaded: false };
 function relayProxyLoad() {
   if (RELAY_PROXY.loaded) return;
   RELAY_PROXY.loaded = true;
-  // 默认启用：仅当用户显式保存过配置（含主动关闭）时才覆盖默认值。
+  // v161 默认关闭（见 RELAY_PROXY_DEFAULT）：仅当用户显式保存过配置（含主动开启）时才覆盖默认值。
   RELAY_PROXY.enabled = RELAY_PROXY_DEFAULT.enabled;
   RELAY_PROXY.url = RELAY_PROXY_DEFAULT.url;
   RELAY_PROXY.token = RELAY_PROXY_DEFAULT.token;
@@ -21241,7 +21247,9 @@ function relayProxyFillUI() {
 // cfg.proxyChannel 由各通道提供（ovh/kilo/base/pollin/horde）；未提供的通道不走代理。
 function relayProxyWrap(cfg, headers, body) {
   const ch = cfg && cfg.proxyChannel;
-  if (!relayProxyActive() || !ch) return null;
+  // v161：标记 noProxy 的通道（如 base 直连 Worker）永不走中转——即便用户开启了 relay，
+  // 也保证存在一条不依赖坏中转的可用直连逃生通道。
+  if (!relayProxyActive() || !ch || (cfg && cfg.noProxy)) return null;
   const h = Object.assign({}, headers || {}, { 'X-Relay-Channel': ch });
   if (RELAY_PROXY.token) h['Authorization'] = 'Bearer ' + RELAY_PROXY.token;
   // 上游鉴权头不该出现在浏览器→代理这一段（代理服务端自己注入），移除以免冲突。
@@ -21509,20 +21517,23 @@ function relayChannels() {
       }
     });
   }
-  // 自有稳定底座——Cloudflare Workers AI（llama 兜底）。
-  // 通过 relayCallCustom 走 OpenAI 兼容端点；流式由 Worker 转发。健康探测在 useFree 分支统一做。
+  // 自有稳定底座（v161 免费主链首选）——部署方 Cloudflare Worker 的 OpenAI 兼容 /v1/chat/completions。
+  // 该 Worker 自带 OVH 真 DeepSeek + Workers AI 兜底，GitHub 干净网络实测 0.7s 返回内容，
+  // 且不依赖任何第三方公共节点。v161 修复：noProxy=true 永不走已坏的中转层，直连 Worker；
+  // model 留空让 Worker 自选最优模型（OVH DeepSeek 优先，失败自动降级 Workers AI）。
   const base = RELAY_CFG.base;
   if (base && base.enabled && base.url) {
-    list.push({
+    list.unshift({
       id: 'deepseek-base', label: bi('稳定底座', 'Stable base'), tier: 'base', cooldownUntil: 0,
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: base.url.replace(/\/$/, '') + (base.path || '/v1/chat/completions'),
-          model: base.model,
+          model: '', // v161：不指定 → Worker 走 OVH 真 DeepSeek（实测最快最稳）；指定则锁死某模型
           apiKey: base.key || '',
           noStream: false,
           maxTokens: RELAY_CFG.segMaxTokens,
-          proxyChannel: 'base'
+          proxyChannel: 'base',
+          noProxy: true // v161：强制直连，绕过坏中转
         }, messages, signal, onChunk);
       }
     });
@@ -22813,7 +22824,7 @@ function sendChat(preset, opts) {
         esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
       chatScroll();
     };
-    // 全局硬超时兜底（v160）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
+    // 全局硬超时兜底（v161）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
     // 后端预取、选通道、模型首字节还是自动换线的任一环，都不让用户无限期看到"正在深度思考"。
     // 只在气泡【始终没有实质输出】时才砍断：dataset.raw 一旦有正文即为正常生成中，不误伤慢速长答。
     // 长文任务本就允许长时间生成，不启用此兜底。
@@ -24950,7 +24961,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v160 initialized');
+  log('info', 'AGI Engine build v161 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -30846,8 +30857,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v160') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v160', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v161') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v161', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
