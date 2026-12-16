@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v161
+    AGI Engine · build v162
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v161</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v162</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -5676,6 +5676,30 @@ var qrcode = function() {
         </div>
       </div>
 
+      <!-- v162 多活网关 · 核心算法后端端点池（自托管/备用地址，Key 永不发送，只存本机） -->
+      <div class="card" id="gatewayCard">
+        <div class="card-title" data-bi="⇄ 多活网关 · 后端端点|⇄ Multi-gateway · backend endpoints">⇄ 多活网关 · 后端端点</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
+          <span data-bi="核心算法（大脑编排/研究/进化/可信判定）优先走服务端。默认端点不可达时，会按顺序自动切换到下面你添加的备用端点；全部不可达才回退本机计算。|Core algorithms (brain orchestration / research / evolution / trust) prefer the server. When the default endpoint is unreachable, the app automatically fails over to your backup endpoints below; only if all fail does it fall back to on-device compute.">核心算法（大脑编排/研究/进化/可信判定）优先走服务端。默认端点不可达时，会按顺序自动切换到下面你添加的备用端点；全部不可达才回退本机计算。</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;margin-bottom:12px;">
+          <span data-bi="诚实边界：端点地址只存本机、不进任何导出包、不发往第三方；请求体只含问题文本与非凭据参数，你的 API Key 永不发送给这些端点。端点由你自行提供并信任（自托管或备用 Worker）。|Honest boundary: endpoints stay on this device, never in exports, never sent to third parties. Requests carry only question text and non-credential parameters — your API Key is never sent to these endpoints. You provide and trust these endpoints (self-hosted or backup Worker).">诚实边界：端点地址只存本机、不进任何导出包、不发往第三方；请求体只含问题文本与非凭据参数，你的 API Key 永不发送给这些端点。端点由你自行提供并信任（自托管或备用 Worker）。</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;" data-bi="当前生效端点池（自动故障转移，上次成功优先）|Active endpoint pool (auto-failover, last-success first)">当前生效端点池（自动故障转移，上次成功优先）</div>
+        <pre id="gatewayPoolView" style="white-space:pre-wrap;word-break:break-all;overflow-x:hidden;box-sizing:border-box;width:100%;font-size:11px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin:0 0 12px;">—</pre>
+        <label for="gatewayNew" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;" data-bi="添加备用端点（https:// 或 localhost）|Add backup endpoint (https:// or localhost)">添加备用端点（https:// 或 localhost）</label>
+        <div style="display:flex;gap:6px;align-items:stretch;margin-bottom:10px;">
+          <input type="url" id="gatewayNew" aria-label="Backup endpoint URL" placeholder="https://my-kernel.example.com" style="flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="gatewayAdd()" style="flex:none;min-height:44px;" data-bi="添加|Add">添加</button>
+        </div>
+        <div id="gatewayList" style="font-size:12px;line-height:1.9;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="gatewayTestAll()" data-bi="测试全部端点|Test all endpoints">测试全部端点</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="min-height:44px;" onclick="gatewayReset()" data-bi="清空自定义·恢复默认|Clear custom · restore default">清空自定义·恢复默认</button>
+        </div>
+        <div id="gatewayStatus" style="font-size:12px;color:var(--muted);line-height:1.7;"></div>
+      </div>
+
       <!-- 内核模型池 · 本地模型自配（L2 元数据 + 用户自配权重，不入库、不假装连上） -->
       <div class="card">
         <div class="card-title">⬡ 内核模型池 · 本地模型 / Model Pool · Local models</div>
@@ -6388,64 +6412,229 @@ const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replac
 // 本桥只传问题文本与非凭据选项，契约层（Worker api.mjs）拒绝任何凭据字段。
 // 灰度开关：window.AGI_KERNEL_REMOTE = false 可一键回滚到纯本地（默认 true）。
 // 地址覆盖：window.AGI_KERNEL_BASE = '<url>' 用于本地/自托管验证。
-// v161 免费对话可用性修复：见 RELAY_PROXY_DEFAULT（默认关闭坏中转）与 deepseek-base 直连通道。
+// v162 免费对话可用性修复：见 RELAY_PROXY_DEFAULT（默认关闭坏中转）与 deepseek-base 直连通道。
+// v162 多活网关：核心算法后端地址从"单点"升级为"端点池"——默认端点 + 用户自定义端点，
+//   运行时按"上次成功优先 + 逐点故障转移"选择；全部不可达才回退本地。Key 永不离开浏览器，
+//   端点列表只存本机、不进导出包、不发往任何第三方。window.AGI_KERNEL_BASE 仍可整体覆盖（灰度/自托管）。
 // ════════════════════════════════════════════════════════════════════════════
 const DEFAULT_KERNEL_BASE = 'https://agi-engine-deepseek-base.gewu-quote.workers.dev';
 const KERNEL_BASE = ((window.AGI_KERNEL_BASE || DEFAULT_KERNEL_BASE) || '').replace(/\/$/, '');
+// v162 多活网关：本机隔离存储键（不进任何导出包、不上传、只存 URL 字符串）。
+// AGI_KERNEL_BASE 被显式设置时视为"整体覆盖"——此时端点池只含该地址（灰度/自托管/测试语义不变）。
+const KERNEL_ENDPOINTS_KEY = 'agi_kernel_endpoints_v1';
+const KERNEL_LASTGOOD_KEY = 'agi_kernel_lastgood_v1';
+function _normEndpoint(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+function _readKernelEndpoints() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KERNEL_ENDPOINTS_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.map(_normEndpoint).filter(function (u) {
+      return /^https:\/\/[^\s]+$/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(u);
+    }).slice(0, 16); // 上限 16 个，防滥用
+  } catch (e) { return []; }
+}
 const KernelBridge = (function () {
   const ENABLED_KEY = 'AGI_KERNEL_REMOTE';
-  let stat = { calls: 0, remote: 0, fallback: 0, lastError: null };
+  let stat = { calls: 0, remote: 0, fallback: 0, lastError: null, pool: [], used: null };
   function enabled() { return window[ENABLED_KEY] !== false && !!KERNEL_BASE; }
+  // 端点池顺序：显式覆盖优先（且独占）；否则"上次成功"置顶，其后自定义端点，最后默认端点兜底。
+  function pool() {
+    let arr;
+    if (window.AGI_KERNEL_BASE) {
+      arr = [KERNEL_BASE];
+    } else {
+      const customs = _readKernelEndpoints();
+      let lg = '';
+      try { lg = _normEndpoint(localStorage.getItem(KERNEL_LASTGOOD_KEY) || ''); } catch (e) {}
+      arr = [];
+      if (lg && customs.indexOf(lg) >= 0) arr.push(lg);
+      customs.forEach(function (u) { if (arr.indexOf(u) < 0) arr.push(u); });
+      if (arr.indexOf(KERNEL_BASE) < 0) arr.push(KERNEL_BASE); // 默认端点永远兜底
+    }
+    stat.pool = arr.slice();
+    return arr;
+  }
+  function markGood(base) {
+    stat.used = base;
+    try { if (!window.AGI_KERNEL_BASE) localStorage.setItem(KERNEL_LASTGOOD_KEY, _normEndpoint(base)); } catch (e) {}
+  }
+  // 逐点故障转移：对端点池按序尝试，首个返回合法数据的端点胜出并记为 last-good；全部失败回退 null。
+  // 注意：只传非凭据字段（q/opts 或 obj/method/args），契约层拒绝凭据——Key 永不离开浏览器。
+  function relay(path, payload, validate, timeout) {
+    const bases = pool();
+    let i = 0;
+    function attempt() {
+      if (i >= bases.length) { stat.fallback++; return Promise.resolve(null); }
+      const base = bases[i++];
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(function () { if (ctl) ctl.abort(); }, timeout);
+      const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+      if (ctl) init.signal = ctl.signal;
+      return fetch(base + path, init)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          clearTimeout(timer);
+          if (d && d.ok && d.data && (typeof validate !== 'function' || validate(d.data))) {
+            stat.remote++; markGood(base); return d.data;
+          }
+          stat.lastError = 'invalid payload @ ' + base; return attempt(); // 结构不合法 → 换下一点
+        })
+        .catch(function (e) {
+          clearTimeout(timer); stat.lastError = String((e && e.message) || e) + ' @ ' + base; return attempt();
+        });
+    }
+    return attempt();
+  }
   function brainRun(q, opts) {
     stat.calls++;
     if (!enabled()) { stat.fallback++; return Promise.resolve(null); }
-    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
-    const init = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: String(q || ''), opts: opts || {} }),
-    };
-    if (ctl) init.signal = ctl.signal;
-    return fetch(KERNEL_BASE + '/api/v1/brain/run', init)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        clearTimeout(timer);
-        if (d && d.ok && d.data && d.data.nodes && d.data.trace) { stat.remote++; return d.data; }
-        stat.fallback++; return null;
-      })
-      .catch(function (e) { clearTimeout(timer); stat.fallback++; stat.lastError = String((e && e.message) || e); return null; });
+    return relay('/api/v1/brain/run', { q: String(q || ''), opts: opts || {} },
+      function (d) { return !!(d.nodes && d.trace); }, 4500);
   }
   // 通用对象调用（核心资产后端化第三刀）：把纯计算模块交给服务端 /api/v1/call。
-  // validate 为可选结构校验函数，后端返回结构不符合预期时视为失败并回退本地（防脏数据/桩空集）。
+  // validate 为可选结构校验函数，后端返回结构不符合预期时视为失败并继续尝试下一端点（防脏数据/桩空集）。
   // 只传 obj/method/args（非凭据），契约层拒绝凭据字段——Key 永不离开浏览器。
   function call(obj, method, args, validate, opts) {
     stat.calls++;
     if (!enabled()) { stat.fallback++; return Promise.resolve(null); }
     const o = opts || {};
+    return relay('/api/v1/call',
+      { obj: String(obj || ''), method: String(method || ''), args: Array.isArray(args) ? args : [] },
+      validate, o.timeout || 4500);
+  }
+  // v162 连通性自检：只发一个无害的 /api/v1/meta GET，判定端点是否为兼容的 Kernel 服务。
+  function probe(base, timeout) {
+    const u = _normEndpoint(base);
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, o.timeout || 4500);
-    const init = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ obj: String(obj || ''), method: String(method || ''), args: Array.isArray(args) ? args : [] }),
-    };
-    if (ctl) init.signal = ctl.signal;
-    return fetch(KERNEL_BASE + '/api/v1/call', init)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        clearTimeout(timer);
-        if (d && d.ok && d.data && (typeof validate !== 'function' || validate(d.data))) {
-          stat.remote++; return d.data;
-        }
-        stat.fallback++; return null;
-      })
-      .catch(function (e) { clearTimeout(timer); stat.fallback++; stat.lastError = String((e && e.message) || e); return null; });
+    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, timeout || 5000);
+    return fetch(u + '/api/v1/meta', { signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); return { ok: r.ok, status: r.status }; })
+      .catch(function (e) { clearTimeout(timer); return { ok: false, error: String((e && e.message) || e) }; });
   }
   function getStat() { return Object.assign({}, stat); }
-  if (typeof window !== 'undefined') window.__kernelBridgeStat = getStat;
-  return { brainRun: brainRun, call: call, enabled: enabled, getStat: getStat, base: KERNEL_BASE };
+  function getEndpoints() { return _readKernelEndpoints(); }
+  function setEndpoints(list) {
+    const clean = [];
+    (Array.isArray(list) ? list : []).forEach(function (u) {
+      const n = _normEndpoint(u);
+      if (/^https:\/\/[^\s]+$/i.test(n) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(n)) {
+        if (clean.indexOf(n) < 0) clean.push(n);
+      }
+    });
+    try {
+      if (clean.length) localStorage.setItem(KERNEL_ENDPOINTS_KEY, JSON.stringify(clean.slice(0, 16)));
+      else localStorage.removeItem(KERNEL_ENDPOINTS_KEY);
+      localStorage.removeItem(KERNEL_LASTGOOD_KEY); // 换池后清掉旧 last-good
+    } catch (e) {}
+    stat.pool = []; stat.used = null;
+    return getEndpoints();
+  }
+  function getPool() { return pool(); }
+  if (typeof window !== 'undefined') { window.__kernelBridgeStat = getStat; window.__kernelPool = getPool; }
+  return { brainRun: brainRun, call: call, enabled: enabled, probe: probe,
+    getStat: getStat, getEndpoints: getEndpoints, setEndpoints: setEndpoints, getPool: getPool, base: KERNEL_BASE, defaultBase: DEFAULT_KERNEL_BASE };
 })();
+
+// ════════════════════════════════════════════════════════════════════════════
+// v162 多活网关 UI：端点池的增删/测试/可视化。只操作本机隔离存储，Key 不参与。
+// ════════════════════════════════════════════════════════════════════════════
+function gatewayRender() {
+  const view = document.getElementById('gatewayPoolView');
+  const list = document.getElementById('gatewayList');
+  if (!view || !list) return;
+  if (typeof KernelBridge === 'undefined') return;
+  const pool = (typeof KernelBridge.getPool === 'function') ? KernelBridge.getPool() : [KERNEL_BASE];
+  const stat = KernelBridge.getStat();
+  const customs = KernelBridge.getEndpoints();
+  const used = stat.used || '';
+  view.textContent = pool.map(function (u, i) {
+    const tag = u === KernelBridge.defaultBase ? ' [默认]' : ' [自定义]';
+    const star = u === used ? ' ← 上次成功' : '';
+    return (i + 1) + '. ' + u + tag + star;
+  }).join('\n') + '\n\n' + bi(
+    '当前使用：' + (used || '尚未成功请求') + '　·　自定义端点 ' + customs.length + ' 个',
+    'In use: ' + (used || 'no successful request yet') + ' · ' + customs.length + ' custom endpoint(s)');
+  if (!customs.length) {
+    list.innerHTML = '<span style="color:var(--muted);opacity:.7;">' +
+      bi('尚未添加自定义端点（当前仅默认端点）', 'No custom endpoints yet (default only)') + '</span>';
+    return;
+  }
+  list.innerHTML = customs.map(function (u, i) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">' +
+      '<code style="flex:1;min-width:0;word-break:break-all;font-size:11px;color:var(--acc);">' + esc(u) + '</code>' +
+      '<button type="button" class="btn btn-secondary btn-sm" style="min-height:34px;" onclick="gatewayTestOne(' + i + ')" ' +
+      'data-bi="测试|Test">测试</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" style="min-height:34px;" onclick="gatewayRemove(' + i + ')" ' +
+      'data-bi="移除|Remove">移除</button></div>';
+  }).join('');
+  // 新加的按钮需要本地化
+  if (typeof applyChatLabels === 'function') { try { applyChatLabels(); } catch (e) {} }
+}
+function gatewayAdd() {
+  const inp = document.getElementById('gatewayNew');
+  const st = document.getElementById('gatewayStatus');
+  if (!inp || typeof KernelBridge === 'undefined') return;
+  const u = _normEndpoint(inp.value);
+  if (!/^https:\/\/[^\s]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(u)) {
+    if (st) st.textContent = bi('请输入合法的 https:// 地址或 localhost 地址', 'Enter a valid https:// or localhost URL');
+    return;
+  }
+  const cur = KernelBridge.getEndpoints();
+  if (cur.indexOf(u) >= 0) {
+    if (st) st.textContent = bi('该端点已存在', 'Endpoint already added');
+    return;
+  }
+  cur.push(u);
+  KernelBridge.setEndpoints(cur);
+  inp.value = '';
+  gatewayRender();
+  if (st) st.textContent = bi('已添加（只存本机）。建议点"测试全部端点"确认可达。', 'Added (on-device only). Tap "Test all endpoints" to verify.');
+}
+function gatewayRemove(idx) {
+  if (typeof KernelBridge === 'undefined') return;
+  const cur = KernelBridge.getEndpoints();
+  if (idx < 0 || idx >= cur.length) return;
+  cur.splice(idx, 1);
+  KernelBridge.setEndpoints(cur);
+  gatewayRender();
+  const st = document.getElementById('gatewayStatus');
+  if (st) st.textContent = bi('已移除', 'Removed');
+}
+function gatewayReset() {
+  if (typeof KernelBridge === 'undefined') return;
+  KernelBridge.setEndpoints([]);
+  gatewayRender();
+  const st = document.getElementById('gatewayStatus');
+  if (st) st.textContent = bi('已清空自定义端点，恢复默认。', 'Custom endpoints cleared, default restored.');
+}
+async function gatewayTestOne(idx) {
+  const st = document.getElementById('gatewayStatus');
+  if (typeof KernelBridge === 'undefined') return;
+  const cur = KernelBridge.getEndpoints();
+  const u = cur[idx];
+  if (!u) return;
+  if (st) st.textContent = bi('测试 ' + u + ' …', 'Testing ' + u + ' …');
+  const r = await KernelBridge.probe(u, 6000);
+  const ok = !!(r && r.ok);
+  if (st) st.textContent = (ok ? '✓ ' : '✗ ') + u + ' — ' +
+    (ok ? bi('可达（兼容 Kernel 服务）', 'reachable (Kernel-compatible)')
+         : bi('不可达或协议不兼容（已跳过，不影响其它端点）', 'unreachable or incompatible (skipped; others unaffected)'));
+}
+async function gatewayTestAll() {
+  const st = document.getElementById('gatewayStatus');
+  if (typeof KernelBridge === 'undefined') return;
+  const pool = KernelBridge.getPool();
+  if (st) st.textContent = bi('正在测试 ' + pool.length + ' 个端点…', 'Testing ' + pool.length + ' endpoint(s)…');
+  const results = [];
+  for (let i = 0; i < pool.length; i++) {
+    const r = await KernelBridge.probe(pool[i], 6000);
+    results.push((r && r.ok ? '✓ ' : '✗ ') + pool[i]);
+  }
+  if (st) st.innerHTML = results.map(function (x) { return esc(x); }).join('<br>');
+  gatewayRender();
+}
+// 首次进入设置页 / 语言切换后刷新网关视图
+document.addEventListener('DOMContentLoaded', function () { setTimeout(gatewayRender, 300); });
 
 // 核心资产后端化 v159：远端 TrustKernel 文本的诚实化——后端返回的边界头/判词硬编码"纯本机零网络/on-device"，
 // 但算法实际在服务端执行，本地措辞会失真。仅在远端路径把这些本机专属措辞替换为服务端语义；本地回退文本原样保留。
@@ -7357,6 +7546,7 @@ function switchTab(tab) {
   if (tab === 'memory') renderMemories();
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
+  if (tab === 'settings' && typeof gatewayRender === 'function') gatewayRender(); // v162 多活网关端点池
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
     if (typeof vaultRenderSkillSelect === 'function') vaultRenderSkillSelect();
@@ -21173,7 +21363,7 @@ const RELAY_CFG = {
 const RELAY_PROXY_KEY = 'agi_relay_proxy_cfg';
 // 默认启用服务端代理。Worker 已取消 Bearer 令牌鉴权（仅 Origin 白名单+IP限流），
 // 故前端无需令牌；这里只内置公开的中继地址（非机密），用户零输入即可用。私域 Key 通道仍直连。
-// v161 可用性修复：默认【关闭】relay 中转。2026-12-16 GitHub 干净网络实测该中转上游
+// v162 可用性修复：默认【关闭】relay 中转。2026-12-16 GitHub 干净网络实测该中转上游
 // 全废（base→HTTP 502 upstream error、ovh→HTTP 429 channel busy），而把默认对话全塞给它，
 // 导致真机"已接入节点"绿灯却每条对话都超时——这是"还是不行"的根因。base Worker 自带
 // 可用的直连 chat（OVH 真 DeepSeek + Workers AI 兜底，实测 0.7s 返回），故默认走直连。
@@ -21183,7 +21373,7 @@ const RELAY_PROXY = { enabled: false, url: '', token: '', loaded: false };
 function relayProxyLoad() {
   if (RELAY_PROXY.loaded) return;
   RELAY_PROXY.loaded = true;
-  // v161 默认关闭（见 RELAY_PROXY_DEFAULT）：仅当用户显式保存过配置（含主动开启）时才覆盖默认值。
+  // v162 默认关闭（见 RELAY_PROXY_DEFAULT）：仅当用户显式保存过配置（含主动开启）时才覆盖默认值。
   RELAY_PROXY.enabled = RELAY_PROXY_DEFAULT.enabled;
   RELAY_PROXY.url = RELAY_PROXY_DEFAULT.url;
   RELAY_PROXY.token = RELAY_PROXY_DEFAULT.token;
@@ -21247,7 +21437,7 @@ function relayProxyFillUI() {
 // cfg.proxyChannel 由各通道提供（ovh/kilo/base/pollin/horde）；未提供的通道不走代理。
 function relayProxyWrap(cfg, headers, body) {
   const ch = cfg && cfg.proxyChannel;
-  // v161：标记 noProxy 的通道（如 base 直连 Worker）永不走中转——即便用户开启了 relay，
+  // v162：标记 noProxy 的通道（如 base 直连 Worker）永不走中转——即便用户开启了 relay，
   // 也保证存在一条不依赖坏中转的可用直连逃生通道。
   if (!relayProxyActive() || !ch || (cfg && cfg.noProxy)) return null;
   const h = Object.assign({}, headers || {}, { 'X-Relay-Channel': ch });
@@ -21517,9 +21707,9 @@ function relayChannels() {
       }
     });
   }
-  // 自有稳定底座（v161 免费主链首选）——部署方 Cloudflare Worker 的 OpenAI 兼容 /v1/chat/completions。
+  // 自有稳定底座（v162 免费主链首选）——部署方 Cloudflare Worker 的 OpenAI 兼容 /v1/chat/completions。
   // 该 Worker 自带 OVH 真 DeepSeek + Workers AI 兜底，GitHub 干净网络实测 0.7s 返回内容，
-  // 且不依赖任何第三方公共节点。v161 修复：noProxy=true 永不走已坏的中转层，直连 Worker；
+  // 且不依赖任何第三方公共节点。v162 修复：noProxy=true 永不走已坏的中转层，直连 Worker；
   // model 留空让 Worker 自选最优模型（OVH DeepSeek 优先，失败自动降级 Workers AI）。
   const base = RELAY_CFG.base;
   if (base && base.enabled && base.url) {
@@ -21528,12 +21718,12 @@ function relayChannels() {
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: base.url.replace(/\/$/, '') + (base.path || '/v1/chat/completions'),
-          model: '', // v161：不指定 → Worker 走 OVH 真 DeepSeek（实测最快最稳）；指定则锁死某模型
+          model: '', // v162：不指定 → Worker 走 OVH 真 DeepSeek（实测最快最稳）；指定则锁死某模型
           apiKey: base.key || '',
           noStream: false,
           maxTokens: RELAY_CFG.segMaxTokens,
           proxyChannel: 'base',
-          noProxy: true // v161：强制直连，绕过坏中转
+          noProxy: true // v162：强制直连，绕过坏中转
         }, messages, signal, onChunk);
       }
     });
@@ -22824,7 +23014,7 @@ function sendChat(preset, opts) {
         esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
       chatScroll();
     };
-    // 全局硬超时兜底（v161）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
+    // 全局硬超时兜底（v162）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
     // 后端预取、选通道、模型首字节还是自动换线的任一环，都不让用户无限期看到"正在深度思考"。
     // 只在气泡【始终没有实质输出】时才砍断：dataset.raw 一旦有正文即为正常生成中，不误伤慢速长答。
     // 长文任务本就允许长时间生成，不启用此兜底。
@@ -24961,7 +25151,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v161 initialized');
+  log('info', 'AGI Engine build v162 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -30857,8 +31047,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v161') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v161', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v162') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v162', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {

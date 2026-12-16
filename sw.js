@@ -129,10 +129,11 @@
      *       v158：核心资产后端化第五步——免费主链认知进化 CognitiveEvolution.run 亦由服务端优先计算（输入仅 query+研究结论，不上传本机召回正文，隐私承诺不变；结构校验+后端不可达短路+竞态护栏），失败/关闭回退本地；诚实文案随执行位置二元标注（远端不谎称零网络）。Key 不出浏览器，灰度可回滚。其余缓存策略不变。
      *       v159：核心资产后端化第六步——可信判定层 TrustKernel.injectForChat 服务端优先（两通道）；items 仅用服务端大脑节点，本机节点不上传；远端文本经诚实化去除"纯本机零网络/on-device"失真标注；失败/关闭回退本地原文案。Key 不出浏览器，灰度可回滚。其余缓存策略不变。
      *       v160：失败终态加固——① relayPickChannel 在全通道冷却且最早恢复超出本轮 deadline 时立即收敛，避免 20s×重试次数的纯空等；② 进入自动换线即回填用户原文；③ 全局硬超时 watchdog：普通问答发出后最多 40s 必须收敛（清 pending + 清 busy + 回填输入 + 一键重试），长文任务不启用。仅前端逻辑，核心资产与 Key 边界不变。
-     *       v161：免费对话可用性根因修复——2026-12-16 GitHub 干净网络实测 relay 中转 Worker 上游全废（base→HTTP 502 upstream error、ovh→HTTP 429 channel busy），旧版却把全部免费对话默认强塞给它，致真机"已接入节点"绿灯但每条对话都超时；改为 relay 中转默认关闭、base Worker 直连（/v1/chat/completions，实测 0.7s 返回真 DeepSeek）升为首选通道且 noProxy 永不走中转。仅选路逻辑，算法/Key 边界不变。
+     *       v161：免费对话可用性根因修复——2026-12-16 GitHub 干净网络实测 relay 中转 Worker 上游全废（base→HTTP 502 / ovh→HTTP 429），旧版把全部免费对话默认强塞给它，致真机"已接入节点"绿灯却每条对话都超时；改为 relay 中转默认关闭、base Worker 直连（实测 0.7s 返回真 DeepSeek）升首选且 noProxy 永不走中转。仅选路逻辑。
+     *       v162：前端多活端点池——核心算法后端地址从单点升级为端点池（自定义+默认兜底），运行时按"上次成功优先+逐点故障转移"选择，全部不可达才回退本地；设置页新增网关端点增删/自检 UI；端点只存本机隔离存储不进导出包；请求体仅非凭据字段，Key 永不离开浏览器。定向覆盖 workers.dev 单点故障。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v161';
+const CACHE = 'agi-engine-v162';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',
