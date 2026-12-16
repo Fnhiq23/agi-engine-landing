@@ -136,7 +136,7 @@
      *       v165：修复 PRF 锁钥分离缺陷——绑定后换 Key 时 persistKey 必须走 BioKeyGuard.reseal 用派生密钥重封，不再回退 KeyGuard 主密钥覆盖密文（否则刷新后永久解不开）；unlock 对历史被覆盖密文用主密钥兜底解开并 PRF 重封自愈、删主密钥恢复锁钥分离且有审计；disable 解绑同步清内存明文 Key；E2E 49/49。
  * 隐私：绝不缓存对话 API 响应、绝不缓存带 Key 的请求；只缓存同源 GET 静态资源。
  */
-const CACHE = 'agi-engine-v167';
+const CACHE = 'agi-engine-v168';
 const SHELL = [
   './', './index.html', './app.html', './verify.html', './manifest.webmanifest',
   './faq.html', './pricing.html', './privacy.html', './terms.html',

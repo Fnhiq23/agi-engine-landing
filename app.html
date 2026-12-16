@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v167
+    AGI Engine · build v168
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v167</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v168</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6267,6 +6267,27 @@ var qrcode = function() {
         <div id="cortexMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
       </div>
 
+      <!-- 零度智链合规内核 ZeroPointKernel · 六算子（代币/金融化已剥离，见内部映射文档） -->
+      <div class="card">
+        <div class="card-title" data-bi="◈ 零度合规算子|◈ ZeroPoint operators">◈ 零度合规算子</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。|Compliant technical skeleton of the ZeroPoint blueprint: zero-cost tiered scheduling, Agora task collaboration, local account view, deterministic evolution, federated aggregation, PoC verifiable compute. Token issuance / NFT trading / staking profit-share / valuation hype are NOT implemented per law and compliance requirements.">零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。</div>
+        <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：全部为确定性本机算子、零网络；不是DePIN/区块链/智能合约，不发行或交易任何代币/NFT/权益，不确权、不可提现、不承诺收益；自进化非AI意识、PoC非区块链证明。|Honest boundary: all deterministic on-device operators, zero network; not DePIN/blockchain/smart contract; no token/NFT/equity issuance or trading, no title, funds are not withdrawable, no yield promise; self-evolution is not AI consciousness, PoC is not blockchain proof.">诚实边界：全部为确定性本机算子、零网络；不是DePIN/区块链/智能合约，不发行或交易任何代币/NFT/权益，不确权、不可提现、不承诺收益；自进化非AI意识、PoC非区块链证明。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="zpSchedule()" data-bi="分层调度|Tiered schedule">分层调度</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpAgora()" data-bi="任务协作|Task collaboration">任务协作</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpAccount()" data-bi="账户本机视图|Account local view">账户本机视图</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpEvolve()" data-bi="确定性进化|Deterministic evolution">确定性进化</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpFederated()" data-bi="联邦聚合|Federated aggregation">联邦聚合</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpPoc()" data-bi="可验证计算|Verifiable compute">可验证计算</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpRedline()" data-bi="红线自检|Redline self-check">红线自检</button>
+          <button class="btn btn-secondary btn-sm" onclick="zpStats()" data-bi="统计|Stats">统计</button>
+        </div>
+        <input type="text" id="zpTaskIn" data-bi-ph="输入任务/想法/数值，如：写报告并总结|Enter task/idea/value" placeholder="输入任务/想法/数值，如：写报告并总结" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
+        <div id="zpMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
+        <div id="zpOut"></div>
+        <div id="zpStats"></div>
+      </div>
+
       <!-- 可信认知层 TrustKernel · 知识边界/多视角/反事实/双时态记忆 -->
       <div class="card">
         <div class="card-title" data-bi="◇ 可信辅助|◇ Trust assist">◇ 可信辅助</div>
@@ -6897,6 +6918,7 @@ const GAME = {
   guard: null,          // 执行治理闸 {v,created,runs,stats}（由 GuardKernel.ensure 惰性创建）
   chain: null,          // 可信审计链 {v,created,entries,stats}（由 ChainKernel.ensure 惰性创建）
   compile: null,        // 知识编译管线 {v,created,jobs,stats}（由 CompileKernel.ensure 惰性创建）
+  zeropoint: null,      // 零度智链合规技术内核 {v,created,runs,stats,account,evolve}（由 ZeroPointKernel.ensure 惰性创建；纯本机演示，无代币/无确权/零网络）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -12017,6 +12039,7 @@ const HyperPool = {
     try { if (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.render) ReasoningEngine.render(); } catch (e) {} // 六大推理引擎统计
     try { if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.render) CognitiveKernel.render(); } catch (e) {} // 本机协同中枢统计
     try { if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.render) CapabilityAdapt.render(); } catch (e) {} // 外部能力适配层统计
+    try { if (typeof ZeroPointKernel !== 'undefined' && ZeroPointKernel.render) ZeroPointKernel.render(); } catch (e) {} // 零度智链合规内核统计
   }
 };
 // 加载即衰减一次（轻量，幂等）
@@ -16238,7 +16261,9 @@ const CortexBrain = {
     // 论文知识内核（公开 arXiv 元数据 · 静态编入 · 运行时零网络）
     research:    { zh:'论文知识超图', en:'Research hypergraph',   role:'memory',   cost:0.65,base:0.85, tier:'foundation' },
     // 联网抓取知识供给层（维护侧抓公开学术知识→审核→静态编入；运行时零网络）
-    knowledge:   { zh:'知识供给层',   en:'Knowledge feed',         role:'memory',   cost:0.68,base:0.8,  tier:'foundation' }
+    knowledge:   { zh:'知识供给层',   en:'Knowledge feed',         role:'memory',   cost:0.68,base:0.8,  tier:'foundation' },
+    // 零度智链合规算子簇（本轮新增）：分层调度/任务协作/账户视图/确定性进化/联邦聚合/PoC；纯本机零网络、无代币。
+    zeropoint:   { zh:'零度合规算子', en:'ZeroPoint operators',     role:'economy',  cost:0.75,base:0.6 }
   },
   LABELS: {
     'zh-CN':{brain:'统一大脑模型',stage:'六化编排',perceive:'智能化',route:'路由化',neural:'神经化',hyper:'超图化',recurse:'递归化',verify:'验证化',sense:'视觉感知',budget:'预算',round:'轮',converged:'已收敛',chain:'认知链',noHit:'零命中不编造'},
@@ -16369,6 +16394,11 @@ const CortexBrain = {
         } else if (id === 'capability') {
           if (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.recallForChat) {
             (CapabilityAdapt.recallForChat(query, n) || []).forEach(function (k){ items.push({ src:'capability', kind:k.kind, kindLabel:k.kindLabel, body:k.body, score:k.score }); });
+          }
+        } else if (id === 'zeropoint') {
+          // 零度智链合规算子簇：仅召回本机已运行记录，零命中不编造、零网络、无代币内容。
+          if (typeof ZeroPointKernel !== 'undefined' && ZeroPointKernel.recallForChat) {
+            (ZeroPointKernel.recallForChat(query, n) || []).forEach(function (k){ items.push({ src:'zeropoint', kind:k.kind, kindLabel:k.kindLabel, body:k.body, score:k.score }); });
           }
         } else if (id === 'know') {
           if (typeof knowCards !== 'undefined' && knowCards.recall) {
@@ -21346,6 +21376,324 @@ const CapabilityAdapt = {
 })();
 
 
+
+// ═══════════════════════════════════════════════════════════
+// 零度智链合规技术内核 ZeroPointKernel（2026-12-17 · build v168）
+// ───────────────────────────────────────────────────────────
+// 来源：创始人《正加速·零度智链 / ZeroPoint Nexus》蓝图。
+// 处置：剥掉代币/金融外壳（ZPN/TGE/NFT/衍生品/质押分润/估值，全部拒绝，
+//   见 internal/docs/ZEROPOINT-COMPLIANCE-MAPPING.md），只把可合规落地的技术
+//   骨架按「确定性 + 纯本机 + 零网络 + 诚实标注」复刻为六个算子。
+//
+// 【诚实边界 · 项目宪法第一条 / 经济宪法诚实与收入来源不变量，必读】
+// 1. 这里是确定性本机算子，不是 DePIN 网络、不是区块链、不是智能合约，
+//    不铸造/发行/交易任何代币、NFT 或权益，不产生任何可提现/可转让资产。
+// 2. F-Point / ZPN / S-权益等代币化积分一律不实现；本机 contributionPoints
+//    是"平台内权益分，非代币、不可提现、不可转让"（见 GAME 定义）。
+// 3. Agora 任务协作、三层平权、自进化均为本机规则式演示，非真实经济体、
+//    非 AI 自主智能体、非群体意识、非真实算力市场。
+// 4. PoC 为确定性复算校验（同输入同结果），非区块链共识证明、非密码学证明。
+// 5. 零网络：所有算子只消费本机 GAME / 用户手动注入数据，绝不发包。
+// 6. 一切正文经 CognitiveKernel.K4 诚信门 + SurvivalGuard 出口，不泄端点/算力。
+// 对外契约：顶层 const ZeroPointKernel = { VERSION, DISCLAIMER, ensure, stats,
+//   _num/_clamp/_sig, ... 六算子 ..., weld, recallForChat, render, exportData, reset }。
+// ═══════════════════════════════════════════════════════════
+const ZeroPointKernel = {
+  VERSION: 1,
+  MAX_RUNS: 60,
+  DISCLAIMER: '本机确定性演示：不是DePIN/区块链/智能合约，不发行或交易任何代币/NFT/权益，不确权、不可提现、不承诺收益；收益与估值均为目标非现状，任务协作/自进化/平权为规则式本机算子、非AI自主智能体；零网络、数据仅本机。',
+
+  // 惰性创建 GAME.zeropoint（唯一的持久化球，白名单结构）
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.zeropoint || typeof GAME.zeropoint !== 'object' || !Array.isArray(GAME.zeropoint.runs)) {
+      GAME.zeropoint = {
+        v: this.VERSION, created: Date.now(), updated: 0, runs: [],
+        // 六算子计数，全部为本机演示次数
+        stats: { schedule:0, agora:0, account:0, evolve:0, federated:0, poc:0, rejected:0 },
+        // 账户资产化本地只读视图（非确权、不可提现）
+        account: { data:0, skill:0, contribution:0, social:0 },
+        // 自进化规则代际（确定性规则迭代计数，非模型权重）
+        evolve: { generation:0, lastDelta:0 }
+      };
+    }
+    return GAME.zeropoint;
+  },
+
+  _num: function (x, d) { var n = Number(x); return isFinite(n) ? n : (typeof d === 'number' ? d : 0); },
+  _clamp: function (x, lo, hi) { return Math.max(lo, Math.min(hi, x)); },
+  _sig: function (s) {
+    try { if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._sig === 'function') return HyperPool._sig(s); } catch (e) {}
+    var h = 2166136261; s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h.toString(16);
+  },
+  _bi: function (zh, en) {
+    try { return (typeof bi === 'function') ? bi(zh, en) : (/^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || '')) ? zh : en); }
+    catch (e) { return en; }
+  },
+  _esc: function (s) {
+    try { if (typeof esc === 'function') return esc(s); } catch (e) {}
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c];
+    });
+  },
+  _push: function (kind, kindLabel, body) {
+    var c = this.ensure(); if (!c) return null;
+    c.updated = Date.now();
+    var rec = { ts: Date.now(), kind: String(kind || '').slice(0, 24),
+      kindLabel: String(kindLabel || '').slice(0, 40), body: String(body || '').slice(0, 600) };
+    c.runs.push(rec);
+    if (c.runs.length > this.MAX_RUNS) c.runs = c.runs.slice(-this.MAX_RUNS);
+    // 焊接到认知总线 + 超图（若宿主存在），让零度算子进入统一召回
+    try {
+      if (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.K1 && typeof CognitiveKernel.K1.emit === 'function')
+        CognitiveKernel.K1.emit('zeropoint', rec.body, { kind: rec.kind, confidence: 0.5, claims: [rec.kindLabel] });
+    } catch (e) {}
+    try {
+      if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool.weld === 'function')
+        HyperPool.weld(rec.body, { kind: 'zeropoint/' + rec.kind, src: 'zeropoint' });
+    } catch (e) {}
+    return rec;
+  },
+
+  // ── 红线闸：任何代币/金融化/估值意图，直接拒绝并计数 ──
+  REDLINE: /(代币|通证|发行|铸[造币]|NFT|TGE|质押|分润|兑现|提现|碳信用|衍生品|估值|万亿|亿美元|央行|确权|算力金融|挖矿|收益承诺|tokeniz|mint|staking|airdrop|ICO)/i,
+  guard: function (text) {
+    var s = String(text == null ? '' : text);
+    var hit = this.REDLINE.test(s);
+    if (hit) { var c = this.ensure(); if (c) { c.stats.rejected++; c.updated = Date.now(); } }
+    return { ok: !hit, rejected: hit,
+      reason: hit ? this._bi('涉及代币/金融化/估值内容，按法律与合规要求拒绝执行（本机不发行、不交易、不确权、不承诺收益）。',
+                             'Token / financialization / valuation content is refused per law and compliance requirements (no issuance, trading, title, or yield promise).') : '' };
+  },
+
+  // ── 算子 1 · 零成本分层调度 schedule（任务→本机能力层，确定性） ──
+  // 对齐蓝图"零成本地基/MoE+量化+分层调度"；不触碰算力供应信息，只做本机分层选择。
+  schedule: function (task) {
+    var g = this.guard(task); if (!g.ok) return g;
+    var t = String(task || '');
+    var tier = 'L1-通用编排';
+    if (/算|公式|统计|数值|校验/.test(t)) tier = 'L0-确定性底座(数学/验证)';
+    else if (/记忆|回忆|之前|过往/.test(t)) tier = 'L2-本机记忆召回';
+    else if (/创作|写|生成|总结/.test(t)) tier = 'L1-模板技能编排';
+    var body = this._bi('零成本分层调度：任务「' + t.slice(0, 60) + '」→ ' + tier + '。纯本机确定性路由，零网络、不披露算力来源。',
+      'Zero-cost tiered scheduling: task "' + t.slice(0, 60) + '" → ' + tier + '. On-device deterministic routing, zero network, no compute-source disclosure.');
+    this._push('schedule', this._bi('分层调度', 'Tiered scheduling'), body);
+    var c = this.ensure(); if (c) c.stats.schedule++;
+    return { ok:true, tier:tier, body:body };
+  },
+
+  // ── 算子 2 · Agora 本机任务协作网络 agora（想法→协作任务，确定性拆分） ──
+  // 对齐蓝图"Agora 把想法转化为协作任务"；本机规则拆分，非真实多人网络、非分润。
+  agora: function (idea) {
+    var g = this.guard(idea); if (!g.ok) return g;
+    var s = String(idea || '').trim(); if (!s) return { ok:false, error:this._bi('想法不能为空','Idea is empty') };
+    var parts = s.split(/[，,。;；\s]+/).filter(Boolean).slice(0, 12);
+    var tasks = parts.map(function (p, i) {
+      return { id:'t' + (i + 1), text:String(p).slice(0, 80),
+        role:(i % 3 === 0 ? '定义' : i % 3 === 1 ? '执行' : '校验') };
+    });
+    var body = this._bi('Agora 本机协作：把 1 个想法拆成 ' + tasks.length + ' 个可追溯子任务（' +
+      tasks.map(function (x) { return x.id + ':' + x.role; }).join(' ') + '）。规则式拆分，非真实协作网络、无分润结算。',
+      'Agora on-device collaboration: split 1 idea into ' + tasks.length + ' traceable subtasks (' +
+      tasks.map(function (x) { return x.id + ':' + x.role; }).join(' ') + '). Rule-based, not a real collaboration network, no profit sharing.');
+    this._push('agora', this._bi('任务协作', 'Task collaboration'), body);
+    var c = this.ensure(); if (c) c.stats.agora++;
+    return { ok:true, tasks:tasks, body:body };
+  },
+
+  // ── 算子 3 · 账户资产化本地只读视图 account（四维聚合，不确权） ──
+  // 对齐蓝图"行为即资本/四维资产聚合"；仅把本机已有计数聚合为只读视图，
+// 不铸造、不确权、不可提现、不可转让，收益一律标注非真实。
+  account: function () {
+    var c = this.ensure(); if (!c) return { ok:false, error:'no-state' };
+    var g = (typeof GAME !== 'undefined') ? GAME : {};
+    var dims = {
+      data:   Array.isArray(g.memories) ? g.memories.filter(function (m) { return m && !m.deleted; }).length : 0,
+      skill:  (g.skillUsage && typeof g.skillUsage === 'object') ? Object.keys(g.skillUsage).length : 0,
+      contribution: Number(g.contributionPoints) || 0,
+      social: Array.isArray(g.contacts) ? g.contacts.length : 0
+    };
+    c.account = dims; c.updated = Date.now();
+    var body = this._bi('账户资产化·本机只读视图：数据 ' + dims.data + ' · 技能 ' + dims.skill +
+      ' · 贡献分 ' + dims.contribution + ' · 社交 ' + dims.social + '。仅为已有本机计数的聚合，非数字资产、不确权、不可提现/转让，不代表真实收益。',
+      'Account-as-asset · local read-only view: data ' + dims.data + ' · skills ' + dims.skill +
+      ' · contribution ' + dims.contribution + ' · social ' + dims.social + '. Aggregation of existing local counters only; not digital assets, no title, non-withdrawable/non-transferable, no real yield.');
+    this._push('account', this._bi('账户本地视图', 'Account local view'), body);
+    c.stats.account++;
+    return { ok:true, dims:dims, body:body, boundary:'非代币/不确权/不可提现' };
+  },
+
+  // ── 算子 4 · 确定性自进化 evolve（规则代际迭代，非意识） ──
+  // 对齐蓝图"自进化引擎"；以确定性打分改良一组规则参数，轮数有界、不改善即停。
+  evolve: function (params) {
+    var g = this.guard(params); if (!g.ok) return g;
+    var c = this.ensure(); if (!c) return { ok:false, error:'no-state' };
+    var p = this._num(params, 0.5);
+    var cur = this._clamp(p, 0, 1);
+    var best = cur, rounds = 0, trace = [];
+    for (var i = 0; i < 3; i++) {
+      rounds++;
+      var candidate = this._clamp(best + (best < 0.5 ? 0.08 : -0.04), 0, 1);
+      // 目标函数：向 0.62 靠拢（示例启发式），确定性
+      var scoreCur = 1 - Math.abs(best - 0.62), scoreCand = 1 - Math.abs(candidate - 0.62);
+      trace.push({ round:i + 1, value:Number(candidate.toFixed(4)), score:Number(scoreCand.toFixed(4)) });
+      if (scoreCand <= scoreCur) break; // 不改善即停
+      best = candidate;
+    }
+    var delta = Number((best - p).toFixed(4));
+    c.evolve.generation++; c.evolve.lastDelta = delta; c.updated = Date.now();
+    var body = this._bi('确定性自进化：第 ' + c.evolve.generation + ' 代，' + rounds + ' 轮内收敛，参数 ' +
+      p + ' → ' + Number(best.toFixed(4)) + '（Δ' + delta + '）。固定轮打分迭代，非模型自主学习、非自我意识。',
+      'Deterministic self-evolution: generation ' + c.evolve.generation + ', converged in ' + rounds +
+      ' rounds, parameter ' + p + ' → ' + Number(best.toFixed(4)) + ' (Δ' + delta + '). Bounded scoring loop, not model self-learning, not consciousness.');
+    this._push('evolve', this._bi('确定性进化', 'Deterministic evolution'), body);
+    c.stats.evolve++;
+    return { ok:true, generation:c.evolve.generation, value:best, delta:delta, trace:trace, body:body };
+  },
+
+  // ── 算子 5 · 联邦学习思想（数据不出域，本机复算） federated ──
+  // 对齐蓝图"Flower 数据不出域"；只做本机多分片参数的确定性加权聚合，
+  // 不联网、不上传、非真实跨设备联邦训练。
+  federated: function (shards) {
+    var g = this.guard(shards); if (!g.ok) return g;
+    var arr = Array.isArray(shards) ? shards : [];
+    if (!arr.length) return { ok:false, error:this._bi('至少需要本机分片','Need local shards') };
+    var sum = 0, wsum = 0, used = 0;
+    for (var i = 0; i < Math.min(arr.length, 32); i++) {
+      var w = this._clamp(this._num(arr[i] && arr[i].w, 0), 0, 1);
+      var v = this._clamp(this._num(arr[i] && arr[i].v, 0), 0, 100);
+      sum += w * v; wsum += w; used++;
+    }
+    var agg = wsum > 0 ? Number((sum / wsum).toFixed(4)) : 0;
+    var body = this._bi('联邦聚合·本机复算：' + used + ' 个本机分片加权平均 = ' + agg +
+      '。数据不出本机、零网络，非真实跨设备联邦训练，仅为确定性聚合演示。',
+      'Federated aggregation · local recompute: ' + used + ' local shards weighted mean = ' + agg +
+      '. Data never leaves device, zero network, not real cross-device federated training, a deterministic demo only.');
+    this._push('federated', this._bi('联邦聚合', 'Federated aggregation'), body);
+    var c = this.ensure(); if (c) c.stats.federated++;
+    return { ok:true, aggregate:agg, shards:used, body:body };
+  },
+
+  // ── 算子 6 · PoC 可验证计算（确定性复算校验，非区块链） poc ──
+  // 对齐蓝图"可验证计算 PoC"；同输入重算指纹比对，验的是本机确定性，
+  // 不是区块链共识、不是密码学零知识证明。
+  poc: function (input, claimedSig) {
+    var g = this.guard(input); if (!g.ok) return g;
+    var s = String(input == null ? '' : input).slice(0, 2000);
+    var fp = this._sig(s);
+    var ok = (String(claimedSig || '') === fp);
+    var body = this._bi('PoC 可验证计算：本机重算指纹 ' + fp + '，与声明' + (ok ? '一致（PASS）' : '不一致（FAIL）') +
+      '。确定性复算校验，非区块链共识/非密码学证明，仅证明同输入同结果。',
+      'PoC verifiable compute: local recomputed fingerprint ' + fp + ', ' + (ok ? 'matches (PASS)' : 'mismatch (FAIL)') +
+      '. Deterministic recomputation, not blockchain consensus / not cryptographic proof; only proves same input same output.');
+    this._push('poc', this._bi('可验证计算', 'Verifiable compute'), body);
+    var c = this.ensure(); if (c) c.stats.poc++;
+    return { ok:true, verified:ok, fingerprint:fp, body:body };
+  },
+
+  // 统计（白名单）
+  stats: function () {
+    var c = this.ensure();
+    if (!c) return { runs:0, schedule:0, agora:0, account:0, evolve:0, federated:0, poc:0, rejected:0 };
+    return { runs:c.runs.length, schedule:c.stats.schedule, agora:c.stats.agora, account:c.stats.account,
+      evolve:c.stats.evolve, federated:c.stats.federated, poc:c.stats.poc, rejected:c.stats.rejected || 0,
+      updated:c.updated };
+  },
+
+  // 统一召回：接入 CortexBrain / K2（零命中不编造）
+  recallForChat: function (query, limit) {
+    var toks = String(query || '').toLowerCase();
+    if (!toks) return [];
+    var c = this.ensure(); if (!c || !Array.isArray(c.runs)) return [];
+    var self = this, out = [];
+    c.runs.slice().reverse().forEach(function (r) {
+      var body = String(r.body || '');
+      var hit = body.toLowerCase().indexOf(toks.slice(0, 6)) >= 0 ||
+        String(r.kindLabel || '').toLowerCase().indexOf(toks.slice(0, 4)) >= 0;
+      if (!hit) return;
+      out.push({ body:body, score:Number((0.5).toFixed(4)), kind:r.kind, kindLabel:r.kindLabel });
+    });
+    limit = this._clamp(this._num(limit, 4), 1, 20);
+    return out.slice(0, limit);
+  },
+
+  // 导出数据（白名单，零敏感明文）
+  exportData: function () {
+    var c = this.ensure(); if (!c) return null;
+    return {
+      v:this.VERSION, created:c.created, updated:c.updated,
+      stats:this.stats(), account:c.account, evolve:c.evolve,
+      runs:c.runs.slice(-40).map(function (r) {
+        return { ts:Math.max(0, Number(r.ts) || 0), kind:String(r.kind || '').slice(0, 24),
+          kindLabel:String(r.kindLabel || '').slice(0, 40), body:String(r.body || '').slice(0, 300) };
+      })
+    };
+  },
+
+  reset: function () {
+    var c = this.ensure(); if (!c) return false;
+    c.runs = []; c.stats = { schedule:0, agora:0, account:0, evolve:0, federated:0, poc:0, rejected:0 };
+    c.account = { data:0, skill:0, contribution:0, social:0 };
+    c.evolve = { generation:0, lastDelta:0 }; c.updated = Date.now();
+    return true;
+  },
+
+  // 渲染：目标 zpOut / zpStats（判空后写 innerHTML）
+  render: function () {
+    var c = this.ensure(); if (!c) return { out:false, stats:false };
+    var E = this._esc.bind(this), B = this._bi.bind(this), s = this.stats();
+    var notice = B('本机确定性演示：不发行/交易任何代币或NFT、不确权、不可提现、不承诺收益；零网络；数据仅本机。',
+      'On-device deterministic demo: no token/NFT issuance or trading, no title, non-withdrawable, no yield promise; zero network; local data only.');
+    var outEl = (typeof document !== 'undefined' && document) ? document.getElementById('zpOut') : null;
+    if (outEl) {
+      var runs = c.runs.slice(-10).reverse();
+      var html = '<div class="ck-notice">' + E(notice) + '</div>';
+      if (!runs.length) html += '<div class="ck-empty">' + E(B('暂无本机零度算子运行记录','No ZeroPoint runs yet')) + '</div>';
+      else runs.forEach(function (r) {
+        html += '<div class="ck-run"><div class="ck-run-head">' + E(r.kindLabel || r.kind) + ' · ' +
+          E(new Date(r.ts).toLocaleString()) + '</div><div class="ck-run-body">' + E(r.body) + '</div></div>';
+      });
+      outEl.innerHTML = html;
+    }
+    var stEl = (typeof document !== 'undefined' && document) ? document.getElementById('zpStats') : null;
+    if (stEl) {
+      stEl.innerHTML = '<div class="ck-stats">' +
+        '<span>' + E(B('调度','Sched')) + ':' + s.schedule + '</span>' +
+        '<span>' + E(B('协作','Agora')) + ':' + s.agora + '</span>' +
+        '<span>' + E(B('进化','Evolve')) + ':' + s.evolve + '</span>' +
+        '<span>' + E(B('验证','PoC')) + ':' + s.poc + '</span>' +
+        '<span>' + E(B('红线拒绝','Refused')) + ':' + s.rejected + '</span>' +
+        '</div><div class="ck-notice">' + E(notice) + '</div>';
+    }
+    return { out:!!outEl, stats:!!stEl };
+  }
+};
+try { window.ZeroPointKernel = ZeroPointKernel; } catch (e) {}
+
+// 零度智链 UI 桥接：六个按钮的参数解析 + 结果渲染（纯本机，零网络）
+(function () {
+  function setOut(text) {
+    try {
+      var el = document.getElementById('zpMsg');
+      if (el) el.textContent = String(text == null ? '' : text);
+    } catch (e) {}
+  }
+  function show(r) { setOut(r && r.body ? r.body : JSON.stringify(r)); }
+  var api = {
+    zpSchedule: function () { var el = document.getElementById('zpTaskIn'); show(ZeroPointKernel.schedule(el && el.value || '')); },
+    zpAgora:    function () { var el = document.getElementById('zpTaskIn'); show(ZeroPointKernel.agora(el && el.value || '')); },
+    zpAccount:  function () { show(ZeroPointKernel.account()); },
+    zpEvolve:   function () { var el = document.getElementById('zpTaskIn'); show(ZeroPointKernel.evolve(el && el.value || 0.5)); },
+    zpFederated:function () { show(ZeroPointKernel.federated([{w:0.6,v:70},{w:0.4,v:50}])); },
+    zpPoc:      function () { var el = document.getElementById('zpTaskIn'); var inp = String(el && el.value || 'zeropoint'); show(ZeroPointKernel.poc(inp, ZeroPointKernel._sig(inp))); },
+    zpRedline:  function () { var el = document.getElementById('zpTaskIn'); show(ZeroPointKernel.guard(el && el.value || '发行代币并承诺收益')); },
+    zpStats:    function () { show(JSON.stringify(ZeroPointKernel.stats())); }
+  };
+  Object.keys(api).forEach(function (k) { try { window[k] = api[k]; } catch (e) {} });
+})();
+
 // 永动生成器 Relay Engine（无限续写 · 自动换道 · 记忆不断）
 // 第一性原理：单次请求必有 max_tokens 上限，但"段落序列"没有上限。
 //   一篇长文拆成多段：每段带原问题 + 已完成大纲 + 最近正文；
@@ -25201,7 +25549,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v167 initialized');
+  log('info', 'AGI Engine build v168 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -25413,6 +25761,8 @@ function exportMemories(encrypted) {
       reasoning: (typeof ReasoningEngine !== 'undefined' && ReasoningEngine.ensure) ? ReasoningEngine.ensure() : (GAME.reasoning || null),
       kernel: (typeof CognitiveKernel !== 'undefined' && CognitiveKernel.ensure) ? CognitiveKernel.ensure() : (GAME.kernel || null),
       capability: (typeof CapabilityAdapt !== 'undefined' && CapabilityAdapt.exportData) ? CapabilityAdapt.exportData() : null,
+      // 零度智链合规内核：白名单抽取（纯本机演示数据，无代币/无确权/零敏感明文）；exportData 已自带白名单清洗。
+      zeropoint: (typeof ZeroPointKernel !== 'undefined' && ZeroPointKernel.exportData) ? ZeroPointKernel.exportData() : null,
 
       // 修补：cortex（统一认知编排器）此前不进备份，换设备后认知统计与最近调用永久丢失。
       // 白名单抽取 {v, calls, stats, last}；last 只留 at/count/chars/type，防膨胀。
@@ -25715,6 +26065,28 @@ async function importMemories(event) {
           updatedAt: String(a.updatedAt || '').slice(0, 40),
         })).filter(a => a.id && a.hashHex && a.redacted);
       if (cleanAssets.length) { GAME.assets = cleanAssets; extrasRestored += cleanAssets.length; }
+    }
+    // 零度智链合规内核——白名单清洗，只接收确定结构（纯本机演示，无代币/无确权/零敏感明文）。
+    if (ex.zeropoint && typeof ex.zeropoint === 'object' && !_ballHasData('zeropoint')) {
+      const zp = ex.zeropoint;
+      const zpKeys = ['schedule','agora','account','evolve','federated','poc','rejected'];
+      const zpStats = {}; zpKeys.forEach(function (k) { zpStats[k] = Math.max(0, Number(zp.stats && zp.stats[k]) || 0); });
+      const zpRuns = (Array.isArray(zp.runs) ? zp.runs : []).slice(-40).filter(function (r) {
+        return r && typeof r === 'object' && typeof r.kind === 'string';
+      }).map(function (r) {
+        return { ts: Math.max(0, Number(r.ts) || 0), kind: String(r.kind).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24),
+          kindLabel: String(r.kindLabel || '').slice(0, 40), body: String(r.body || '').slice(0, 300) };
+      });
+      const acct0 = (zp.account && typeof zp.account === 'object') ? zp.account : {};
+      const evo0 = (zp.evolve && typeof zp.evolve === 'object') ? zp.evolve : {};
+      GAME.zeropoint = {
+        v: 1, created: Math.max(0, Number(zp.created) || 0), updated: Math.max(0, Number(zp.updated) || 0),
+        runs: zpRuns, stats: zpStats,
+        account: { data:Math.max(0,Number(acct0.data)||0), skill:Math.max(0,Number(acct0.skill)||0),
+          contribution:Math.max(0,Number(acct0.contribution)||0), social:Math.max(0,Number(acct0.social)||0) },
+        evolve: { generation:Math.max(0,Number(evo0.generation)||0), lastDelta:Number(evo0.lastDelta)||0 }
+      };
+      extrasRestored += zpRuns.length;
     }
     if (Number.isFinite(ex.contributionPoints) && ex.contributionPoints >= 0) {
       GAME.contributionPoints = Math.max(Number(GAME.contributionPoints) || 0, Math.floor(ex.contributionPoints));
