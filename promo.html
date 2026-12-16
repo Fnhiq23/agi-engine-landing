@@ -110,11 +110,14 @@ footer a{color:var(--acc);text-decoration:none;margin:0 8px}
 // 推广页埋点：与官网 /api/event 对齐，只上报匿名事件，不含正文/Key
 (function(){
   var params=new URLSearchParams(location.search);
+  if(params.get('noanalytics')==='1'){window.AGI_SITE_ANALYTICS_OPTOUT=true;}
+  if(window.AGI_SITE_ANALYTICS_OPTOUT)return;
   var src=params.get('src')||'wechat';
   var ref=params.get('ref')||'';
   var cid=params.get('cid')||'';
   function fire(name,extra){
     try{
+      if(window.AGI_SITE_ANALYTICS_OPTOUT)return;
       var body=Object.assign({type:name,clientId:cid||('wx-'+Math.random().toString(36).slice(2,10)),channel:'wechat',src:src,ref:ref,ts:Date.now()},extra||{});
       fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(function(){});
     }catch(e){}
@@ -124,6 +127,6 @@ footer a{color:var(--acc);text-decoration:none;margin:0 8px}
   document.getElementById('buyCta')?.addEventListener('click',function(){fire('promo_cta_click',{ctaId:'buy'});});
 })();
 </script>
-<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v168 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v169 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
 </body>
 </html>

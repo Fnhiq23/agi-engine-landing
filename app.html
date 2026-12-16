@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v168
+    AGI Engine · build v169
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v168</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v169</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6267,7 +6267,7 @@ var qrcode = function() {
         <div id="cortexMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
       </div>
 
-      <!-- 零度智链合规内核 ZeroPointKernel · 六算子（代币/金融化已剥离，见内部映射文档） -->
+      <!-- 合规技术内核：本机确定性算子集合（分层调度/任务协作/本地视图/规则进化/聚合复算/可验证计算） -->
       <div class="card">
         <div class="card-title" data-bi="◈ 零度合规算子|◈ ZeroPoint operators">◈ 零度合规算子</div>
         <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。|Compliant technical skeleton of the ZeroPoint blueprint: zero-cost tiered scheduling, Agora task collaboration, local account view, deterministic evolution, federated aggregation, PoC verifiable compute. Token issuance / NFT trading / staking profit-share / valuation hype are NOT implemented per law and compliance requirements.">零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。</div>
@@ -6438,7 +6438,7 @@ var qrcode = function() {
 // Same-origin by default. If you deploy the frontend to GitHub Pages and the
 // backend separately (e.g. Render/Railway), set this to the backend URL, e.g.:
 //   const BACKEND_BASE = 'https://agi-engine-backend.onrender.com';
-// FIX(change 感知管道): 生产默认注入公网后端；历史遗留为空会导致 App 全链路埋点/订阅/认领静默失效（"感知失灵"）。
+// 生产默认注入后端地址；为空会使埋点/订阅/认领事件无法上报。
 const DEFAULT_BACKEND = 'https://acb7adbd80f066c9d.app.workbuddy.host';
 const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replace(/\/$/, '');
 
@@ -6463,17 +6463,29 @@ const KERNEL_BASE = ((window.AGI_KERNEL_BASE || DEFAULT_KERNEL_BASE) || '').repl
 const KERNEL_ENDPOINTS_KEY = 'agi_kernel_endpoints_v1';
 const KERNEL_LASTGOOD_KEY = 'agi_kernel_lastgood_v1';
 function _normEndpoint(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+// 统一端点安全守卫（2026-12-17 P1）：所有用户可配置端点必须过此函数。
+// 拒绝 userinfo（https://a.com@evil.com 会把 Key/正文发往 evil.com）、空白、非 http(s)、
+// 非法 host；https 任意域名，http 仅 localhost/127.0.0.1。返回规范化 URL 或 null。
+function safeEndpoint(u) {
+  const s = String(u || '').trim();
+  if (!s || /[\s@]/.test(s)) return null;
+  let parsed;
+  try { parsed = new URL(s); } catch (e) { return null; }
+  if (parsed.username || parsed.password) return null;
+  const p = parsed.protocol.toLowerCase();
+  const host = (parsed.hostname || '').toLowerCase();
+  if (p === 'https:') {
+    if (!/^[a-z0-9.-]+$/i.test(host)) return null;
+  } else if (p === 'http:') {
+    if (host !== 'localhost' && host !== '127.0.0.1') return null;
+  } else return null;
+  return s.replace(/\/+$/, '');
+}
 function _readKernelEndpoints() {
   try {
     const raw = JSON.parse(localStorage.getItem(KERNEL_ENDPOINTS_KEY) || '[]');
     if (!Array.isArray(raw)) return [];
-    return raw.map(_normEndpoint).filter(function (u) {
-      // 安全审计 P1：拒绝 URL userinfo 形式（https://trusted.com@evil.com/ 会把对话正文发往 evil.com）。
-      // 端点不得含 @，且 host 必须是合法域名/IP；回环仅 localhost/127.0.0.1。
-      if (/[\s@]/.test(u)) return false;
-      return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(u) ||
-             /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/[^\s]*)?/i.test(u);
-    }).slice(0, 16); // 上限 16 个，防滥用
+    return raw.map(_normEndpoint).filter(function (u) { return safeEndpoint(u) !== null; }).slice(0, 16); // 上限 16 个，防滥用
   } catch (e) { return []; }
 }
 const KernelBridge = (function () {
@@ -6821,7 +6833,7 @@ function track(type, channel) {
   // 这与"本地优先/隐私优先/自部署"叙事一致；线上 https 部署埋点保持不变（不破坏漏斗）。
   // 自部署者若确实想上报自己的后端，可通过 window.AGI_BACKEND_BASE 显式配置，届时按 http(s) 正常发送。
   if (typeof location !== 'undefined' && location.protocol === 'file:') return;
-  // 安全审计 P1：显式 opt-out——部署方可设 window.AGI_TELEMETRY_OPTOUT=true 彻底关闭埋点，
+  // 显式 opt-out——部署方可设 window.AGI_TELEMETRY_OPTOUT=true 彻底关闭埋点，
   // 不依赖协议判断（自托管 https 也能退出），尊重隐私且不影响官方默认漏斗。
   if (typeof window !== 'undefined' && window.AGI_TELEMETRY_OPTOUT === true) return;
   try {
@@ -8915,7 +8927,7 @@ async function chatSendAsync() {
     try { await MMAttach.whenReady(); } catch (e) {}
     if (btn && btn.textContent.indexOf('⏳') >= 0) btn.textContent = prev;
   }
-  // 安全审计 P1-1：守卫原本只在"附件等待分支"内，无附件的普通连点（快速两次Enter）会
+  // 守卫原本只在"附件等待分支"内，无附件的普通连点（快速两次Enter）会
   // 两次同步落地 sendChat，第二次 silent abort 第一条却不清理气泡 → 首条永久卡"思考中"。
   // 把守卫无条件提到 sendChat 之前：仅最后一次点击生效，杜绝重复发送与残留 spinner。
   if (my !== chatSendSerial) return;
@@ -9794,7 +9806,7 @@ function abortActiveChat(opts) {
         const b = node.querySelector('.demo-msg');
         if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
       } else {
-        // 安全审计 P1-1：silent 中断（连发/切会话）时若气泡仍是转圈 spinner，给一个明确终态，
+        // silent 中断（连发/切会话）时若气泡仍是转圈 spinner，给一个明确终态，
         // 否则首条气泡永久停在"正在深度思考…"。不落盘、不编造内容，只清 UI 指示。
         const b = node.querySelector('.demo-msg');
         if (b && b.querySelector('.chat-dots')) b.innerHTML = bi('已由新消息取代', 'Superseded by a newer message');
@@ -21378,7 +21390,7 @@ const CapabilityAdapt = {
 
 
 // ═══════════════════════════════════════════════════════════
-// 零度智链合规技术内核 ZeroPointKernel（2026-12-17 · build v168）
+// 零度智链合规技术内核 ZeroPointKernel（2026-12-17 · build v169）
 // ───────────────────────────────────────────────────────────
 // 来源：创始人《正加速·零度智链 / ZeroPoint Nexus》蓝图。
 // 处置：剥掉代币/金融外壳（ZPN/TGE/NFT/衍生品/质押分润/估值，全部拒绝，
@@ -21784,11 +21796,11 @@ function relayProxySave(s) {
   try {
     localStorage.setItem(RELAY_PROXY_KEY, JSON.stringify({
       enabled: !!s.enabled,
-      url: /^https:\/\//i.test(String(s.url || '').trim()) ? String(s.url).trim().replace(/\/$/, '') : '',
+      url: safeEndpoint(s.url) || '',
       token: String(s.token || '').trim()
     }));
     RELAY_PROXY.enabled = !!s.enabled;
-    RELAY_PROXY.url = /^https:\/\//i.test(String(s.url || '').trim()) ? String(s.url).trim().replace(/\/$/, '') : '';
+    RELAY_PROXY.url = safeEndpoint(s.url) || '';
     RELAY_PROXY.token = String(s.token || '').trim();
     RELAY_PROXY.loaded = true;
     return true;
@@ -22654,9 +22666,9 @@ function relayAddCustomChannel() {
   const md = document.getElementById('relayModel');
   const lb = document.getElementById('relayLabel');
   const ky = document.getElementById('relayKey');
-  const endpoint = String((ep && ep.value) || '').trim().replace(/\/$/, '');
+  const endpoint = safeEndpoint((ep && ep.value) || '') || '';
   const model = String((md && md.value) || '').trim();
-  if (!/^https:\/\//i.test(endpoint) || !model) {
+  if (!endpoint || !model) {
     alert(bi('请填写 https 开头的 OpenAI 兼容 chat/completions 完整地址与模型 ID。', 'Enter a full https OpenAI-compatible chat/completions URL and a model ID.'));
     return;
   }
@@ -22785,6 +22797,9 @@ function relayBaseSave() {
   const tgEl = document.getElementById('relayBaseToggle');
   let url = urlEl ? String(urlEl.value || '').trim().replace(/\/$/, '') : '';
   if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const safeUrl = safeEndpoint(url);
+  if (url && !safeUrl) { alert(bi('底座地址不合法（含 @ 或非 http(s) 域名，已忽略）。', 'Invalid base URL (contains @ or non-http(s) host, ignored).')); url = ''; }
+  else url = safeUrl || '';
   RELAY_CFG.base.url = url || RELAY_CFG.base.url;
   RELAY_CFG.base.key = keyEl ? String(keyEl.value || '') : '';
   RELAY_CFG.base.enabled = tgEl ? !!tgEl.checked : true;
@@ -25549,7 +25564,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v168 initialized');
+  log('info', 'AGI Engine build v169 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -26643,8 +26658,8 @@ const Analytics = {
     // Persist
     this.save();
 
-    // FIX(change 感知管道): 桥接所有 App 事件到后端。
-    // 历史缺陷：Analytics.track 只写 localStorage，服务端 /api/report 的 app 漏斗恒为 0（"感知失灵"）。
+    // 桥接 App 事件到后端统计。
+    // 事件需同时落本地与上报服务端，否则漏斗统计恒为 0。
     // 这里统一收口上报；与全局 track() 的 referral_click 共享同一后端，靠事件名区分，不会重复计数（后端按事件分别统计）。
     try {
       if (typeof track === 'function') {
@@ -26985,7 +27000,7 @@ const LLMConnector = (() => {
       if (prfEnv) {
         meta.apiKeyEnc = prfEnv;
       } else if (prfBound) {
-        // 安全审计 P1：PRF 已绑定但此刻无派生密钥（如上锁态被写配置）时，绝不回退 KeyGuard
+        // PRF 已绑定但此刻无派生密钥（如上锁态被写配置）时，绝不回退 KeyGuard
         // 主密钥——那会重建已删除的主密钥并覆盖认证器封装的密文，造成锁钥分离窗口破坏。
         // 保留 meta 中原有 apiKeyEnc，不写密文；待用户解锁后由后续 reseal 更新。
         if (typeof log === 'function') log('warn', 'persistKey skipped: PRF bound but no derived key available');
@@ -27107,6 +27122,10 @@ const LLMConnector = (() => {
 
     const providerConfig = CONFIG[state.provider];
     const baseURL = state.customBaseURL || providerConfig?.baseURL || 'https://api.openai.com/v1';
+    // 安全 P1：带 Key 的请求，baseURL 必须过统一守卫，拒绝 userinfo 外发（https://a.com@evil.com）。
+    if (!safeEndpoint(baseURL)) {
+      return { error: 'Invalid model endpoint URL (contains @ or unsupported host). Check Settings.' };
+    }
     const model = options.model || state.model || providerConfig?.defaultModel || 'gpt-4o-mini';
 
     // Build request
