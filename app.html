@@ -4158,7 +4158,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v163
+    AGI Engine · build v164
   </div>
 </div>
 
@@ -4329,7 +4329,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v163</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v164</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -25179,7 +25179,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v163 initialized');
+  log('info', 'AGI Engine build v164 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -31102,8 +31102,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try {
       if (!hadController) return; // 首次安装：controller 从无到有，不刷新
       // b：按版本隔离刷新标记——旧版升级遗留的标记不得阻止本次 v100 更新生效。
-      if (sessionStorage.getItem('agi_sw_reloaded_v163') === '1') return;
-      sessionStorage.setItem('agi_sw_reloaded_v163', '1');
+      if (sessionStorage.getItem('agi_sw_reloaded_v164') === '1') return;
+      sessionStorage.setItem('agi_sw_reloaded_v164', '1');
       var ae = document.activeElement;
       var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (typing) {
@@ -31291,6 +31291,35 @@ const BioKeyGuard = (function () {
   let _prfKey = null;       // CryptoKey(AES-GCM, extractable=false)
   let _gateUnlocked = false;
 
+  // v164: 解锁态空闲自动上锁——默认 15 分钟无操作；window.AGI_BIOKEY_IDLE_MS 可覆盖（测试用）
+  const DEFAULT_IDLE_MS = 15 * 60 * 1000;
+  let _idleTimer = null, _lastActive = 0;
+  function idleMs() { const v = Number(window.AGI_BIOKEY_IDLE_MS); return (v > 0 && isFinite(v)) ? v : DEFAULT_IDLE_MS; }
+  function disarmIdle() { if (_idleTimer) { clearTimeout(_idleTimer); _idleTimer = null; } }
+  function armIdle() {
+    disarmIdle();
+    if (!isUnlocked()) return;
+    _lastActive = Date.now();
+    _idleTimer = setTimeout(function () {
+      _idleTimer = null;
+      if (isUnlocked()) { // 到点仍在解锁态 → 自动上锁（原因标注，审计诚实）
+        // 正在流式生成回答时不打断：延后一个周期再判。
+        try { if (document.querySelector('.chat-pending')) { armIdle(); return; } } catch (e) {}
+        lock('idle');
+        try { if (typeof biokeyRender === 'function') biokeyRender(); } catch (e) {}
+        try { if (typeof chatRefreshMode === 'function') chatRefreshMode(); } catch (e) {}
+      }
+    }, idleMs());
+  }
+  function resetIdle() { // 用户活动续期；节流避免高频事件反复清/建计时器（默认 1s，短阈值时按比例缩放）
+    if (!isUnlocked() || !_idleTimer) return;
+    const now = Date.now();
+    const throttle = Math.min(1000, Math.max(50, idleMs() / 3));
+    if (now - _lastActive < throttle) return;
+    armIdle();
+  }
+  function idleLabel() { const ms = idleMs(); return ms >= 60000 ? Math.round(ms / 60000) + ' 分钟' : Math.round(ms / 1000) + ' 秒'; }
+
   function enabledByFlag() { return window.AGI_WEBAUTHN_KEY !== false; }
   function isAvailable() {
     if (!enabledByFlag()) return false;
@@ -31432,6 +31461,7 @@ const BioKeyGuard = (function () {
       _prfKey = null; _gateUnlocked = true;
     }
     try { govAudit('biokey_enroll', resolvedMode + ' · WebAuthn key gate enabled'); } catch (e) {}
+    armIdle(); // v164: 注册后即处于解锁态，启动空闲计时
     return { ok: true, mode: resolvedMode };
   }
 
@@ -31465,6 +31495,7 @@ const BioKeyGuard = (function () {
     if (!apiKey) return { ok: false, error: 'decrypt-failed' };
     if (typeof LLMConnector !== 'undefined' && LLMConnector.setRuntimeKey) LLMConnector.setRuntimeKey(apiKey);
     try { govAudit('biokey_unlock', '用户生物识别/硬件密钥解锁成功 · ' + c.mode); } catch (e) {}
+    armIdle(); // v164: 每次解锁重置 15 分钟空闲计时
     return { ok: true, mode: c.mode };
   }
 
@@ -31481,27 +31512,40 @@ const BioKeyGuard = (function () {
   }
 
   // 上锁：清内存态密钥 + 通知 LLMConnector 清明文 Key（落盘密文保留）
-  function lock() {
+  function lock(reason) {
+    disarmIdle(); // v164: 上锁即停空闲计时
     _prfKey = null; _gateUnlocked = false;
     if (typeof LLMConnector !== 'undefined' && LLMConnector.clearRuntimeKey) LLMConnector.clearRuntimeKey();
-    try { govAudit('biokey_lock', '用户主动上锁 · Key 已从内存清除'); } catch (e) {}
+    const why = reason === 'idle'
+      ? '空闲 ' + idleLabel() + '无操作自动上锁'
+      : (reason === 'hidden' ? '页面隐藏自动上锁' : '用户主动上锁');
+    try { govAudit('biokey_lock', why + ' · Key 已从内存清除'); } catch (e) {}
     return true;
   }
   function disable() {
+    disarmIdle();
     localStorage.removeItem(STORE);
     _prfKey = null; _gateUnlocked = false;
     return true;
   }
 
   return { isAvailable, isEnabled, isUnlocked, isLocked, mode, config, enroll, unlock, openIfUnlocked, lock, disable,
+    // v164: 用户活动续期 + 空闲计时观察（供 UI/测试；无真实密钥）
+    resetIdle, idleMs, idleRemainingMs: function () { return _idleTimer ? Math.max(0, _lastActive + idleMs() - Date.now()) : 0; },
     // 供测试注入/观察，不暴露任何真实密钥
-    _debug: { flags, prfFirst } };
+    _debug: { flags, prfFirst, idleLabel } };
 })();
 // 页面隐藏时自动上锁（可选，默认开启）——Key 不常驻内存
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'hidden' && typeof BioKeyGuard !== 'undefined' && BioKeyGuard.isUnlocked()) {
-    try { BioKeyGuard.lock(); } catch (e) {}
+    try { BioKeyGuard.lock('hidden'); } catch (e) {}
   }
+});
+// v164: 用户活动即续期 15 分钟空闲计时（被动监听，不影响交互；未解锁时无计时器，天然空操作）
+['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (evt) {
+  window.addEventListener(evt, function () {
+    if (typeof BioKeyGuard !== 'undefined') { try { BioKeyGuard.resetIdle(); } catch (e) {} }
+  }, { passive: true, capture: true });
 });
 
 function biokeyStatusText() {
@@ -31509,7 +31553,13 @@ function biokeyStatusText() {
   if (!b || !b.isAvailable()) return { ok: false, text: bi('此浏览器/设备不支持 WebAuthn 平台认证器（或灰度已关闭）。可继续使用原有加密存储，不受影响。', 'WebAuthn platform authenticator unavailable (or disabled by flag). Existing encrypted storage keeps working.') };
   if (!b.isEnabled()) return { ok: true, text: bi('未启用。先在上方「模型接入」配置 Key，再点「启用并绑定本机 Key」。', 'Not enabled. Configure a key in "Model setup" first, then enable & bind.') };
   const mode = b.mode() === 'prf' ? bi('硬件绑定（PRF）', 'Hardware-bound (PRF)') : bi('应用层门禁（降级）', 'App-layer gate (fallback)');
-  const state = b.isUnlocked() ? bi('已解锁 · Key 在内存中', 'Unlocked · key in memory') : bi('已上锁 · Key 不在内存', 'Locked · key not in memory');
+  let state;
+  if (b.isUnlocked()) {
+    const mins = Math.round((b.idleMs ? b.idleMs() : 900000) / 60000);
+    state = bi('已解锁 · Key 在内存 · ' + mins + ' 分钟无操作自动上锁', 'Unlocked · key in memory · auto-locks after ' + mins + ' min idle');
+  } else {
+    state = bi('已上锁 · Key 不在内存', 'Locked · key not in memory');
+  }
   return { ok: true, text: '✅ ' + bi('已绑定', 'Enrolled') + ' · ' + mode + ' · ' + state };
 }
 
@@ -31553,7 +31603,8 @@ async function biokeyUnlock() {
   set(bi('正在验证…请按提示完成生物识别/硬件密钥。', 'Verifying… complete the biometric/security key prompt.'), true);
   const r = await BioKeyGuard.unlock();
   if (r.ok) {
-    set(bi('✅ 已解锁，Key 已进入内存，可以对话。', '✅ Unlocked. Key is in memory; you can chat now.'), true);
+    const mins = Math.round((BioKeyGuard.idleMs ? BioKeyGuard.idleMs() : 900000) / 60000);
+    set(bi('✅ 已解锁，Key 已进入内存，可以对话 · ' + mins + ' 分钟无操作将自动上锁。', '✅ Unlocked. Key is in memory; you can chat now · auto-locks after ' + mins + ' min idle.'), true);
   } else {
     const msg = (r.error === 'uv-required') ? bi('用户验证未完成，请重试。', 'User verification incomplete. Retry.') : bi('解锁失败：' + r.error, 'Unlock failed: ' + r.error);
     set(msg, false);
