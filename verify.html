@@ -95,7 +95,7 @@ input[type=file]{display:none}
   </div>
 
   <div id="certView" hidden>
-    <span class="seal"><span class="dot"></span><span id="sealTxt">本机凭证 · 可验真副本</span></span>
+    <span class="seal"><span class="dot"></span><span id="sealTxt">本机凭证 · 自洽校验副本</span></span>
     <h1 id="certTitle">—</h1>
     <div class="lede" id="certLede">下面是从凭证卡还原的信息。摘要仅为展示，真正的验真需要你持有原文。</div>
 
@@ -135,7 +135,7 @@ input[type=file]{display:none}
 
   <div class="card" id="importCard">
     <h2 id="hImport">📁 导入凭证包验真（拖入 .json）</h2>
-    <p class="lede" id="importHint" style="margin-bottom:12px;">手里有从「产出资产工坊」导出的 <b>.json</b> 凭证包？直接拖进下方或点选。本页在浏览器本地校验包内的脱敏正文与哈希是否自洽（包未被篡改），无需粘贴原文。文件只在内存里读取，不上传、不保存。</p>
+    <p class="lede" id="importHint" style="margin-bottom:12px;">手里有从「产出资产工坊」导出的 <b>.json</b> 凭证包？直接拖进下方或点选。本页在浏览器本地校验包内的脱敏正文与哈希是否自洽（包内部自洽），无需粘贴原文。文件只在内存里读取，不上传、不保存。</p>
     <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
       <div class="dz-ic">📂</div>
       <div class="dz-main" id="dzMain">拖入 agi-asset .json 凭证包</div>
@@ -159,7 +159,7 @@ input[type=file]{display:none}
 
   <div class="card" id="batchCard">
     <h2 id="hBatch">📚 批量验真（多包列表）</h2>
-    <p class="lede" id="batchHint" style="margin-bottom:12px;">一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（未被篡改 / 被篡改 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。</p>
+    <p class="lede" id="batchHint" style="margin-bottom:12px;">一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（自洽 / 不自洽 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。</p>
     <div class="dropzone" id="batchDropzone" onclick="document.getElementById('batchFileInput').click()">
       <div class="dz-ic">📚</div>
       <div class="dz-main" id="batchDzMain">拖入多个 agi-asset .json 凭证包</div>
@@ -301,7 +301,7 @@ function applyLang(){
   document.getElementById('langBtn').textContent = LANG === 'zh' ? 'EN' : '中文';
   document.getElementById('emptyH').textContent = L('这不是一张凭证链接','This is not a receipt link');
   document.getElementById('emptyP').textContent = L('凭证需从 AGI Engine 的「产出资产工坊」生成。凭证卡通过链接片段传递，本页不会把它发到任何服务器。','Receipts are generated from the Asset Foundry in AGI Engine. The card travels in the link fragment; this page never sends it to any server.');
-  document.getElementById('sealTxt').textContent = L('本机凭证 · 可验真副本','Local receipt · verifiable copy');
+  document.getElementById('sealTxt').textContent = L('本机凭证 · 自洽校验副本','Local receipt · self-consistency copy');
   document.getElementById('certLede').textContent = L('下面是从凭证卡还原的信息。摘要仅为展示，真正的验真需要你持有原文。','Information restored from the receipt card. The summary is display-only; real verification needs the original text.');
   document.getElementById('hInfo').textContent = L('凭证信息 / Receipt','Receipt / 凭证信息');
   document.getElementById('kTypeL').textContent = L('类型','Type');
@@ -326,7 +326,7 @@ function applyLang(){
   document.getElementById('hImport').textContent = L('📁 导入凭证包验真（拖入 .json）','📁 Verify a receipt package (drop .json)');
   document.getElementById('importHint').innerHTML = LANG === 'zh'
     ? '手里有从「产出资产工坊」导出的 <b>.json</b> 凭证包？直接拖进下方或点选。本页在浏览器本地校验包内的脱敏正文与哈希是否自洽（<b>包未被篡改</b>），无需粘贴原文。文件只在内存里读取，不上传、不保存。'
-    : 'Have a <b>.json</b> receipt package exported from the Asset Foundry? Drop it below or pick a file. This page checks locally whether the redacted text and hash are consistent (<b>the package was not altered</b>) — no original text needed. The file is read in memory only: never uploaded, never stored.';
+    : 'Have a <b>.json</b> receipt package exported from the Asset Foundry? Drop it below or pick a file. This page checks locally whether the redacted text and hash are consistent (<b>internal self-consistency</b>) — no original text needed. The file is read in memory only: never uploaded, never stored.';
   document.getElementById('dzMain').textContent = L('拖入 agi-asset .json 凭证包','Drop an agi-asset .json receipt package');
   document.getElementById('dzSub').textContent = L('或点击选择文件 · 仅本地读取','or click to choose a file · read locally only');
   document.getElementById('pkgVerifyBtn').textContent = L('验真：用原文比对这张凭证','Verify with original text');
@@ -340,7 +340,7 @@ function applyLang(){
   // 批量凭证区
   document.getElementById('hBatch').textContent = L('📚 批量验真（多包列表）','📚 Batch verification (multiple packages)');
   document.getElementById('batchHint').innerHTML = LANG === 'zh'
-    ? '一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（未被篡改 / 被篡改 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。'
+    ? '一次拖入或选择<b>多个</b> .json 凭证包，逐个列出自洽状态（自洽 / 不自洽 / 格式无效）。点某一条的「原文验真」即可用原文做更强的绑定证明。全部在浏览器本地完成，零网络。'
     : 'Drop or pick <b>multiple</b> .json receipt packages at once; each is listed with its integrity status (altered-free / altered / invalid). Tap "Verify original" on a row for the stronger binding proof. All local in your browser, zero network.';
   document.getElementById('batchDzMain').textContent = L('拖入多个 agi-asset .json 凭证包','Drop multiple agi-asset .json packages');
   document.getElementById('batchDzSub').textContent = L('或点击多选文件 · 最多 50 个 · 仅本地读取','or click to pick multiple files · up to 50 · read locally only');
@@ -513,7 +513,7 @@ async function importPackageText(text){
     '<div>'+L('量化','Metrics')+'：'+L('质量','Quality')+' '+esc((a.quant||{}).quality||0)+' · '+L('稀缺','Scarcity')+' '+esc((a.quant||{}).scarcity||0)+' · '+L('综合','Composite')+' '+esc((a.quant||{}).composite||0)+'</div>'+
     '<div style="margin-top:6px;color:var(--muted);">'+L('脱敏摘要','Redacted summary')+'：'+esc(String(a.redacted).replace(/\s+/g,' ').slice(0,160))+'…</div>';
   if (selfOK){
-    showPkgResult('<b>'+L('✓ 包自洽校验通过：包内脱敏正文与哈希一致，文件未被篡改。','✓ Package integrity OK: the redacted text matches the hash; the file was not altered.')+'</b>'+
+    showPkgResult('<b>'+L('✓ 包自洽校验通过：包内脱敏正文与哈希一致（仅内部自洽，不证明来源或授权）。','✓ Package integrity OK: the redacted text matches the hash (internal consistency only; proves no origin or ownership).')+'</b>'+
       '<div class="sub">sha256(redacted) = '+esc(computed)+'</div>'+
       '<div class="sub">'+L('注意：这只证明包内部一致，任何人都能造一个自洽的包；它不证明首创、来源真实性或所有权。若要证明你手里的原文对应它，请用下方原文验真。','Note: this only shows internal consistency — anyone can craft a self-consistent package. It proves no priority, origin or ownership. Use original-text verification below to bind your original.', '')+'</div>', true);
   } else {
@@ -621,7 +621,7 @@ async function loadBatchFiles(fileList){
 }
 
 function batchStatus(row){
-  if (row.ok && row.selfOK) return { cls:'st-ok', label:L('✓ 未被篡改','✓ Altered-free') };
+  if (row.ok && row.selfOK) return { cls:'st-ok', label:L('✓ 内部自洽','✓ Self-consistent') };
   if (row.ok && !row.selfOK) return { cls:'st-bad', label:L('✗ 已篡改','✗ Altered') };
   return { cls:'st-warn', label:L('⚠ 格式无效','⚠ Invalid') };
 }

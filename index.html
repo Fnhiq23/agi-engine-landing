@@ -255,10 +255,10 @@ footer{border-top:1px solid var(--line);padding:46px 0 34px;color:var(--muted);f
   <div class="cap-grid">
     <div class="cap-card"><div class="cap-ic">📖</div><h3 data-i18n="cap_c1t">超长文对话</h3><span class="cap-metric" data-i18n="cap_c1m">本机实测 500 万字级</span><p data-i18n="cap_c1p">分片持久化 + 分段倒排召回 + 虚拟滚动渲染，让超长对话在本机可存、可检索、可按需注入。</p><span class="honest" data-i18n="cap_c1h">诚实标注：模型不会一次读入全文；不承诺生成速度；非 AGI。</span></div>
     <div class="cap-card"><div class="cap-ic">🧩</div><h3 data-i18n="cap_c2t">技能总池与网格</h3><span class="cap-metric" data-i18n="cap_c2m">117,216 个具名变体目录</span><p data-i18n="cap_c2p">由基础技能按领域×动作×对象×约束确定性组合，毫秒级倒排召回，自动建议给对话使用。</p><span class="honest" data-i18n="cap_c2h">诚实标注：是模板变体目录，不是 10 万个独立已验证能力；关键词匹配非语义理解。</span></div>
-    <div class="cap-card"><div class="cap-ic">🖼️</div><h3 data-i18n="cap_c3t">多模态产物算子</h3><span class="cap-metric" data-i18n="cap_c3m">12 个本机确定性算子</span><p data-i18n="cap_c3p">覆盖图形、图表、动画帧、超图、海报、CSV/JSON/MD/HTML、代码模板、数据报告与摘要等产物。</p><span class="honest" data-i18n="cap_c3h">诚实标注：确定性模板产物，带内容标识与授权下载闸；非 AI 绘画／文生视频。</span></div>
+    <div class="cap-card"><div class="cap-ic">🖼️</div><h3 data-i18n="cap_c3t">多模态产物算子</h3><span class="cap-metric" data-i18n="cap_c3m">12 个本机确定性算子</span><p data-i18n="cap_c3p">覆盖图形、图表、动画帧、关联网络、海报、CSV/JSON/MD/HTML、代码模板、数据报告与摘要等产物。</p><span class="honest" data-i18n="cap_c3h">诚实标注：确定性模板产物，带内容标识与授权下载闸；非 AI 绘画／文生视频。</span></div>
     <div class="cap-card"><div class="cap-ic">🧬</div><h3 data-i18n="cap_c4t">技能蒸馏资产池</h3><span class="cap-metric" data-i18n="cap_c4m">24 张能力卡 · 8 来源 · 全部待核</span><p data-i18n="cap_c4p">把公开技能元数据蒸馏为带来源、许可、日期的能力意图卡，逐步注入对话与资产库。</p><span class="honest" data-i18n="cap_c4h">诚实标注：元数据卡化，非权重／代码蒸馏、非可执行技能；权利归原作者，全部待核。</span></div>
     <div class="cap-card"><div class="cap-ic">⚙️</div><h3 data-i18n="cap_c5t">多引擎推理底座</h3><span class="cap-metric" data-i18n="cap_c5m">六大推理引擎</span><p data-i18n="cap_c5p">链路、第一性原理、递进、归因、因果、迭代等引擎，对用户喂入的数据做确定性的图与数值推演。</p><span class="honest" data-i18n="cap_c5h">诚实标注：启发式策略，非定理证明、非统计因果发现、非思维链／AGI。</span></div>
-    <div class="cap-card"><div class="cap-ic">🧠</div><h3 data-i18n="cap_c6t">类神经元协同与认知底座</h3><span class="cap-metric" data-i18n="cap_c6m">受神经机制启发的确定性编排</span><p data-i18n="cap_c6p">类神经元网络协同执行任务，认知内核统一召回、诚信门与记忆动力学，可审计、可中止。</p><span class="honest" data-i18n="cap_c6h">诚实标注：非生物神经元、非意识、非自主智能体；置信度是排序权重，不是真理概率。</span></div>
+    <div class="cap-card"><div class="cap-ic">🧠</div><h3 data-i18n="cap_c6t">类神经元协同与本机编排底座</h3><span class="cap-metric" data-i18n="cap_c6m">受神经机制启发的确定性编排</span><p data-i18n="cap_c6p">类神经元网络协同执行任务，本机协同中枢统一召回、诚信门与记忆动力学，可审计、可中止。</p><span class="honest" data-i18n="cap_c6h">诚实标注：非生物神经元、非意识、非自主智能体；置信度是排序权重，不是真理概率。</span></div>
   </div>
   <p class="cap-foot" data-i18n="cap_foot">以上能力均为<b>本机工程实现</b>，部分需联网调用算力节点；<b>非 AGI、非自主意识</b>，部分为模板变体或待核内容。AGI 是长期目标而非现状，人始终保有授权与判定权。</p>
 </div></section>
@@ -377,7 +377,7 @@ const I18N={
 'zh-CN':{
 lang_note:'本站提供 60 种语言，全球客户无差别对待。',
 nav_how:'如何工作',nav_features:'功能',nav_caps:'能力',nav_plat:'多端',nav_pricing:'定价',nav_faq:'FAQ',nav_dev:'开发者',cta_free:'免费开始',badge_top:'开源 · 本地优先 · 零数据上传',
-cap_eyebrow:'DELIVERED · 已交付能力',cap_h2:'记忆底座之上，已经长出的能力',cap_sub:'以下均为本机工程实现，可自行核验；它们是确定性算法与模板化产物，不是 AGI、不是自主意识。AGI 仍是长期目标。',cap_c1t:'超长文对话',cap_c1m:'本机实测 500 万字级',cap_c1p:'分片持久化 + 分段倒排召回 + 虚拟滚动渲染，让超长对话在本机可存、可检索、可按需注入。',cap_c1h:'诚实标注：模型不会一次读入全文；不承诺生成速度；非 AGI。',cap_c2t:'技能总池与网格',cap_c2m:'117,216 个具名变体目录',cap_c2p:'由基础技能按领域×动作×对象×约束确定性组合，毫秒级倒排召回，自动建议给对话使用。',cap_c2h:'诚实标注：是模板变体目录，不是 10 万个独立已验证能力；关键词匹配非语义理解。',cap_c3t:'多模态产物算子',cap_c3m:'12 个本机确定性算子',cap_c3p:'覆盖图形、图表、动画帧、超图、海报、CSV/JSON/MD/HTML、代码模板、数据报告与摘要等产物。',cap_c3h:'诚实标注：确定性模板产物，带内容标识与授权下载闸；非 AI 绘画／文生视频。',cap_c4t:'技能蒸馏资产池',cap_c4m:'24 张能力卡 · 8 来源 · 全部待核',cap_c4p:'把公开技能元数据蒸馏为带来源、许可、日期的能力意图卡，逐步注入对话与资产库。',cap_c4h:'诚实标注：元数据卡化，非权重／代码蒸馏、非可执行技能；权利归原作者，全部待核。',cap_c5t:'多引擎推理底座',cap_c5m:'六大推理引擎',cap_c5p:'链路、第一性原理、递进、归因、因果、迭代等引擎，对用户喂入的数据做确定性的图与数值推演。',cap_c5h:'诚实标注：启发式策略，非定理证明、非统计因果发现、非思维链／AGI。',cap_c6t:'类神经元协同与认知底座',cap_c6m:'受神经机制启发的确定性编排',cap_c6p:'类神经元网络协同执行任务，认知内核统一召回、诚信门与记忆动力学，可审计、可中止。',cap_c6h:'诚实标注：非生物神经元、非意识、非自主智能体；置信度是排序权重，不是真理概率。',cap_foot:'以上能力均为<b>本机工程实现</b>，部分需联网调用算力节点；<b>非 AGI、非自主意识</b>，部分为模板变体或待核内容。AGI 是长期目标而非现状，人始终保有授权与判定权。',
+cap_eyebrow:'DELIVERED · 已交付能力',cap_h2:'记忆底座之上，已经长出的能力',cap_sub:'以下均为本机工程实现，可自行核验；它们是确定性算法与模板化产物，不是 AGI、不是自主意识。AGI 仍是长期目标。',cap_c1t:'超长文对话',cap_c1m:'本机实测 500 万字级',cap_c1p:'分片持久化 + 分段倒排召回 + 虚拟滚动渲染，让超长对话在本机可存、可检索、可按需注入。',cap_c1h:'诚实标注：模型不会一次读入全文；不承诺生成速度；非 AGI。',cap_c2t:'技能总池与网格',cap_c2m:'117,216 个具名变体目录',cap_c2p:'由基础技能按领域×动作×对象×约束确定性组合，毫秒级倒排召回，自动建议给对话使用。',cap_c2h:'诚实标注：是模板变体目录，不是 10 万个独立已验证能力；关键词匹配非语义理解。',cap_c3t:'多模态产物算子',cap_c3m:'12 个本机确定性算子',cap_c3p:'覆盖图形、图表、动画帧、关联网络、海报、CSV/JSON/MD/HTML、代码模板、数据报告与摘要等产物。',cap_c3h:'诚实标注：确定性模板产物，带内容标识与授权下载闸；非 AI 绘画／文生视频。',cap_c4t:'技能蒸馏资产池',cap_c4m:'24 张能力卡 · 8 来源 · 全部待核',cap_c4p:'把公开技能元数据蒸馏为带来源、许可、日期的能力意图卡，逐步注入对话与资产库。',cap_c4h:'诚实标注：元数据卡化，非权重／代码蒸馏、非可执行技能；权利归原作者，全部待核。',cap_c5t:'多引擎推理底座',cap_c5m:'六大推理引擎',cap_c5p:'链路、第一性原理、递进、归因、因果、迭代等引擎，对用户喂入的数据做确定性的图与数值推演。',cap_c5h:'诚实标注：启发式策略，非定理证明、非统计因果发现、非思维链／AGI。',cap_c6t:'类神经元协同与本机编排底座',cap_c6m:'受神经机制启发的确定性编排',cap_c6p:'类神经元网络协同执行任务，本机协同中枢统一召回、诚信门与记忆动力学，可审计、可中止。',cap_c6h:'诚实标注：非生物神经元、非意识、非自主智能体；置信度是排序权重，不是真理概率。',cap_foot:'以上能力均为<b>本机工程实现</b>，部分需联网调用算力节点；<b>非 AGI、非自主意识</b>，部分为模板变体或待核内容。AGI 是长期目标而非现状，人始终保有授权与判定权。',
 plat_eyebrow:'AVAILABLE ANYWHERE · 多端可用',plat_h2:'同一套记忆，随你所在之处',plat_sub:'同一个应用，装到浏览器、手机或桌面。数据主权与授权判定始终在你手里。',plat_t1:'Web',plat_p1:'浏览器打开即用，免注册、无需信用卡，免费开始。',plat_s1:'已交付',plat_t2:'PWA',plat_p2:'浏览器「安装应用」，全屏运行、应用壳可离线打开。',plat_s2:'已就绪',plat_t3:'iPhone',plat_p3:'Safari「添加到主屏幕」，独立图标与启动画面，像原生一样打开。',plat_s3:'PWA · 非 App Store 原生',plat_t4:'桌面 APP',plat_p4:'Electron 壳，Linux x64 已构建验证；Windows/macOS/Android 未构建。',plat_s4:'Linux x64 可用',plat_note:'生成回复需联网调用算力节点；iPhone／PWA 的「离线」仅指应用壳，不含模型生成。桌面壳层不新增业务端点，但不宣称「完全零网络」。',
 rm_head:'路线图 · AGI 是北极星，不是今天的能力声明',rm_p0:'现在 · 记忆层',rm_s0:'AGI 数字人的记忆底座',rm_e0:'跨会话记忆 · 本地身份层 · 数据可导出',rm_b0:'当前阶段 · 已交付',rm_p1:'12–18 个月 · 人格层',rm_s1:'从记忆到人格',rm_e1:'身份层建模 · 情感状态追踪 · 关系模型',rm_b1:'规划中 · 未交付',rm_p2:'24 个月+ · 具身层',rm_s2:'让记忆拥有面孔与声音',rm_e2:'多模态人格 · 语音/视觉具身 · 本地边缘部署',rm_b2:'前瞻预留 · 未交付',rm_e1a:'已交付：身份层建模（SOUL/IDENTITY/USER）· 情感状态追踪（Heartbeat 本地时间感）',rm_e1b:'已交付：关系模型（本地台账）· 人格一致性引擎（本地评分）· 跨会话人格演化（本地时间线）',rm_b1a:'部分已交付',rm_b1b:'已交付',rm_e2a:'已交付：语音输入/朗读（Web Speech）· 具身接口预留（模型无关 JSON）· 生成内容标识',rm_e2b:'已交付：多模态人格输出（参数建议）· 视觉具身（程序化抽象形象）· 本地边缘部署（离线核验）',rm_b2a:'接口与语音已交付',rm_b2b:'已交付',rm_note:'当前产品是记忆底座，尚未实现 AGI 或数字人。上述六项为本地受限实现（统计评分/参数建议/抽象几何/离线核验），非 AGI、非数字人、非意识；人格层与具身层的完整形态仍是路线图愿景。',
 gh_eyebrow:'GITHUB · 公开镜像仓',gh_h2:'本项目公开镜像仓',gh_sub:'本站 GitHub 入口只指向本项目的官方公开仓：构建产物 + SDK/API 接口契约。核心实现闭源，二开走授权 API。我们不展示、也不引导访问任何与本产品无关的仓库。',gh_account:'进入公开镜像仓 agi-engine-landing ↗',gh_official:'公开镜像仓',gh_legacy:'历史版本',gh_personal:'个人/演示项目',gh_redline:'知识产权红线：AGI Engine 名称与 Logo 为 Fnhiq23 使用的标识（未注册商标）；MIT 只授予代码权利，不授予名称与官方身份。任何 fork 须改名、不得暗示官方背书。官方身份只认 agi-engine-landing 仓库与本官网；本项目其余仓库不对外展示。',gh_note:'仓库清单来自 GitHub 公开 API（2026-12-08），仅作导航；以 GitHub 实时页面为准。',
@@ -398,7 +398,7 @@ eyebrow_dev:'BUILD WITH US',dev_h3:'开发者与推广者，一起把隐私做�
 lang_note:'60 languages available. Every customer, treated equally.',
 hero_h1:'Your memories never reach our servers, <span class="hl">they stay on your device.</span>',
 nav_how:'How it works',nav_features:'Features',nav_caps:'Capabilities',nav_plat:'Platforms',nav_pricing:'Pricing',nav_faq:'FAQ',nav_dev:'Developers',cta_free:'Start free',badge_top:'Open source · Local-first · No content uploads',
-cap_eyebrow:'DELIVERED · Capabilities',cap_h2:'What has grown on top of the memory foundation',cap_sub:'All of the following are on-device engineering, independently verifiable. They are deterministic algorithms and templated outputs — not AGI, not conscious. AGI remains a long-term goal.',cap_c1t:'Ultra-long conversations',cap_c1m:'On-device tested at multi-million characters',cap_c1p:'Chunked persistence + segmented inverted-index recall + virtual-scroll rendering make very long chats storable, searchable and injectable on demand.',cap_c1h:'Honest note: the model never reads the full text at once; no generation-speed promise; not AGI.',cap_c2t:'Skill pool & mesh',cap_c2m:'117,216 named variant entries',cap_c2p:'Base skills combined deterministically by domain × action × target × constraint, with millisecond inverted-index recall and automatic chat suggestions.',cap_c2h:'Honest note: a catalog of template variants, not 100k independently verified capabilities; keyword match is not semantic understanding.',cap_c3t:'Multimodal operators',cap_c3m:'12 on-device deterministic operators',cap_c3p:'Graphics, charts, animation frames, hypergraphs, posters, CSV/JSON/MD/HTML, code templates, data reports and summaries.',cap_c3h:'Honest note: deterministic templated outputs with AI-content labels and gated downloads; not AI painting or text-to-video.',cap_c4t:'Distilled skill asset pool',cap_c4m:'24 capability cards · 8 sources · all pending review',cap_c4p:'Public skill metadata distilled into capability cards carrying source, license and date, gradually injected into chat and the asset vault.',cap_c4h:'Honest note: metadata card-ification, not weight/code distillation, not executable skills; rights stay with original authors, all pending review.',cap_c5t:'Multi-engine reasoning core',cap_c5m:'Six reasoning engines',cap_c5p:'Chain, first-principles, progressive, attributive, causal and iterative engines performing deterministic graph and numeric inference on data you provide.',cap_c5h:'Honest note: heuristic strategies, not theorem proving, not statistical causal discovery, not chain-of-thought / AGI.',cap_c6t:'Neuron-like coordination & cognition base',cap_c6m:'Neural-inspired deterministic orchestration',cap_c6p:'A neuron-like network coordinates tasks; the cognitive kernel unifies recall, integrity gate and memory dynamics — auditable and interruptible.',cap_c6h:'Honest note: not biological neurons, not conscious, not an autonomous agent; confidence is a ranking weight, not a truth probability.',cap_foot:'The above are <b>on-device engineering</b>; some require network access to compute nodes. <b>Not AGI, not conscious</b>; some are template variants or pending review. AGI is a long-term goal, not a current capability, and humans retain authorization and final judgment.',
+cap_eyebrow:'DELIVERED · Capabilities',cap_h2:'What has grown on top of the memory foundation',cap_sub:'All of the following are on-device engineering, independently verifiable. They are deterministic algorithms and templated outputs — not AGI, not conscious. AGI remains a long-term goal.',cap_c1t:'Ultra-long conversations',cap_c1m:'On-device tested at multi-million characters',cap_c1p:'Chunked persistence + segmented inverted-index recall + virtual-scroll rendering make very long chats storable, searchable and injectable on demand.',cap_c1h:'Honest note: the model never reads the full text at once; no generation-speed promise; not AGI.',cap_c2t:'Skill pool & mesh',cap_c2m:'117,216 named variant entries',cap_c2p:'Base skills combined deterministically by domain × action × target × constraint, with millisecond inverted-index recall and automatic chat suggestions.',cap_c2h:'Honest note: a catalog of template variants, not 100k independently verified capabilities; keyword match is not semantic understanding.',cap_c3t:'Multimodal operators',cap_c3m:'12 on-device deterministic operators',cap_c3p:'Graphics, charts, animation frames, relation networks, posters, CSV/JSON/MD/HTML, code templates, data reports and summaries.',cap_c3h:'Honest note: deterministic templated outputs with AI-content labels and gated downloads; not AI painting or text-to-video.',cap_c4t:'Distilled skill asset pool',cap_c4m:'24 capability cards · 8 sources · all pending review',cap_c4p:'Public skill metadata distilled into capability cards carrying source, license and date, gradually injected into chat and the asset vault.',cap_c4h:'Honest note: metadata card-ification, not weight/code distillation, not executable skills; rights stay with original authors, all pending review.',cap_c5t:'Multi-engine reasoning core',cap_c5m:'Six reasoning engines',cap_c5p:'Chain, first-principles, progressive, attributive, causal and iterative engines performing deterministic graph and numeric inference on data you provide.',cap_c5h:'Honest note: heuristic strategies, not theorem proving, not statistical causal discovery, not chain-of-thought / AGI.',cap_c6t:'Neuron-like coordination & local orchestration',cap_c6m:'Neural-inspired deterministic orchestration',cap_c6p:'A neuron-like network coordinates tasks; the cognitive kernel unifies recall, integrity gate and memory dynamics — auditable and interruptible.',cap_c6h:'Honest note: not biological neurons, not conscious, not an autonomous agent; confidence is a ranking weight, not a truth probability.',cap_foot:'The above are <b>on-device engineering</b>; some require network access to compute nodes. <b>Not AGI, not conscious</b>; some are template variants or pending review. AGI is a long-term goal, not a current capability, and humans retain authorization and final judgment.',
 plat_eyebrow:'AVAILABLE ANYWHERE · Platforms',plat_h2:'One memory set, wherever you are',plat_sub:'The same app on browser, phone or desktop. Data sovereignty and authorization always stay with you.',plat_t1:'Web',plat_p1:'Open in a browser, no signup, no credit card — start free.',plat_s1:'Delivered',plat_t2:'PWA',plat_p2:'Browser "install app", full screen, app shell opens offline.',plat_s2:'Ready',plat_t3:'iPhone',plat_p3:'Safari "Add to Home Screen", own icon and splash screen, opens like native.',plat_s3:'PWA · not App Store native',plat_t4:'Desktop app',plat_p4:'Electron shell, Linux x64 built and verified; Windows/macOS/Android not built.',plat_s4:'Linux x64 available',plat_note:'Generating replies requires network access to compute nodes; PWA/iPhone "offline" covers the app shell only, not model generation. The desktop shell adds no business endpoints, but we do not claim "fully zero-network".',
 rm_head:'Roadmap · AGI is the north star, not a claim about today',rm_p0:'Now · Memory layer',rm_s0:'The memory foundation for AGI digital humans',rm_e0:'Cross-session memory · local identity layer · exportable data',rm_b0:'Current stage · Delivered',rm_p1:'12–18 months · Persona layer',rm_s1:'From memory to persona',rm_e1:'Identity modeling · emotional state tracking · relationship model',rm_b1:'Planned · Not delivered',rm_p2:'24 months+ · Embodied layer',rm_s2:'Give memory a face and voice',rm_e2:'Multimodal persona · voice/visual embodiment · local edge',rm_b2:'Forward-looking · Not delivered',rm_e1a:'Delivered: identity modeling (SOUL/IDENTITY/USER) · emotional state tracking (Heartbeat local time sense)',rm_e1b:'Delivered: relationship model (local ledger) · consistency engine (local scoring) · cross-session evolution (local timeline)',rm_b1a:'Partly delivered',rm_b1b:'Delivered',rm_e2a:'Delivered: voice input/read-aloud (Web Speech) · embodied interface placeholder (model-agnostic JSON) · AI-content labels',rm_e2b:'Delivered: multimodal persona output (parameter hints) · visual embodiment (procedural abstract figure) · local edge deploy (offline check)',rm_b2a:'Interface + voice delivered',rm_b2b:'Delivered',rm_note:'The current product is a memory foundation; AGI and digital humans are not implemented. This is a roadmap vision, not delivered functionality.',
 gh_eyebrow:'GITHUB · PUBLIC MIRROR REPO',gh_h2:'Public landing mirror for this project',gh_sub:'This site links only to the official public repo of this project: web build + SDK/API contract. Core implementation is closed-source; third-party builds use the licensed API. We do not list or link to any repository unrelated to this product.',gh_account:'Open the public mirror: agi-engine-landing ↗',gh_official:'Public mirror repository',gh_legacy:'Historical version',gh_personal:'Personal / demo project',gh_redline:'IP red line: the AGI Engine name and logo are identifiers used by Fnhiq23 (unregistered trademark); MIT grants code rights only, not the name or official identity. Any fork must be renamed and must not imply official endorsement. Official identity is only the agi-engine-landing repo and this site; other repositories of this project are not listed.',gh_note:'Repository list from GitHub public API (2026-12-08), for navigation only; the live GitHub page is authoritative.',
@@ -1427,7 +1427,7 @@ cap_c2p:'Compétences de base combinées de façon déterministe par domaine × 
 cap_c2h:'Note honnête : un catalogue de variantes de modèles, et non 100 000 compétences vérifiées de façon indépendante ; la correspondance de mots-clés n\'est pas une compréhension sémantique.',
 cap_c3t:'Opérateurs multimodaux',
 cap_c3m:'12 opérateurs déterministes sur appareil',
-cap_c3p:'Graphiques, diagrammes, images d\'animation, hypergraphes, affiches, CSV/JSON/MD/HTML, modèles de code, rapports et résumés de données.',
+cap_c3p:'Graphiques, diagrammes, images d\'animation, réseaux de relations, affiches, CSV/JSON/MD/HTML, modèles de code, rapports et résumés de données.',
 cap_c3h:'Note honnête : sorties déterministes basées sur des modèles, avec étiquettes de contenu IA et téléchargements soumis à validation ; ni peinture IA ni génération de vidéo à partir de texte.',
 cap_c4t:'Réservoir d\'actifs de compétences distillées',
 cap_c4m:'24 fiches de capacité · 8 sources · toutes en attente de vérification',
@@ -1674,7 +1674,7 @@ cap_c2p:'Basisfähigkeiten deterministisch kombiniert nach Domäne × Aktion × 
 cap_c2h:'Ehrlicher Hinweis: ein Katalog mit Vorlagenvarianten, keine 100.000 unabhängig verifizierten Fähigkeiten; Schlüsselworttreffer sind kein semantisches Verständnis.',
 cap_c3t:'Multimodale Operatoren',
 cap_c3m:'12 deterministische On-Device-Operatoren',
-cap_c3p:'Grafiken, Diagramme, Animationsframes, Hypergraphen, Poster, CSV/JSON/MD/HTML, Code-Vorlagen, Datenberichte und Zusammenfassungen.',
+cap_c3p:'Grafiken, Diagramme, Animationsframes, Relationsnetze, Poster, CSV/JSON/MD/HTML, Code-Vorlagen, Datenberichte und Zusammenfassungen.',
 cap_c3h:'Ehrlicher Hinweis: deterministische Vorlagenausgaben mit KI-Inhaltskennzeichnung und geschützten Downloads; keine KI-Malerei und keine Text-zu-Video-Erzeugung.',
 cap_c4t:'Destillierter Fähigkeits-Asset-Pool',
 cap_c4m:'24 Fähigkeitskarten · 8 Quellen · alle ausstehend geprüft',
@@ -7603,7 +7603,7 @@ cap_c2p:'Mga base skill na deterministikong pinagsama ayon sa domain × action �
 cap_c2h:'Tapat na paalala: katalogo ng mga template variant, hindi 100k independiyenteng nabe-verify na kakayahan; ang keyword match ay hindi semantic understanding.',
 cap_c3t:'Multimodal na operator',
 cap_c3m:'12 deterministikong operator sa device',
-cap_c3p:'Graphics, chart, animation frame, hypergraph, poster, CSV/JSON/MD/HTML, code template, ulat at buod ng data.',
+cap_c3p:'Graphics, chart, animation frame, relation network, poster, CSV/JSON/MD/HTML, code template, ulat at buod ng data.',
 cap_c3h:'Tapat na paalala: deterministikong template output na may AI-content label at gated download; hindi AI painting o text-to-video.',
 cap_c4t:'Distilled skill asset pool',
 cap_c4m:'24 capability card · 8 pinagkukunan · lahat ay pending review',
@@ -7613,7 +7613,7 @@ cap_c5t:'Multi-engine reasoning core',
 cap_c5m:'Anim na reasoning engine',
 cap_c5p:'Chain, first-principles, progressive, attributive, causal at iterative na engine na nagsasagawa ng deterministikong graph at numeric inference sa data na ibibigay mo.',
 cap_c5h:'Tapat na paalala: heuristic strategy, hindi theorem proving, hindi statistical causal discovery, hindi chain-of-thought / AGI.',
-cap_c6t:'Neuron-like coordination at cognition base',
+cap_c6t:'Neuron-like coordination in local orchestration',
 cap_c6m:'Neural-inspired na deterministikong orkestrasyon',
 cap_c6p:'Isang neuron-like network ang nag-coordinate ng mga gawain; pinag-iisa ng cognitive kernel ang recall, integrity gate at memory dynamics — masusuri at maaaring ihinto.',
 cap_c6h:'Tapat na paalala: hindi biological neuron, walang kamalayan, hindi autonomous agent; ang confidence ay ranking weight, hindi probability ng katotohanan.',
@@ -10073,7 +10073,7 @@ cap_c2p:'Skill dhasar digabungake kanthi deterministik miturut domain × tuminda
 cap_c2h:'Cathetan jujur: katalog varian template, dudu 100k kapabilitas sing diverifikasi mandiri; cocokan tembung kunci dudu pangertèn semantik.',
 cap_c3t:'Operator multimodal',
 cap_c3m:'12 operator deterministik ing piranti',
-cap_c3p:'Grafis, grafik, frame animasi, hypergraph, poster, CSV/JSON/MD/HTML, template kode, laporan data lan ringkesan.',
+cap_c3p:'Grafis, grafik, frame animasi, relation network, poster, CSV/JSON/MD/HTML, template kode, laporan data lan ringkesan.',
 cap_c3h:'Cathetan jujur: output template deterministik karo label konten AI lan download sing dikunci; dudu lukisan AI utawa text-to-video.',
 cap_c4t:'Kumpulan aset skill sing disuling',
 cap_c4m:'24 kertu kapabilitas · 8 sumber · kabeh isih ditinjau',
@@ -10567,7 +10567,7 @@ cap_c2p:'Ana haɗa ƙwarewa ta asali ta ƙayyadaddun hanya da fanni × aiki × m
 cap_c2h:'Bayanin gaskiya: kundin bambance-bambancen ƙirar salon ne, ba iyawa 100k da aka tabbatar da kowannensu ba; daidaita kalma ba fahimtar ma\'ana ba ce.',
 cap_c3t:'Masu aiki na tsaka-tsaki da yawa',
 cap_c3m:'Masu aiki 12 na ƙayyadaddun sakamako a na\'ura',
-cap_c3p:'Zane-zane, jadawali, firam ɗin rayarwa, hypergraphs, posters, CSV/JSON/MD/HTML, ƙirar lamba, rahotannin bayanai da taƙaitawa.',
+cap_c3p:'Zane-zane, jadawali, firam ɗin rayarwa, relation networks, posters, CSV/JSON/MD/HTML, ƙirar lamba, rahotannin bayanai da taƙaitawa.',
 cap_c3h:'Bayanin gaskiya: fitarwa ta ƙirar salon ƙayyadaddun sakamako da alƙawarin abun cikin AI da zazzagewa mai ƙuntata; ba zanen AI ba ne ko rubutu-da-bidiyo.',
 cap_c4t:'Rukunin dukiyar ƙwarewa da aka tace',
 cap_c4m:'Katin iyawa 24 · tushe 8 · duk suna jiran bita',
@@ -11555,7 +11555,7 @@ cap_c2p:'အခြေခံကျွမ်းကျင်မှုများ�
 cap_c2h:'ရိုးသားသော မှတ်ချက် - ၎င်းသည် ပုံစံချထားသော မူကွဲများ၏ စာရင်းသာဖြစ်ပြီး လွတ်လပ်စွာ စစ်ဆေးထားသော စွမ်းဆောင်ချက် 100k မဟုတ်ပါ။ Keyword တိုက်ဆိုင်မှုသည် အဓိပ္ပာယ်နားလည်မှု မဟုတ်ပါ။',
 cap_c3t:'ဘက်စုံမီဒီယာ အော်ပရေတာများ',
 cap_c3m:'စက်ထဲတွင် deterministic အော်ပရေတာ ၁၂ ခု',
-cap_c3p:'ဂရပ်ဖစ်၊ ဇယားများ၊ ကာတွန်းဘောင်များ၊ hypergraph များ၊ ပိုစတာများ၊ CSV/JSON/MD/HTML၊ ကုဒ်ပုံစံများ၊ ဒေတာအစီရင်ခံစာများနှင့် အကျဉ်းချုပ်များ။',
+cap_c3p:'ဂရပ်ဖစ်၊ ဇယားများ၊ ကာတွန်းဘောင်များ၊ relation network များ၊ ပိုစတာများ၊ CSV/JSON/MD/HTML၊ ကုဒ်ပုံစံများ၊ ဒေတာအစီရင်ခံစာများနှင့် အကျဉ်းချုပ်များ။',
 cap_c3h:'ရိုးသားသော မှတ်ချက် - AI-အကြောင်းအရာ အညွှန်းများနှင့် ထိန်းချုပ်ထားသော ဒေါင်းလုဒ်များပါသည့် deterministic ပုံစံချ ရလဒ်များသာ ဖြစ်သည်။ AI ပန်းချီ သို့မဟုတ် text-to-video မဟုတ်ပါ။',
 cap_c4t:'ပေါင်းခံထားသော ကျွမ်းကျင်မှု ပိုင်ဆိုင်မှု အစုအဝေး',
 cap_c4m:'စွမ်းဆောင်ချက်ကတ် ၂၄ ခု · အရင်းအမြစ် ၈ ခု · အားလုံး ပြန်လည်သုံးသပ်မှု စောင့်ဆိုင်းနေဆဲ',
@@ -11802,7 +11802,7 @@ cap_c2p:'Àwọn ọgbọ́n ipilẹ ni a darapọ̀ ní ọ̀nà ìpinnu gẹ́
 cap_c2h:'Àlàyé òtítọ́: àkójọ àwọn oríṣiriṣi àmúlò ni — kì í ṣe 100k agbára tí a ṣàyẹ̀wò lọ́tọ̀ọ̀tọ̀; ìbaradọ́gba ọ̀rọ̀ kì í ṣe òye ìtumọ̀.',
 cap_c3t:'Àwọn oníṣẹ́ ọ̀pọ̀-ọ̀nà',
 cap_c3m:'12 oníṣẹ́ ìpinnu lórí ẹrọ',
-cap_c3p:'Àwọn àwòrán, àwọn shátì, àwọn férémù ẹ̀rọ-ẹ̀fúùrù, àwọn hypergraph, àwọn póstà, CSV/JSON/MD/HTML, àwọn àmúlò koodu, àwọn ìjábọ̀ dátà àti àwọn àkótán.',
+cap_c3p:'Àwọn àwòrán, àwọn shátì, àwọn férémù ẹ̀rọ-ẹ̀fúùrù, àwọn relation network, àwọn póstà, CSV/JSON/MD/HTML, àwọn àmúlò koodu, àwọn ìjábọ̀ dátà àti àwọn àkótán.',
 cap_c3h:'Àlàyé òtítọ́: àwọn àbájáde àmúlò tó daju pẹ̀lú àmì àkọ́n-AI àti ìgbélárúge tí a ṣọ́; kì í ṣe kíkún-àwòrán AI tàbí ọ̀rọ̀-sí-fídíò.',
 cap_c4t:'Àpọ̀ ohun-ìní ọgbọ́n tí a ti sọ di kíkó',
 cap_c4m:'24 káàdì agbára · 8 orísun · gbogbo wọn wà ní ìretì àyẹ̀wò',
@@ -12790,7 +12790,7 @@ cap_c2p:'Amakhono ayisisekelo ahlanganiswa ngendlela enqumayo ngokwesizinda × i
 cap_c2h:'Inothi eliqotho: ikhathalogi yezinguquko zemathemplate, hhayi amakhono angu-100k aqinisekiswe ngokuzimela; ukufanisa amagama angukhiye akukuqondi ukusho kwangempela.',
 cap_c3t:'Abasebenzisi bezindlela eziningi',
 cap_c3m:'12 abasebenzisi abanqumayo kudivayisi',
-cap_c3p:'Imifanekiso, amashadi, amafreyimu opopayi, amahypergraph, amaphosta, i-CSV/JSON/MD/HTML, amathemplate ekhodi, imibiko yedatha kanye nezifinyezo.',
+cap_c3p:'Imifanekiso, amashadi, amafreyimu opopayi, amarelation network, amaphosta, i-CSV/JSON/MD/HTML, amathemplate ekhodi, imibiko yedatha kanye nezifinyezo.',
 cap_c3h:'Inothi eliqotho: imiphumela enqumayo esekelwe kumathemplate enamalebula okuqukethwe yi-AI nokulanda okulawulwayo; hhayi ukudweba nge-AI noma ukuguqula umbhalo ube ividiyo.',
 cap_c4t:'Ichibi lempahla yamakhono ehlungiwe',
 cap_c4m:'24 amakhadi amakhono · 8 imithombo · konke kusalindile ukubuyekezwa',
@@ -13037,7 +13037,7 @@ cap_c2p:'Dandeettii bu\'uuraa haala murteessaa ta\'een dirree × gochaa × ka\'u
 cap_c2h:'Yaadannoo dhugaa: kuusaa unkalee template ti, 100k dandeettii ofii milkii qaban miti; walitti-qabaa (keyword) hubannaa hiikaa miti.',
 cap_c3t:'Harkaa-hojiiwwan multimodal',
 cap_c3m:'12 harkaa-hojii murteessaa meeshaa keessaa',
-cap_c3p:'Fakkii, chaartii, freemii animaashinii, hypergraph, poster, CSV/JSON/MD/HTML, unka koodii, gabataa fi ibsa dataa.',
+cap_c3p:'Fakkii, chaartii, freemii animaashinii, relation network, poster, CSV/JSON/MD/HTML, unka koodii, gabataa fi ibsa dataa.',
 cap_c3h:'Yaadannoo dhugaa: bu\'uuree template murteessaa fi mallattoo AI-content qaban + gadi dhiisuu cufamaa; pikcharaa AI miti, text-to-video miti.',
 cap_c4t:'Kuusaa qabeenya dandeettii cunquraa',
 cap_c4m:'24 kaardii dandeettii · 8 madda · hundi eeguu keessa jira',
@@ -13284,7 +13284,7 @@ cap_c2p:'Nkà ndị bụ isi ejikọtara n\'ụzọ ahaziri site na mpaghara × 
 cap_c2h:'Ihe e kwuru n\'eziokwu: katalọọ nke ụdị template, abụghị 100k ikike ndị a nwalere onwe ha; ndakọrịta okwu abụghị nghọta semantic.',
 cap_c3t:'Ndị ọrụ multimodal',
 cap_c3m:'12 ndị ọrụ ahaziri n\'ime ngwaọrụ',
-cap_c3p:'Eserese, chaatị, etiti animation, hypergraph, poster, CSV/JSON/MD/HTML, template koodi, akụkọ na nchịkọta data.',
+cap_c3p:'Eserese, chaatị, etiti animation, relation network, poster, CSV/JSON/MD/HTML, template koodi, akụkọ na nchịkọta data.',
 cap_c3h:'Ihe e kwuru n\'eziokwu: nsonaazụ template ahaziri na akara AI-content yana nbudata e gbochiri; abụghị eserese AI ma ọ bụ text-to-video.',
 cap_c4t:'Ọdọ mmiri akụ nkà a kpokọtara',
 cap_c4m:'24 kaadị ikike · 8 isi mmalite · niile na-eche nlele',
@@ -13531,7 +13531,7 @@ cap_c2p:'Skill dasar digabungkeun sacara deterministik dumasar domain × aksi ×
 cap_c2h:'Catetan jujur: katalog varian template, lain 100k kamampuan anu diverifikasi mandiri; cocok kecap konci lain pamahaman semantik.',
 cap_c3t:'Operator multimodal',
 cap_c3m:'12 operator deterministik di alat',
-cap_c3p:'Grafik, bagan, pigura animasi, hypergraph, poster, CSV/JSON/MD/HTML, template kode, laporan jeung ringkesan data.',
+cap_c3p:'Grafik, bagan, pigura animasi, relation network, poster, CSV/JSON/MD/HTML, template kode, laporan jeung ringkesan data.',
 cap_c3h:'Catetan jujur: kaluaran template deterministik kalayan labél eusi-AI jeung unduhan anu dikonci; lain lukisan AI atawa text-to-video.',
 cap_c4t:'Kumpulan aset skill anu disuling',
 cap_c4m:'24 kartu kamampuan · 8 sumber · sadayana nunggu tinjauan',
@@ -14025,7 +14025,7 @@ cap_c2p:'Izakhono ezisisiseko zidityaniswa ngendlela emiselweyo ngokwe-domain ×
 cap_c2h:'Inqaku elinyanisekileyo: yikhathalogu yeenguqulelo zetemplate, ayizizo i-100,000 izakhono eziqinisekiswe ngokuzimeleyo; ukutshatisa amagama angundoqo asikokuqonda kwentsingiselo.',
 cap_c3t:'Abasebenzi beendlela ezininzi',
 cap_c3m:'12 abasebenzi abamiselweyo kwisixhobo',
-cap_c3p:'Imizobo, iitshathi, iifreyimu zoopopayi, ii-hypergraph, iiposta, i-CSV/JSON/MD/HTML, iitemplate zekhowudi, iingxelo zedatha kunye nezishwankathelo.',
+cap_c3p:'Imizobo, iitshathi, iifreyimu zoopopayi, ii-relation network, iiposta, i-CSV/JSON/MD/HTML, iitemplate zekhowudi, iingxelo zedatha kunye nezishwankathelo.',
 cap_c3h:'Inqaku elinyanisekileyo: iziphumo zetemplate ezimisweleyo ezineelebhile zomxholo we-AI kunye nokukhuphela okuthintelweyo; ayikopipha yobugcisa be-AI okanye ukwenza ividiyo kwibhalo.',
 cap_c4t:'Ichibi le-asethi yezakhono ezicociweyo',
 cap_c4m:'24 amakhadi obuchule · 8 imithombo · zonke zilinde uphononongo',
@@ -14272,7 +14272,7 @@ cap_c2p:'Bokgoni bja motheo bo kopantšwa ka tsela ya go sa fetoga ka lefapha ×
 cap_c2h:'Letswele la nnete: ke khathalogu ya mefuta ya themplete, ga se 100,000 bokgoni bjo bo netefaditšwego ka go ikemela; go bapisa mafoko a konotlhe ga se go kwešiša ga ditlhaloso.',
 cap_c3t:'Baatomi ba mekgwa e mentši',
 cap_c3m:'12 baatomi ba go sa fetoga mo seseding',
-cap_c3p:'Ditshwantšho, ditshate, diforeime tša ditshikinyeho, di-hypergraph, diposter, CSV/JSON/MD/HTML, ditemplete tša khodi, dipego tša data le dikakanyo.',
+cap_c3p:'Ditshwantšho, ditshate, diforeime tša ditshikinyeho, di-relation network, diposter, CSV/JSON/MD/HTML, ditemplete tša khodi, dipego tša data le dikakanyo.',
 cap_c3h:'Letswele la nnete: dipoelo tša themplete tša go sa fetoga tšeo di nago le dipolelo tša dikahare tša AI le go thibela go gogela; ga se go penta ga AI kana go dira video go tswa go sengwalwa.',
 cap_c4t:'Letamo la mathomo la bokgoni bjo bo hlodilwego',
 cap_c4m:'24 dikarata tša bokgoni · 8 methopo · tsohle di letetše go lekongwa',
@@ -14519,7 +14519,7 @@ cap_c2p:'Bokhoni ba motheo bo kopanngoa ka tsela e tsitsitseng ka lefapha × ket
 cap_c2h:'Tlhokomelo e tšepahalang: ke lethathamo la mefuta ea template, ha se 100,000 bokhoni bo netefalitsoeng ka boikemelo; ho bapisa mantsoe a bohlokoa ha se ho utloisisa moelelo.',
 cap_c3t:'Basebetsi ba mekhoa e mengata',
 cap_c3m:'12 basebetsi ba tsitsitseng sesebelisoang',
-cap_c3p:'Litšoantšo, lichate, liforeimi tsa lipopae, li-hypergraph, liposter, CSV/JSON/MD/HTML, li-template tsa khodi, litlaleho tsa data le likakaretso.',
+cap_c3p:'Litšoantšo, lichate, liforeimi tsa lipopae, li-relation network, liposter, CSV/JSON/MD/HTML, li-template tsa khodi, litlaleho tsa data le likakaretso.',
 cap_c3h:'Tlhokomelo e tšepahalang: liphetho tsa template tse tsitsitseng tse nang le mangolo a litaba tsa AI le khoasollo e thibetsoeng; ha se ho penta ha AI kapa ho etsa video ho tsoa mongolong.',
 cap_c4t:'Letamo la thepa ea bokhoni e hloekisitsoeng',
 cap_c4m:'24 likarete tsa bokhoni · 8 mehloli · tsohle li emetse tlhahlobo',
@@ -14759,6 +14759,6 @@ if(c==='hero-free')trackSite('hero_cta_click',{data:{ctaId:c}});});});document.q
 function observeOnce(sel,type,data){const el=document.querySelector(sel);if(!el)return;const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){trackSite(type,{data});io.disconnect();}});},{threshold:0.5});io.observe(el);}
 (function init(){try{const saved=localStorage.getItem('agi_site_lang');if(saved)CUR=I18N[saved]?saved:'en';else{const bl=(navigator.language||'en').toLowerCase();CUR=bl.startsWith('zh')?'zh-CN':'en';}}catch(e){}applyLang();renderLangMenu();decorateLinks();trackSite('site_view');observeOnce('.hero-cta .btn-primary','hero_cta_view',{ctaId:'hero-free'});observeOnce('#pricing .price-card.featured','pricing_view',{planHighlighted:'annual'});document.querySelectorAll('.faq-q').forEach(q=>q.addEventListener('click',()=>{q.parentElement.classList.toggle('open');if(q.parentElement.classList.contains('open'))trackSite('faq_expand');}));document.querySelectorAll('a[href="privacy.html"],a[href="terms.html"],a[href="refund.html"],a[href="faq.html"]').forEach(a=>a.addEventListener('click',()=>trackSite('policy_link_click')));})();
 </script>
-<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v148 · <a href="transparency.html" style="color:inherit;" data-i18n="f_verifiable">可核验</a></div>
+<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v150 · <a href="transparency.html" style="color:inherit;" data-i18n="f_verifiable">可核验</a></div>
 </body>
 </html>
