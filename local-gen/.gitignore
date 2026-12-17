@@ -11,3 +11,4 @@ inbox/
 # GitHub馆藏与离线采集器（外部公开元数据资产，内部保管；权重/报告已入库可审计，可--build本机重建）
 output/github-assets/
 github_asset_harvest.py
+github_asset_pager.py
