@@ -57,8 +57,9 @@ def ask(text, top_k=5, max_new=60):
 
 def status():
     import memory_rag as mr, llm_layer as ll, llm_layer_v2 as ll2, compute_connector as cc
+    import multimodal_brain as mb
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
-            "compute_connector": cc.stat()}
+            "compute_connector": cc.stat(), "multimodal": mb.stat()}
 
 
 def main():
@@ -69,9 +70,13 @@ def main():
     ap.add_argument("--max-new", type=int, default=60)
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--connector", action="store_true", help="显示算力连接器扫描与合规判定")
+    ap.add_argument("--image", metavar="PATH", help="用多模态大脑对一张本机图片推理题材")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.image:
+        import multimodal_brain as mb
+        print(json.dumps(mb.infer(a.image), ensure_ascii=False, indent=2)); return 0
     if a.connector:
         import compute_connector as cc
         r = cc.scan()
