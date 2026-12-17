@@ -66,7 +66,9 @@ INBOX = os.path.join(HERE, "inbox")   # 手机投喂收件箱：从手机分享�
 UPLOAD_DIR = "/root/uploads"
 INGEST_DIRS = []                      # 运行时由 --ingest-dir 追加的投喂目录
 GENRES = ["brain", "knowledge", "fractal", "cat", "waveform",
-          "network", "gradient", "semantic_video", "hologram", "other"]
+          "network", "gradient", "semantic_video", "hologram",
+          "peacock", "nature", "park", "other"]
+PHONE_LABELS_PATH = os.path.join(INBOX, "phone_labels.json")  # 手机素材人工观察弱标签（本地，不入库）
 EPOCHS = 40
 BATCH = 32
 LR = 2e-3
@@ -79,9 +81,32 @@ def _now():
 
 
 # ==================== 本机素材采集（零网络）====================
+_PHONE_LABELS_CACHE = None
+
+def _phone_label(path):
+    """手机投喂素材：优先取人工观察弱标签（phone_labels.json），否则 None。"""
+    global _PHONE_LABELS_CACHE
+    if _PHONE_LABELS_CACHE is None:
+        _PHONE_LABELS_CACHE = {}
+        try:
+            if os.path.exists(PHONE_LABELS_PATH):
+                d = json.load(open(PHONE_LABELS_PATH, encoding="utf-8"))
+                _PHONE_LABELS_CACHE = d.get("labels", {})
+        except Exception as e:
+            print("[MM] 读取手机弱标签失败：%s" % e)
+    base = os.path.basename(path)
+    for key, genre in _PHONE_LABELS_CACHE.items():
+        if key.lower() in base.lower():
+            return genre if genre in GENRES else None
+    return None
+
+
 def _genre_from_name(path):
-    """从本机素材文件名启发式推题材（弱监督，如实标注）。"""
+    """题材推断：手机素材优先人工观察弱标签，其余从文件名启发式（均为弱监督，如实标注）。"""
     n = os.path.basename(path).lower()
+    ph = _phone_label(path)
+    if ph:
+        return ph
     rules = [
         ("brain", r"brain|神经|大脑"),
         ("knowledge", r"knowledge|zero|block"),
@@ -91,6 +116,9 @@ def _genre_from_name(path):
         ("network", r"network|网络"),
         ("gradient", r"gradient|渐变"),
         ("hologram", r"holographic|hologram"),
+        ("peacock", r"peacock|孔雀"),
+        ("nature", r"nature|自然|bird|鸟|plant|植物"),
+        ("park", r"park|公园|outdoor|户外"),
         ("semantic_video", r"semantic"),
     ]
     for g, pat in rules:
