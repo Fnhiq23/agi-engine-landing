@@ -20,11 +20,16 @@ argmax + dict 查表（detokenize），认知决策零规则、零正则、零�
          ├ ChannelNet     → channel 类别（替代 if-else）
          └ EngineRouter   → engine 类别
 
+本机构建（2026-12-17）：无 GPU（cuda=False）、5 核 AMD EPYC CPU、8.2GB 内存，
+  torch 2.15 CPU 端到端训练；GPU 适配层在有 CUDA/MPS 时自动直调。
+  意图覆盖 images / video / text / files —— 图、文、视频三类真语义全覆盖 + 本地文件。
+
 诚实边界（不可删改）：
   - 这是轻量级、弱监督网络：标签由本地规则语料**蒸馏**而来（造标签时用规则是训练手段，
     推理时无需规则）；不是海量数据学到的通用认知，不是 AGI/意识，非"全球最强"。
-  - 真像素生成仍由上层 ImageGen/VideoGen 执行；神经链负责认知/槽位/prompt token/引擎路由，
-    本机无 GPU/无扩散模型/无权重，不在本地生成像素。
+  - 真像素生成仍由上层 ImageGen/VideoGen 执行，真文本创作由上层 TextGen/文本模型执行；
+    神经链负责认知/槽位/prompt token/引擎路由，本机无 GPU/无扩散模型/无生成权重，
+    不在本地生成像素或长文本。
   - GPU 直调适配层：有 CUDA/MPS 即直调，本机无 GPU 降级 CPU，如实报告。
   - 推理函数内仅保留 I/O 错误处理与 detokenize 的解码掩码（执行神经 keep 决策），
     不含任何针对 intent/style/quality/engine/channel/prompt 的认知 if-else 或正则。
@@ -36,6 +41,7 @@ argmax + dict 查表（detokenize），认知决策零规则、零正则、零�
   python3 neural_chain_v6.py "..." --trace             # 逐层张量追踪
   python3 neural_chain_v6.py "..." --predict           # 全神经认知 JSON
   python3 neural_chain_v6.py "..." --job               # 神经路由→job
+  python3 neural_chain_v6.py "写一篇幽默风格关于猫的文章" --predict  # 文本创作认知
 """
 import argparse
 import json
@@ -61,19 +67,22 @@ TZ = timezone(timedelta(hours=8))
 SEED = 20261217
 
 # ---------- 类别空间（全部由神经头输出）----------
-INTENTS = ["images", "video", "files"]
+INTENTS = ["images", "video", "text", "files"]  # 图/文/视频全覆盖 + 本地文件
 STYLES = ["none", "cyberpunk", "sci-fi", "ink", "oil", "pixel", "minimal",
-          "holographic", "fractal", "realistic", "watercolor"]
+          "holographic", "fractal", "realistic", "watercolor",
+          "humor", "formal", "literary", "concise"]  # 后 4 类为文本创作风格
 STYLE_ZH = {
     "赛博朋克": "cyberpunk", "科幻": "sci-fi", "水墨": "ink", "油画": "oil",
     "像素": "pixel", "极简": "minimal", "全息": "holographic", "分形": "fractal",
     "写实": "realistic", "水彩": "watercolor", "霓虹": "cyberpunk",
+    "幽默": "humor", "诙谐": "humor", "正式": "formal", "严谨": "formal",
+    "文艺": "literary", "诗意": "literary", "简洁": "concise", "精炼": "concise",
 }
 QUALITIES = ["none", "hd", "4k", "8k"]
 QUALITY_ZH = {"高清": "hd", "超清": "4k", "4k": "4k", "8k": "8k"}
 COUNT_CLASSES = [1, 2, 3, 4, 5, 6]
 SECONDS_CLASSES = [5, 10, 15]
-ENGINES = ["ImageGen", "VideoGen", "LocalProgrammatic"]
+ENGINES = ["ImageGen", "VideoGen", "TextGen", "LocalProgrammatic"]
 CHANNELS = ["engine", "local"]
 LENGTH_CLASSES = list(range(1, 13))  # 主体长度 1..12
 CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
@@ -81,9 +90,12 @@ CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, 
 # prompt token 词表：神经直接输出类别索引 → 查表得词（detokenize）
 STYLE_DESC_VOCAB = ["cinematic holographic", "cyberpunk", "sci-fi", "ink painting",
                     "oil painting", "pixel art", "minimalist", "holographic",
-                    "fractal", "photorealistic", "watercolor"]  # 与 STYLES 一一对应
+                    "fractal", "photorealistic", "watercolor",
+                    "witty and humorous", "formal and professional",
+                    "literary and poetic", "concise and clear"]  # 与 STYLES 一一对应
 DETAIL_VOCAB = ["detailed", "ultra detailed"]
-END_VOCAB = ["no text", "no text, clean composition", "no text, centered"]
+END_VOCAB = ["no text", "no text, clean composition", "no text, centered",
+             "well-structured and complete"]  # index 3 = 文本创作专用结尾
 
 # detokenize 查表（dict 查找，非 if-else 规则）
 STYLE_ZH_OUT = {en: next((zh for zh, v in STYLE_ZH.items() if v == en), None) for en in STYLES}
@@ -350,12 +362,13 @@ def synth_corpus():
     subjects = ["猫", "城市", "数据流", "神经网络", "风景", "机器人", "芯片", "星系", "花朵", "山脉"]
     styles = list(STYLE_ZH.items())
 
-    def add(text, intent, style, quality, count, seconds, engine, subject):
+    def add(text, intent, style, quality, count, seconds, engine, subject, end=None):
         data.append({"text": text, "intent": INTENTS.index(intent), "style": STYLES.index(style),
                      "quality": QUALITIES.index(quality), "count": COUNT_CLASSES.index(count),
                      "seconds": SECONDS_CLASSES.index(seconds), "engine": ENGINES.index(engine),
                      "channel": CHANNELS.index("local" if engine == "LocalProgrammatic" else "engine"),
-                     "subject": subject})
+                     "subject": subject,
+                     "end": end})  # end=None 时 train() 按 count 计算；文本创作传 3
 
     for subj in subjects:
         for zh, en in styles:
@@ -376,11 +389,31 @@ def synth_corpus():
     for subj in subjects:
         for sec in SECONDS_CLASSES:
             for tmpl in ["做一个%d秒{subj}动画" % sec, "生成%d秒{subj}视频" % sec,
-                         "{subj}动态短片%d秒" % sec]:
+                         "{subj}动态短片%d秒" % sec, "拍一段%d秒{subj}的视频" % sec,
+                         "制作{subj}的动态视频，%d秒" % sec, "{subj}视频%d秒" % sec]:
                 add(tmpl.format(subj=subj), "video", "none", "none", 4, sec, "VideoGen", subj)
+        for zh, en in styles:
+            for sec in SECONDS_CLASSES:
+                add("做一个%d秒%s风格的%s视频" % (sec, zh, subj),
+                    "video", en, "none", 4, sec, "VideoGen", subj)
     for kw in ["报告", "csv", "json", "pdf", "数据表格", "文档", "分形图"]:
-        for tmpl in ["生成{kw}文件", "导出{kw}", "{kw}报告", "{kw}文档"]:
+        for tmpl in ["生成{kw}文件", "导出{kw}", "{kw}报告", "{kw}文档",
+                     "给我一个{kw}", "输出{kw}", "做成{kw}格式", "{kw}数据表"]:
             add(tmpl.format(kw=kw), "files", "none", "none", 4, 10, "LocalProgrammatic", kw)
+    # ---- 文本创作（图/文/视频全覆盖）：text 意图 + TextGen 引擎 + 文本风格 ----
+    text_subjects = subjects + ["秋天", "青春", "职场", "旅行", "科技", "生活", "童年", "梦想"]
+    text_styles = [("幽默", "humor"), ("诙谐", "humor"), ("正式", "formal"), ("严谨", "formal"),
+                   ("文艺", "literary"), ("诗意", "literary"), ("简洁", "concise"), ("精炼", "concise")]
+    text_templates = ["写一篇{zh}风格关于{subj}的文章", "写一首{zh}风格关于{subj}的诗",
+                      "写一段{subj}的{zh}文案", "帮我写{subj}的故事，{zh}一点",
+                      "撰写一封关于{subj}的{zh}邮件", "{zh}地描述{subj}"]
+    for subj in text_subjects:
+        for zh, en in text_styles:
+            for tmpl in text_templates:
+                add(tmpl.format(zh=zh, subj=subj), "text", en, "none", 4, 10, "TextGen", subj, end=3)
+        for tmpl in ["写一篇关于{subj}的文章", "写{subj}的故事", "给{subj}写首诗",
+                     "生成{subj}的文案", "{subj}短文"]:
+            add(tmpl.format(subj=subj), "text", "none", "none", 4, 10, "TextGen", subj, end=3)
     random.Random(SEED).shuffle(data)
     return data
 
@@ -424,8 +457,10 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
     # prompt token 训练标签（蒸馏：造标签用规则，推理时纯神经）
     Ystyle_desc = Ys  # 词表与 STYLES 一一对应
     Ydetail = torch.tensor([1 if d["quality"] != "none" else 0 for d in data], dtype=torch.long)
-    Yend = torch.tensor([2 if d["count"] >= 4 else (1 if d["count"] >= 2 else 0)
-                         for d in data], dtype=torch.long)
+    Yend = torch.tensor([
+        d["end"] if d.get("end") is not None
+        else (2 if d["count"] >= 4 else (1 if d["count"] >= 2 else 0))
+        for d in data], dtype=torch.long)
     tensors = (X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Ystyle_desc, Ydetail, Yend)
     X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Ystyle_desc, Ydetail, Yend = (t.to(device) for t in tensors)
 
@@ -584,15 +619,28 @@ def submit_job(cog, count=None, size=None):
         return None, {"status": "local", "reason": "ChannelNet 神经路由到本地程序化通道"}
     jid = datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f")[:20]
     task = cog["engine"]
-    params = {"prompt": cog["prompt"], "size": size or "1536x1024", "quality": "high"}
-    if task == "ImageGen":
-        params["count"] = count or cog["count"]
+    # 按神经路由的引擎分流参数：图=尺寸/数量，视频=时长，文本=题材/风格/长度。
+    # 这里只做 job 参数组装（I/O 层），认知决策仍全由神经头 + detokenize 完成。
+    if task == "TextGen":
+        params = {
+            "prompt": cog["prompt"],
+            "task_type": "text_creation",
+            "genre": cog.get("style_zh") or "general",
+            "tone": cog["style"],
+            "length_hint": "detailed" if "ultra detailed" in cog["prompt"] else "standard",
+        }
+        executor = "上层 Agent 文本模型工具（TextGen）"
     else:
-        params["seconds"] = cog["seconds"]
+        params = {"prompt": cog["prompt"], "size": size or "1536x1024", "quality": "high"}
+        if task == "ImageGen":
+            params["count"] = count or cog["count"]
+        else:  # VideoGen
+            params["seconds"] = cog["seconds"]
+        executor = "上层 Agent 模型工具（ImageGen / VideoGen）"
     job = {"id": jid, "model_task": task, "params": params, "cognition": cog,
            "status": "submitted", "at": _now(), "brain": "v6-neural-chain-full",
            "channel_by": "ChannelNet(nn.Module)", "engine_by": "EngineRouter(nn.Module)",
-           "executor": "上层 Agent 模型工具（ImageGen / VideoGen）"}
+           "executor": executor}
     path = os.path.join(JOB_DIR, "engine-job-%s.json" % jid)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(job, f, ensure_ascii=False, indent=2)

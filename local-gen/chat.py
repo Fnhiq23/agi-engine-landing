@@ -5,10 +5,12 @@
 相对 v1 的升级（本次）：
   v1：对话 → 本地规则 → generate.py 程序化合成（零模型，视频也只是动态图形）。
   v2：对话 → 大脑模型 nn_brain（真实 PyTorch Transformer 认知）→ 双通道：
-        · 真语义通道（engine）：识别到风格/审美/高清/主体语义 → 出 ImageGen/VideoGen job，
-          由上层 Agent 模型工具执行真语义图/视频，再 --done 回写闭环。
+        · 真语义通道（engine）：识别到风格/审美/高清/主体语义 → 出 ImageGen/VideoGen/TextGen job，
+          由上层 Agent 模型工具执行真语义图/视频/文本创作，再 --done 回写闭环。
         · 本地程序化通道（local）：文件 / 显式"程序化/分形" → generate.py，零模型。
   关键点：v1 的"10秒视频"是程序化动态图形，不是真语义视频；v2 才把对话接到了真语义视频链路。
+  v3（2026-12-17）：大脑 v6 覆盖图/文/视频三类——新增 text 意图与 TextGen 引擎，
+        本机 5 核 CPU 端到端重训，文本创作走上层文本模型（非本地生成长文本）。
 
 诚实边界（不可删改）：
   - 对话层是编排，不自己生成像素、不调 GPU/生图模型；真语义图/视频由上层 Agent 的
@@ -57,11 +59,12 @@ MEDIA_INTENT = re.compile(
 
 HELP = (
     "我可以走两条通道：\n"
-    "  · 真语义通道（大脑模型 + 上层 ImageGen/VideoGen，耗积分、须授权）：\n"
+    "  · 真语义通道（大脑模型 + 上层 ImageGen/VideoGen/TextGen，耗积分、须授权）：\n"
     "      「画一只赛博朋克风格的猫，高清」「做一个10秒全息数据流光视频」\n"
+    "      「写一篇幽默风格关于猫的文章」「写一首文艺风格关于青春的诗」\n"
     "  · 本地程序化通道（零模型、免费）：\n"
     "      「生成4张分形图」「生成报告文件」「做程序化视频」\n"
-    "说明：v1 的「10秒视频」是本地动态图形，非真语义视频；真语义视频请带风格/主体描述。"
+    "说明：v1 的「10秒视频」是本地动态图形，非真语义视频；图/文/视频三类真语义请带风格/主体描述。"
 )
 
 
@@ -152,7 +155,8 @@ def run_engine(text, force_local=False):
     _src = cog.get("source", "")
     _tag = ("v6 全神经化" if _src == "neural_chain_v6"
             else ("v5 全神经链" if _src == "neural_chain_v5" else "v4"))
-    _engine = cog.get("engine") or ("VideoGen" if cog["intent"] == "video" else "ImageGen")
+    _fallback = {"video": "VideoGen", "text": "TextGen", "images": "ImageGen"}.get(cog["intent"], "ImageGen")
+    _engine = cog.get("engine") or _fallback
     print("[大脑模型 %s] 认知：意图=%s(%.0f%%) 风格=%s 引擎=%s 主体=%s"
           % (_tag, cog["intent"], cog["intent_conf"] * 100, cog["style"],
              _engine, cog["subject"]))

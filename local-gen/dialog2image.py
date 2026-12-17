@@ -5,8 +5,8 @@
 诚实边界（不可删改）：
   - 本脚本只做编排：NN 认知 → 提交 engine job → 打印上层可执行的生图参数清单 →
     --done 回写登记。它本身不生成任何图片、不直调 GPU、不调用任何生图模型工具。
-  - 真生图由上层 Agent 的 ImageGen 工具执行，消耗积分，须用户授权后在上层完成。
-    本脚本产出的只是 job 与参数清单，供上层解析后调用 ImageGen。
+  - 真生图/视频/文本创作由上层 Agent 的 ImageGen/VideoGen/TextGen 工具执行，消耗积分，
+    须用户授权后在上层完成。本脚本产出的只是 job 与参数清单，供上层解析后调用相应工具。
   - nn_brain 是轻量认知分类网络（PyTorch Transformer + 双分类头，权重本地落盘），
     不是 AGI / 意识 / 最强模型；其 GPU 适配层在本机无 GPU 时降级 CPU，
     本机不声称使用 GPU。
@@ -116,14 +116,14 @@ def _run_one(text, count=None, size=None, as_json=False):
 
     _emit("[NN 认知] " + _cognition_summary(cog))
     _emit("  prompt: " + cog.get("prompt", ""))
-    tool = "VideoGen" if job["model_task"] == "VideoGen" else "ImageGen"
-    kind = "视频" if tool == "VideoGen" else "生图"
+    tool = job["model_task"]
+    kind = {"VideoGen": "视频", "TextGen": "文本创作"}.get(tool, "生图")
     _emit("\n[引擎 job] 已提交: " + job_path)
     _emit("  模型任务: " + job["model_task"])
     _emit("  %s参数清单（供上层 Agent 调用 %s 工具）:" % (kind, tool))
     for key, val in job["params"].items():
         _emit("    %s: %s" % (key, val))
-    _emit("\n[提示] 本脚本不生图、不调 GPU；真%s由上层 Agent 的 %s 工具执行，" % (kind, tool))
+    _emit("\n[提示] 本脚本不生图、不调 GPU、不写长文；真%s由上层 Agent 的 %s 工具执行，" % (kind, tool))
     _emit("       消耗积分，须用户授权。执行后用下面的命令回写登记：")
     _emit("       python3.11 dialog2image.py --done %s <图片路径...>" % job["id"])
     return job

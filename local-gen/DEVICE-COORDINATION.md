@@ -21,7 +21,8 @@
    ▼
 ┌─────────────────────────────────────────────┐
 │ 层2 云端编排层                                │
-│   neural_chain_v6.py v6 全神经化(14层)★★      │
+│   neural_chain_v6.py v6.1 全神经化(14层)★★     │
+│     图/文/视频全覆盖：images/video/text/files   │
 │   neural_chain.py  v5 全神经链(12层,回退)       │
 │   nn_brain.py      v4 Transformer(回退)         │
 │   neural_brain.py  v3 job 闭环登记              │
@@ -32,13 +33,13 @@
    ▼
 ┌─────────────────────────────────────────────┐
 │ 层3 模型执行层  上层 Agent 工具                │
-│   ImageGen / VideoGen · 真模型生成高清图       │
-│   消耗积分 · 须用户授权                        │
+│   ImageGen 真图 / VideoGen 真视频 /            │
+│   TextGen 真文本创作 · 消耗积分 · 须授权       │
 │   → --commit 回写 → status=done               │
 └─────────────────────────────────────────────┘
    │
    ▼
-真实高清图 1536×1024（落盘 output/*-run/）
+真图 1536×1024 / 真视频 / 文本（落盘 output/*-run/）
 ```
 
 ## 2. 每层职责
@@ -46,10 +47,10 @@
 | 层 | 组件 | 做什么 | 不做什么 |
 |---|---|---|---|
 | 设备本地认知 | `device-cognition.html` | 浏览器本地语义解析，产出 job spec | 不上传用户正文、不跑真生图、不连模型服务 |
-| 云端编排 | `neural_chain_v6.py` v6 / `neural_chain.py` v5 / `nn_brain.py` v4(回退) / `neural_brain.py` / `dialog2image.py` / `chat.py` | 14 层全神经链：认知+槽位+prompt token+引擎路由，推理零认知规则；对话入口优先 v6 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
+| 云端编排 | `neural_chain_v6.py` v6.1 / `neural_chain.py` v5 / `nn_brain.py` v4(回退) / `neural_brain.py` / `dialog2image.py` / `chat.py` | 14 层全神经链：认知+槽位+prompt token+引擎路由，推理零认知规则；图/文/视频三类全覆盖（images/video/text/files），对话入口优先 v6 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
 
 > **对话模块真语义视频（2026-12-17）**：`chat.py` v2 已接入大脑模型——带语义线索的图/视频需求（如"做一个10秒赛博朋克全息数据流光视频"）经 `nn_brain` 认知后产出 `VideoGen` job，上层 Agent 执行真视频、再 `--done` 回写闭环；程序化/文件需求仍走 v1 本地通道（免费）。修复了"数据流光"被文件规则裸"数据"误判的路由 bug，路由判定 4/4。诚实边界：v1 的"10秒视频"是本地动态图形，非真语义视频。
-| 模型执行 | 上层 Agent `ImageGen`/`VideoGen` | 真模型生成 1536×1024 高清图、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
+| 模型执行 | 上层 Agent `ImageGen`/`VideoGen`/`TextGen` | 真模型生成 1536×1024 高清图 / 真视频 / 真文本创作、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
 
 ## 3. 设备能力边界（诚实）
 
@@ -140,7 +141,7 @@ python3 neural_brain.py --status  # 查看登记表
 
 补充：认知网络是轻量分类模型，云端 Agent 无法远程调度用户设备算力；"设备协同"= 设备本地认知解析 + 云端编排 + 上层模型执行真生图。
 
-## 10. 版本演进 v1 → v6
+## 10. 版本演进 v1 → v6.1
 
 | 版本 | 文件 | 能力 | 算力 |
 |---|---|---|---|
@@ -149,9 +150,10 @@ python3 neural_brain.py --status  # 查看登记表
 | v3 | `neural_brain.py` | 认知模型 + 神经引擎 job 闭环 | CPU（编排） |
 | v4 | `nn_brain.py` | 真 PyTorch Transformer + GPU 直调适配 + 权重落盘 | CPU 本机 / GPU 自动 |
 | v5 | `neural_chain.py` | 全神经网络链：12 层 nn.Module（主体指针/质量/数量/时长/prompt 决策/引擎路由） | CPU 本机 / GPU 自动 |
-| v6 | `neural_chain_v6.py` | **全神经化**：14 层，CharCleanNet/PromptTokenNet/ChannelNet 把 v5 残留正则/阈值/if-else 全部神经化，推理认知决策零规则 | CPU 本机 / GPU 自动 |
+| v6 | `neural_chain_v6.py` | 全神经化：14 层，CharCleanNet/PromptTokenNet/ChannelNet 把 v5 残留正则/阈值/if-else 全部神经化，推理认知决策零规则 | CPU 本机 / GPU 自动 |
+| v6.1 | `neural_chain_v6.py` | **图/文/视频全覆盖**：新增 text 意图 + TextGen 引擎 + 4 类文本风格，4 意图/4 引擎，本机 CPU 端到端重训 | CPU 本机（无 GPU）/ GPU 自动 |
 
 > v4 权重：`output/nn-brain/cognitive_net.pt`（318KB，408 样本，意图风格 100%）。
 > v5 权重：`output/neural-chain/neural_chain.pt`（12 层/146914 参数/7 头 1.0）。
-> v6 权重：`output/neural-chain-v6/neural_chain_v6.pt`（14 层/152959 参数；80 epoch/loss 0.003；eval 实测 9 头 1.0 + 字符清洗 0.9999，端到端主体抽取 2288/2288=1.0；`--audit` 推理 re_calls=0；ContextEncoder 已修复 PyTorch 2.x train/eval padding-mask 表示分歧，不虚报精度）。
+> v6.1 权重：`output/neural-chain-v6/neural_chain_v6.pt`（14 层/157194 参数；5450 样本本机 CPU 80 epoch 约 13 分钟；4 意图/4 引擎；eval 9 头 1.0 + 字符清洗 0.9999；全量端到端 intent 1.0/engine 1.0/主体 0.9998，详见 `train_report.json`；`--audit` 推理 re_calls=0；ContextEncoder 已修复 PyTorch 2.x train/eval padding-mask 表示分歧，不虚报精度）。
 > v6 已接入 `chat.py` / `dialog2image.py`（source=`neural_chain_v6`，v5/v4 作回退）。

@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-17T10:05:16+08:00",
+  "at": "2026-12-17T10:29:40+08:00",
   "device": "cpu",
   "device_reason": "本机无可用 GPU（cuda_available=False / device_count=0），降级 CPU",
-  "samples": 2288,
-  "vocab_size": 109,
+  "samples": 5450,
+  "vocab_size": 159,
   "epochs": 80,
-  "params": 152959,
+  "params": 157194,
   "layers": [
     "TokenStream",
     "ContextEncoder",
@@ -38,21 +38,21 @@
   "history": [
     {
       "epoch": 1,
-      "loss": 6.1189,
-      "intent_acc": 0.9563,
-      "style_acc": 0.5258,
-      "quality_acc": 0.8361,
-      "count_acc": 0.9812,
-      "seconds_acc": 0.9655,
-      "engine_acc": 0.9327,
-      "channel_acc": 0.9738,
-      "subject_acc": 0.7771,
-      "char_acc": 0.9284,
-      "prompt_acc": 0.3243
+      "loss": 4.152,
+      "intent_acc": 0.944,
+      "style_acc": 0.7002,
+      "quality_acc": 0.9299,
+      "count_acc": 0.9872,
+      "seconds_acc": 0.9422,
+      "engine_acc": 0.9092,
+      "channel_acc": 0.9831,
+      "subject_acc": 0.8723,
+      "char_acc": 0.9561,
+      "prompt_acc": 0.5538
     },
     {
       "epoch": 41,
-      "loss": 0.0042,
+      "loss": 0.0069,
       "intent_acc": 1.0,
       "style_acc": 1.0,
       "quality_acc": 1.0,
@@ -60,13 +60,13 @@
       "seconds_acc": 1.0,
       "engine_acc": 1.0,
       "channel_acc": 1.0,
-      "subject_acc": 0.9996,
-      "char_acc": 0.9991,
+      "subject_acc": 0.9994,
+      "char_acc": 0.9989,
       "prompt_acc": 1.0
     },
     {
       "epoch": 80,
-      "loss": 0.003,
+      "loss": 0.0011,
       "intent_acc": 1.0,
       "style_acc": 1.0,
       "quality_acc": 1.0,
@@ -74,7 +74,7 @@
       "seconds_acc": 1.0,
       "engine_acc": 1.0,
       "channel_acc": 1.0,
-      "subject_acc": 0.9996,
+      "subject_acc": 0.9998,
       "char_acc": 0.9997,
       "prompt_acc": 1.0
     }
