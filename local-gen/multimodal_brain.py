@@ -31,9 +31,11 @@ multimodal_brain.py —— 多模态大脑训练编排器（用本机图文视�
   - 属 local-gen 资产随仓库入库；multimodal_report.json 含 corpus_source 供审计。
 
 用法：
-  python3 multimodal_brain.py --train [--epochs N]   # 用本机图文视频训练
+  python3 multimodal_brain.py --train [--epochs N] [--ingest-dir DIR]...  # 用本机+手机投喂的图文视频训练
   python3 multimodal_brain.py --infer <图片路径>      # 对一张图片推理题材
   python3 multimodal_brain.py --stat                 # 查看状态
+手机素材投喂：把从手机分享到 WorkBuddy 的图片/视频放到 inbox/ 或任意目录，
+用 --ingest-dir 指定即可一并训练（零网络、零第三方工具、零积分）。
 """
 import os
 import re
@@ -59,6 +61,10 @@ REPORT_PATH = os.path.join(OUT, "multimodal_report.json")  # *_REPORT_PATH TI4
 
 IMG_SIZE = 32
 LATENT = 128
+INBOX = os.path.join(HERE, "inbox")   # 手机投喂收件箱：从手机分享来的图文视频落这里
+# 用户在手机 App 里把照片/视频发到对话，系统落到上传目录；也纳入默认投喂源。
+UPLOAD_DIR = "/root/uploads"
+INGEST_DIRS = []                      # 运行时由 --ingest-dir 追加的投喂目录
 GENRES = ["brain", "knowledge", "fractal", "cat", "waveform",
           "network", "gradient", "semantic_video", "hologram", "other"]
 EPOCHS = 40
@@ -96,10 +102,18 @@ def _genre_from_name(path):
 def collect_images():
     """TI1：本机真实图片自取（PIL）。返回 [(tensor[3,32,32], genre, source_path)]。"""
     from PIL import Image
-    pats = ["*.png", "*.jpg", "*.jpeg", "*.webp"]
+    pats = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.heic"]
     paths = []
+    # TI1：本机产出物素材
     for pat in pats:
         paths += glob.glob(os.path.join(HERE, "output", "**", pat), recursive=True)
+    # TI1：手机投喂收件箱 + 系统上传目录（手机发到对话的素材）+ 运行时指定投喂目录
+    roots = [INBOX, UPLOAD_DIR] + list(INGEST_DIRS)
+    for root in roots:
+        if not root or not os.path.isdir(root):
+            continue
+        for pat in pats:
+            paths += glob.glob(os.path.join(root, "**", pat), recursive=True)
     out = []
     for p in sorted(set(paths)):
         try:
@@ -123,6 +137,13 @@ def collect_video_frames():
     paths = []
     for pat in ["*.mp4", "*.webm", "*.mov"]:
         paths += glob.glob(os.path.join(HERE, "output", "**", pat), recursive=True)
+    # 手机投喂收件箱 + 系统上传目录 + 运行时投喂目录
+    roots = [INBOX, UPLOAD_DIR] + list(INGEST_DIRS)
+    for root in roots:
+        if not root or not os.path.isdir(root):
+            continue
+        for pat in ["*.mp4", "*.webm", "*.mov"]:
+            paths += glob.glob(os.path.join(root, "**", pat), recursive=True)
     for p in sorted(set(paths)):
         try:
             cap = cv2.VideoCapture(p)
@@ -156,6 +177,20 @@ def collect_text_labels():
         labels.add(g)
         labels.add(os.path.splitext(os.path.basename(p))[0])
     return sorted(labels)
+
+
+def phone_ingest_stat():
+    """统计手机投喂素材（来自 inbox/ 或 --ingest-dir 的真实素材），供审计。"""
+    imgs, vids = collect_images(), collect_video_frames()
+    roots = [os.path.abspath(INBOX), os.path.abspath(UPLOAD_DIR)] + [os.path.abspath(d) for d in INGEST_DIRS]
+    def _is_phone(p):
+        ap = os.path.abspath(p)
+        return any(ap.startswith(r) for r in roots if r)
+    pi = sum(1 for _, _, p in imgs if _is_phone(p))
+    pv = sum(1 for _, _, p in vids if _is_phone(p))
+    return {"inbox_dir": INBOX, "ingest_dirs": list(INGEST_DIRS),
+            "phone_images": pi, "phone_video_frames": pv,
+            "phone_total": pi + pv}
 
 
 # ==================== 多模态大脑模型 ====================
@@ -247,12 +282,15 @@ def train(epochs=EPOCHS):
                 "genres": GENRES, "latent": LATENT, "img_size": IMG_SIZE}, MODEL_PATH)
     params = sum(p.numel() for p in model.parameters())
     labels = collect_text_labels()
+    phone = phone_ingest_stat()
     report = {
         "model": "multimodal_brain v1.0", "built_at": _now(),
-        "corpus_source": ("本机真实图片(PIL读取)+本机真实视频(cv2抽帧)+本机素材语义标签；"
+        "corpus_source": ("本机真实图片(PIL读取)+本机真实视频(cv2抽帧)+本机素材语义标签"
+                          "+用户从手机分享的投喂素材(落 inbox/ 或 --ingest-dir)；"
                           "零外部数据集/零下载/零付费API/零积分/零网络请求"),
         "corpora": {"images": len(imgs), "video_frames": len(vids),
-                    "augmented_samples": len(samples), "text_labels": len(labels)},
+                    "augmented_samples": len(samples), "text_labels": len(labels),
+                    "phone_ingest": phone},
         "genres": GENRES, "params": params,
         "config": {"latent": LATENT, "img_size": IMG_SIZE, "batch": BATCH, "epochs": epochs},
         "device": "cpu", "cuda": torch.cuda.is_available(),
@@ -302,10 +340,12 @@ def infer(path):
 
 
 def stat():
+    phone = phone_ingest_stat()
     if not os.path.exists(REPORT_PATH):
-        return {"built": False}
+        return {"built": False, "phone_ingest_ready": phone}
     r = json.load(open(REPORT_PATH, encoding="utf-8"))
     r["built"] = True
+    r["phone_ingest_ready"] = phone
     return r
 
 
@@ -315,7 +355,15 @@ def main():
     ap.add_argument("--epochs", type=int, default=EPOCHS)
     ap.add_argument("--infer", metavar="PATH")
     ap.add_argument("--stat", action="store_true")
+    ap.add_argument("--ingest-dir", action="append", default=[],
+                    help="手机投喂素材目录（可多次）；不填则默认扫 inbox/")
+    ap.add_argument("--ingest-stat", action="store_true",
+                    help="只看手机投喂素材统计，不训练")
     a = ap.parse_args()
+    if a.ingest_dir:
+        INGEST_DIRS.extend([d for d in a.ingest_dir if os.path.isdir(d)])
+    if a.ingest_stat:
+        print(json.dumps(phone_ingest_stat(), ensure_ascii=False, indent=2)); return 0
     if a.train:
         print(json.dumps(train(a.epochs), ensure_ascii=False, indent=2)); return 0
     if a.infer:
