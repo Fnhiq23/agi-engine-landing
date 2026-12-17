@@ -43,6 +43,10 @@ OUT = os.path.join(HERE, "output", "local-text-gen")
 MODEL_PATH = os.path.join(OUT, "char_gpt.pt")
 VOCAB_PATH = os.path.join(OUT, "text_vocab.json")
 REPORT_PATH = os.path.join(OUT, "train_report.json")
+# 接通本机投喂语料权重（宪法 v4.2：对话+产出物本机投喂，零外部/零积分）：
+# feed_corpus.py 训练出的 fed 权重存在时优先加载，原模板权重保留作回退。
+FED_MODEL_PATH = os.path.join(OUT, "char_gpt_fed.pt")
+FED_VOCAB_PATH = os.path.join(OUT, "text_vocab_fed.json")
 SEED = 20261217
 
 # ---------- 超参（CPU 友好：约 30 万参数，数分钟训练）----------
@@ -296,17 +300,22 @@ def train(epochs=EPOCHS, lr=LR):
     return report
 
 
-def load_model():
+def load_model(prefer_fed=True):
+    """加载大脑文本层权重：本机投喂语料权重（fed）优先，模板权重回退。"""
     global EOS_ID
-    if not os.path.exists(MODEL_PATH) or not os.path.exists(VOCAB_PATH):
+    mpath, vpath = MODEL_PATH, VOCAB_PATH
+    if prefer_fed and os.path.exists(FED_MODEL_PATH) and os.path.exists(FED_VOCAB_PATH):
+        mpath, vpath = FED_MODEL_PATH, FED_VOCAB_PATH
+    if not os.path.exists(mpath) or not os.path.exists(vpath):
         return None, None, None
-    ckpt = torch.load(MODEL_PATH, map_location="cpu", weights_only=False)
-    vocab = json.load(open(VOCAB_PATH, encoding="utf-8"))
+    ckpt = torch.load(mpath, map_location="cpu", weights_only=False)
+    vocab = json.load(open(vpath, encoding="utf-8"))
     cfg = ckpt["config"]
     model = CharGPT(ckpt["vocab_size"], cfg["d"], cfg["layers"], cfg["heads"], cfg["ctx"])
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
     EOS_ID = vocab[ckpt["eos"]]
+    ckpt["_source"] = "fed(本机对话+产出物投喂)" if mpath == FED_MODEL_PATH else "template"
     return model, vocab, ckpt
 
 

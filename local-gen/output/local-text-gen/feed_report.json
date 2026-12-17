@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-17T14:42:09+08:00",
+  "device": "cpu",
+  "samples": 9263,
+  "epochs": 12,
+  "params": 221504,
+  "vocab_size": 1833,
+  "ctx": 64,
+  "final_loss": 4.2632,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 9.7911
+    },
+    {
+      "epoch": 7,
+      "loss": 4.5041
+    },
+    {
+      "epoch": 12,
+      "loss": 4.2672
+    }
+  ],
+  "corpus_source": "本机会话记录（11438 条 message 文本块，jsonl）+ /workspace 产出物（md/html/txt/pdf，本机 pdftotext），零外部数据集下载、零第三方付费模型/闭源 API、零积分消耗（宪法 v4.2 TI1/TI2）",
+  "harvest": {
+    "dialogue_segments": 16895,
+    "artifact_segments": 863,
+    "used_dialogue": 8400,
+    "used_artifact": 863
+  },
+  "note": "字符级 GPT-nano 学的是字符统计/文风分布，非知识库存储或检索，不能逐字复述对话、不保证事实正确；非 LLM/向量库/RAG。",
+  "fed_weight": "output/local-text-gen/char_gpt_fed.pt"
+}
