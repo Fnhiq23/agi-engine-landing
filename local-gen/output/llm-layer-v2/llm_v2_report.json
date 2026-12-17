@@ -1,0 +1,64 @@
+{
+  "llm_version": "v2.0",
+  "preset": "large",
+  "built_at": "2026-12-17T18:06:31+08:00",
+  "corpus_source": "本机会话记录（jsonl）+ /workspace 产出物，复用 feed_corpus 同源采集；Byte-BPE 词表由本机语料自学；零外部数据集/零付费API/零积分/零网络请求",
+  "corpus_segments": 6000,
+  "train_pairs": 10000,
+  "vocab_size": 4056,
+  "params": 12474880,
+  "config": {
+    "d_model": 320,
+    "layers": 8,
+    "heads": 8,
+    "ctx": 40,
+    "vocab_size": 4059,
+    "batch": 48
+  },
+  "device": "cpu",
+  "cuda": false,
+  "hardware": {
+    "cpu_count": 5,
+    "threads": 5,
+    "meminfo": {
+      "MemTotal": "8555852 kB",
+      "MemAvailable": "5170648 kB"
+    },
+    "torch": "2.15.0+cu132"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 6.9764,
+      "ppl": 1071.09
+    },
+    {
+      "epoch": 2,
+      "loss": 6.2501,
+      "ppl": 518.07
+    },
+    {
+      "epoch": 3,
+      "loss": 6.0556,
+      "ppl": 426.51
+    },
+    {
+      "epoch": 4,
+      "loss": 5.9131,
+      "ppl": 369.85
+    },
+    {
+      "epoch": 5,
+      "loss": 5.7918,
+      "ppl": 327.6
+    },
+    {
+      "epoch": 6,
+      "loss": 5.6599,
+      "ppl": 287.11
+    }
+  ],
+  "final_loss": 5.6599,
+  "final_ppl": 287.11,
+  "honesty": "本机规模化自回归LM(约千万级参数/ctx40/Byte-BPE)，非通用大模型/非GPT-4/非AGI；本机无GPU/5核CPU/8.2GB物理约束如实标注；学词元统计分布不保证事实正确；事实问答走memory_rag检索溯源，生成创作走上层TextGen(耗积分须授权)；规模提升语言建模容量但不产生理解/意识/事实正确跃迁；全程CPU零第三方工具零积分零网络"
+}

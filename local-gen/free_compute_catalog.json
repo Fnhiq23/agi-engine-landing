@@ -1,0 +1,64 @@
+{
+  "catalog_version": "1.0.0",
+  "researched_at": "2026-12-17",
+  "research_method": "本机联网检索公开官方文档/报道，结果固化为静态目录；连接器运行时零网络请求",
+  "honesty": "目录仅登记公开免费算力渠道的客观事实（配额/是否需账号/是否需上传数据），不构成对任意平台的背书或可达性承诺；额度与规则以各平台官方页面为准。",
+  "training_policy": {
+    "principle": "第零铁律核心资产不外泄 + TI2训练回路零外部模型调用",
+    "local_core_training": "本机CPU：可投喂本机会话/产出物核心语料（已实现，llm_layer_v2/feed_corpus）",
+    "external_core_training": "外部免费GPU：禁止上传本机会话/产出物核心语料训练——一律拒绝（A1第零铁律/TI2）",
+    "external_compute_allowed_use": "仅允许两类：(1)零数据外发的算力评估/基准脚本（不含核心语料）；(2)用户自有已脱敏/合成语料的自助实验，且须用户本人账号本人授权、与本项目核心资产隔离",
+    "never_upload": ["本机会话jsonl", "产出物原文", "memory_rag知识库", "内部文档/internal", "任何含核心技术机制的内容"]
+  },
+  "channels": [
+    {
+      "id": "kaggle", "name": "Kaggle Notebooks", "region": "海外", "gpu": "T4×2 / P100",
+      "quota": "GPU约30h/周 + TPU约20h/周", "session": "单次9-12h，Save Version可后台跑完",
+      "account_required": true, "data_upload_required": true, "cost": "0",
+      "core_corpus_training": "DENY", "source": "Kaggle 官方 Notebook 文档（2026-11 核实）"
+    },
+    {
+      "id": "colab", "name": "Google Colab", "region": "海外", "gpu": "T4 / 偶L4",
+      "quota": "动态不公布，单次≤12h", "session": "空闲30min回收，易断连",
+      "account_required": true, "data_upload_required": true, "cost": "0",
+      "core_corpus_training": "DENY", "source": "Colab FAQ（2026-12 核实）"
+    },
+    {
+      "id": "modelscope", "name": "魔搭 ModelScope Notebook", "region": "国内", "gpu": "A10 / V100",
+      "quota": "注册赠约100h免费GPU", "session": "按平台活动规则",
+      "account_required": true, "data_upload_required": true, "cost": "0",
+      "core_corpus_training": "DENY", "source": "公开报道（2026-11 核实，以平台页面为准）"
+    },
+    {
+      "id": "baidu-aistudio", "name": "百度 AI Studio", "region": "国内", "gpu": "V100 / A100",
+      "quota": "每日约12-48点算力", "session": "单次≤4-8h",
+      "account_required": true, "data_upload_required": true, "cost": "0",
+      "core_corpus_training": "DENY", "source": "AI Studio 官方（2026-11 核实）"
+    },
+    {
+      "id": "openi", "name": "启智 OpenI", "region": "国内", "gpu": "GPU/NPU（含A100）",
+      "quota": "积分制，任务运行得积分", "session": "任务式训练",
+      "account_required": true, "data_upload_required": true, "cost": "0（积分）",
+      "core_corpus_training": "DENY", "source": "OpenI 官方文档（2026-11 核实）"
+    },
+    {
+      "id": "hf-zerogpu", "name": "Hugging Face ZeroGPU", "region": "海外", "gpu": "RTX Pro 6000",
+      "quota": "每次推理约5min", "session": "Space Demo 推理，非训练",
+      "account_required": true, "data_upload_required": true, "cost": "0",
+      "core_corpus_training": "DENY", "source": "公开报道（2026-11 核实）"
+    },
+    {
+      "id": "ali-pai-dsw", "name": "阿里云 PAI-DSW", "region": "国内", "gpu": "V100 / A10",
+      "quota": "新用户赠额/试用", "session": "按实例",
+      "account_required": true, "data_upload_required": true, "cost": "0（试用）",
+      "core_corpus_training": "DENY", "source": "公开报道（2026-11 核实）"
+    },
+    {
+      "id": "local-cpu", "name": "本机 CPU", "region": "本机", "gpu": "无（cuda=False）",
+      "quota": "5核 CPU / 8.2GB 内存", "session": "不限（受本机资源）",
+      "account_required": false, "data_upload_required": false, "cost": "0",
+      "core_corpus_training": "ALLOW", "source": "本机探测（os.cpu_count / torch.cuda.is_available）"
+    }
+  ],
+  "conclusion": "唯一能对本项目核心语料做训练的是本机CPU通道；全部外部免费GPU均需上传数据到第三方，违反第零铁律与TI2，故 core_corpus_training=DENY。连接器据此设计为零外发：只探测本机、登记目录、给合规判定与脱敏方案，绝不自动上传核心资产。"
+}

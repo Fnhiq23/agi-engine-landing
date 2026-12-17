@@ -33,7 +33,10 @@ def _route(text):
 
 
 def ask(text, top_k=5, max_new=60):
-    """大脑统一问答：自动分流到 RAG 溯源或 LLM 续写，返回带能力标注的结果。"""
+    """大脑统一问答：自动分流到 RAG 溯源或 LLM 续写，返回带能力标注的结果。
+
+    创作型通道优先用规模化 LLM v2（llm_layer_v2），无 v2 权重则自动回退 v1。
+    """
     route = _route(text)
     result = {"query": text, "route": route, "brain": "local-gen unified"}
     if route == "rag":
@@ -42,18 +45,20 @@ def ask(text, top_k=5, max_new=60):
         result.update({"found": r["found"], "answer": r["answer"],
                        "evidence": r["evidence"], "honesty": r["honesty"]})
     else:
-        import llm_layer as ll
-        out, err = ll.generate(text, max_new=max_new)
+        import llm_layer_v2 as ll2
+        out, err, ver = ll2.generate(text, max_new=max_new)
         result.update({"found": err is None, "answer": out or "",
-                       "error": err,
-                       "honesty": ("LLM层token级自回归续写，词元统计非事实；"
-                                   "非通用大模型/非GPT-4；事实问题请用'为什么/是什么/根据'走溯源层")})
+                       "error": err, "llm_version": ver,
+                       "honesty": ("LLM层%s token级自回归续写，词元统计非事实；"
+                                   "本机规模化LM非通用大模型/非GPT-4/非AGI；"
+                                   "事实问题请用'为什么/是什么/根据'走溯源层" % (ver or "未训练"))})
     return result
 
 
 def status():
-    import memory_rag as mr, llm_layer as ll
-    return {"rag": mr.stat(), "llm": ll.stat()}
+    import memory_rag as mr, llm_layer as ll, llm_layer_v2 as ll2, compute_connector as cc
+    return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
+            "compute_connector": cc.stat()}
 
 
 def main():
@@ -63,9 +68,16 @@ def main():
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--max-new", type=int, default=60)
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--connector", action="store_true", help="显示算力连接器扫描与合规判定")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.connector:
+        import compute_connector as cc
+        r = cc.scan()
+        print(json.dumps({"local_compute": r["local_compute"],
+                          "summary": r["summary"]}, ensure_ascii=False, indent=2))
+        return 0
     if not a.text:
         ap.print_help(); return 0
     r = ask(a.text, a.top_k, a.max_new)
