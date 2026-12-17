@@ -1,0 +1,104 @@
+{
+  "model": "github_brain v1.0",
+  "built_at": "2026-12-17T19:20:23+08:00",
+  "preset": "small",
+  "corpus_source": "GitHub 连接器真实搜索返回的公开仓库元数据，由离线采集器落盘；本机训练脚本只读馆藏零联网；5类 56 项可逐条核验(full_name/url/stars)；零外部数据集下载/零付费API/零积分/零网络请求",
+  "corpora": {
+    "harvested": {
+      "papers": 10,
+      "code": 10,
+      "skills": 18,
+      "videos": 14,
+      "images": 4
+    },
+    "harvested_total": 56,
+    "targets": {
+      "papers": 10000,
+      "code": 10000,
+      "skills": 100000,
+      "videos": 1000,
+      "images": 100000
+    },
+    "seqs": 11,
+    "train_pairs": 1531,
+    "vocab_size": 283
+  },
+  "params": 1894656,
+  "config": {
+    "ctx": 32,
+    "d": 192,
+    "layers": 4,
+    "heads": 4,
+    "batch": 48,
+    "epochs": 12
+  },
+  "device": "cpu",
+  "cuda": false,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 4.2152,
+      "ppl": 67.71
+    },
+    {
+      "epoch": 2,
+      "loss": 3.6699,
+      "ppl": 39.25
+    },
+    {
+      "epoch": 3,
+      "loss": 3.4027,
+      "ppl": 30.05
+    },
+    {
+      "epoch": 4,
+      "loss": 3.1741,
+      "ppl": 23.9
+    },
+    {
+      "epoch": 5,
+      "loss": 2.99,
+      "ppl": 19.89
+    },
+    {
+      "epoch": 6,
+      "loss": 2.7461,
+      "ppl": 15.58
+    },
+    {
+      "epoch": 7,
+      "loss": 2.4876,
+      "ppl": 12.03
+    },
+    {
+      "epoch": 8,
+      "loss": 2.3316,
+      "ppl": 10.29
+    },
+    {
+      "epoch": 9,
+      "loss": 2.175,
+      "ppl": 8.8
+    },
+    {
+      "epoch": 10,
+      "loss": 1.92,
+      "ppl": 6.82
+    },
+    {
+      "epoch": 11,
+      "loss": 1.7539,
+      "ppl": 5.78
+    },
+    {
+      "epoch": 12,
+      "loss": 1.5978,
+      "ppl": 4.94
+    }
+  ],
+  "final": {
+    "loss": 1.5978,
+    "ppl": 4.94
+  },
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 56 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
+}
