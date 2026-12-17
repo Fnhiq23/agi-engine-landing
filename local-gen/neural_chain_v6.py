@@ -82,6 +82,14 @@ QUALITIES = ["none", "hd", "4k", "8k"]
 QUALITY_ZH = {"高清": "hd", "超清": "4k", "4k": "4k", "8k": "8k"}
 COUNT_CLASSES = [1, 2, 3, 4, 5, 6]
 SECONDS_CLASSES = [5, 10, 15]
+# 文本创作的两个新维度：题材(genre) + 长度(length)，均由独立神经头输出
+GENRES = ["none", "article", "poem", "story", "copy", "email", "summary"]
+GENRE_ZH = {"文章": "article", "诗": "poem", "诗歌": "poem", "故事": "story",
+            "小说": "story", "文案": "copy", "邮件": "email", "信": "email",
+            "总结": "summary", "摘要": "summary", "报告": "summary"}
+TEXT_LENGTHS = ["none", "short", "medium", "long"]  # 文本长度档：短/中/长
+TEXT_LENGTH_ZH = {"短": "short", "简短": "short", "精炼": "short",
+                  "长": "long", "详细": "long", "深入": "long", "长篇": "long"}
 ENGINES = ["ImageGen", "VideoGen", "TextGen", "LocalProgrammatic"]
 CHANNELS = ["engine", "local"]
 LENGTH_CLASSES = list(range(1, 13))  # 主体长度 1..12
@@ -101,6 +109,9 @@ END_VOCAB = ["no text", "no text, clean composition", "no text, centered",
 STYLE_ZH_OUT = {en: next((zh for zh, v in STYLE_ZH.items() if v == en), None) for en in STYLES}
 STYLE_ZH_OUT["none"] = None
 QUALITY_OUT = {"none": None, "hd": "hd", "4k": "4k", "8k": "8k"}
+GENRE_ZH_OUT = {en: next((zh for zh, v in GENRE_ZH.items() if v == en), en) for en in GENRES}
+GENRE_ZH_OUT["none"] = None
+TEXT_LEN_ZH_OUT = {"none": None, "short": "short", "medium": "medium", "long": "long"}
 CHANNEL_NEED_ENGINE = {"engine": True, "local": False}
 
 PAD, UNK = 0, 1
@@ -108,6 +119,7 @@ MAX_LEN = 48
 D_MODEL, NHEAD, NLAYERS, FF = 64, 4, 2, 128
 LAYER_NAMES = ["TokenStream", "ContextEncoder", "MaskedPool", "IntentNet", "StyleNet",
                "SubjectPointer", "CharCleanNet", "QualityNet", "CountNet", "SecondsNet",
+               "GenreNet", "TextLengthNet",
                "SlotFusion", "PromptTokenNet", "ChannelNet", "EngineRouter"]
 
 
@@ -233,6 +245,28 @@ class SecondsNet(nn.Module):
         return self.net(p)
 
 
+class GenreNet(nn.Module):
+    """文本题材分类头（文章/诗/故事/文案/邮件/总结）——非文本样本输出 none。"""
+
+    def __init__(self, d, n):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, n))
+
+    def forward(self, p):
+        return self.net(p)
+
+
+class TextLengthNet(nn.Module):
+    """文本长度档分类头（短/中/长）——非文本样本输出 none。"""
+
+    def __init__(self, d, n):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, n))
+
+    def forward(self, p):
+        return self.net(p)
+
+
 class SlotFusion(nn.Module):
     def __init__(self, d=D_MODEL):
         super().__init__()
@@ -241,12 +275,15 @@ class SlotFusion(nn.Module):
         self.e_quality = nn.Embedding(len(QUALITIES), d)
         self.e_count = nn.Embedding(len(COUNT_CLASSES), d)
         self.e_seconds = nn.Embedding(len(SECONDS_CLASSES), d)
-        self.fc = nn.Sequential(nn.Linear(d * 5, d * 2), nn.GELU(), nn.Linear(d * 2, d))
+        self.e_genre = nn.Embedding(len(GENRES), d)
+        self.e_length = nn.Embedding(len(TEXT_LENGTHS), d)
+        self.fc = nn.Sequential(nn.Linear(d * 7, d * 2), nn.GELU(), nn.Linear(d * 2, d))
 
-    def forward(self, pi, ps, pq, pc, pt):
+    def forward(self, pi, ps, pq, pc, pt, pg, pl):
         vecs = [pi @ self.e_intent.weight, ps @ self.e_style.weight,
                 pq @ self.e_quality.weight, pc @ self.e_count.weight,
-                pt @ self.e_seconds.weight]
+                pt @ self.e_seconds.weight, pg @ self.e_genre.weight,
+                pl @ self.e_length.weight]
         return self.fc(torch.cat(vecs, -1))
 
 
@@ -299,6 +336,8 @@ class NeuralChainV6(nn.Module):
         self.quality_net = QualityNet(d, len(QUALITIES))
         self.count_net = CountNet(d, len(COUNT_CLASSES))
         self.seconds_net = SecondsNet(d, len(SECONDS_CLASSES))
+        self.genre_net = GenreNet(d, len(GENRES))
+        self.text_length_net = TextLengthNet(d, len(TEXT_LENGTHS))
         self.slot_fusion = SlotFusion(d)
         self.prompt_token = PromptTokenNet(d)
         self.channel_net = ChannelNet(d)
@@ -316,14 +355,17 @@ class NeuralChainV6(nn.Module):
         sub_start, sub_len = self.subject_pointer(h)
         char_keep = self.char_clean(h)
         lq, lc, lt = self.quality_net(p), self.count_net(p), self.seconds_net(p)
+        lg, ll = self.genre_net(p), self.text_length_net(p)
         if collect_trace:
             t["IntentNet"], t["StyleNet"] = list(li.shape), list(ls.shape)
             t["SubjectPointer"] = "start%s + len%s" % (list(sub_start.shape), list(sub_len.shape))
             t["CharCleanNet"] = list(char_keep.shape)
             t["QualityNet"], t["CountNet"], t["SecondsNet"] = list(lq.shape), list(lc.shape), list(lt.shape)
+            t["GenreNet"], t["TextLengthNet"] = list(lg.shape), list(ll.shape)
         pi, ps = F.softmax(li, -1), F.softmax(ls, -1)
         pq, pc, pt = F.softmax(lq, -1), F.softmax(lc, -1), F.softmax(lt, -1)
-        cond = self.slot_fusion(pi, ps, pq, pc, pt)
+        pg, pl = F.softmax(lg, -1), F.softmax(ll, -1)
+        cond = self.slot_fusion(pi, ps, pq, pc, pt, pg, pl)
         if collect_trace: t["SlotFusion"] = list(cond.shape)
         p_style, p_detail, p_end = self.prompt_token(cond)
         lchannel, lengine = self.channel_net(cond), self.engine_router(cond)
@@ -333,6 +375,7 @@ class NeuralChainV6(nn.Module):
             t["ChannelNet"], t["EngineRouter"] = list(lchannel.shape), list(lengine.shape)
         return {"intent": li, "style": ls, "sub_start": sub_start, "sub_len": sub_len,
                 "char_keep": char_keep, "quality": lq, "count": lc, "seconds": lt,
+                "genre": lg, "text_len": ll,
                 "p_style": p_style, "p_detail": p_detail, "p_end": p_end,
                 "channel": lchannel, "engine": lengine, "trace": t}
 
@@ -362,11 +405,13 @@ def synth_corpus():
     subjects = ["猫", "城市", "数据流", "神经网络", "风景", "机器人", "芯片", "星系", "花朵", "山脉"]
     styles = list(STYLE_ZH.items())
 
-    def add(text, intent, style, quality, count, seconds, engine, subject, end=None):
+    def add(text, intent, style, quality, count, seconds, engine, subject, end=None,
+            genre="none", text_len="none"):
         data.append({"text": text, "intent": INTENTS.index(intent), "style": STYLES.index(style),
                      "quality": QUALITIES.index(quality), "count": COUNT_CLASSES.index(count),
                      "seconds": SECONDS_CLASSES.index(seconds), "engine": ENGINES.index(engine),
                      "channel": CHANNELS.index("local" if engine == "LocalProgrammatic" else "engine"),
+                     "genre": GENRES.index(genre), "text_len": TEXT_LENGTHS.index(text_len),
                      "subject": subject,
                      "end": end})  # end=None 时 train() 按 count 计算；文本创作传 3
 
@@ -401,19 +446,38 @@ def synth_corpus():
                      "给我一个{kw}", "输出{kw}", "做成{kw}格式", "{kw}数据表"]:
             add(tmpl.format(kw=kw), "files", "none", "none", 4, 10, "LocalProgrammatic", kw)
     # ---- 文本创作（图/文/视频全覆盖）：text 意图 + TextGen 引擎 + 文本风格 ----
+    # v6.2 新增两个正交维度：题材 genre（由模板定）+ 长度 text_len（由线索词定）
     text_subjects = subjects + ["秋天", "青春", "职场", "旅行", "科技", "生活", "童年", "梦想"]
     text_styles = [("幽默", "humor"), ("诙谐", "humor"), ("正式", "formal"), ("严谨", "formal"),
                    ("文艺", "literary"), ("诗意", "literary"), ("简洁", "concise"), ("精炼", "concise")]
-    text_templates = ["写一篇{zh}风格关于{subj}的文章", "写一首{zh}风格关于{subj}的诗",
-                      "写一段{subj}的{zh}文案", "帮我写{subj}的故事，{zh}一点",
-                      "撰写一封关于{subj}的{zh}邮件", "{zh}地描述{subj}"]
+    # (模板, 题材) —— 题材由模板决定，与风格/长度正交
+    text_templates = [
+        ("写一篇{zh}风格关于{subj}的文章", "article"),
+        ("写一首{zh}风格关于{subj}的诗", "poem"),
+        ("写一段{subj}的{zh}文案", "copy"),
+        ("帮我写{subj}的故事，{zh}一点", "story"),
+        ("撰写一封关于{subj}的{zh}邮件", "email"),
+        ("总结{subj}，{zh}地概括一下", "summary"),
+        ("{zh}地描述{subj}", "article"),
+    ]
+    # 长度线索词（后缀）：短/中/长
+    text_len_markers = [("，简短一点", "short"), ("", "medium"), ("，详细一点", "long")]
     for subj in text_subjects:
         for zh, en in text_styles:
-            for tmpl in text_templates:
-                add(tmpl.format(zh=zh, subj=subj), "text", en, "none", 4, 10, "TextGen", subj, end=3)
-        for tmpl in ["写一篇关于{subj}的文章", "写{subj}的故事", "给{subj}写首诗",
-                     "生成{subj}的文案", "{subj}短文"]:
-            add(tmpl.format(subj=subj), "text", "none", "none", 4, 10, "TextGen", subj, end=3)
+            for tmpl, genre in text_templates:
+                for marker, tlen in text_len_markers:
+                    add(tmpl.format(zh=zh, subj=subj) + marker,
+                        "text", en, "none", 4, 10, "TextGen", subj,
+                        end=3, genre=genre, text_len=tlen)
+    # 无风格文本样本（style=none）
+    plain_templates = [("写一篇关于{subj}的文章", "article"), ("给{subj}写首诗", "poem"),
+                       ("生成{subj}的文案", "copy"), ("写{subj}的故事", "story"),
+                       ("写一封关于{subj}的邮件", "email"), ("总结{subj}", "summary")]
+    for subj in text_subjects:
+        for tmpl, genre in plain_templates:
+            for marker, tlen in text_len_markers:
+                add(tmpl.format(subj=subj) + marker, "text", "none", "none", 4, 10,
+                    "TextGen", subj, end=3, genre=genre, text_len=tlen)
     random.Random(SEED).shuffle(data)
     return data
 
@@ -452,8 +516,9 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
     SL = torch.tensor([t[2] for t in spans], dtype=torch.long)
     CK = torch.tensor([t[3] for t in spans], dtype=torch.long)
     cols = lambda k: torch.tensor([d[k] for d in data], dtype=torch.long)
-    Yi, Ys, Yq, Yc, Yt, Ye, Ych = (cols(k) for k in
-                                   ("intent", "style", "quality", "count", "seconds", "engine", "channel"))
+    Yi, Ys, Yq, Yc, Yt, Ye, Ych, Yg, Yl = (cols(k) for k in
+                                   ("intent", "style", "quality", "count", "seconds", "engine",
+                                    "channel", "genre", "text_len"))
     # prompt token 训练标签（蒸馏：造标签用规则，推理时纯神经）
     Ystyle_desc = Ys  # 词表与 STYLES 一一对应
     Ydetail = torch.tensor([1 if d["quality"] != "none" else 0 for d in data], dtype=torch.long)
@@ -461,8 +526,8 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
         d["end"] if d.get("end") is not None
         else (2 if d["count"] >= 4 else (1 if d["count"] >= 2 else 0))
         for d in data], dtype=torch.long)
-    tensors = (X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Ystyle_desc, Ydetail, Yend)
-    X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Ystyle_desc, Ydetail, Yend = (t.to(device) for t in tensors)
+    tensors = (X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Yg, Yl, Ystyle_desc, Ydetail, Yend)
+    X, M, SS, SL, CK, Yi, Ys, Yq, Yc, Yt, Ye, Ych, Yg, Yl, Ystyle_desc, Ydetail, Yend = (t.to(device) for t in tensors)
 
     torch.manual_seed(SEED)
     model = NeuralChainV6(len(vocab)).to(device)
@@ -470,7 +535,7 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     n, batch = len(data), 32
     history = []
-    keys = ["intent", "style", "quality", "count", "seconds", "engine", "channel"]
+    keys = ["intent", "style", "quality", "count", "seconds", "engine", "channel", "genre", "text_len"]
     model.train()
     for ep in range(epochs):
         perm = torch.randperm(n, device=device)
@@ -484,6 +549,7 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
                 + F.cross_entropy(o["quality"], Yq[idx]) + F.cross_entropy(o["count"], Yc[idx])
                 + F.cross_entropy(o["seconds"], Yt[idx]) + F.cross_entropy(o["engine"], Ye[idx])
                 + F.cross_entropy(o["channel"], Ych[idx])
+                + F.cross_entropy(o["genre"], Yg[idx]) + F.cross_entropy(o["text_len"], Yl[idx])
                 + F.cross_entropy(o["sub_start"], SS[idx]) + F.cross_entropy(o["sub_len"], SL[idx])
                 + F.cross_entropy(o["char_keep"].view(-1, 2), CK[idx].view(-1), ignore_index=-100)
                 + F.cross_entropy(o["p_style"], Ystyle_desc[idx])
@@ -494,7 +560,8 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
             opt.step()
             tot += loss.item() * len(idx)
             for k, yk in [("intent", Yi), ("style", Ys), ("quality", Yq), ("count", Yc),
-                          ("seconds", Yt), ("engine", Ye), ("channel", Ych)]:
+                          ("seconds", Yt), ("engine", Ye), ("channel", Ych),
+                          ("genre", Yg), ("text_len", Yl)]:
                 correct[k] += (o[k].argmax(1) == yk[idx]).sum().item()
             correct["subject"] += ((o["sub_start"].argmax(1) == SS[idx]) &
                                    (o["sub_len"].argmax(1) == SL[idx])).sum().item()
@@ -520,7 +587,8 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
         o = model(X, M)
         final = {}
         for k, y in [("intent", Yi), ("style", Ys), ("quality", Yq), ("count", Yc),
-                     ("seconds", Yt), ("engine", Ye), ("channel", Ych)]:
+                     ("seconds", Yt), ("engine", Ye), ("channel", Ych),
+                     ("genre", Yg), ("text_len", Yl)]:
             final[k + "_acc"] = round((o[k].argmax(1) == y).float().mean().item(), 4)
         final["subject_acc"] = round(((o["sub_start"].argmax(1) == SS) &
                                       (o["sub_len"].argmax(1) == SL)).float().mean().item(), 4)
@@ -588,6 +656,8 @@ def predict(text, prefer_gpu=True, with_trace=False):
     engine = ENGINES[int(out["engine"].argmax(1)[0])]
     channel = CHANNELS[int(out["channel"].argmax(1)[0])]
     need_engine = CHANNEL_NEED_ENGINE[channel]
+    genre = GENRES[int(out["genre"].argmax(1)[0])]
+    text_len = TEXT_LENGTHS[int(out["text_len"].argmax(1)[0])]
     subject = _decode_subject(out, text)
     style_desc = STYLE_DESC_VOCAB[int(out["p_style"].argmax(1)[0])]
     detail = DETAIL_VOCAB[int(out["p_detail"].argmax(1)[0])]
@@ -603,6 +673,9 @@ def predict(text, prefer_gpu=True, with_trace=False):
         "channel_conf": round(float(F.softmax(out["channel"], -1).max()), 4),
         "quality": quality, "count": count, "seconds": seconds,
         "engine": engine, "channel": channel, "need_engine": need_engine,
+        "genre": genre, "genre_zh": GENRE_ZH_OUT[genre], "text_length": text_len,
+        "genre_conf": round(float(F.softmax(out["genre"], -1).max()), 4),
+        "text_len_conf": round(float(F.softmax(out["text_len"], -1).max()), 4),
         "prompt_tokens": [subject, style_desc, detail, end],
         "prompt": prompt,
         "source": "neural_chain_v6", "device": hw["device"], "at": _now(),
@@ -625,9 +698,10 @@ def submit_job(cog, count=None, size=None):
         params = {
             "prompt": cog["prompt"],
             "task_type": "text_creation",
-            "genre": cog.get("style_zh") or "general",
-            "tone": cog["style"],
-            "length_hint": "detailed" if "ultra detailed" in cog["prompt"] else "standard",
+            "genre": cog["genre"],  # 神经题材头：article/poem/story/copy/email/summary
+            "genre_zh": cog.get("genre_zh"),
+            "tone": cog["style"],  # 神经风格头：humor/formal/literary/concise
+            "length": cog["text_length"],  # 神经长度头：short/medium/long
         }
         executor = "上层 Agent 文本模型工具（TextGen）"
     else:

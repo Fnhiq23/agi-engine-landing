@@ -1,4 +1,4 @@
-# 多模态生成器 · 对话 × 生成协同（v6.1 图/文/视频全覆盖）
+# 多模态生成器 · 对话 × 生成协同（v6.2 文本题材/长度维度 + 前端接入）
 
 > v1：纯本地程序化通道（零外部算力/模型/网络）
 > v2：双通道（local 程序化 / semantic 产出 spec）
@@ -6,9 +6,10 @@
 > v4（`nn_brain.py`）：真实 PyTorch Transformer 神经网络替代规则认知层 + GPU 直调适配层 + 权重落盘
 > v5（`neural_chain.py`）：全神经网络链——12 层 `nn.Module`，主体/槽位/引擎路由神经化
 > v6（`neural_chain_v6.py`）：全神经化——14 层，把 v5 推理后处理残留的正则/阈值/if-else 也全部改成神经头，推理路径认知决策零规则
-> v6.1（本次）：**图/文/视频全覆盖**——新增 `text` 意图与 `TextGen` 引擎 + 4 类文本风格，本机 CPU 端到端重训，三类真语义统一由大脑神经链认知路由
+> v6.1：图/文/视频全覆盖——新增 `text` 意图与 `TextGen` 引擎 + 4 类文本风格，本机 CPU 端到端重训
+> v6.2（本次）：**文本题材/长度维度 + 前端接入**——新增 `GenreNet`（文章/诗/故事/文案/邮件/总结）与 `TextLengthNet`（短/中/长）两个神经头（16 层），`device-cognition.html` 前端同步图/文/视频+题材长度解析
 
-## v6.1 图/文/视频全覆盖（最新）
+## v6.2 文本题材/长度维度 + 前端接入（最新）
 
 本机算力（2026-12-17 实测）：**无 GPU（cuda=False）、5 核 AMD EPYC 9754、8.2GB 内存**，
 torch 2.15 CPU 端到端训练；GPU 适配层在有 CUDA/MPS 时自动直调。大脑现在覆盖三类真语义：
@@ -22,6 +23,18 @@ torch 2.15 CPU 端到端训练；GPU 适配层在有 CUDA/MPS 时自动直调。
 
 文本创作新增 4 类神经风格：`humor` 幽默 / `formal` 正式 / `literary` 文艺 / `concise` 简洁；
 `END_VOCAB` 增加文本专用结尾 token（`well-structured and complete`），由 PromptTokenNet 神经输出。
+
+**v6.2 新增两个正交维度**（均由独立 `nn.Module` 头输出，推理 argmax + 查表零规则）：
+
+| 维度 | 神经头 | 类别 |
+|---|---|---|
+| 题材 genre | `GenreNet` | `none/article/poem/story/copy/email/summary`（文章/诗/故事/文案/邮件/总结） |
+| 长度 length | `TextLengthNet` | `none/short/medium/long`（短/中/长） |
+
+`submit_job` 的 TextGen 参数现由神经头直出：`genre`（题材）+ `tone`（风格）+ `length`（长度档），
+不再用风格冒充题材、也不再靠 prompt 字符串猜长度。
+前端 `device-cognition.html` 已同步：纯本地规则解析（零网络），图/文/视频三类 + 题材/长度字段与神经链认知表示兼容；
+诚实边界明示「前端规则解析器 ≠ 后端全神经链，两条独立实现、字段兼容」。
 
 ## v6 全神经化（基座）
 
@@ -51,8 +64,8 @@ NeuralChainV6（14 层 nn.Module）
 | `channel` if-else | ChannelNet 神经分类头 |
 | `quality=="none"` / fallback | dict 查表（detokenize） |
 
-- **端到端联合训练（本机 CPU，13 分钟）**：5450 样本（图 3690 / 文 954 / 视频 750 / 文件 56）/ 80 epoch / 157194 参数，权重落盘 `neural-chain-v6/neural_chain_v6.pt`。10 个神经头 eval 实测 9 头 1.0 + 字符清洗 0.9999（见 `output/neural-chain-v6/train_report.json`）。类别从 v6 的 3 意图/3 引擎扩展到 4 意图/4 引擎，输出头维度随类别自动扩展。
-- **全量端到端验证**：5450 样本 `predict()` 实测——意图 1.0、引擎 1.0、主体抽取 0.9998（5449/5450，仅 1 例「芯片」截为「芯」）。三模态对话入口实测：文本「写一篇幽默风格关于猫的文章」→ intent=text/TextGen/主体「猫」；视频「做一个10秒全息数据流光视频」→ VideoGen/10秒；图「画一只水墨风格的猫」→ ImageGen/主体「猫」，均正确。
+- **端到端联合训练（本机 CPU，约 19 分钟）**：7844 样本（图 3690 / 文 3348 / 视频 750 / 文件 56）/ 80 epoch / 183765 参数，权重落盘 `neural-chain-v6/neural_chain_v6.pt`。11 个神经头 eval 实测**全部 1.0**（意图/风格/质量/数量/时长/引擎/通道/题材/长度/主体/字符清洗 + prompt 全 1.0，见 `output/neural-chain-v6/train_report.json`）。16 层含新增 GenreNet/TextLengthNet。
+- **全量端到端验证**：7844 样本批量实测——意图 1.0、引擎 1.0、题材 1.0、长度 1.0、主体抽取 1.0（7844/7844，五头全满）。三模态对话入口实测：文本「写一篇幽默风格关于猫的文章，简短一点」→ intent=text/TextGen/genre=article/length=short/主体「猫」；「写一首文艺风格关于青春的诗，详细一点」→ genre=poem/length=long；视频「做一个10秒全息数据流光视频」→ VideoGen/10秒；图「画一只水墨风格的猫」→ ImageGen/主体「猫」，均正确。前端 `device-cognition.html` Node 解析实测五类均正确（图/文/视频/文件 + 题材长度）。
 - **train/eval 一致性修复**：`ContextEncoder` 不传 `src_key_padding_mask`——PyTorch 2.x 在 eval + bool padding mask 时启用 nested-tensor 原型路径，令 padding 位置表示与 train 不一致，曾使依赖 `h.mean(1)` 的 sub_len 头 train=1.0/eval=0.27。统一走无 mask 路径（padding 靠 PAD 嵌入 + `MaskedPool` 在池化阶段排除）后 train/eval 行为一致，消除虚高假象，history 与 final 均为真实评测。
 - **静态规则审计** `--audit`：推理路径 `re_calls=0`；仅 `_decode_subject` 的执行神经 keep 解码掩码含 if/比较，认知决策 0 规则。
 - **逐层可核验** `--trace`：14 层全部输出真实张量形状。

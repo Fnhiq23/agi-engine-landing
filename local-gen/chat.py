@@ -157,9 +157,12 @@ def run_engine(text, force_local=False):
             else ("v5 全神经链" if _src == "neural_chain_v5" else "v4"))
     _fallback = {"video": "VideoGen", "text": "TextGen", "images": "ImageGen"}.get(cog["intent"], "ImageGen")
     _engine = cog.get("engine") or _fallback
-    print("[大脑模型 %s] 认知：意图=%s(%.0f%%) 风格=%s 引擎=%s 主体=%s"
+    _extra = ""
+    if cog["intent"] == "text" and cog.get("genre") and cog["genre"] != "none":
+        _extra = " 题材=%s 长度=%s" % (cog.get("genre_zh") or cog["genre"], cog.get("text_length"))
+    print("[大脑模型 %s] 认知：意图=%s(%.0f%%) 风格=%s 引擎=%s 主体=%s%s"
           % (_tag, cog["intent"], cog["intent_conf"] * 100, cog["style"],
-             _engine, cog["subject"]))
+             _engine, cog["subject"], _extra))
     print("  prompt: " + cog["prompt"])
     print("[对话层] 真语义通道：提交 %s job（上层 Agent 执行，耗积分、须授权）" % _engine)
     path, job = submit(cog, count_in(text))

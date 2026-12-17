@@ -115,20 +115,21 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
   <header>
     <span class="kicker">Device Cognition Layer</span>
     <h1>设备<span>本地认知层</span></h1>
-    <p class="sub">在你的浏览器里把中文语义解析成结构化生图 job 描述 · 零外部依赖 · 可离线使用</p>
+    <p class="sub">在你的浏览器里把中文语义解析成图 / 文 / 视频结构化 job 描述 · 零外部依赖 · 可离线使用</p>
   </header>
 
   <section class="boundary">
     <b>诚实边界</b>
-    <p>本页只做<span class="tag">语义解析</span>：纯前端规则在你的设备本地运行，把需求整理成结构化 job 描述。输入内容不会被上传、不会被保存、不会离开这台设备；页面不发起任何外部请求，也不依赖任何外部脚本。真正的图片 / 视频生成由上层模型工具执行，会消耗积分；生图不在本机进行，本页不占用设备算力、不在本机运行生成模型。</p>
+    <p>本页只做<span class="tag">语义解析</span>：纯前端规则在你的设备本地运行，把需求整理成结构化 job 描述（意图 / 风格 / 主体 / 题材 / 长度 / 引擎）。输入内容不会被上传、不会被保存、不会离开这台设备；页面不发起任何外部请求，也不依赖任何外部脚本。这里用的是<span class="tag">本地规则解析器</span>，与后端 `neural_chain_v6.py` 的全神经链是两条独立实现（字段兼容，非同一模型）。真正的图片 / 文本 / 视频生成由上层模型工具执行，会消耗积分；不在本机进行，本页不占用设备算力、不在本机运行生成模型。</p>
   </section>
 
   <section class="card">
     <label class="label" for="need">用中文描述你的需求</label>
-    <textarea id="need" placeholder="例如：画一只赛博朋克风格的猫，霓虹逆光，高清"></textarea>
+    <textarea id="need" placeholder="例如：画一只赛博朋克风格的猫，高清 / 写一篇幽默风格关于猫的文章，简短一点 / 做一个10秒全息数据流光视频"></textarea>
     <div class="examples" id="examples">
       <button class="chip" data-text="画一只赛博朋克风格的猫，霓虹逆光，高清">赛博朋克猫 · 图片</button>
-      <button class="chip" data-text="做一个10秒数据流动画">10秒数据流 · 视频</button>
+      <button class="chip" data-text="写一篇幽默风格关于猫的文章，简短一点">幽默短文 · 文本</button>
+      <button class="chip" data-text="做一个10秒全息数据流光视频">数据流光 · 视频</button>
       <button class="chip" data-text="导出csv报告文件">csv 报告 · 文件</button>
     </div>
     <div class="row">
@@ -143,7 +144,7 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
       <code id="promptText"></code>
     </div>
     <div class="json-head">
-      <span>结构化 job spec（与 nn_brain.py 认知表示兼容）</span>
+      <span>结构化 job spec（图/文/视频，字段与 neural_chain_v6 认知表示兼容）</span>
       <button class="btn btn-ghost" id="copyBtn">复制 job</button>
     </div>
     <pre id="jsonOut"></pre>
@@ -159,14 +160,27 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
   var STYLE_MAP = [
     ["赛博朋克","cyberpunk"], ["霓虹","cyberpunk"], ["科幻","sci-fi"],
     ["水墨","ink"], ["油画","oil"], ["像素","pixel"], ["极简","minimal"],
-    ["全息","holographic"], ["分形","fractal"], ["写实","realistic"], ["水彩","watercolor"]
+    ["全息","holographic"], ["分形","fractal"], ["写实","realistic"], ["水彩","watercolor"],
+    ["幽默","humor"], ["诙谐","humor"], ["正式","formal"], ["严谨","formal"],
+    ["文艺","literary"], ["诗意","literary"], ["简洁","concise"], ["精炼","concise"]
   ];
+  // 文本题材：由措辞关键词判定，与后端 neural_chain_v6 的 GENRES 对齐
+  var GENRE_MAP = [
+    ["文章","article"], ["随笔","article"], ["短文","article"],
+    ["诗","poem"], ["诗歌","poem"],
+    ["故事","story"], ["小说","story"],
+    ["文案","copy"], ["邮件","email"], ["信","email"], ["总结","summary"], ["摘要","summary"]
+  ];
+  var GENRE_ZH = {article:"文章", poem:"诗", story:"故事", copy:"文案", email:"邮件", summary:"总结"};
   var CN_NUM = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
   var STOP_RE = new RegExp(
-    "生成|做|画|来|请|帮我|一个|一张|视频|图片|图像|图|文件|报告|高清|超清|4k|8k|uhd|hd|" +
+    "生成|做|画|写|撰写|来|请|帮我|导出|输出|一个|一张|一篇|一首|一段|一封|视频|图片|图像|图|文件|报告|高清|超清|4k|8k|uhd|hd|" +
     "赛博朋克|写实|水墨|油画|像素|极简|全息|科幻|分形|抽象|水彩|霓虹|超现实|" +
+    "幽默|诙谐|正式|严谨|文艺|诗意|简洁|精炼|" +
+    "文章|诗|诗歌|故事|小说|文案|邮件|总结|摘要|随笔|短文|" +
+    "简短一点|详细一点|短一点|长一点|简短|详细|短篇|长篇|" +
     "特写|全景|对称|俯瞰|居中|黄金分割|浅景深|逆光|体积光|电影光|柔光|黄金时刻|" +
-    "静谧|磅礴|神秘|温暖|冷峻|风格|一只|一个|[一二三四五六七八九十]只|[一二三四五六七八九十]个|的|" +
+    "静谧|磅礴|神秘|温暖|冷峻|风格|一只|一个|[一二三四五六七八九十]只|[一二三四五六七八九十]个|的|关于|" +
     "\\d+\\s*张|[一二三四五六七八九十]\\s*张|\\d+\\s*秒","gi");
   var PUNC_RE = /[，。！？、,!?；;：:（）()【】\[\]"'“”]+/g;
 
@@ -178,9 +192,24 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
 
   function detectIntent(t){
     if(/文件|报告|csv|json|pdf/i.test(t)) return "files";
+    // 文本创作优先于"图"：写文章/诗/故事/文案/邮件/总结等
+    if(/写|文章|诗|故事|小说|文案|邮件|总结|摘要|随笔|短文/.test(t)) return "text";
     if(/视频|动画|短片|\d+\s*秒/.test(t)) return "video";
     if(/图|图片|画|生图|海报|插画/.test(t)) return "images";
     return "images";
+  }
+
+  function detectGenre(t){
+    for(var i=0;i<GENRE_MAP.length;i++){
+      if(t.indexOf(GENRE_MAP[i][0]) >= 0) return GENRE_MAP[i][1];
+    }
+    return "article";  // 文本默认题材
+  }
+
+  function detectTextLength(t){
+    if(/长篇|详细一点|详细|深入|长一点/.test(t)) return "long";
+    if(/简短一点|简短|短篇|短一点|精炼/.test(t)) return "short";
+    return "medium";
   }
 
   function detectStyle(t){
@@ -205,23 +234,41 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
     text = (text || "").trim();
     var intent = detectIntent(text);
     var s = detectStyle(text);
-    var style = s.en.length ? s.en.join(", ") : "cinematic holographic";
+    var isText = intent === "text";
+    var style = s.en.length ? s.en.join(", ")
+              : (isText ? "formal and professional" : "cinematic holographic");
 
     var subject = text.replace(STOP_RE," ").replace(PUNC_RE," ").replace(/\s+/g," ").trim();
-    if(!subject) subject = "abstract neural network";
+    if(!subject) subject = isText ? "general topic" : "abstract neural network";
 
     var q = text.match(/高清|超清|4k|8k|high|hd|精细/i);
     var quality = q ? q[0] : null;
     var count = numAfter(/(\d+)\s*张|([一二三四五六七八九十])\s*张/, text);
     var seconds = numAfter(/(\d+)\s*秒|([一二三四五六七八九十])\s*秒/, text);
 
-    var prompt = [subject, style, "ultra detailed, no text"].join(", ");
+    var genre, textLength, engine, prompt, extra = {};
+    if(isText){
+      genre = detectGenre(text);
+      textLength = detectTextLength(text);
+      engine = "TextGen";
+      prompt = [subject, style, genre, textLength + " length", "well-structured and complete"].join(", ");
+      extra.genre = genre;
+      extra.genre_zh = GENRE_ZH[genre];
+      extra.text_length = textLength;
+    }else{
+      engine = intent === "files" ? "LocalProgrammatic"
+             : (intent === "video" ? "VideoGen" : "ImageGen");
+      prompt = [subject, style, "ultra detailed, no text"].join(", ");
+      extra.genre = "none";
+      extra.text_length = "none";
+    }
     var ts = nowCN();
 
     return {
       intent: intent,
       subject: subject,
       style: style,
+      engine: engine,
       quality: quality,
       count: count,
       seconds: seconds,
@@ -229,7 +276,10 @@ footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
       channel: intent === "files" ? "local" : "engine",
       timestamp: ts,
       at: ts,
-      style_zh: s.zh.length ? s.zh.join(", ") : null,
+      style_zh: s.zh.length ? s.zh.join(", ") : (isText ? "正式" : null),
+      genre: extra.genre,
+      genre_zh: extra.genre_zh || null,
+      text_length: extra.text_length,
       need_engine: intent !== "files",
       raw: text,
       source: "local_rule_parser"
