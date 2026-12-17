@@ -1,17 +1,35 @@
 {
   "model": "github_brain v1.0",
-  "built_at": "2026-12-17T19:51:16+08:00",
+  "built_at": "2026-12-17T20:03:48+08:00",
   "preset": "small",
-  "corpus_source": "GitHub 连接器真实搜索 + 受控分页API抓取的公开仓库元数据，由离线采集器落盘；本机训练脚本只读馆藏零联网；5类 217 项可逐条核验(full_name/url/stars)；零外部数据集下载/零付费API/零积分/零网络请求",
+  "corpus_source": "GitHub 连接器真实搜索 + 受控分页API抓取的公开仓库元数据，由离线采集器落盘；本机训练脚本只读馆藏零联网；5类 332 项可逐条核验(full_name/url/stars)；零外部数据集下载/零付费API/零积分/零网络请求",
+  "paged_batch": {
+    "at": "2026-12-17T19:57:46+08:00",
+    "queries": {
+      "papers": "topic:papers stars:>100",
+      "skills": "topic:agent-skills stars:>20"
+    },
+    "start_pages": {
+      "papers": 1,
+      "skills": 3
+    },
+    "per_page": 50,
+    "added_by_category": {
+      "papers": 16,
+      "skills": 99
+    },
+    "added_total": 115,
+    "note": "第二批受控分页：论文换宽查询、技能包从page3续抓；按full_name去重合并；抓多少报多少。"
+  },
   "corpora": {
     "harvested": {
-      "papers": 89,
+      "papers": 105,
       "code": 10,
-      "skills": 100,
+      "skills": 199,
       "videos": 14,
       "images": 4
     },
-    "harvested_total": 217,
+    "harvested_total": 332,
     "targets": {
       "papers": 10000,
       "code": 10000,
@@ -19,110 +37,106 @@
       "videos": 1000,
       "images": 100000
     },
-    "seqs": 43,
-    "train_pairs": 5938,
-    "vocab_size": 1358
+    "seqs": 66,
+    "train_pairs": 6000,
+    "vocab_size": 2065
   },
-  "params": 2307456,
+  "params": 2578944,
   "config": {
     "ctx": 32,
     "d": 192,
     "layers": 4,
     "heads": 4,
     "batch": 48,
-    "epochs": 14
+    "epochs": 16
   },
   "device": "cpu",
   "cuda": false,
   "history": [
     {
       "epoch": 1,
-      "loss": 4.2486,
-      "ppl": 70.01
+      "loss": 4.2815,
+      "ppl": 72.35
     },
     {
       "epoch": 2,
-      "loss": 3.7905,
-      "ppl": 44.28
+      "loss": 3.7021,
+      "ppl": 40.53
     },
     {
       "epoch": 3,
-      "loss": 3.6049,
-      "ppl": 36.78
+      "loss": 3.5613,
+      "ppl": 35.21
     },
     {
       "epoch": 4,
-      "loss": 3.4704,
-      "ppl": 32.15
+      "loss": 3.4475,
+      "ppl": 31.42
     },
     {
       "epoch": 5,
-      "loss": 3.3415,
-      "ppl": 28.26
+      "loss": 3.3484,
+      "ppl": 28.46
     },
     {
       "epoch": 6,
-      "loss": 3.2188,
-      "ppl": 25.0
+      "loss": 3.2476,
+      "ppl": 25.73
     },
     {
       "epoch": 7,
-      "loss": 3.1231,
-      "ppl": 22.72
+      "loss": 3.1417,
+      "ppl": 23.14
     },
     {
       "epoch": 8,
-      "loss": 3.0029,
-      "ppl": 20.14
+      "loss": 3.0455,
+      "ppl": 21.02
     },
     {
       "epoch": 9,
-      "loss": 2.8854,
-      "ppl": 17.91
+      "loss": 2.9447,
+      "ppl": 19.0
     },
     {
       "epoch": 10,
-      "loss": 2.7655,
-      "ppl": 15.89
+      "loss": 2.8687,
+      "ppl": 17.61
     },
     {
       "epoch": 11,
-      "loss": 2.6821,
-      "ppl": 14.62
+      "loss": 2.7794,
+      "ppl": 16.11
     },
     {
       "epoch": 12,
-      "loss": 2.5438,
-      "ppl": 12.73
+      "loss": 2.6875,
+      "ppl": 14.7
     },
     {
       "epoch": 13,
-      "loss": 2.4164,
-      "ppl": 11.21
+      "loss": 2.6028,
+      "ppl": 13.5
     },
     {
       "epoch": 14,
-      "loss": 2.3169,
-      "ppl": 10.14
+      "loss": 2.4982,
+      "ppl": 12.16
+    },
+    {
+      "epoch": 15,
+      "loss": 2.4279,
+      "ppl": 11.34
+    },
+    {
+      "epoch": 16,
+      "loss": 2.3549,
+      "ppl": 10.54
     }
   ],
   "final": {
-    "loss": 2.3169,
-    "ppl": 10.14
+    "loss": 2.3549,
+    "ppl": 10.54
   },
-  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 217 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。",
-  "paged_batch": {
-    "at": "2026-12-17T19:46:16+08:00",
-    "queries": {
-      "papers": "topic:papers stars:>500",
-      "skills": "topic:agent-skills stars:>20"
-    },
-    "per_page": 50,
-    "added_by_category": {
-      "papers": 79,
-      "skills": 82
-    },
-    "added_total": 161,
-    "note": "本批受控分页抓取论文+技能包，按full_name去重合并；抓多少报多少。"
-  }
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 332 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
 }
