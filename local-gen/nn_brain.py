@@ -234,6 +234,7 @@ def train(epochs=60, lr=3e-3, prefer_gpu=True):
         "final_intent_acc": round(final_i, 4), "final_style_acc": round(final_s, 4),
         "params": sum(p.numel() for p in model.parameters()),
         "model_path": MODEL_PATH, "history": history,
+        "corpus_source": "本机 synth_corpus() 程序化自生成（规则蒸馏），零外部数据集/付费模型API（宪法 v4.2 TI1/TI2）",
     }
     with open(TRAIN_PATH, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)

@@ -25,6 +25,11 @@ argmax + dict 查表（detokenize），认知决策零规则、零正则、零�
   意图覆盖 images / video / text / files —— 图、文、视频三类真语义全覆盖 + 本地文件。
 
 诚实边界（不可删改）：
+  - 【宪法 v4.2 第六部分 · 大脑训练自主 TI1/TI2/TI3】本模型训练 100% 自主：语料由本机
+    synth_corpus() 程序化自生成（规则蒸馏），零外部数据集下载、零第三方付费模型/闭源 API 调用；
+    "不用第三方工具"精确定义为不用付费模型服务/闭源API/外部商用数据集，torch/numpy 等开源
+    基础库属运行时基础设施（如实标注，不谎称零依赖）；无 GPU 时以 CPU + 程序化合成自举。
+    train_report.json 记录 corpus_source 供审计；机器守卫 internal/gates/training-autonomy-gate.py。
   - 这是轻量级、弱监督网络：标签由本地规则语料**蒸馏**而来（造标签时用规则是训练手段，
     推理时无需规则）；不是海量数据学到的通用认知，不是 AGI/意识，非"全球最强"。
   - 真像素生成仍由上层 ImageGen/VideoGen 执行，真文本创作由上层 TextGen/文本模型执行；
@@ -606,7 +611,8 @@ def train(epochs=80, lr=3e-3, prefer_gpu=True):
     report = {"at": _now(), "device": hw["device"], "device_reason": hw["reason"],
               "samples": n, "vocab_size": len(vocab), "epochs": epochs,
               "params": sum(p.numel() for p in model.parameters()),
-              "layers": LAYER_NAMES, "final": final, "model_path": MODEL_PATH, "history": history}
+              "layers": LAYER_NAMES, "final": final, "model_path": MODEL_PATH, "history": history,
+              "corpus_source": "本机 synth_corpus() 程序化自生成（规则蒸馏），零外部数据集/付费模型API（宪法 v4.2 TI1/TI2）"}
     with open(TRAIN_PATH, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     return report, hw

@@ -485,7 +485,8 @@ def train(epochs=60, lr=3e-3, prefer_gpu=True):
     report = {"at": _now(), "device": hw["device"], "device_reason": hw["reason"],
               "samples": n, "vocab_size": len(vocab), "epochs": epochs,
               "params": sum(p.numel() for p in model.parameters()),
-              "layers": LAYER_NAMES, "final": final, "model_path": MODEL_PATH, "history": history}
+              "layers": LAYER_NAMES, "final": final, "model_path": MODEL_PATH, "history": history,
+              "corpus_source": "本机 synth_corpus() 程序化自生成（规则蒸馏），零外部数据集/付费模型API（宪法 v4.2 TI1/TI2）"}
     with open(TRAIN_PATH, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     return report, hw
