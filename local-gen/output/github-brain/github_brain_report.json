@@ -1,8 +1,8 @@
 {
   "model": "github_brain v1.0",
-  "built_at": "2026-12-17T20:31:31+08:00",
-  "preset": "small",
-  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量)落盘；本机训练脚本只读馆藏零联网；5类 4010 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
+  "built_at": "2026-12-17T21:32:41+08:00",
+  "preset": "medium",
+  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量+放开名单多topic)落盘；本机训练脚本只读馆藏零联网；5类 15371 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
   "paged_batch": {
     "at": "2026-12-17T19:57:46+08:00",
     "queries": {
@@ -21,124 +21,6 @@
     "added_total": 115,
     "note": "第二批受控分页：论文换宽查询、技能包从page3续抓；按full_name去重合并；抓多少报多少。"
   },
-  "corpora": {
-    "harvested": {
-      "papers": 191,
-      "code": 10,
-      "skills": 3791,
-      "videos": 14,
-      "images": 4
-    },
-    "harvested_total": 4010,
-    "targets": {
-      "papers": 10000,
-      "code": 10000,
-      "skills": 100000,
-      "videos": 1000,
-      "images": 100000
-    },
-    "seqs": 802,
-    "train_pairs": 6000,
-    "vocab_size": 2287
-  },
-  "params": 2664192,
-  "config": {
-    "ctx": 32,
-    "d": 192,
-    "layers": 4,
-    "heads": 4,
-    "batch": 48,
-    "epochs": 16
-  },
-  "device": "cpu",
-  "cuda": false,
-  "history": [
-    {
-      "epoch": 1,
-      "loss": 2.469,
-      "ppl": 11.81
-    },
-    {
-      "epoch": 2,
-      "loss": 2.0628,
-      "ppl": 7.87
-    },
-    {
-      "epoch": 3,
-      "loss": 1.943,
-      "ppl": 6.98
-    },
-    {
-      "epoch": 4,
-      "loss": 1.8689,
-      "ppl": 6.48
-    },
-    {
-      "epoch": 5,
-      "loss": 1.805,
-      "ppl": 6.08
-    },
-    {
-      "epoch": 6,
-      "loss": 1.7597,
-      "ppl": 5.81
-    },
-    {
-      "epoch": 7,
-      "loss": 1.7468,
-      "ppl": 5.74
-    },
-    {
-      "epoch": 8,
-      "loss": 1.7088,
-      "ppl": 5.52
-    },
-    {
-      "epoch": 9,
-      "loss": 1.6448,
-      "ppl": 5.18
-    },
-    {
-      "epoch": 10,
-      "loss": 1.6019,
-      "ppl": 4.96
-    },
-    {
-      "epoch": 11,
-      "loss": 1.5407,
-      "ppl": 4.67
-    },
-    {
-      "epoch": 12,
-      "loss": 1.4931,
-      "ppl": 4.45
-    },
-    {
-      "epoch": 13,
-      "loss": 1.4392,
-      "ppl": 4.22
-    },
-    {
-      "epoch": 14,
-      "loss": 1.374,
-      "ppl": 3.95
-    },
-    {
-      "epoch": 15,
-      "loss": 1.3334,
-      "ppl": 3.79
-    },
-    {
-      "epoch": 16,
-      "loss": 1.2569,
-      "ppl": 3.51
-    }
-  ],
-  "final": {
-    "loss": 1.2569,
-    "ppl": 3.51
-  },
-  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 4010 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。",
   "full_batch": {
     "at": "2026-12-17T20:25:49+08:00",
     "added_by_category": {
@@ -227,5 +109,579 @@
         "note": "topic:agent-skills按stars八段(含自动二分35-50/27-35/20-27)全取,段间边界重叠去重后3791,已达查询总量3755量级"
       }
     }
+  },
+  "corpora": {
+    "harvested": {
+      "papers": 878,
+      "code": 10684,
+      "skills": 3791,
+      "videos": 14,
+      "images": 4
+    },
+    "harvested_total": 15371,
+    "targets": {
+      "papers": 10000,
+      "code": 10000,
+      "skills": 100000,
+      "videos": 1000,
+      "images": 100000
+    },
+    "seqs": 3074,
+    "train_pairs": 9000,
+    "vocab_size": 3083
+  },
+  "params": 6327808,
+  "config": {
+    "ctx": 40,
+    "d": 256,
+    "layers": 6,
+    "heads": 8,
+    "batch": 40,
+    "epochs": 16
+  },
+  "device": "cpu",
+  "cuda": false,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 2.6276,
+      "ppl": 13.84
+    },
+    {
+      "epoch": 2,
+      "loss": 2.2202,
+      "ppl": 9.21
+    },
+    {
+      "epoch": 3,
+      "loss": 2.1148,
+      "ppl": 8.29
+    },
+    {
+      "epoch": 4,
+      "loss": 2.0265,
+      "ppl": 7.59
+    },
+    {
+      "epoch": 5,
+      "loss": 1.9672,
+      "ppl": 7.15
+    },
+    {
+      "epoch": 6,
+      "loss": 1.9257,
+      "ppl": 6.86
+    },
+    {
+      "epoch": 7,
+      "loss": 1.8833,
+      "ppl": 6.58
+    },
+    {
+      "epoch": 8,
+      "loss": 1.8235,
+      "ppl": 6.19
+    },
+    {
+      "epoch": 9,
+      "loss": 1.7667,
+      "ppl": 5.85
+    },
+    {
+      "epoch": 10,
+      "loss": 1.7198,
+      "ppl": 5.58
+    },
+    {
+      "epoch": 11,
+      "loss": 1.6661,
+      "ppl": 5.29
+    },
+    {
+      "epoch": 12,
+      "loss": 1.6209,
+      "ppl": 5.06
+    },
+    {
+      "epoch": 13,
+      "loss": 1.5969,
+      "ppl": 4.94
+    },
+    {
+      "epoch": 14,
+      "loss": 1.5447,
+      "ppl": 4.69
+    },
+    {
+      "epoch": 15,
+      "loss": 1.484,
+      "ppl": 4.41
+    },
+    {
+      "epoch": 16,
+      "loss": 1.4595,
+      "ppl": 4.3
+    }
+  ],
+  "final": {
+    "loss": 1.4595,
+    "ppl": 4.3
+  },
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 15371 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。",
+  "open_batch": {
+    "at": "2026-12-17T21:11:41+08:00",
+    "topics": {
+      "topic:papers": {
+        "category": "papers",
+        "segment_total_sum": 430,
+        "fetched": 430,
+        "unique_in_topic": 420,
+        "added_to_catalog": 234,
+        "segments": [
+          {
+            "query": "topic:papers stars:>1000",
+            "total": 48,
+            "fetched": 48,
+            "fresh": 48,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:500..1000",
+            "total": 36,
+            "fetched": 36,
+            "fresh": 36,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:200..500",
+            "total": 53,
+            "fetched": 53,
+            "fresh": 53,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:100..200",
+            "total": 49,
+            "fetched": 49,
+            "fresh": 49,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:50..100",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:20..50",
+            "total": 88,
+            "fetched": 88,
+            "fresh": 86,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:papers stars:10..20",
+            "total": 88,
+            "fetched": 88,
+            "fresh": 81,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:arxiv": {
+        "category": "papers",
+        "segment_total_sum": 424,
+        "fetched": 424,
+        "unique_in_topic": 414,
+        "added_to_catalog": 388,
+        "segments": [
+          {
+            "query": "topic:arxiv stars:>1000",
+            "total": 30,
+            "fetched": 30,
+            "fresh": 30,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:500..1000",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:200..500",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:100..200",
+            "total": 41,
+            "fetched": 41,
+            "fresh": 41,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:50..100",
+            "total": 45,
+            "fetched": 45,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:20..50",
+            "total": 128,
+            "fetched": 128,
+            "fresh": 126,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:arxiv stars:10..20",
+            "total": 124,
+            "fetched": 124,
+            "fresh": 116,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:research-papers": {
+        "category": "papers",
+        "segment_total_sum": 47,
+        "fetched": 47,
+        "unique_in_topic": 47,
+        "added_to_catalog": 32,
+        "segments": [
+          {
+            "query": "topic:research-papers stars:>1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:500..1000",
+            "total": 1,
+            "fetched": 1,
+            "fresh": 1,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:200..500",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:100..200",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:50..100",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:20..50",
+            "total": 16,
+            "fetched": 16,
+            "fresh": 16,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:research-papers stars:10..20",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:scientific-papers": {
+        "category": "papers",
+        "segment_total_sum": 43,
+        "fetched": 43,
+        "unique_in_topic": 41,
+        "added_to_catalog": 33,
+        "segments": [
+          {
+            "query": "topic:scientific-papers stars:>1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:500..1000",
+            "total": 3,
+            "fetched": 3,
+            "fresh": 3,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:200..500",
+            "total": 3,
+            "fetched": 3,
+            "fresh": 3,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:100..200",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:50..100",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:20..50",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:scientific-papers stars:10..20",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:awesome-list": {
+        "category": "code",
+        "segment_total_sum": 4718,
+        "fetched": 4709,
+        "unique_in_topic": 4657,
+        "added_to_catalog": 4657,
+        "segments": [
+          {
+            "query": "topic:awesome-list stars:>1000",
+            "total": 1009,
+            "fetched": 1000,
+            "fresh": 999,
+            "coverage_pct": 99.1
+          },
+          {
+            "query": "topic:awesome-list stars:500..1000",
+            "total": 561,
+            "fetched": 561,
+            "fresh": 558,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:awesome-list stars:200..500",
+            "total": 846,
+            "fetched": 846,
+            "fresh": 839,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:awesome-list stars:100..200",
+            "total": 774,
+            "fetched": 774,
+            "fresh": 766,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:awesome-list stars:50..75",
+            "total": 580,
+            "fetched": 580,
+            "fresh": 576,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:awesome-list stars:76..100",
+            "total": 380,
+            "fetched": 380,
+            "fresh": 365,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:awesome-list stars:20..27",
+            "total": 568,
+            "fetched": 568,
+            "fresh": 554,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:source-code": {
+        "category": "code",
+        "segment_total_sum": 303,
+        "fetched": 303,
+        "unique_in_topic": 296,
+        "added_to_catalog": 293,
+        "segments": [
+          {
+            "query": "topic:source-code stars:>1000",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:500..1000",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:200..500",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 22,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:100..200",
+            "total": 32,
+            "fetched": 32,
+            "fresh": 32,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:50..100",
+            "total": 45,
+            "fetched": 45,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:20..50",
+            "total": 86,
+            "fetched": 86,
+            "fresh": 84,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:source-code stars:10..20",
+            "total": 89,
+            "fetched": 89,
+            "fresh": 84,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:framework": {
+        "category": "code",
+        "segment_total_sum": 3452,
+        "fetched": 3452,
+        "unique_in_topic": 3408,
+        "added_to_catalog": 3389,
+        "segments": [
+          {
+            "query": "topic:framework stars:>1000",
+            "total": 446,
+            "fetched": 446,
+            "fresh": 446,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:500..1000",
+            "total": 246,
+            "fetched": 246,
+            "fresh": 246,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:200..500",
+            "total": 457,
+            "fetched": 457,
+            "fresh": 456,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:100..200",
+            "total": 498,
+            "fetched": 498,
+            "fresh": 496,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:50..100",
+            "total": 629,
+            "fetched": 629,
+            "fresh": 615,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:20..35",
+            "total": 795,
+            "fetched": 795,
+            "fresh": 780,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:framework stars:36..50",
+            "total": 381,
+            "fetched": 381,
+            "fresh": 369,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:library": {
+        "category": "code",
+        "segment_total_sum": 2544,
+        "fetched": 2492,
+        "unique_in_topic": 2467,
+        "added_to_catalog": 2335,
+        "segments": [
+          {
+            "query": "topic:library stars:>1000",
+            "total": 354,
+            "fetched": 354,
+            "fresh": 354,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:library stars:500..1000",
+            "total": 270,
+            "fetched": 270,
+            "fresh": 269,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:library stars:200..500",
+            "total": 586,
+            "fetched": 586,
+            "fresh": 582,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:library stars:100..200",
+            "total": 682,
+            "fetched": 682,
+            "fresh": 673,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:library stars:50..75",
+            "total": 652,
+            "fetched": 600,
+            "fresh": 589,
+            "coverage_pct": 92.0
+          }
+        ]
+      }
+    },
+    "note": "放开名单采集：论文/代码多公开 topic，按 stars 分段+自动二分绕单查询1000上限；全局 full_name 去重；每个 topic 抓完即落盘，断点可续；抓多少报多少不虚构。"
   }
 }
