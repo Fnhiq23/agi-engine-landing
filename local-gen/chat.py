@@ -11,6 +11,10 @@
   关键点：v1 的"10秒视频"是程序化动态图形，不是真语义视频；v2 才把对话接到了真语义视频链路。
   v3（2026-12-17）：大脑 v6 覆盖图/文/视频三类——新增 text 意图与 TextGen 引擎，
         本机 5 核 CPU 端到端重训，文本创作走上层文本模型（非本地生成长文本）。
+  v4（2026-12-17）：本地轻量生成通道（--local-model）——大脑 v6.2 认知直接驱动本机
+        字符级文本模型（local_text_gen）/ 条件像素解码器（local_pixel_gen），
+        CPU 端到端可训练可推理、权重落盘、零网络零积分；是"离线可核验"选项，
+        不替代上层 ImageGen/VideoGen/TextGen 的高质量生成（互补关系）。
 
 诚实边界（不可删改）：
   - 对话层是编排，不自己生成像素、不调 GPU/生图模型；真语义图/视频由上层 Agent 的
@@ -18,6 +22,8 @@
   - 大脑模型 nn_brain 是轻量认知分类网络（76814 参数，权重本地落盘），不是 AGI/意识。
   - 本机无 GPU，nn_brain 的 GPU 适配层降级 CPU；不声称用了 GPU 或"全球最强"。
   - 用户设备无法被远程调度算力；"设备协同"= 设备本地认知(device-cognition.html) + 本编排 + 上层模型执行。
+  - 本地轻量生成通道（--local-model）：本机 CPU 小模型（约30万参数），题材/风格/主体可控但文笔/画质有限；
+    字符级文本模型非 LLM、不保证事实；像素解码器拟合程序化色块/几何、非语义文生图；与上层工具互补非替代。
 
 用法：
   python3 chat.py "做一个10秒赛博朋克数据流光视频"      # 真语义视频 → VideoGen job
@@ -50,6 +56,8 @@ LOCAL_RULES = [
     ("video", r"(程序化视频|动态图形|本地视频)"),
 ]
 LOCAL_HINT = re.compile(r"(程序化|确定性|本地生成|分形|波形|关系网络|渐变场|零模型|不要模型)", re.I)
+# v4 本地轻量生成通道触发词（大脑认知→本机小模型，零网络零积分）
+LOCAL_MODEL_HINT = re.compile(r"(本地模型|本地生文|本地文本|本地生图|本地像素|local.model)", re.I)
 SEMANTIC_HINT = re.compile(
     r"(赛博朋克|写实|水墨|油画|像素|极简|全息|科幻|抽象|水彩|霓虹|超现实|"
     r"画一只|画一个|风格|唯美|高清|超清|4k|8k|一只|一个|数据流光|realistic|cyberpunk|anime)", re.I)
@@ -64,6 +72,9 @@ HELP = (
     "      「写一篇幽默风格关于猫的文章」「写一首文艺风格关于青春的诗」\n"
     "  · 本地程序化通道（零模型、免费）：\n"
     "      「生成4张分形图」「生成报告文件」「做程序化视频」\n"
+    "  · 本地轻量生成通道 v4（大脑驱动本机小模型，CPU/零网络/零积分，质量有限）：\n"
+    "      「本地生文 写一篇幽默风格关于猫的文章」「本地生图 画赛博朋克风格的猫」\n"
+    "      或加 --local-model。字符级文本非LLM、像素为程序化色块几何，与上层工具互补非替代。\n"
     "说明：v1 的「10秒视频」是本地动态图形，非真语义视频；图/文/视频三类真语义请带风格/主体描述。"
 )
 
@@ -175,7 +186,42 @@ def run_engine(text, force_local=False):
     return True
 
 
-def respond(text, force_local=False):
+def run_local_model(text, kind=None):
+    """v4 本地轻量生成：大脑 v6.2 认知 → 本机字符级文本模型 / 条件像素解码器（CPU、零网络、零积分）。"""
+    cog, err = cognize(text)
+    if err or not cog:
+        print("[本地模型通道] 大脑认知失败：%s" % (err or "未知"))
+        return False
+    kind = kind or ("text" if cog.get("intent") == "text" else "pixel")
+    print("[本地模型通道] 大脑驱动 %s：意图=%s 风格=%s 题材=%s 长度=%s 主体=%s"
+          % (kind, cog.get("intent"), cog.get("style_zh"), cog.get("genre_zh"),
+             cog.get("text_length"), cog.get("subject")))
+    print("[本地模型通道] 本机 CPU 轻量生成（非上层大模型，文笔/画质有限）")
+    if kind == "text":
+        try:
+            from local_text_gen import generate_from_cog
+            body, err = generate_from_cog(cog)
+            print("[本地文本]\n%s" % (err or body))
+            return err is None
+        except Exception as exc:
+            print("[本地模型通道] 文本模型不可用：%s" % exc)
+            return False
+    else:
+        try:
+            from local_pixel_gen import generate, ascii_preview
+            path, arr, err = generate(cog)
+            if err:
+                print("[本地模型通道] 像素模型不可用：%s" % err)
+                return False
+            print("[本地像素] 已存：" + path)
+            print(ascii_preview(arr))
+            return True
+        except Exception as exc:
+            print("[本地模型通道] 像素模型不可用：%s" % exc)
+            return False
+
+
+def respond(text, force_local=False, local_model=False):
     t = (text or "").strip()
     if not t:
         print("[对话层] 空输入。")
@@ -183,6 +229,10 @@ def respond(text, force_local=False):
     if re.search(r"(帮助|help|能做什么|你会什么|\?)", t, re.I):
         print("[对话层] " + HELP)
         return True
+
+    # v4 本地轻量生成通道（本机小模型，零网络零积分；显式触发词或 --local-model）
+    if local_model or LOCAL_MODEL_HINT.search(t):
+        return run_local_model(t)
 
     # 强制本地
     if force_local:
@@ -244,6 +294,7 @@ def main():
     ap = argparse.ArgumentParser(description="对话层 v2：大脑模型 + 真语义图/视频 / 本地程序化")
     ap.add_argument("text", nargs="*", help="对话输入")
     ap.add_argument("--local", action="store_true", help="强制走本地程序化通道（免费，非真语义）")
+    ap.add_argument("--local-model", action="store_true", help="v4 本地轻量生成：大脑驱动本机文本/像素小模型（CPU、零网络、零积分）")
     ap.add_argument("--done", nargs="+", metavar=("JOB_ID", "ARTIFACT"), help="上层执行后回写登记")
     ap.add_argument("--status", action="store_true", help="查看闭环登记表")
     args = ap.parse_args()
@@ -254,7 +305,7 @@ def main():
         return done(args.done)
 
     if args.text:
-        respond(" ".join(args.text), force_local=args.local)
+        respond(" ".join(args.text), force_local=args.local, local_model=args.local_model)
         return 0
 
     print("[对话层] v2 交互模式。输入 quit/exit 退出。")
@@ -268,7 +319,7 @@ def main():
         if line.lower() in ("quit", "exit", "q"):
             print("[对话层] 退出。")
             break
-        respond(line, force_local=args.local)
+        respond(line, force_local=args.local, local_model=args.local_model)
     return 0
 
 

@@ -33,14 +33,20 @@
    │  engine-job-*.json（status=submitted）
    ▼
 ┌─────────────────────────────────────────────┐
-│ 层3 模型执行层  上层 Agent 工具                │
+│ 层3a 本地轻量生成层（v6.3 新增，CPU/零积分）  │
+│   local_text_gen.py 字符级GPT → 短文片段      │
+│   local_pixel_gen.py 条件解码器 → 32×32 图案  │
+│   由大脑 cog 条件化 · --local-model 触发      │
+│   质量有限 · 与上层互补非替代                 │
+├─────────────────────────────────────────────┤
+│ 层3b 上层模型执行层  上层 Agent 工具          │
 │   ImageGen 真图 / VideoGen 真视频 /            │
 │   TextGen 真文本创作 · 消耗积分 · 须授权       │
 │   → --commit 回写 → status=done               │
 └─────────────────────────────────────────────┘
    │
    ▼
-真图 1536×1024 / 真视频 / 文本（落盘 output/*-run/）
+本地短文/32×32 图案 或 真图 1536×1024 / 真视频 / 文本
 ```
 
 ## 2. 每层职责
@@ -51,6 +57,7 @@
 | 云端编排 | `neural_chain_v6.py` v6.2 / `neural_chain.py` v5 / `nn_brain.py` v4(回退) / `neural_brain.py` / `dialog2image.py` / `chat.py` / `device-cognition.html`(前端) | 16 层全神经链：认知+槽位+prompt token+引擎路由+文本题材/长度头，推理零认知规则；图/文/视频三类全覆盖，对话入口优先 v6，前端纯本地规则解析零网络 | 不远程调度设备算力、不在脚本内硬编码生图模型 |
 
 > **对话模块真语义视频（2026-12-17）**：`chat.py` v2 已接入大脑模型——带语义线索的图/视频需求（如"做一个10秒赛博朋克全息数据流光视频"）经 `nn_brain` 认知后产出 `VideoGen` job，上层 Agent 执行真视频、再 `--done` 回写闭环；程序化/文件需求仍走 v1 本地通道（免费）。修复了"数据流光"被文件规则裸"数据"误判的路由 bug，路由判定 4/4。诚实边界：v1 的"10秒视频"是本地动态图形，非真语义视频。
+| 本地轻量生成（v6.3） | `local_text_gen.py` / `local_pixel_gen.py` | 大脑 cog 条件化驱动本机 CPU 小模型：字符级 GPT 产短文片段、条件解码器产 32×32 图案；零网络零积分、`--local-model` 触发 | 非 LLM/非语义文生图、文笔画质有限、与上层互补非替代 |
 | 模型执行 | 上层 Agent `ImageGen`/`VideoGen`/`TextGen` | 真模型生成 1536×1024 高清图 / 真视频 / 真文本创作、耗积分、授权后执行 | 不做语义解析、不保证无限免费、不在本机无 GPU 时本地推理 |
 
 ## 3. 设备能力边界（诚实）
@@ -142,7 +149,7 @@ python3 neural_brain.py --status  # 查看登记表
 
 补充：认知网络是轻量分类模型，云端 Agent 无法远程调度用户设备算力；"设备协同"= 设备本地认知解析 + 云端编排 + 上层模型执行真生图。
 
-## 10. 版本演进 v1 → v6.2
+## 10. 版本演进 v1 → v6.3
 
 | 版本 | 文件 | 能力 | 算力 |
 |---|---|---|---|
@@ -153,7 +160,10 @@ python3 neural_brain.py --status  # 查看登记表
 | v5 | `neural_chain.py` | 全神经网络链：12 层 nn.Module（主体指针/质量/数量/时长/prompt 决策/引擎路由） | CPU 本机 / GPU 自动 |
 | v6 | `neural_chain_v6.py` | 全神经化：14 层，CharCleanNet/PromptTokenNet/ChannelNet 把 v5 残留正则/阈值/if-else 全部神经化，推理认知决策零规则 | CPU 本机 / GPU 自动 |
 | v6.1 | `neural_chain_v6.py` | 图/文/视频全覆盖：新增 text 意图 + TextGen 引擎 + 4 类文本风格，4 意图/4 引擎，本机 CPU 端到端重训 | CPU 本机（无 GPU）/ GPU 自动 |
-| v6.2 | `neural_chain_v6.py` / `device-cognition.html` | **文本题材/长度维度 + 前端接入**：新增 GenreNet（题材 7 类）+ TextLengthNet（长度 4 档）两个神经头（16 层），submit_job 按神经题材/长度出参，前端同步图/文/视频+题材长度 | CPU 本机（无 GPU）/ GPU 自动 |
+| v6.2 | `neural_chain_v6.py` / `device-cognition.html` | 文本题材/长度维度 + 前端接入：新增 GenreNet（题材 7 类）+ TextLengthNet（长度 4 档）两个神经头（16 层），submit_job 按神经题材/长度出参，前端同步图/文/视频+题材长度 | CPU 本机（无 GPU）/ GPU 自动 |
+| v6.3 | `local_text_gen.py` / `local_pixel_gen.py` | **本地轻量生成**：大脑 cog 条件化驱动本机字符级 GPT（短文）+ 条件卷积解码器（32×32 图案），CPU 端到端可训练可推理、零网络零积分；10 Agent 团队全网论文/GitHub 扫描落地 | CPU 本机（无 GPU） |
+
+> v6.3 本地生成权重：`output/local-text-gen/char_gpt.pt`（126720 参数/3780 样本/15 epoch/loss 0.189）、`output/local-pixel-gen/cond_decoder.pt`（356515 参数/10080 样本/40 epoch/loss 0.00163）。SDPA 融合注意力 + 向量化训练，CPU 分钟级。二者均为弱监督轻量模型，非 LLM/非语义文生图，与上层工具互补非替代（详见 README 诚实边界）。
 
 > v4 权重：`output/nn-brain/cognitive_net.pt`（318KB，408 样本，意图风格 100%）。
 > v5 权重：`output/neural-chain/neural_chain.pt`（12 层/146914 参数/7 头 1.0）。

@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-17T12:31:00+08:00",
+  "device": "cpu",
+  "samples": 3780,
+  "epochs": 15,
+  "params": 126720,
+  "vocab_size": 352,
+  "ctx": 64,
+  "final_loss": 0.189,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 10.0817
+    },
+    {
+      "epoch": 8,
+      "loss": 0.2595
+    },
+    {
+      "epoch": 15,
+      "loss": 0.1901
+    }
+  ],
+  "corpus": "程序化模板蒸馏（弱监督），非海量真实语料"
+}
