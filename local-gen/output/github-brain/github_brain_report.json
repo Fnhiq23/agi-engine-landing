@@ -1,8 +1,8 @@
 {
   "model": "github_brain v1.0",
-  "built_at": "2026-12-17T20:03:48+08:00",
+  "built_at": "2026-12-17T20:31:31+08:00",
   "preset": "small",
-  "corpus_source": "GitHub 连接器真实搜索 + 受控分页API抓取的公开仓库元数据，由离线采集器落盘；本机训练脚本只读馆藏零联网；5类 332 项可逐条核验(full_name/url/stars)；零外部数据集下载/零付费API/零积分/零网络请求",
+  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量)落盘；本机训练脚本只读馆藏零联网；5类 4010 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
   "paged_batch": {
     "at": "2026-12-17T19:57:46+08:00",
     "queries": {
@@ -23,13 +23,13 @@
   },
   "corpora": {
     "harvested": {
-      "papers": 105,
+      "papers": 191,
       "code": 10,
-      "skills": 199,
+      "skills": 3791,
       "videos": 14,
       "images": 4
     },
-    "harvested_total": 332,
+    "harvested_total": 4010,
     "targets": {
       "papers": 10000,
       "code": 10000,
@@ -37,11 +37,11 @@
       "videos": 1000,
       "images": 100000
     },
-    "seqs": 66,
+    "seqs": 802,
     "train_pairs": 6000,
-    "vocab_size": 2065
+    "vocab_size": 2287
   },
-  "params": 2578944,
+  "params": 2664192,
   "config": {
     "ctx": 32,
     "d": 192,
@@ -55,88 +55,177 @@
   "history": [
     {
       "epoch": 1,
-      "loss": 4.2815,
-      "ppl": 72.35
+      "loss": 2.469,
+      "ppl": 11.81
     },
     {
       "epoch": 2,
-      "loss": 3.7021,
-      "ppl": 40.53
+      "loss": 2.0628,
+      "ppl": 7.87
     },
     {
       "epoch": 3,
-      "loss": 3.5613,
-      "ppl": 35.21
+      "loss": 1.943,
+      "ppl": 6.98
     },
     {
       "epoch": 4,
-      "loss": 3.4475,
-      "ppl": 31.42
+      "loss": 1.8689,
+      "ppl": 6.48
     },
     {
       "epoch": 5,
-      "loss": 3.3484,
-      "ppl": 28.46
+      "loss": 1.805,
+      "ppl": 6.08
     },
     {
       "epoch": 6,
-      "loss": 3.2476,
-      "ppl": 25.73
+      "loss": 1.7597,
+      "ppl": 5.81
     },
     {
       "epoch": 7,
-      "loss": 3.1417,
-      "ppl": 23.14
+      "loss": 1.7468,
+      "ppl": 5.74
     },
     {
       "epoch": 8,
-      "loss": 3.0455,
-      "ppl": 21.02
+      "loss": 1.7088,
+      "ppl": 5.52
     },
     {
       "epoch": 9,
-      "loss": 2.9447,
-      "ppl": 19.0
+      "loss": 1.6448,
+      "ppl": 5.18
     },
     {
       "epoch": 10,
-      "loss": 2.8687,
-      "ppl": 17.61
+      "loss": 1.6019,
+      "ppl": 4.96
     },
     {
       "epoch": 11,
-      "loss": 2.7794,
-      "ppl": 16.11
+      "loss": 1.5407,
+      "ppl": 4.67
     },
     {
       "epoch": 12,
-      "loss": 2.6875,
-      "ppl": 14.7
+      "loss": 1.4931,
+      "ppl": 4.45
     },
     {
       "epoch": 13,
-      "loss": 2.6028,
-      "ppl": 13.5
+      "loss": 1.4392,
+      "ppl": 4.22
     },
     {
       "epoch": 14,
-      "loss": 2.4982,
-      "ppl": 12.16
+      "loss": 1.374,
+      "ppl": 3.95
     },
     {
       "epoch": 15,
-      "loss": 2.4279,
-      "ppl": 11.34
+      "loss": 1.3334,
+      "ppl": 3.79
     },
     {
       "epoch": 16,
-      "loss": 2.3549,
-      "ppl": 10.54
+      "loss": 1.2569,
+      "ppl": 3.51
     }
   ],
   "final": {
-    "loss": 2.3549,
-    "ppl": 10.54
+    "loss": 1.2569,
+    "ppl": 3.51
   },
-  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 332 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 4010 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。",
+  "full_batch": {
+    "at": "2026-12-17T20:25:49+08:00",
+    "added_by_category": {
+      "skills": 3592
+    },
+    "added_total": 3592,
+    "coverage": {
+      "skills": {
+        "segment_total_sum": 4002,
+        "fetched": 4003,
+        "unique": 3791,
+        "segments": [
+          {
+            "query": "topic:agent-skills stars:>1000",
+            "total": 407,
+            "fetched": 407,
+            "fresh": 407,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:500..1000",
+            "total": 205,
+            "fetched": 205,
+            "fresh": 205,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:200..500",
+            "total": 467,
+            "fetched": 467,
+            "fresh": 466,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:100..200",
+            "total": 547,
+            "fetched": 547,
+            "fresh": 543,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:50..100",
+            "total": 795,
+            "fetched": 796,
+            "fresh": 782,
+            "coverage_pct": 100.1
+          },
+          {
+            "query": "topic:agent-skills stars:35..50",
+            "total": 500,
+            "fetched": 500,
+            "fresh": 451,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:27..35",
+            "total": 458,
+            "fetched": 458,
+            "fresh": 405,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:agent-skills stars:20..27",
+            "total": 623,
+            "fetched": 623,
+            "fresh": 532,
+            "coverage_pct": 100.0
+          }
+        ]
+      }
+    },
+    "note": "分段全量抓取:单查询1000上限,按stars分段+自动二分覆盖;全局full_name去重;技能包3791≈查询total3755(并集去重),论文191;抓多少报多少.",
+    "coverage_all": {
+      "papers": {
+        "segments": 3,
+        "segment_total_sum": 186,
+        "fetched": 186,
+        "unique": 191,
+        "note": "topic:papers stars:>100三段(>500/200-500/100-199)全取,累计含前批共191"
+      },
+      "skills": {
+        "segments": 8,
+        "segment_total_sum": 4002,
+        "fetched": 4003,
+        "unique": 3791,
+        "note": "topic:agent-skills按stars八段(含自动二分35-50/27-35/20-27)全取,段间边界重叠去重后3791,已达查询总量3755量级"
+      }
+    }
+  }
 }

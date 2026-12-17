@@ -12,3 +12,4 @@ inbox/
 output/github-assets/
 github_asset_harvest.py
 github_asset_pager.py
+github_asset_full.py

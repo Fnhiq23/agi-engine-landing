@@ -151,10 +151,11 @@ def train(epochs=EPOCHS, preset="small"):
 
     report = {
         "model": "github_brain v1.0", "built_at": _now(), "preset": preset,
-        "corpus_source": ("GitHub 连接器真实搜索 + 受控分页API抓取的公开仓库元数据，由离线采集器落盘；"
+        "corpus_source": ("GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量)落盘；"
                           "本机训练脚本只读馆藏零联网；5类 %d 项可逐条核验(full_name/url/stars)；"
-                          "零外部数据集下载/零付费API/零积分/零网络请求" % total),
+                          "训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传" % total),
         "paged_batch": raw.get("paged_batch", {}),
+        "full_batch": raw.get("full_batch", {}),
         "corpora": {"harvested": meta, "harvested_total": total,
                     "targets": raw.get("targets", {}),
                     "seqs": len(seqs), "train_pairs": len(pairs), "vocab_size": real_vocab},
