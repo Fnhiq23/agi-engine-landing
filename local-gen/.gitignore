@@ -1,3 +1,6 @@
 # Python 编译缓存，非交付物
 __pycache__/
 *.pyc
+
+# memory-rag 产物含本机会话原文（内部语料资产 A6/I3），不入库，可由 --build 本机重建
+output/memory-rag/

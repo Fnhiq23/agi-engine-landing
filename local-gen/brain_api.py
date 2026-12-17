@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+brain_api.py —— 大脑统一问答入口（接通 LLM 层 + RAG 记忆层 + v6 认知路由）
+
+把此前分散的能力整合为一个大脑级 API ask()：
+  - RAG 记忆层（memory_rag）：知识库/向量库/逐字复述/事实溯源 —— 事实型问题走这里
+  - LLM 层（llm_layer）：token 级自回归续写 —— 创作/续写型问题走这里
+  - v6 认知路由（neural_chain_v6）：intent/style/engine 认知决策 —— 保持既有
+
+路由纪律（诚实）：
+  - "是什么/哪条/复述/根据"等事实型 → RAG 溯源（答案锚定语料、带出处、语料外拒答）
+  - "写/续写/创作/生成一段"等创作型 → LLM 层续写（词元统计，不保证事实）
+  - 两者都标注能力边界，绝不把小模型续写冒充事实回答。
+
+宪法 v4.2 TI1-TI4：全部本机组件、零外部模型/API/积分；各层报告可审计。
+"""
+import os
+import sys
+import json
+import argparse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+_FACT_RE = __import__("re").compile(
+    r"(是什么|什么是|哪条|哪部分|根据|依据|复述|原文|出处|规定|怎么理解|含义|定义|宪法|铁律|条款)")
+
+
+def _route(text):
+    """认知分流：事实型→rag，创作型→llm。"""
+    return "rag" if _FACT_RE.search(text) else "llm"
+
+
+def ask(text, top_k=5, max_new=60):
+    """大脑统一问答：自动分流到 RAG 溯源或 LLM 续写，返回带能力标注的结果。"""
+    route = _route(text)
+    result = {"query": text, "route": route, "brain": "local-gen unified"}
+    if route == "rag":
+        import memory_rag as mr
+        r = mr.answer(text, top_k=top_k)
+        result.update({"found": r["found"], "answer": r["answer"],
+                       "evidence": r["evidence"], "honesty": r["honesty"]})
+    else:
+        import llm_layer as ll
+        out, err = ll.generate(text, max_new=max_new)
+        result.update({"found": err is None, "answer": out or "",
+                       "error": err,
+                       "honesty": ("LLM层token级自回归续写，词元统计非事实；"
+                                   "非通用大模型/非GPT-4；事实问题请用'为什么/是什么/根据'走溯源层")})
+    return result
+
+
+def status():
+    import memory_rag as mr, llm_layer as ll
+    return {"rag": mr.stat(), "llm": ll.stat()}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="大脑统一问答入口（LLM层+RAG记忆层）")
+    ap.add_argument("text", nargs="?", help="问题或续写提示")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--top-k", type=int, default=5)
+    ap.add_argument("--max-new", type=int, default=60)
+    ap.add_argument("--status", action="store_true")
+    a = ap.parse_args()
+    if a.status:
+        print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if not a.text:
+        ap.print_help(); return 0
+    r = ask(a.text, a.top_k, a.max_new)
+    if a.json:
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+    else:
+        print("=== 大脑 · %s 通道 ===" % ("RAG溯源" if r["route"] == "rag" else "LLM续写"))
+        print(r["answer"])
+        print("\n[能力边界]", r["honesty"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,62 @@
+{
+  "llm_version": "v1.0",
+  "built_at": "2026-12-17T17:34:42+08:00",
+  "corpus_source": "本机会话记录（jsonl）+ /workspace 产出物，复用 feed_corpus 同源采集；Byte-BPE 词表由本机语料自学；零外部数据集/零付费API/零积分",
+  "corpus_segments": 2500,
+  "train_pairs": 1438,
+  "vocab_size": 2752,
+  "params": 2843904,
+  "config": {
+    "d_model": 192,
+    "layers": 4,
+    "heads": 4,
+    "ctx": 32
+  },
+  "device": "cpu",
+  "cuda": false,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 6.5806,
+      "ppl": 720.94
+    },
+    {
+      "epoch": 2,
+      "loss": 5.5088,
+      "ppl": 246.85
+    },
+    {
+      "epoch": 3,
+      "loss": 5.2636,
+      "ppl": 193.18
+    },
+    {
+      "epoch": 4,
+      "loss": 4.6295,
+      "ppl": 102.46
+    },
+    {
+      "epoch": 5,
+      "loss": 3.484,
+      "ppl": 32.59
+    },
+    {
+      "epoch": 6,
+      "loss": 1.9545,
+      "ppl": 7.06
+    },
+    {
+      "epoch": 7,
+      "loss": 0.6525,
+      "ppl": 1.92
+    },
+    {
+      "epoch": 8,
+      "loss": 0.2457,
+      "ppl": 1.28
+    }
+  ],
+  "final_loss": 0.2457,
+  "final_ppl": 1.28,
+  "honesty": "本机小规模自回归LM(百万级参数/ctx128/Byte-BPE)，非通用大模型/非GPT-4/非AGI；学词元统计分布不保证事实正确；事实问答走memory_rag检索溯源，生成创作走上层TextGen(耗积分须授权)；全程CPU零第三方工具零积分"
+}
