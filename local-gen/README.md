@@ -1,12 +1,53 @@
-# 多模态生成器 · 对话 × 生成协同（v5 全神经网络链）
+# 多模态生成器 · 对话 × 生成协同（v6 全神经化）
 
 > v1：纯本地程序化通道（零外部算力/模型/网络）
 > v2：双通道（local 程序化 / semantic 产出 spec）
 > v3（`neural_brain.py`）：认知模型 + 神经生图引擎编排层，端到端语义化生图闭环
 > v4（`nn_brain.py`）：真实 PyTorch Transformer 神经网络替代规则认知层 + GPU 直调适配层 + 权重落盘
-> v5（`neural_chain.py`）：**全神经网络链**——内部 12 层（含主体/质量/数量/时长/prompt 决策/引擎路由）全部由真实 `nn.Module` 串联，端到端联合训练，对话入口已接入
+> v5（`neural_chain.py`）：全神经网络链——12 层 `nn.Module`，主体/槽位/引擎路由神经化
+> v6（`neural_chain_v6.py`）：**全神经化**——14 层，把 v5 推理后处理残留的正则/阈值/if-else 也全部改成神经头，推理路径认知决策零规则
 
-## v5 全神经网络链（最新）
+## v6 全神经化（最新）
+
+v5 主干虽全神经，但推理后处理仍残留规则：`re.sub` 标点清洗、`if e<s` 交换、
+`style_strength>0.5`/`detail>0.5` 阈值、`quality=="none"` 转换、channel if-else、硬编码 fallback。
+v6 把这些**认知决策全部改成神经层输出**，推理时 Python 只做 argmax + dict 查表（detokenize）。
+
+```
+NeuralChainV6（14 层 nn.Module）
+  TokenStream → ContextEncoder → MaskedPool
+    ├ IntentNet / StyleNet / QualityNet / CountNet / SecondsNet
+    ├ SubjectPointer  → start + length（恒正，结构上无 e<s 倒挂）
+    ├ CharCleanNet    → 逐字符 keep/drop（替代 re.sub 标点清洗）
+    └ SlotFusion → cond
+         ├ PromptTokenNet → style_desc/detail/end 三类 token（替代阈值+模板拼接）
+         ├ ChannelNet     → channel 类别（替代 if-else）
+         └ EngineRouter   → engine 类别
+```
+
+| v5 残留规则 | v6 神经化 |
+|---|---|
+| `re.sub` 标点清洗 | CharCleanNet 逐字符 keep/drop 二分类 |
+| `if e<s` 交换 | SubjectPointer 输出 start+length（length 恒正） |
+| `style_strength>0.5` | PromptTokenNet.style_desc 11 类 token 头 |
+| `detail>0.5` | PromptTokenNet.detail 2 类 token 头 |
+| prompt 模板拼接 | PromptTokenNet.end + 词表 detokenize |
+| `channel` if-else | ChannelNet 神经分类头 |
+| `quality=="none"` / fallback | dict 查表（detokenize） |
+
+- **端到端联合训练**：2288 样本 / 80 epoch / 152959 参数；10 个神经头在 eval 模式实测——意图/风格/质量/数量/时长/引擎/通道/主体/prompt token 全部 1.0、字符清洗 0.9999（loss 0.003），权重落盘 `neural-chain-v6/neural_chain_v6.pt`。端到端 `predict()` 主体抽取 2288/2288 = 1.0。
+- **train/eval 一致性修复**：`ContextEncoder` 不传 `src_key_padding_mask`——PyTorch 2.x 在 eval + bool padding mask 时启用 nested-tensor 原型路径，令 padding 位置表示与 train 不一致，曾使依赖 `h.mean(1)` 的 sub_len 头 train=1.0/eval=0.27。统一走无 mask 路径（padding 靠 PAD 嵌入 + `MaskedPool` 在池化阶段排除）后 train/eval 行为一致，消除虚高假象，history 与 final 均为真实评测。
+- **静态规则审计** `--audit`：推理路径 `re_calls=0`；仅 `_decode_subject` 的执行神经 keep 解码掩码含 if/比较，认知决策 0 规则。
+- **逐层可核验** `--trace`：14 层全部输出真实张量形状。
+- **对话入口已接入**：`chat.py`/`dialog2image.py` 优先 v6（source=`neural_chain_v6`），逐级回退 v5/v4。
+
+诚实边界（不可删改）：
+- 本链是**轻量、弱监督**网络：造训练标签时用规则是**蒸馏手段**，推理时零认知规则；
+  不是海量数据学到的通用认知，非"全球最强"，不是 AGI/意识。
+- 真像素生成仍由上层 ImageGen/VideoGen 执行；神经链负责认知/槽位/prompt token/引擎路由，
+  本机无 GPU/无扩散模型/无权重，不在本地生成像素。prompt end token "clean composition" 等是神经选择结果，非承诺画质。
+
+## v5 全神经网络链
 
 相对 v4 的质变：v4 只有 Transformer + 意图/风格两个头，其余槽位与引擎选择全是正则规则；
 v5 把「内部所有层与各引擎」全部做成神经网络，首尾以张量相接，可联合训练、逐层追踪。

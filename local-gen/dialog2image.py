@@ -29,22 +29,23 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 # 复用已有模块（脚本在 local-gen 目录内运行，HERE 已入 sys.path）。
-# 大脑后端优先 v5 全神经链 neural_chain，回退 v4 nn_brain。
+# 大脑后端优先 v6 全神经化 neural_chain_v6，回退 v5 / v4。
 try:
     import nn_brain
     import neural_chain
+    import neural_chain_v6
     from neural_brain import NeuralEngine
 except Exception as exc:
-    sys.stderr.write("[错误] 无法加载依赖模块 neural_chain / nn_brain / neural_brain：%s: %s\n"
+    sys.stderr.write("[错误] 无法加载依赖模块 neural_chain_v6 / neural_chain / nn_brain / neural_brain：%s: %s\n"
                      % (type(exc).__name__, exc))
     sys.exit(2)
 
 
 def _backend():
-    """优先 v5 神经链；模型文件存在才用，否则回退 v4。"""
-    if (os.path.exists(neural_chain.MODEL_PATH)
-            and os.path.exists(neural_chain.VOCAB_PATH)):
-        return neural_chain
+    """优先 v6 全神经链，逐级回退 v5 / v4（模型文件存在才用）。"""
+    for m in (neural_chain_v6, neural_chain, nn_brain):
+        if os.path.exists(m.MODEL_PATH) and os.path.exists(m.VOCAB_PATH):
+            return m
     return nn_brain
 
 
@@ -66,18 +67,17 @@ def _predict(text):
 
 
 def _model_ready():
-    if (os.path.exists(neural_chain.MODEL_PATH)
-            and os.path.exists(neural_chain.VOCAB_PATH)):
-        return True
-    return (os.path.exists(nn_brain.MODEL_PATH)
-            and os.path.exists(nn_brain.VOCAB_PATH))
+    for m in (neural_chain_v6, neural_chain, nn_brain):
+        if os.path.exists(m.MODEL_PATH) and os.path.exists(m.VOCAB_PATH):
+            return True
+    return False
 
 
 def _require_model(as_json=False):
     if _model_ready():
         return True
-    _emit("[提示] 模型文件不存在或未训练，请先训练大脑 v5 全神经链（纯本地、无网络）：", as_json)
-    _emit("       python3.11 neural_chain.py --train", as_json)
+    _emit("[提示] 模型文件不存在或未训练，请先训练大脑 v6 全神经链（纯本地、无网络）：", as_json)
+    _emit("       python3.11 neural_chain_v6.py --train", as_json)
     return False
 
 

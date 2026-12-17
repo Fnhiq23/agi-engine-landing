@@ -1,0 +1,82 @@
+{
+  "at": "2026-12-17T10:05:16+08:00",
+  "device": "cpu",
+  "device_reason": "本机无可用 GPU（cuda_available=False / device_count=0），降级 CPU",
+  "samples": 2288,
+  "vocab_size": 109,
+  "epochs": 80,
+  "params": 152959,
+  "layers": [
+    "TokenStream",
+    "ContextEncoder",
+    "MaskedPool",
+    "IntentNet",
+    "StyleNet",
+    "SubjectPointer",
+    "CharCleanNet",
+    "QualityNet",
+    "CountNet",
+    "SecondsNet",
+    "SlotFusion",
+    "PromptTokenNet",
+    "ChannelNet",
+    "EngineRouter"
+  ],
+  "final": {
+    "intent_acc": 1.0,
+    "style_acc": 1.0,
+    "quality_acc": 1.0,
+    "count_acc": 1.0,
+    "seconds_acc": 1.0,
+    "engine_acc": 1.0,
+    "channel_acc": 1.0,
+    "subject_acc": 1.0,
+    "char_acc": 0.9999,
+    "prompt_acc": 1.0
+  },
+  "model_path": "/workspace/agi-engine-landing/local-gen/output/neural-chain-v6/neural_chain_v6.pt",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 6.1189,
+      "intent_acc": 0.9563,
+      "style_acc": 0.5258,
+      "quality_acc": 0.8361,
+      "count_acc": 0.9812,
+      "seconds_acc": 0.9655,
+      "engine_acc": 0.9327,
+      "channel_acc": 0.9738,
+      "subject_acc": 0.7771,
+      "char_acc": 0.9284,
+      "prompt_acc": 0.3243
+    },
+    {
+      "epoch": 41,
+      "loss": 0.0042,
+      "intent_acc": 1.0,
+      "style_acc": 1.0,
+      "quality_acc": 1.0,
+      "count_acc": 1.0,
+      "seconds_acc": 1.0,
+      "engine_acc": 1.0,
+      "channel_acc": 1.0,
+      "subject_acc": 0.9996,
+      "char_acc": 0.9991,
+      "prompt_acc": 1.0
+    },
+    {
+      "epoch": 80,
+      "loss": 0.003,
+      "intent_acc": 1.0,
+      "style_acc": 1.0,
+      "quality_acc": 1.0,
+      "count_acc": 1.0,
+      "seconds_acc": 1.0,
+      "engine_acc": 1.0,
+      "channel_acc": 1.0,
+      "subject_acc": 0.9996,
+      "char_acc": 0.9997,
+      "prompt_acc": 1.0
+    }
+  ]
+}

@@ -65,21 +65,16 @@ HELP = (
 )
 
 
-# ---------- 大脑模型认知（优先 v5 全神经链，回退 v4） ----------
+# ---------- 大脑模型认知（优先 v6 全神经化，回退 v5 → v4） ----------
 def _brain_backend():
-    """优先 neural_chain v5（12 层全神经链），不可用时回退 nn_brain v4。"""
-    try:
-        import neural_chain
-        if os.path.exists(neural_chain.MODEL_PATH) and os.path.exists(neural_chain.VOCAB_PATH):
-            return neural_chain
-    except Exception:
-        pass
-    try:
-        import nn_brain
-        if os.path.exists(nn_brain.MODEL_PATH) and os.path.exists(nn_brain.VOCAB_PATH):
-            return nn_brain
-    except Exception:
-        pass
+    """优先 neural_chain_v6（全神经化，推理零认知规则），逐级回退 v5 / v4。"""
+    for mod in ("neural_chain_v6", "neural_chain", "nn_brain"):
+        try:
+            m = __import__(mod)
+            if os.path.exists(m.MODEL_PATH) and os.path.exists(m.VOCAB_PATH):
+                return m
+        except Exception:
+            continue
     return None
 
 
@@ -88,10 +83,10 @@ def brain_available():
 
 
 def cognize(text):
-    """调用大脑模型做认知；优先 v5 全神经链，返回 (cog, err)。"""
+    """调用大脑模型做认知；优先 v6 全神经化，返回 (cog, err)。"""
     backend = _brain_backend()
     if backend is None:
-        return None, "大脑模型未训练，请先运行 python3 neural_chain.py --train"
+        return None, "大脑模型未训练，请先运行 python3 neural_chain_v6.py --train"
     try:
         result = backend.predict(text)
         if isinstance(result, tuple):
@@ -148,13 +143,15 @@ def count_in(text):
 
 def run_engine(text, force_local=False):
     if not brain_available():
-        print("[对话层] 大脑模型未训练，请先运行：python3 neural_chain.py --train")
+        print("[对话层] 大脑模型未训练，请先运行：python3 neural_chain_v6.py --train")
         return False
     cog, err = cognize(text)
     if err or not cog:
         print("[对话层] 大脑认知失败：%s" % (err or "未知错误"))
         return False
-    _tag = "v5 全神经链" if cog.get("source") == "neural_chain_v5" else "v4"
+    _src = cog.get("source", "")
+    _tag = ("v6 全神经化" if _src == "neural_chain_v6"
+            else ("v5 全神经链" if _src == "neural_chain_v5" else "v4"))
     _engine = cog.get("engine") or ("VideoGen" if cog["intent"] == "video" else "ImageGen")
     print("[大脑模型 %s] 认知：意图=%s(%.0f%%) 风格=%s 引擎=%s 主体=%s"
           % (_tag, cog["intent"], cog["intent_conf"] * 100, cog["style"],
