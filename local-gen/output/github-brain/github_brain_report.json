@@ -1,8 +1,8 @@
 {
   "model": "github_brain v1.0",
-  "built_at": "2026-12-17T22:51:36+08:00",
+  "built_at": "2026-12-18T04:57:39+08:00",
   "preset": "medium",
-  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量+放开名单多topic)落盘；本机训练脚本只读馆藏零联网；5类 35384 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
+  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量+放开名单多topic+图片冲量多轮)落盘；本机训练脚本只读馆藏零联网；5类 105308 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
   "paged_batch": {
     "at": "2026-12-17T19:57:46+08:00",
     "queries": {
@@ -111,7 +111,7 @@
     }
   },
   "open_batch": {
-    "at": "2026-12-17T22:30:29+08:00",
+    "at": "2026-12-18T04:30:48+08:00",
     "topics": {
       "topic:papers": {
         "category": "papers",
@@ -680,11 +680,11 @@
         ]
       },
       "topic:computer-vision": {
-        "category": "videos",
-        "segment_total_sum": 4201,
-        "fetched": 4201,
-        "unique_in_topic": 4120,
-        "added_to_catalog": 4021,
+        "category": "images",
+        "segment_total_sum": 5254,
+        "fetched": 5254,
+        "unique_in_topic": 5108,
+        "added_to_catalog": 4255,
         "segments": [
           {
             "query": "topic:computer-vision stars:>1000",
@@ -697,21 +697,21 @@
             "query": "topic:computer-vision stars:500..1000",
             "total": 396,
             "fetched": 396,
-            "fresh": 395,
+            "fresh": 396,
             "coverage_pct": 100.0
           },
           {
             "query": "topic:computer-vision stars:200..500",
             "total": 845,
             "fetched": 845,
-            "fresh": 836,
+            "fresh": 841,
             "coverage_pct": 100.0
           },
           {
             "query": "topic:computer-vision stars:100..150",
             "total": 642,
             "fetched": 642,
-            "fresh": 636,
+            "fresh": 635,
             "coverage_pct": 100.0
           },
           {
@@ -723,16 +723,30 @@
           },
           {
             "query": "topic:computer-vision stars:50..75",
-            "total": 904,
-            "fetched": 904,
-            "fresh": 877,
+            "total": 901,
+            "fetched": 901,
+            "fresh": 874,
             "coverage_pct": 100.0
           },
           {
             "query": "topic:computer-vision stars:76..100",
-            "total": 554,
-            "fetched": 554,
-            "fresh": 522,
+            "total": 558,
+            "fetched": 558,
+            "fresh": 529,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:computer-vision stars:20..23",
+            "total": 573,
+            "fetched": 573,
+            "fresh": 542,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:computer-vision stars:24..27",
+            "total": 479,
+            "fetched": 479,
+            "fresh": 437,
             "coverage_pct": 100.0
           }
         ]
@@ -1026,6 +1040,3659 @@
             "coverage_pct": 100.0
           }
         ]
+      },
+      "topic:svg": {
+        "category": "images",
+        "segment_total_sum": 4230,
+        "fetched": 4230,
+        "unique_in_topic": 3949,
+        "added_to_catalog": 3841,
+        "segments": [
+          {
+            "query": "topic:svg stars:>1000",
+            "total": 258,
+            "fetched": 258,
+            "fresh": 258,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:500..1000",
+            "total": 136,
+            "fetched": 136,
+            "fresh": 136,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:200..500",
+            "total": 265,
+            "fetched": 265,
+            "fresh": 265,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:100..200",
+            "total": 291,
+            "fetched": 291,
+            "fresh": 289,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:50..100",
+            "total": 389,
+            "fetched": 389,
+            "fresh": 381,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:20..50",
+            "total": 768,
+            "fetched": 768,
+            "fresh": 749,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:10..20",
+            "total": 836,
+            "fetched": 836,
+            "fresh": 771,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:5..7",
+            "total": 787,
+            "fetched": 787,
+            "fresh": 760,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:svg stars:8..10",
+            "total": 500,
+            "fetched": 500,
+            "fresh": 340,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:ocr": {
+        "category": "images",
+        "segment_total_sum": 4108,
+        "fetched": 4108,
+        "unique_in_topic": 3759,
+        "added_to_catalog": 3643,
+        "segments": [
+          {
+            "query": "topic:ocr stars:>1000",
+            "total": 185,
+            "fetched": 185,
+            "fresh": 185,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:500..1000",
+            "total": 106,
+            "fetched": 106,
+            "fresh": 106,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:200..500",
+            "total": 198,
+            "fetched": 198,
+            "fresh": 197,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:100..200",
+            "total": 279,
+            "fetched": 279,
+            "fresh": 276,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:50..100",
+            "total": 378,
+            "fetched": 378,
+            "fresh": 372,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:20..50",
+            "total": 701,
+            "fetched": 701,
+            "fresh": 678,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:10..20",
+            "total": 867,
+            "fetched": 867,
+            "fresh": 792,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:5..7",
+            "total": 880,
+            "fetched": 880,
+            "fresh": 799,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ocr stars:8..10",
+            "total": 514,
+            "fetched": 514,
+            "fresh": 354,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:icons": {
+        "category": "images",
+        "segment_total_sum": 4339,
+        "fetched": 3111,
+        "unique_in_topic": 2860,
+        "added_to_catalog": 2389,
+        "segments": [
+          {
+            "query": "topic:icons stars:>1000",
+            "total": 121,
+            "fetched": 121,
+            "fresh": 121,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:500..1000",
+            "total": 66,
+            "fetched": 66,
+            "fresh": 66,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:200..500",
+            "total": 124,
+            "fetched": 124,
+            "fresh": 123,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:100..200",
+            "total": 198,
+            "fetched": 198,
+            "fresh": 197,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:50..100",
+            "total": 211,
+            "fetched": 211,
+            "fresh": 208,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:20..50",
+            "total": 387,
+            "fetched": 387,
+            "fresh": 377,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:10..20",
+            "total": 401,
+            "fetched": 401,
+            "fresh": 379,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:5..10",
+            "total": 603,
+            "fetched": 603,
+            "fresh": 532,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:icons stars:0",
+            "total": 2228,
+            "fetched": 1000,
+            "fresh": 857,
+            "coverage_pct": 44.9
+          }
+        ]
+      },
+      "topic:image-classification": {
+        "category": "images",
+        "segment_total_sum": 10486,
+        "fetched": 3179,
+        "unique_in_topic": 2930,
+        "added_to_catalog": 2777,
+        "segments": [
+          {
+            "query": "topic:image-classification stars:>1000",
+            "total": 73,
+            "fetched": 73,
+            "fresh": 73,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:500..1000",
+            "total": 42,
+            "fetched": 42,
+            "fresh": 42,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:200..500",
+            "total": 106,
+            "fetched": 106,
+            "fresh": 106,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:100..200",
+            "total": 112,
+            "fetched": 112,
+            "fresh": 111,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:50..100",
+            "total": 173,
+            "fetched": 173,
+            "fresh": 168,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:20..50",
+            "total": 385,
+            "fetched": 385,
+            "fresh": 376,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:10..20",
+            "total": 467,
+            "fetched": 467,
+            "fresh": 434,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:5..10",
+            "total": 821,
+            "fetched": 821,
+            "fresh": 699,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-classification stars:0",
+            "total": 8307,
+            "fetched": 1000,
+            "fresh": 921,
+            "coverage_pct": 12.0
+          }
+        ]
+      },
+      "topic:image-segmentation": {
+        "category": "images",
+        "segment_total_sum": 2782,
+        "fetched": 2033,
+        "unique_in_topic": 1712,
+        "added_to_catalog": 1528,
+        "segments": [
+          {
+            "query": "topic:image-segmentation stars:>1000",
+            "total": 38,
+            "fetched": 38,
+            "fresh": 38,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:500..1000",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:200..500",
+            "total": 60,
+            "fetched": 60,
+            "fresh": 60,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:100..200",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 68,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:50..100",
+            "total": 101,
+            "fetched": 101,
+            "fresh": 100,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:20..50",
+            "total": 186,
+            "fetched": 186,
+            "fresh": 184,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:10..20",
+            "total": 237,
+            "fetched": 237,
+            "fresh": 227,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:5..10",
+            "total": 318,
+            "fetched": 318,
+            "fresh": 282,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-segmentation stars:0",
+            "total": 1749,
+            "fetched": 1000,
+            "fresh": 728,
+            "coverage_pct": 57.2
+          }
+        ]
+      },
+      "topic:gallery": {
+        "category": "images",
+        "segment_total_sum": 837,
+        "fetched": 837,
+        "unique_in_topic": 794,
+        "added_to_catalog": 679,
+        "segments": [
+          {
+            "query": "topic:gallery stars:>1000",
+            "total": 63,
+            "fetched": 63,
+            "fresh": 63,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:500..1000",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:200..500",
+            "total": 61,
+            "fetched": 61,
+            "fresh": 61,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:100..200",
+            "total": 64,
+            "fetched": 64,
+            "fresh": 64,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:50..100",
+            "total": 75,
+            "fetched": 75,
+            "fresh": 74,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:20..50",
+            "total": 131,
+            "fetched": 131,
+            "fresh": 131,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:10..20",
+            "total": 158,
+            "fetched": 158,
+            "fresh": 148,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gallery stars:5..10",
+            "total": 246,
+            "fetched": 246,
+            "fresh": 214,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:photography": {
+        "category": "images",
+        "segment_total_sum": 3872,
+        "fetched": 1890,
+        "unique_in_topic": 1590,
+        "added_to_catalog": 1451,
+        "segments": [
+          {
+            "query": "topic:photography stars:>1000",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:500..1000",
+            "total": 21,
+            "fetched": 21,
+            "fresh": 21,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:200..500",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:100..200",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:50..100",
+            "total": 94,
+            "fetched": 94,
+            "fresh": 93,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:20..50",
+            "total": 143,
+            "fetched": 143,
+            "fresh": 141,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:10..20",
+            "total": 177,
+            "fetched": 177,
+            "fresh": 165,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:5..10",
+            "total": 316,
+            "fetched": 316,
+            "fresh": 278,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photography stars:0",
+            "total": 2982,
+            "fetched": 1000,
+            "fresh": 754,
+            "coverage_pct": 33.5
+          }
+        ]
+      },
+      "topic:image-viewer": {
+        "category": "images",
+        "segment_total_sum": 1297,
+        "fetched": 1297,
+        "unique_in_topic": 1089,
+        "added_to_catalog": 958,
+        "segments": [
+          {
+            "query": "topic:image-viewer stars:>1000",
+            "total": 30,
+            "fetched": 30,
+            "fresh": 30,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:500..1000",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 22,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:200..500",
+            "total": 35,
+            "fetched": 35,
+            "fresh": 35,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:100..200",
+            "total": 29,
+            "fetched": 29,
+            "fresh": 29,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:50..100",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:20..50",
+            "total": 90,
+            "fetched": 90,
+            "fresh": 87,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:10..20",
+            "total": 103,
+            "fetched": 103,
+            "fresh": 96,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:5..10",
+            "total": 167,
+            "fetched": 167,
+            "fresh": 152,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-viewer stars:0",
+            "total": 753,
+            "fetched": 753,
+            "fresh": 571,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:photo": {
+        "category": "images",
+        "segment_total_sum": 1315,
+        "fetched": 1315,
+        "unique_in_topic": 1243,
+        "added_to_catalog": 1026,
+        "segments": [
+          {
+            "query": "topic:photo stars:>1000",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 22,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:500..1000",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:200..500",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:100..200",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:50..100",
+            "total": 44,
+            "fetched": 44,
+            "fresh": 43,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:20..50",
+            "total": 82,
+            "fetched": 82,
+            "fresh": 82,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:10..20",
+            "total": 80,
+            "fetched": 80,
+            "fresh": 76,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:5..10",
+            "total": 110,
+            "fetched": 110,
+            "fresh": 99,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo stars:0..1",
+            "total": 886,
+            "fetched": 886,
+            "fresh": 831,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-compression": {
+        "category": "images",
+        "segment_total_sum": 1780,
+        "fetched": 1448,
+        "unique_in_topic": 1292,
+        "added_to_catalog": 1206,
+        "segments": [
+          {
+            "query": "topic:image-compression stars:>1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:500..1000",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:200..500",
+            "total": 26,
+            "fetched": 26,
+            "fresh": 26,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:100..200",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:50..100",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:20..50",
+            "total": 71,
+            "fetched": 71,
+            "fresh": 70,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:10..20",
+            "total": 79,
+            "fetched": 79,
+            "fresh": 76,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:5..10",
+            "total": 169,
+            "fetched": 169,
+            "fresh": 154,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-compression stars:0",
+            "total": 1332,
+            "fetched": 1000,
+            "fresh": 864,
+            "coverage_pct": 75.1
+          }
+        ]
+      },
+      "topic:image-captioning": {
+        "category": "images",
+        "segment_total_sum": 1324,
+        "fetched": 1324,
+        "unique_in_topic": 1192,
+        "added_to_catalog": 1160,
+        "segments": [
+          {
+            "query": "topic:image-captioning stars:>1000",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:500..1000",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:200..500",
+            "total": 27,
+            "fetched": 27,
+            "fresh": 27,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:100..200",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 21,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:50..100",
+            "total": 33,
+            "fetched": 33,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:20..50",
+            "total": 81,
+            "fetched": 81,
+            "fresh": 77,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:10..20",
+            "total": 79,
+            "fetched": 79,
+            "fresh": 72,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:5..10",
+            "total": 109,
+            "fetched": 109,
+            "fresh": 96,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-captioning stars:0..2",
+            "total": 950,
+            "fetched": 950,
+            "fresh": 843,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:picture": {
+        "category": "images",
+        "segment_total_sum": 996,
+        "fetched": 996,
+        "unique_in_topic": 900,
+        "added_to_catalog": 735,
+        "segments": [
+          {
+            "query": "topic:picture stars:>1000",
+            "total": 19,
+            "fetched": 19,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:500..1000",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:200..500",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:100..200",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:50..100",
+            "total": 21,
+            "fetched": 21,
+            "fresh": 20,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:20..50",
+            "total": 66,
+            "fetched": 66,
+            "fresh": 66,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:10..20",
+            "total": 64,
+            "fetched": 64,
+            "fresh": 56,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:5..10",
+            "total": 91,
+            "fetched": 91,
+            "fresh": 82,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:picture stars:0..5",
+            "total": 683,
+            "fetched": 683,
+            "fresh": 605,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-enhancement": {
+        "category": "images",
+        "segment_total_sum": 754,
+        "fetched": 754,
+        "unique_in_topic": 697,
+        "added_to_catalog": 609,
+        "segments": [
+          {
+            "query": "topic:image-enhancement stars:>1000",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:500..1000",
+            "total": 15,
+            "fetched": 15,
+            "fresh": 15,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:200..500",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:100..200",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:50..100",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:20..50",
+            "total": 48,
+            "fetched": 48,
+            "fresh": 47,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:10..20",
+            "total": 61,
+            "fetched": 61,
+            "fresh": 54,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:5..10",
+            "total": 71,
+            "fetched": 71,
+            "fresh": 61,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-enhancement stars:0..5",
+            "total": 482,
+            "fetched": 482,
+            "fresh": 443,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:bitmap": {
+        "category": "images",
+        "segment_total_sum": 881,
+        "fetched": 881,
+        "unique_in_topic": 830,
+        "added_to_catalog": 787,
+        "segments": [
+          {
+            "query": "topic:bitmap stars:>1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:500..1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:200..500",
+            "total": 13,
+            "fetched": 13,
+            "fresh": 13,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:100..200",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:50..100",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 34,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:20..50",
+            "total": 53,
+            "fetched": 53,
+            "fresh": 53,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:10..20",
+            "total": 54,
+            "fetched": 54,
+            "fresh": 52,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:5..10",
+            "total": 88,
+            "fetched": 88,
+            "fresh": 79,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:bitmap stars:0..5",
+            "total": 602,
+            "fetched": 602,
+            "fresh": 562,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-search": {
+        "category": "images",
+        "segment_total_sum": 950,
+        "fetched": 950,
+        "unique_in_topic": 892,
+        "added_to_catalog": 844,
+        "segments": [
+          {
+            "query": "topic:image-search stars:>1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:500..1000",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:200..500",
+            "total": 16,
+            "fetched": 16,
+            "fresh": 16,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:100..200",
+            "total": 19,
+            "fetched": 19,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:50..100",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:20..50",
+            "total": 33,
+            "fetched": 33,
+            "fresh": 31,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:10..20",
+            "total": 51,
+            "fetched": 51,
+            "fresh": 50,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:5..10",
+            "total": 74,
+            "fetched": 74,
+            "fresh": 70,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-search stars:0..5",
+            "total": 707,
+            "fetched": 707,
+            "fresh": 656,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:photo-editor": {
+        "category": "images",
+        "segment_total_sum": 1031,
+        "fetched": 521,
+        "unique_in_topic": 480,
+        "added_to_catalog": 376,
+        "segments": [
+          {
+            "query": "topic:photo-editor stars:>1000",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:500..1000",
+            "total": 8,
+            "fetched": 8,
+            "fresh": 8,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:200..500",
+            "total": 14,
+            "fetched": 14,
+            "fresh": 14,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:100..200",
+            "total": 29,
+            "fetched": 29,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:50..100",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:20..50",
+            "total": 41,
+            "fetched": 41,
+            "fresh": 40,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:10..20",
+            "total": 41,
+            "fetched": 41,
+            "fresh": 37,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:5..10",
+            "total": 57,
+            "fetched": 57,
+            "fresh": 48,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-editor stars:0..5",
+            "total": 810,
+            "fetched": 300,
+            "fresh": 274,
+            "coverage_pct": 37.0
+          }
+        ]
+      },
+      "topic:opencv": {
+        "category": "images",
+        "segment_total_sum": 3632,
+        "fetched": 3632,
+        "unique_in_topic": 3443,
+        "added_to_catalog": 2608,
+        "segments": [
+          {
+            "query": "topic:opencv stars:>1000",
+            "total": 91,
+            "fetched": 91,
+            "fresh": 91,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:500..1000",
+            "total": 98,
+            "fetched": 98,
+            "fresh": 98,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:200..500",
+            "total": 248,
+            "fetched": 248,
+            "fresh": 247,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:100..200",
+            "total": 305,
+            "fetched": 305,
+            "fresh": 302,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:50..100",
+            "total": 569,
+            "fetched": 569,
+            "fresh": 555,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:20..35",
+            "total": 823,
+            "fetched": 823,
+            "fresh": 795,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:36..50",
+            "total": 396,
+            "fetched": 396,
+            "fresh": 373,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:10..12",
+            "total": 655,
+            "fetched": 655,
+            "fresh": 593,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:opencv stars:13..15",
+            "total": 447,
+            "fetched": 447,
+            "fresh": 389,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:object-detection": {
+        "category": "images",
+        "segment_total_sum": 4235,
+        "fetched": 4235,
+        "unique_in_topic": 3991,
+        "added_to_catalog": 102,
+        "segments": [
+          {
+            "query": "topic:object-detection stars:>1000",
+            "total": 202,
+            "fetched": 202,
+            "fresh": 202,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:500..1000",
+            "total": 127,
+            "fetched": 127,
+            "fresh": 127,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:200..500",
+            "total": 333,
+            "fetched": 333,
+            "fresh": 333,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:100..200",
+            "total": 340,
+            "fetched": 340,
+            "fresh": 335,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:50..100",
+            "total": 474,
+            "fetched": 474,
+            "fresh": 469,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:20..50",
+            "total": 900,
+            "fetched": 900,
+            "fresh": 867,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:10..15",
+            "total": 678,
+            "fetched": 678,
+            "fresh": 656,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:16..20",
+            "total": 317,
+            "fetched": 317,
+            "fresh": 253,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:object-detection stars:5..7",
+            "total": 864,
+            "fetched": 864,
+            "fresh": 749,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:canvas": {
+        "category": "images",
+        "segment_total_sum": 1535,
+        "fetched": 1166,
+        "unique_in_topic": 1153,
+        "added_to_catalog": 5,
+        "segments": [
+          {
+            "query": "topic:canvas stars:>1000",
+            "total": 183,
+            "fetched": 183,
+            "fresh": 183,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:canvas stars:500..1000",
+            "total": 97,
+            "fetched": 97,
+            "fresh": 97,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:canvas stars:200..500",
+            "total": 162,
+            "fetched": 162,
+            "fresh": 162,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:canvas stars:100..200",
+            "total": 221,
+            "fetched": 221,
+            "fresh": 218,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:canvas stars:50..100",
+            "total": 303,
+            "fetched": 303,
+            "fresh": 301,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:canvas stars:20..50",
+            "total": 569,
+            "fetched": 200,
+            "fresh": 192,
+            "coverage_pct": 35.1
+          }
+        ]
+      },
+      "topic:text-to-image": {
+        "category": "images",
+        "segment_total_sum": 2769,
+        "fetched": 2769,
+        "unique_in_topic": 2532,
+        "added_to_catalog": 1087,
+        "segments": [
+          {
+            "query": "topic:text-to-image stars:>1000",
+            "total": 51,
+            "fetched": 51,
+            "fresh": 51,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:500..1000",
+            "total": 47,
+            "fetched": 47,
+            "fresh": 47,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:200..500",
+            "total": 85,
+            "fetched": 85,
+            "fresh": 85,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:100..200",
+            "total": 88,
+            "fetched": 88,
+            "fresh": 88,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:50..100",
+            "total": 523,
+            "fetched": 523,
+            "fresh": 513,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:20..50",
+            "total": 550,
+            "fetched": 550,
+            "fresh": 528,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:10..20",
+            "total": 637,
+            "fetched": 637,
+            "fresh": 588,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:text-to-image stars:5..10",
+            "total": 788,
+            "fetched": 788,
+            "fresh": 632,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:stable-diffusion": {
+        "category": "images",
+        "segment_total_sum": 4188,
+        "fetched": 2826,
+        "unique_in_topic": 2710,
+        "added_to_catalog": 2214,
+        "segments": [
+          {
+            "query": "topic:stable-diffusion stars:>1000",
+            "total": 148,
+            "fetched": 148,
+            "fresh": 148,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:500..1000",
+            "total": 96,
+            "fetched": 96,
+            "fresh": 96,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:200..500",
+            "total": 192,
+            "fetched": 192,
+            "fresh": 192,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:100..200",
+            "total": 186,
+            "fetched": 186,
+            "fresh": 185,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:50..100",
+            "total": 271,
+            "fetched": 271,
+            "fresh": 268,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:20..50",
+            "total": 422,
+            "fetched": 422,
+            "fresh": 412,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:10..20",
+            "total": 404,
+            "fetched": 404,
+            "fresh": 377,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:5..10",
+            "total": 508,
+            "fetched": 508,
+            "fresh": 436,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:stable-diffusion stars:0",
+            "total": 1961,
+            "fetched": 599,
+            "fresh": 596,
+            "coverage_pct": 30.5
+          }
+        ]
+      },
+      "topic:pixel-art": {
+        "category": "images",
+        "segment_total_sum": 7690,
+        "fetched": 2215,
+        "unique_in_topic": 2036,
+        "added_to_catalog": 1861,
+        "segments": [
+          {
+            "query": "topic:pixel-art stars:>1000",
+            "total": 45,
+            "fetched": 45,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:500..1000",
+            "total": 31,
+            "fetched": 31,
+            "fresh": 31,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:200..500",
+            "total": 57,
+            "fetched": 57,
+            "fresh": 57,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:100..200",
+            "total": 95,
+            "fetched": 95,
+            "fresh": 95,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:50..100",
+            "total": 127,
+            "fetched": 127,
+            "fresh": 127,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:20..50",
+            "total": 281,
+            "fetched": 281,
+            "fresh": 275,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:10..20",
+            "total": 323,
+            "fetched": 323,
+            "fresh": 305,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:5..10",
+            "total": 657,
+            "fetched": 657,
+            "fresh": 559,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pixel-art stars:0",
+            "total": 6074,
+            "fetched": 599,
+            "fresh": 542,
+            "coverage_pct": 9.9
+          }
+        ]
+      },
+      "topic:screenshot": {
+        "category": "images",
+        "segment_total_sum": 4808,
+        "fetched": 2537,
+        "unique_in_topic": 2307,
+        "added_to_catalog": 2049,
+        "segments": [
+          {
+            "query": "topic:screenshot stars:>1000",
+            "total": 61,
+            "fetched": 61,
+            "fresh": 61,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:500..1000",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:200..500",
+            "total": 78,
+            "fetched": 78,
+            "fresh": 78,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:100..200",
+            "total": 94,
+            "fetched": 94,
+            "fresh": 93,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:50..100",
+            "total": 163,
+            "fetched": 163,
+            "fresh": 158,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:20..50",
+            "total": 304,
+            "fetched": 304,
+            "fresh": 295,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:10..20",
+            "total": 301,
+            "fetched": 301,
+            "fresh": 272,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:5..10",
+            "total": 490,
+            "fetched": 490,
+            "fresh": 432,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:screenshot stars:0",
+            "total": 3271,
+            "fetched": 1000,
+            "fresh": 872,
+            "coverage_pct": 30.6
+          }
+        ]
+      },
+      "topic:generative-art": {
+        "category": "images",
+        "segment_total_sum": 4260,
+        "fetched": 2170,
+        "unique_in_topic": 1839,
+        "added_to_catalog": 231,
+        "segments": [
+          {
+            "query": "topic:generative-art stars:>1000",
+            "total": 44,
+            "fetched": 44,
+            "fresh": 44,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:500..1000",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:200..500",
+            "total": 57,
+            "fetched": 57,
+            "fresh": 57,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:100..200",
+            "total": 96,
+            "fetched": 96,
+            "fresh": 96,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:50..100",
+            "total": 116,
+            "fetched": 116,
+            "fresh": 113,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:20..50",
+            "total": 218,
+            "fetched": 218,
+            "fresh": 215,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:10..20",
+            "total": 258,
+            "fetched": 258,
+            "fresh": 245,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:5..10",
+            "total": 342,
+            "fetched": 342,
+            "fresh": 291,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:generative-art stars:0",
+            "total": 3090,
+            "fetched": 1000,
+            "fresh": 739,
+            "coverage_pct": 32.4
+          }
+        ]
+      },
+      "topic:super-resolution": {
+        "category": "images",
+        "segment_total_sum": 1861,
+        "fetched": 1814,
+        "unique_in_topic": 1721,
+        "added_to_catalog": 80,
+        "segments": [
+          {
+            "query": "topic:super-resolution stars:>1000",
+            "total": 42,
+            "fetched": 42,
+            "fresh": 42,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:500..1000",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:200..500",
+            "total": 93,
+            "fetched": 94,
+            "fresh": 94,
+            "coverage_pct": 101.1
+          },
+          {
+            "query": "topic:super-resolution stars:100..200",
+            "total": 106,
+            "fetched": 106,
+            "fresh": 104,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:50..100",
+            "total": 126,
+            "fetched": 126,
+            "fresh": 125,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:20..50",
+            "total": 195,
+            "fetched": 195,
+            "fresh": 190,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:10..20",
+            "total": 202,
+            "fetched": 202,
+            "fresh": 190,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:5..10",
+            "total": 211,
+            "fetched": 211,
+            "fresh": 186,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:super-resolution stars:0..1",
+            "total": 847,
+            "fetched": 799,
+            "fresh": 751,
+            "coverage_pct": 94.3
+          }
+        ]
+      },
+      "topic:vision": {
+        "category": "images",
+        "segment_total_sum": 2474,
+        "fetched": 2026,
+        "unique_in_topic": 1809,
+        "added_to_catalog": 1578,
+        "segments": [
+          {
+            "query": "topic:vision stars:>1000",
+            "total": 27,
+            "fetched": 27,
+            "fresh": 27,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:500..1000",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:200..500",
+            "total": 66,
+            "fetched": 66,
+            "fresh": 66,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:100..200",
+            "total": 64,
+            "fetched": 64,
+            "fresh": 64,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:50..100",
+            "total": 99,
+            "fetched": 99,
+            "fresh": 98,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:20..50",
+            "total": 208,
+            "fetched": 208,
+            "fresh": 202,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:10..20",
+            "total": 213,
+            "fetched": 213,
+            "fresh": 192,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:5..10",
+            "total": 324,
+            "fetched": 324,
+            "fresh": 292,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vision stars:0",
+            "total": 1448,
+            "fetched": 1000,
+            "fresh": 843,
+            "coverage_pct": 69.1
+          }
+        ]
+      },
+      "topic:ascii-art": {
+        "category": "images",
+        "segment_total_sum": 3283,
+        "fetched": 1391,
+        "unique_in_topic": 1295,
+        "added_to_catalog": 1164,
+        "segments": [
+          {
+            "query": "topic:ascii-art stars:>1000",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 34,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:500..1000",
+            "total": 19,
+            "fetched": 19,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:200..500",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:100..200",
+            "total": 43,
+            "fetched": 43,
+            "fresh": 43,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:50..100",
+            "total": 98,
+            "fetched": 98,
+            "fresh": 98,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:20..50",
+            "total": 168,
+            "fetched": 168,
+            "fresh": 166,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:10..20",
+            "total": 204,
+            "fetched": 204,
+            "fresh": 189,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:5..10",
+            "total": 379,
+            "fetched": 379,
+            "fresh": 333,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:ascii-art stars:0",
+            "total": 2292,
+            "fetched": 400,
+            "fresh": 367,
+            "coverage_pct": 17.5
+          }
+        ]
+      },
+      "topic:image-recognition": {
+        "category": "images",
+        "segment_total_sum": 2173,
+        "fetched": 1754,
+        "unique_in_topic": 1542,
+        "added_to_catalog": 1123,
+        "segments": [
+          {
+            "query": "topic:image-recognition stars:>1000",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:500..1000",
+            "total": 8,
+            "fetched": 8,
+            "fresh": 8,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:200..500",
+            "total": 27,
+            "fetched": 27,
+            "fresh": 27,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:100..200",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:50..100",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 68,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:20..50",
+            "total": 149,
+            "fetched": 149,
+            "fresh": 147,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:10..20",
+            "total": 163,
+            "fetched": 163,
+            "fresh": 156,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:5..10",
+            "total": 283,
+            "fetched": 283,
+            "fresh": 249,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-recognition stars:0",
+            "total": 1419,
+            "fetched": 1000,
+            "fresh": 831,
+            "coverage_pct": 70.5
+          }
+        ]
+      },
+      "topic:pillow": {
+        "category": "images",
+        "segment_total_sum": 3764,
+        "fetched": 1567,
+        "unique_in_topic": 1249,
+        "added_to_catalog": 1080,
+        "segments": [
+          {
+            "query": "topic:pillow stars:>1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:500..1000",
+            "total": 7,
+            "fetched": 7,
+            "fresh": 7,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:200..500",
+            "total": 21,
+            "fetched": 21,
+            "fresh": 21,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:100..200",
+            "total": 16,
+            "fetched": 16,
+            "fresh": 14,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:50..100",
+            "total": 37,
+            "fetched": 37,
+            "fresh": 37,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:20..50",
+            "total": 89,
+            "fetched": 89,
+            "fresh": 88,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:10..20",
+            "total": 133,
+            "fetched": 133,
+            "fresh": 123,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:5..10",
+            "total": 259,
+            "fetched": 259,
+            "fresh": 227,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pillow stars:0",
+            "total": 3197,
+            "fetched": 1000,
+            "fresh": 727,
+            "coverage_pct": 31.3
+          }
+        ]
+      },
+      "topic:image-manipulation": {
+        "category": "images",
+        "segment_total_sum": 1263,
+        "fetched": 1263,
+        "unique_in_topic": 1179,
+        "added_to_catalog": 820,
+        "segments": [
+          {
+            "query": "topic:image-manipulation stars:>1000",
+            "total": 38,
+            "fetched": 38,
+            "fresh": 38,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:500..1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:200..500",
+            "total": 49,
+            "fetched": 49,
+            "fresh": 49,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:100..200",
+            "total": 65,
+            "fetched": 65,
+            "fresh": 65,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:50..100",
+            "total": 56,
+            "fetched": 56,
+            "fresh": 56,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:20..50",
+            "total": 100,
+            "fetched": 100,
+            "fresh": 97,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:10..20",
+            "total": 125,
+            "fetched": 125,
+            "fresh": 119,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:5..10",
+            "total": 150,
+            "fetched": 150,
+            "fresh": 132,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-manipulation stars:0",
+            "total": 656,
+            "fetched": 656,
+            "fresh": 599,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:imaging": {
+        "category": "images",
+        "segment_total_sum": 622,
+        "fetched": 622,
+        "unique_in_topic": 581,
+        "added_to_catalog": 552,
+        "segments": [
+          {
+            "query": "topic:imaging stars:>1000",
+            "total": 2,
+            "fetched": 2,
+            "fresh": 2,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:500..1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:200..500",
+            "total": 16,
+            "fetched": 16,
+            "fresh": 16,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:100..200",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:50..100",
+            "total": 29,
+            "fetched": 29,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:20..50",
+            "total": 36,
+            "fetched": 36,
+            "fresh": 35,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:10..20",
+            "total": 43,
+            "fetched": 43,
+            "fresh": 41,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:5..10",
+            "total": 82,
+            "fetched": 82,
+            "fresh": 79,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:imaging stars:0..5",
+            "total": 386,
+            "fetched": 386,
+            "fresh": 352,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:camera": {
+        "category": "images",
+        "segment_total_sum": 5185,
+        "fetched": 2549,
+        "unique_in_topic": 2405,
+        "added_to_catalog": 1999,
+        "segments": [
+          {
+            "query": "topic:camera stars:>1000",
+            "total": 98,
+            "fetched": 98,
+            "fresh": 98,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:500..1000",
+            "total": 60,
+            "fetched": 60,
+            "fresh": 60,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:200..500",
+            "total": 144,
+            "fetched": 144,
+            "fresh": 143,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:100..200",
+            "total": 173,
+            "fetched": 173,
+            "fresh": 171,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:50..100",
+            "total": 242,
+            "fetched": 242,
+            "fresh": 236,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:20..50",
+            "total": 466,
+            "fetched": 466,
+            "fresh": 453,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:10..20",
+            "total": 508,
+            "fetched": 508,
+            "fresh": 480,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:5..10",
+            "total": 759,
+            "fetched": 759,
+            "fresh": 665,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:camera stars:0",
+            "total": 2735,
+            "fetched": 99,
+            "fresh": 99,
+            "coverage_pct": 3.6
+          }
+        ]
+      },
+      "topic:emoji": {
+        "category": "images",
+        "segment_total_sum": 2715,
+        "fetched": 2410,
+        "unique_in_topic": 2171,
+        "added_to_catalog": 2090,
+        "segments": [
+          {
+            "query": "topic:emoji stars:>1000",
+            "total": 48,
+            "fetched": 48,
+            "fresh": 48,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:500..1000",
+            "total": 19,
+            "fetched": 19,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:200..500",
+            "total": 81,
+            "fetched": 81,
+            "fresh": 81,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:100..200",
+            "total": 106,
+            "fetched": 106,
+            "fresh": 105,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:50..100",
+            "total": 147,
+            "fetched": 147,
+            "fresh": 144,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:20..50",
+            "total": 267,
+            "fetched": 267,
+            "fresh": 264,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:10..20",
+            "total": 307,
+            "fetched": 307,
+            "fresh": 284,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:5..10",
+            "total": 435,
+            "fetched": 435,
+            "fresh": 384,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:emoji stars:0",
+            "total": 1305,
+            "fetched": 1000,
+            "fresh": 842,
+            "coverage_pct": 76.6
+          }
+        ]
+      },
+      "topic:gif": {
+        "category": "images",
+        "segment_total_sum": 2323,
+        "fetched": 2002,
+        "unique_in_topic": 1739,
+        "added_to_catalog": 1393,
+        "segments": [
+          {
+            "query": "topic:gif stars:>1000",
+            "total": 60,
+            "fetched": 60,
+            "fresh": 60,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:500..1000",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:200..500",
+            "total": 44,
+            "fetched": 44,
+            "fresh": 44,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:100..200",
+            "total": 68,
+            "fetched": 68,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:50..100",
+            "total": 99,
+            "fetched": 99,
+            "fresh": 97,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:20..50",
+            "total": 209,
+            "fetched": 209,
+            "fresh": 203,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:10..20",
+            "total": 209,
+            "fetched": 209,
+            "fresh": 188,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:5..10",
+            "total": 285,
+            "fetched": 285,
+            "fresh": 262,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:gif stars:0",
+            "total": 1321,
+            "fetched": 1000,
+            "fresh": 790,
+            "coverage_pct": 75.7
+          }
+        ]
+      },
+      "topic:png": {
+        "category": "images",
+        "segment_total_sum": 2716,
+        "fetched": 1718,
+        "unique_in_topic": 1494,
+        "added_to_catalog": 940,
+        "segments": [
+          {
+            "query": "topic:png stars:>1000",
+            "total": 43,
+            "fetched": 43,
+            "fresh": 43,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:500..1000",
+            "total": 33,
+            "fetched": 33,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:200..500",
+            "total": 47,
+            "fetched": 47,
+            "fresh": 47,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:100..200",
+            "total": 70,
+            "fetched": 70,
+            "fresh": 70,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:50..100",
+            "total": 76,
+            "fetched": 76,
+            "fresh": 75,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:20..50",
+            "total": 155,
+            "fetched": 155,
+            "fresh": 154,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:10..20",
+            "total": 205,
+            "fetched": 205,
+            "fresh": 188,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:5..10",
+            "total": 290,
+            "fetched": 290,
+            "fresh": 258,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:png stars:0",
+            "total": 1797,
+            "fetched": 799,
+            "fresh": 626,
+            "coverage_pct": 44.5
+          }
+        ]
+      },
+      "topic:sketch": {
+        "category": "images",
+        "segment_total_sum": 1496,
+        "fetched": 1496,
+        "unique_in_topic": 1385,
+        "added_to_catalog": 1290,
+        "segments": [
+          {
+            "query": "topic:sketch stars:>1000",
+            "total": 26,
+            "fetched": 26,
+            "fresh": 26,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:500..1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:200..500",
+            "total": 59,
+            "fetched": 59,
+            "fresh": 59,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:100..200",
+            "total": 56,
+            "fetched": 56,
+            "fresh": 56,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:50..100",
+            "total": 98,
+            "fetched": 98,
+            "fresh": 97,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:20..50",
+            "total": 109,
+            "fetched": 109,
+            "fresh": 105,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:10..20",
+            "total": 124,
+            "fetched": 124,
+            "fresh": 118,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:5..10",
+            "total": 162,
+            "fetched": 162,
+            "fresh": 143,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sketch stars:0..2",
+            "total": 838,
+            "fetched": 838,
+            "fresh": 757,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:jpeg": {
+        "category": "images",
+        "segment_total_sum": 1287,
+        "fetched": 1287,
+        "unique_in_topic": 1168,
+        "added_to_catalog": 674,
+        "segments": [
+          {
+            "query": "topic:jpeg stars:>1000",
+            "total": 32,
+            "fetched": 32,
+            "fresh": 32,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:500..1000",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:200..500",
+            "total": 35,
+            "fetched": 35,
+            "fresh": 35,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:100..200",
+            "total": 40,
+            "fetched": 40,
+            "fresh": 40,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:50..100",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:20..50",
+            "total": 94,
+            "fetched": 94,
+            "fresh": 94,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:10..20",
+            "total": 110,
+            "fetched": 110,
+            "fresh": 101,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:5..10",
+            "total": 162,
+            "fetched": 162,
+            "fresh": 142,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:jpeg stars:0",
+            "total": 745,
+            "fetched": 745,
+            "fresh": 655,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:webp": {
+        "category": "images",
+        "segment_total_sum": 1894,
+        "fetched": 1560,
+        "unique_in_topic": 1278,
+        "added_to_catalog": 770,
+        "segments": [
+          {
+            "query": "topic:webp stars:>1000",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 34,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:500..1000",
+            "total": 21,
+            "fetched": 21,
+            "fresh": 21,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:200..500",
+            "total": 29,
+            "fetched": 29,
+            "fresh": 29,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:100..200",
+            "total": 30,
+            "fetched": 30,
+            "fresh": 30,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:50..100",
+            "total": 44,
+            "fetched": 44,
+            "fresh": 41,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:20..50",
+            "total": 105,
+            "fetched": 105,
+            "fresh": 104,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:10..20",
+            "total": 110,
+            "fetched": 110,
+            "fresh": 95,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:5..10",
+            "total": 187,
+            "fetched": 187,
+            "fresh": 170,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:webp stars:0",
+            "total": 1334,
+            "fetched": 1000,
+            "fresh": 754,
+            "coverage_pct": 75.0
+          }
+        ]
+      },
+      "topic:vector-graphics": {
+        "category": "images",
+        "segment_total_sum": 438,
+        "fetched": 438,
+        "unique_in_topic": 414,
+        "added_to_catalog": 226,
+        "segments": [
+          {
+            "query": "topic:vector-graphics stars:>1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:500..1000",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:200..500",
+            "total": 40,
+            "fetched": 40,
+            "fresh": 40,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:100..200",
+            "total": 33,
+            "fetched": 33,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:50..100",
+            "total": 42,
+            "fetched": 42,
+            "fresh": 42,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:20..50",
+            "total": 81,
+            "fetched": 81,
+            "fresh": 80,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:10..20",
+            "total": 73,
+            "fetched": 73,
+            "fresh": 69,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:vector-graphics stars:5..10",
+            "total": 127,
+            "fetched": 127,
+            "fresh": 108,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:meme": {
+        "category": "images",
+        "segment_total_sum": 1286,
+        "fetched": 1286,
+        "unique_in_topic": 1096,
+        "added_to_catalog": 1044,
+        "segments": [
+          {
+            "query": "topic:meme stars:>1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:500..1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:200..500",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:100..200",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:50..100",
+            "total": 31,
+            "fetched": 31,
+            "fresh": 31,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:20..50",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:10..20",
+            "total": 71,
+            "fetched": 71,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:5..10",
+            "total": 142,
+            "fetched": 142,
+            "fresh": 128,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:meme stars:0",
+            "total": 957,
+            "fetched": 957,
+            "fresh": 785,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:comic": {
+        "category": "images",
+        "segment_total_sum": 709,
+        "fetched": 709,
+        "unique_in_topic": 674,
+        "added_to_catalog": 636,
+        "segments": [
+          {
+            "query": "topic:comic stars:>1000",
+            "total": 19,
+            "fetched": 19,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:500..1000",
+            "total": 7,
+            "fetched": 7,
+            "fresh": 7,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:200..500",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:100..200",
+            "total": 18,
+            "fetched": 18,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:50..100",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:20..50",
+            "total": 40,
+            "fetched": 40,
+            "fresh": 40,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:10..20",
+            "total": 47,
+            "fetched": 47,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:5..10",
+            "total": 63,
+            "fetched": 63,
+            "fresh": 53,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:comic stars:0..5",
+            "total": 469,
+            "fetched": 469,
+            "fresh": 446,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:sticker": {
+        "category": "images",
+        "segment_total_sum": 399,
+        "fetched": 399,
+        "unique_in_topic": 380,
+        "added_to_catalog": 304,
+        "segments": [
+          {
+            "query": "topic:sticker stars:>1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:500..1000",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:200..500",
+            "total": 7,
+            "fetched": 7,
+            "fresh": 7,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:100..200",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:50..100",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:20..50",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:10..20",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 26,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:5..10",
+            "total": 37,
+            "fetched": 37,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:sticker stars:0..5",
+            "total": 271,
+            "fetched": 271,
+            "fresh": 259,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:avatar-generator": {
+        "category": "images",
+        "segment_total_sum": 547,
+        "fetched": 547,
+        "unique_in_topic": 527,
+        "added_to_catalog": 461,
+        "segments": [
+          {
+            "query": "topic:avatar-generator stars:>1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:500..1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:200..500",
+            "total": 13,
+            "fetched": 13,
+            "fresh": 13,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:100..200",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:50..100",
+            "total": 26,
+            "fetched": 26,
+            "fresh": 26,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:20..50",
+            "total": 32,
+            "fetched": 32,
+            "fresh": 31,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:10..20",
+            "total": 55,
+            "fetched": 55,
+            "fresh": 54,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:5..10",
+            "total": 60,
+            "fetched": 60,
+            "fresh": 53,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:avatar-generator stars:0..5",
+            "total": 336,
+            "fetched": 336,
+            "fresh": 325,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:deepfake": {
+        "category": "images",
+        "segment_total_sum": 414,
+        "fetched": 414,
+        "unique_in_topic": 390,
+        "added_to_catalog": 365,
+        "segments": [
+          {
+            "query": "topic:deepfake stars:>1000",
+            "total": 8,
+            "fetched": 8,
+            "fresh": 8,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:500..1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:200..500",
+            "total": 11,
+            "fetched": 11,
+            "fresh": 11,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:100..200",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:50..100",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:20..50",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:10..20",
+            "total": 37,
+            "fetched": 37,
+            "fresh": 36,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:5..10",
+            "total": 37,
+            "fetched": 37,
+            "fresh": 32,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:deepfake stars:0..5",
+            "total": 275,
+            "fetched": 275,
+            "fresh": 257,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:face-swap": {
+        "category": "images",
+        "segment_total_sum": 267,
+        "fetched": 267,
+        "unique_in_topic": 251,
+        "added_to_catalog": 180,
+        "segments": [
+          {
+            "query": "topic:face-swap stars:>1000",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:500..1000",
+            "total": 8,
+            "fetched": 8,
+            "fresh": 8,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:200..500",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:100..200",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:50..100",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:20..50",
+            "total": 15,
+            "fetched": 15,
+            "fresh": 15,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:10..20",
+            "total": 32,
+            "fetched": 32,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:5..10",
+            "total": 20,
+            "fetched": 20,
+            "fresh": 15,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-swap stars:0..5",
+            "total": 161,
+            "fetched": 161,
+            "fresh": 154,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:colorization": {
+        "category": "images",
+        "segment_total_sum": 475,
+        "fetched": 475,
+        "unique_in_topic": 451,
+        "added_to_catalog": 398,
+        "segments": [
+          {
+            "query": "topic:colorization stars:>1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:500..1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:200..500",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:100..200",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:50..100",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:20..50",
+            "total": 34,
+            "fetched": 34,
+            "fresh": 34,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:10..20",
+            "total": 45,
+            "fetched": 45,
+            "fresh": 41,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:5..10",
+            "total": 42,
+            "fetched": 42,
+            "fresh": 35,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:colorization stars:0..5",
+            "total": 299,
+            "fetched": 299,
+            "fresh": 287,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:hdr": {
+        "category": "images",
+        "segment_total_sum": 1284,
+        "fetched": 1284,
+        "unique_in_topic": 1185,
+        "added_to_catalog": 1059,
+        "segments": [
+          {
+            "query": "topic:hdr stars:>1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:500..1000",
+            "total": 17,
+            "fetched": 17,
+            "fresh": 17,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:200..500",
+            "total": 38,
+            "fetched": 38,
+            "fresh": 38,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:100..200",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 22,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:50..100",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:20..50",
+            "total": 85,
+            "fetched": 85,
+            "fresh": 83,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:10..20",
+            "total": 102,
+            "fetched": 102,
+            "fresh": 84,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:5..10",
+            "total": 119,
+            "fetched": 119,
+            "fresh": 99,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:hdr stars:0..5",
+            "total": 852,
+            "fetched": 852,
+            "fresh": 793,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:inpainting": {
+        "category": "images",
+        "segment_total_sum": 873,
+        "fetched": 873,
+        "unique_in_topic": 798,
+        "added_to_catalog": 595,
+        "segments": [
+          {
+            "query": "topic:inpainting stars:>1000",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:500..1000",
+            "total": 14,
+            "fetched": 14,
+            "fresh": 14,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:200..500",
+            "total": 27,
+            "fetched": 27,
+            "fresh": 27,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:100..200",
+            "total": 33,
+            "fetched": 33,
+            "fresh": 33,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:50..100",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:20..50",
+            "total": 69,
+            "fetched": 69,
+            "fresh": 67,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:10..20",
+            "total": 65,
+            "fetched": 65,
+            "fresh": 58,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:5..10",
+            "total": 89,
+            "fetched": 89,
+            "fresh": 83,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:inpainting stars:0..5",
+            "total": 505,
+            "fetched": 505,
+            "fresh": 446,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:thumbnail": {
+        "category": "images",
+        "segment_total_sum": 555,
+        "fetched": 555,
+        "unique_in_topic": 515,
+        "added_to_catalog": 441,
+        "segments": [
+          {
+            "query": "topic:thumbnail stars:>1000",
+            "total": 2,
+            "fetched": 2,
+            "fresh": 2,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:500..1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:200..500",
+            "total": 6,
+            "fetched": 6,
+            "fresh": 6,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:100..200",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:50..100",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:20..50",
+            "total": 27,
+            "fetched": 27,
+            "fresh": 27,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:10..20",
+            "total": 40,
+            "fetched": 40,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:5..10",
+            "total": 56,
+            "fetched": 56,
+            "fresh": 49,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:thumbnail stars:0..5",
+            "total": 402,
+            "fetched": 402,
+            "fresh": 370,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:photo-gallery": {
+        "category": "images",
+        "segment_total_sum": 966,
+        "fetched": 966,
+        "unique_in_topic": 868,
+        "added_to_catalog": 656,
+        "segments": [
+          {
+            "query": "topic:photo-gallery stars:>1000",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:500..1000",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:200..500",
+            "total": 20,
+            "fetched": 20,
+            "fresh": 20,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:100..200",
+            "total": 13,
+            "fetched": 13,
+            "fresh": 13,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:50..100",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:20..50",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:10..20",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 43,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:5..10",
+            "total": 85,
+            "fetched": 85,
+            "fresh": 79,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:photo-gallery stars:0",
+            "total": 693,
+            "fetched": 693,
+            "fresh": 605,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-upload": {
+        "category": "images",
+        "segment_total_sum": 737,
+        "fetched": 737,
+        "unique_in_topic": 672,
+        "added_to_catalog": 616,
+        "segments": [
+          {
+            "query": "topic:image-upload stars:>1000",
+            "total": 3,
+            "fetched": 3,
+            "fresh": 3,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:200..500",
+            "total": 7,
+            "fetched": 7,
+            "fresh": 7,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:100..200",
+            "total": 13,
+            "fetched": 13,
+            "fresh": 13,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:50..100",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:20..50",
+            "total": 20,
+            "fetched": 20,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:10..20",
+            "total": 35,
+            "fetched": 35,
+            "fresh": 31,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:5..10",
+            "total": 50,
+            "fetched": 50,
+            "fresh": 47,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-upload stars:0..5",
+            "total": 600,
+            "fetched": 600,
+            "fresh": 543,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:drawing-app": {
+        "category": "images",
+        "segment_total_sum": 18,
+        "fetched": 18,
+        "unique_in_topic": 18,
+        "added_to_catalog": 11,
+        "segments": [
+          {
+            "query": "topic:drawing-app stars:>1000",
+            "total": 3,
+            "fetched": 3,
+            "fresh": 3,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:drawing-app stars:500..1000",
+            "total": 3,
+            "fetched": 3,
+            "fresh": 3,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:drawing-app stars:200..500",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          }
+        ]
       }
     },
     "note": "放开名单采集：论文/代码多公开 topic，按 stars 分段+自动二分绕单查询1000上限；全局 full_name 去重；每个 topic 抓完即落盘，断点可续；抓多少报多少不虚构。"
@@ -1036,9 +4703,9 @@
       "code": 10684,
       "skills": 3791,
       "videos": 11619,
-      "images": 8412
+      "images": 78336
     },
-    "harvested_total": 35384,
+    "harvested_total": 105308,
     "targets": {
       "papers": 10000,
       "code": 10000,
@@ -1046,11 +4713,11 @@
       "videos": 1000,
       "images": 100000
     },
-    "seqs": 7077,
+    "seqs": 21062,
     "train_pairs": 9000,
-    "vocab_size": 3786
+    "vocab_size": 5486
   },
-  "params": 6687744,
+  "params": 7558144,
   "config": {
     "ctx": 40,
     "d": 256,
@@ -1064,88 +4731,88 @@
   "history": [
     {
       "epoch": 1,
-      "loss": 2.6358,
-      "ppl": 13.95
+      "loss": 2.684,
+      "ppl": 14.64
     },
     {
       "epoch": 2,
-      "loss": 2.3418,
-      "ppl": 10.4
+      "loss": 2.2969,
+      "ppl": 9.94
     },
     {
       "epoch": 3,
-      "loss": 2.261,
-      "ppl": 9.59
+      "loss": 2.206,
+      "ppl": 9.08
     },
     {
       "epoch": 4,
-      "loss": 2.2167,
-      "ppl": 9.18
+      "loss": 2.1423,
+      "ppl": 8.52
     },
     {
       "epoch": 5,
-      "loss": 2.1788,
-      "ppl": 8.84
+      "loss": 2.0965,
+      "ppl": 8.14
     },
     {
       "epoch": 6,
-      "loss": 2.1389,
-      "ppl": 8.49
+      "loss": 2.0634,
+      "ppl": 7.87
     },
     {
       "epoch": 7,
-      "loss": 2.1037,
-      "ppl": 8.2
+      "loss": 2.0416,
+      "ppl": 7.7
     },
     {
       "epoch": 8,
-      "loss": 2.0985,
-      "ppl": 8.15
+      "loss": 2.0064,
+      "ppl": 7.44
     },
     {
       "epoch": 9,
-      "loss": 2.0512,
-      "ppl": 7.78
+      "loss": 1.9628,
+      "ppl": 7.12
     },
     {
       "epoch": 10,
-      "loss": 2.0164,
-      "ppl": 7.51
+      "loss": 1.9308,
+      "ppl": 6.9
     },
     {
       "epoch": 11,
-      "loss": 1.9966,
-      "ppl": 7.36
+      "loss": 1.9177,
+      "ppl": 6.81
     },
     {
       "epoch": 12,
-      "loss": 1.9699,
-      "ppl": 7.17
+      "loss": 1.8877,
+      "ppl": 6.6
     },
     {
       "epoch": 13,
-      "loss": 1.9162,
-      "ppl": 6.79
+      "loss": 1.8639,
+      "ppl": 6.45
     },
     {
       "epoch": 14,
-      "loss": 1.8968,
-      "ppl": 6.66
+      "loss": 1.8281,
+      "ppl": 6.22
     },
     {
       "epoch": 15,
-      "loss": 1.8581,
-      "ppl": 6.41
+      "loss": 1.7978,
+      "ppl": 6.04
     },
     {
       "epoch": 16,
-      "loss": 1.8442,
-      "ppl": 6.32
+      "loss": 1.7603,
+      "ppl": 5.81
     }
   ],
   "final": {
-    "loss": 1.8442,
-    "ppl": 6.32
+    "loss": 1.7603,
+    "ppl": 5.81
   },
-  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 35384 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 105308 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
 }
