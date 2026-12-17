@@ -57,9 +57,10 @@ def ask(text, top_k=5, max_new=60):
 
 def status():
     import memory_rag as mr, llm_layer as ll, llm_layer_v2 as ll2, compute_connector as cc
-    import multimodal_brain as mb
+    import multimodal_brain as mb, paper_brain as pb
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
-            "compute_connector": cc.stat(), "multimodal": mb.stat()}
+            "compute_connector": cc.stat(), "multimodal": mb.stat(),
+            "paper": pb.stat()}
 
 
 def main():
@@ -71,9 +72,20 @@ def main():
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--connector", action="store_true", help="显示算力连接器扫描与合规判定")
     ap.add_argument("--image", metavar="PATH", help="用多模态大脑对一张本机图片推理题材")
+    ap.add_argument("--paper", metavar="TEXT", help="用论文馆藏文本层续写（词元统计，非事实保证）")
+    ap.add_argument("--paper-stat", action="store_true", help="查看论文文本层状态")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.paper_stat:
+        import paper_brain as pb
+        print(json.dumps(pb.stat(), ensure_ascii=False, indent=2)); return 0
+    if a.paper:
+        import paper_brain as pb
+        out, err = pb.generate(a.paper, a.max_new)
+        print(json.dumps({"prompt": a.paper, "output": out, "error": err,
+                          "honesty": "论文馆藏文本层next-token续写，词元统计非事实；公开元数据非结论背书；非通用大模型/AGI"},
+                         ensure_ascii=False, indent=2)); return 0
     if a.image:
         import multimodal_brain as mb
         print(json.dumps(mb.infer(a.image), ensure_ascii=False, indent=2)); return 0

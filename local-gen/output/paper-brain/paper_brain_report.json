@@ -1,0 +1,65 @@
+{
+  "model": "paper_brain v1.0",
+  "built_at": "2026-12-17T18:53:09+08:00",
+  "preset": "medium",
+  "corpus_source": "大脑内置论文馆藏（本机学术元数据目录）的真实 arXiv 公开学术元数据；三域 neuroscience/ai/bionics，实数 3102 篇可逐条核验(id/title/authors/abstract)；抽取式原文拼接不生成事实；零外部数据集/零下载/零付费API/零积分/零网络请求",
+  "corpora": {
+    "total_papers": 3102,
+    "by_domain": {
+      "neuroscience": 1033,
+      "ai": 1005,
+      "bionics": 1064
+    },
+    "seqs": 517,
+    "train_pairs": 9000,
+    "vocab_size": 3000
+  },
+  "params": 6285312,
+  "config": {
+    "ctx": 40,
+    "d": 256,
+    "layers": 6,
+    "heads": 8,
+    "batch": 40,
+    "epochs": 6
+  },
+  "device": "cpu",
+  "cuda": false,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 3.4058,
+      "ppl": 30.14
+    },
+    {
+      "epoch": 2,
+      "loss": 2.9853,
+      "ppl": 19.79
+    },
+    {
+      "epoch": 3,
+      "loss": 2.9094,
+      "ppl": 18.35
+    },
+    {
+      "epoch": 4,
+      "loss": 2.8499,
+      "ppl": 17.29
+    },
+    {
+      "epoch": 5,
+      "loss": 2.8126,
+      "ppl": 16.65
+    },
+    {
+      "epoch": 6,
+      "loss": 2.7785,
+      "ppl": 16.1
+    }
+  ],
+  "final": {
+    "loss": 2.7785,
+    "ppl": 16.1
+  },
+  "honesty": "意义：用本机真实论文馆藏训练文本层 next-token 续写，loss 真实下降；边界：语料是公开学术元数据(标题+摘要)，非论文全文/非结论背书/非同行评审证明；续写是词元统计，不保证事实正确、非语义理解、非通用大模型/非GPT-4/非AGI；本机无GPU/5核CPU物理约束；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
+}
