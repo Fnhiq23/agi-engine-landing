@@ -11,6 +11,11 @@
   - 集成：NN 预测 → NeuralEngine job → 上层 ImageGen 执行 → --commit 回写闭环。
 
 诚实边界（不可删改）：
+  - 【宪法 v4.2 第六部分 · 大脑训练自主 TI1/TI2/TI3/TI4】本模型训练 100% 自主：语料由本机
+    synth_corpus() 程序化自生成（规则蒸馏），零外部数据集下载、零第三方付费模型/闭源 API 调用；
+    "不用第三方工具"精确定义为不用付费模型服务/闭源API/外部商用数据集，torch/numpy 等开源
+    基础库属运行时基础设施（如实标注，不谎称零依赖）；无 GPU 时以 CPU + 程序化合成自举。
+    train_report.json 记录 corpus_source 供审计；机器守卫 internal/gates/training-autonomy-gate.py。
   - 本机实测无 GPU（device_count=0），GPU 直调在本机物理不可行；适配层代码 GPU-ready，
     在真正有 GPU 的机器上运行即自动启用 CUDA/MPS。绝不声称本机用了 GPU。
   - 这是一个轻量级认知分类网络，不是"全球最强"模型，也不是 AGI / 意识；
