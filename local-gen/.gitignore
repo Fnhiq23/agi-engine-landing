@@ -15,7 +15,11 @@ github_asset_pager.py
 github_asset_full.py
 github_asset_open.py
 image_boost.py
+image_diversity_harvest.py
 output/github-assets/*.bak_v*
+
+# Commons 多题材图片素材（公开图片二进制，约数百张，留本机训练；权重/报告/脚本入库，素材可重抓）
+output/commons-images/
 
 # 句子级语义索引含馆藏描述派生向量与元数据（约120MB，内部资产；权重/报告/脚本已入库，可--train本机重建）
 output/sentence-brain/sentence_index.npy

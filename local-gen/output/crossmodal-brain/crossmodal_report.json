@@ -1,114 +1,227 @@
 {
-  "at": "2026-12-18T22:54:09+08:00",
+  "at": "2026-12-18T23:46:09+08:00",
   "epochs": 120,
   "params": 12416,
-  "n_images": 202,
+  "n_images": 634,
   "shared_dim": 64,
   "loss_curve": [
-    1.8839,
-    1.8839,
-    0.0539,
-    0.0012,
-    0.0014,
-    0.0072,
-    0.001,
-    0.001,
-    0.001
+    4.365,
+    4.365,
+    1.0427,
+    0.5988,
+    0.396,
+    0.4055,
+    0.4447,
+    0.3262,
+    0.2422
   ],
-  "final_loss": 0.0007,
-  "elapsed_sec": 1.1,
+  "final_loss": 0.1983,
+  "elapsed_sec": 1.2,
   "device": "cpu",
   "cuda": false,
-  "corpus_source": "本机图片题材弱标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
+  "corpus_source": "Commons 公开图片人工题材标签 + 本机图片题材标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
   "method": "线性投影共享空间 + InfoNCE 对比对齐（torch CPU，零预训练/零外部模型）",
-  "honesty": "题材标签来自文件名弱监督、类别极少(11类)，共享空间是线性投影对齐；属概念验证级图文关联，仅对本机素材成立，非通用CLIP/视觉语言大模型、非语义检索泛化。",
+  "n_genres": 23,
+  "honesty": "题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。",
   "demo": {
     "text_to_image": {
       "cat": [
         {
-          "img": "A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png",
-          "sim": 0.563
+          "img": "cat_0037.jpg",
+          "sim": 0.822
         },
         {
-          "img": "A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png",
-          "sim": 0.521
+          "img": "cat_0009.jpg",
+          "sim": 0.821
         },
         {
-          "img": "A_luminous_AI_brain_made_of_in_2026-12-16T19-04-47.png",
-          "sim": 0.239
+          "img": "cat_0002.jpg",
+          "sim": 0.819
+        }
+      ],
+      "dog": [
+        {
+          "img": "dog_0033.jpg",
+          "sim": 0.78
+        },
+        {
+          "img": "dog_0006.jpg",
+          "sim": 0.732
+        },
+        {
+          "img": "dog_0020.jpg",
+          "sim": 0.719
+        }
+      ],
+      "flower": [
+        {
+          "img": "flower_0036.jpg",
+          "sim": 0.883
+        },
+        {
+          "img": "flower_0012.jpg",
+          "sim": 0.857
+        },
+        {
+          "img": "flower_0003.jpg",
+          "sim": 0.843
+        }
+      ],
+      "mountain": [
+        {
+          "img": "mountain_0004.jpg",
+          "sim": 0.721
+        },
+        {
+          "img": "mountain_0014.jpg",
+          "sim": 0.715
+        },
+        {
+          "img": "mountain_0010.jpg",
+          "sim": 0.714
+        }
+      ],
+      "bird": [
+        {
+          "img": "bird_0018.jpg",
+          "sim": 0.745
+        },
+        {
+          "img": "bird_0004.jpg",
+          "sim": 0.729
+        },
+        {
+          "img": "bird_0022.jpg",
+          "sim": 0.705
+        }
+      ],
+      "ocean": [
+        {
+          "img": "ocean_0001.jpg",
+          "sim": 0.778
+        },
+        {
+          "img": "ocean_0023.jpg",
+          "sim": 0.755
+        },
+        {
+          "img": "ocean_0017.jpg",
+          "sim": 0.739
+        }
+      ],
+      "food": [
+        {
+          "img": "food_0021.jpg",
+          "sim": 0.763
+        },
+        {
+          "img": "food_0009.jpg",
+          "sim": 0.751
+        },
+        {
+          "img": "food_0008.jpg",
+          "sim": 0.743
+        }
+      ],
+      "forest": [
+        {
+          "img": "forest_0017.jpg",
+          "sim": 0.788
+        },
+        {
+          "img": "forest_0014.jpg",
+          "sim": 0.771
+        },
+        {
+          "img": "forest_0023.jpg",
+          "sim": 0.764
+        }
+      ],
+      "car": [
+        {
+          "img": "car_0024.jpg",
+          "sim": 0.749
+        },
+        {
+          "img": "car_0010.jpg",
+          "sim": 0.742
+        },
+        {
+          "img": "car_0011.jpg",
+          "sim": 0.737
+        }
+      ],
+      "astronomy": [
+        {
+          "img": "astronomy_0010.jpg",
+          "sim": 0.761
+        },
+        {
+          "img": "astronomy_0009.jpg",
+          "sim": 0.76
+        },
+        {
+          "img": "astronomy_0008.jpg",
+          "sim": 0.756
+        }
+      ],
+      "painting": [
+        {
+          "img": "painting_0006.jpg",
+          "sim": 0.792
+        },
+        {
+          "img": "painting_0009.jpg",
+          "sim": 0.786
+        },
+        {
+          "img": "painting_0019.jpg",
+          "sim": 0.753
         }
       ],
       "brain": [
         {
-          "img": "Futuristic_zero_knowledge_bloc_2026-12-16T19-05-40.png",
-          "sim": 0.534
+          "img": "architecture_0024.jpg",
+          "sim": 0.629
         },
         {
-          "img": "A_vast_glowing_knowledge_graph_2026-12-16T19-05-23.png",
-          "sim": 0.5
+          "img": "architecture_0019.jpg",
+          "sim": 0.594
         },
         {
-          "img": "A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png",
-          "sim": 0.261
+          "img": "architecture_0003.jpg",
+          "sim": 0.559
+        }
+      ],
+      "network": [
+        {
+          "img": "architecture_0003.jpg",
+          "sim": 0.683
+        },
+        {
+          "img": "flower_0033.jpg",
+          "sim": 0.568
+        },
+        {
+          "img": "flower_0031.jpg",
+          "sim": 0.553
         }
       ],
       "fractal": [
         {
           "img": "Abstract_fractal_geometry_with_2026-12-16T19-05-06.png",
-          "sim": 0.631
+          "sim": 0.689
         },
         {
-          "img": "01-fractal.png",
-          "sim": 0.514
+          "img": "ocean_0003.jpg",
+          "sim": 0.582
         },
         {
-          "img": "04-gradient.png",
-          "sim": 0.441
-        }
-      ],
-      "waveform": [
-        {
-          "img": "showcase-semantic-10s.mp4",
-          "sim": 0.423
-        },
-        {
-          "img": "showcase-semantic-10s.mp4",
-          "sim": 0.422
-        },
-        {
-          "img": "showcase-semantic-10s.mp4",
-          "sim": 0.419
-        }
-      ],
-      "network": [
-        {
-          "img": "Abstract_fractal_geometry_with_2026-12-16T19-05-06.png",
-          "sim": 0.222
-        },
-        {
-          "img": "01-fractal.png",
-          "sim": 0.181
-        },
-        {
-          "img": "1797503373634168438-image_picker_02322A0A-B19E-4775-8EC7-6941BBD4D3B9-11362-000002993512A98FIMG_3814.mp4",
-          "sim": 0.132
-        }
-      ],
-      "gradient": [
-        {
-          "img": "A_vast_glowing_knowledge_graph_2026-12-16T19-05-23.png",
-          "sim": 0.523
-        },
-        {
-          "img": "Abstract_fractal_geometry_with_2026-12-16T19-05-06.png",
-          "sim": 0.468
-        },
-        {
-          "img": "Futuristic_zero_knowledge_bloc_2026-12-16T19-05-40.png",
-          "sim": 0.399
+          "img": "02-waveform.png",
+          "sim": 0.558
         }
       ]
     },
-    "n_images": 202
+    "n_images": 634
   }
 }

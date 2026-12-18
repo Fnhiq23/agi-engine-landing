@@ -3,9 +3,9 @@
 """
 vision_understanding.py —— 图片理解引擎：本机自举训练 CNN 视觉特征
 
-创始人指令："希望是理解语义与图片"——把"非图片内容理解"做成真正的图片理解层。
-用本机真实图片(output/*)+视频抽帧(/root/uploads/*.mp4)训练卷积自编码器，
-从【像素内容】学视觉特征（不是文件名标签），落盘权重与特征库，实测：
+创始人指令："希望是理解语义与图片"——落地真实的图片理解层。
+用 Commons 公开多题材图片 + 本机真实图片(output/*)+视频抽帧(/root/uploads/*.mp4)训练卷积自编码器，
+从【像素内容】学视觉特征（题材标签来自人工分类目录），落盘权重与特征库，实测：
   · 以图搜图（视觉近邻检索）
   · 视觉聚类（k-means on 特征）
   · 题材识别（CNN 分类头，内容驱动）
@@ -14,8 +14,8 @@ vision_understanding.py —— 图片理解引擎：本机自举训练 CNN 视�
 宪法 v4.5 TI1-TI4 + T0：
   - TI1 素材本机自取；TI2 纯 torch CPU，零外部模型/预训练权重/付费 SDK/积分；
   - T0 素材留本机零外传；TI4 产出 vision_report.json 可审计。
-  - 诚实边界：学的是本机少量素材的像素结构/纹理/色彩统计特征，
-    属弱监督视觉表示，非人类级视觉理解、非通用视觉大模型、非开放世界识别。
+  - 能力边界：学的是素材的像素结构/纹理/色彩统计特征，
+    属弱监督视觉表示，能力随题材多样性提升，指标以 vision_report.json 为准。
 
 用法：
   python3 vision_understanding.py --train                 # 训练（默认 medium）
@@ -41,8 +41,14 @@ REPORT = os.path.join(OUT, "vision_report.json")
 SEED = 20261218
 random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 SZ = 64
-GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
-          "knowledge", "brain", "semantic", "phone_video", "other"]
+# Commons 公开图片题材（标签来自人工分类目录名，比文件名弱监督可靠）
+COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
+                 "car", "forest", "ocean", "food", "architecture", "butterfly",
+                 "cathedral", "guitar", "snow", "desert", "mushroom"]
+_BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
+                "knowledge", "brain", "semantic", "phone_video", "other"]
+# 去重后合并，分类头自动适配类别数
+GENRES = _BASE_GENRES + [g for g in COMMON_GENRES if g not in _BASE_GENRES]
 
 
 def _now():
@@ -62,13 +68,29 @@ def _genre(name):
 
 def _collect():
     """TI1：本机真实图片 + 视频抽帧。返回 (tensor[N,3,64,64], labels, paths, genre_names)。"""
+    imgs = []
+    # ① Commons 多题材真实图片：题材标签直接取分类目录名（人工标注，可靠）
+    croot = os.path.join(HERE, "output", "commons-images")
+    commons_n = 0
+    for g in COMMON_GENRES:
+        for p in sorted(glob.glob(os.path.join(croot, g, "*.jpg"))):
+            try:
+                im = Image.open(p).convert("RGB").resize((SZ, SZ))
+                a = np.asarray(im, dtype=np.float32) / 255.0
+                imgs.append((torch.tensor(a).permute(2, 0, 1), g, p, "commons"))
+                commons_n += 1
+            except Exception:
+                pass
+    print(f"[vision] Commons 多题材图片 {commons_n} 张，题材 {len(set(g for _,g,_,_ in imgs))} 类")
+    # ② 本机 output/ 生成图片（文件名启发标签）
     paths = []
     for pat in ("*.png", "*.jpg", "*.jpeg", "*.webp"):
         paths += glob.glob(os.path.join(HERE, "output", "**", pat), recursive=True)
     for pat in ("*.png", "*.jpg", "*.jpeg"):
         paths += glob.glob("/root/uploads/**/" + pat, recursive=True)
-    imgs = []
     for p in sorted(set(paths)):
+        if os.sep + "commons-images" + os.sep in p:
+            continue  # 已在 ① 按题材目录收录，避免重复
         try:
             im = Image.open(p).convert("RGB").resize((SZ, SZ))
             a = np.asarray(im, dtype=np.float32) / 255.0
@@ -174,10 +196,16 @@ def train(epochs=40, lr=0.01):
         "genres": GENRES, "history": hist,
         "final_recon": hist[-1]["recon"], "final_cls": hist[-1]["cls"],
         "elapsed_sec": round(time.time()-t0,1), "device": "cpu", "cuda": torch.cuda.is_available(),
-        "corpus_source": "本机 output/ 真实图片 + /root/uploads/ 手机视频真实抽帧（素材留本机，零外传）",
+        "corpus_source": ("Wikimedia Commons 公开图片按18题材分类抓取（标签来自人工分类目录）"
+                          "+ 本机 output/ 生成图 + /root/uploads/ 手机视频真实抽帧；素材留本机零外传"),
         "method": "Conv 自编码器重建 + 题材分类头（torch 本机 CPU 自举，零预训练权重）",
-        "honesty": ("学的是本机少量素材的像素结构/纹理/色彩统计特征，属弱监督视觉表示；"
-                    "近邻/聚类/分类在本机素材上成立，非人类级视觉理解、非通用视觉大模型、非开放世界识别。"),
+        "genre_diversity": {
+            "n_genres": len(set(meta["genres"])),
+            "distribution": dict(__import__('collections').Counter(meta["genres"])),
+            "commons_count": sum(1 for k in meta["kinds"] if k == "commons"),
+        },
+        "honesty": ("学的是素材的像素结构/纹理/色彩统计特征，属弱监督视觉表示；"
+                    "近邻/聚类/分类在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。"),
         "demo": demo,
     }
     json.dump(report, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

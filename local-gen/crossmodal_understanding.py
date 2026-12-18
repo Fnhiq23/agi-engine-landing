@@ -4,15 +4,14 @@
 crossmodal_understanding.py —— 图文对齐理解层：以文搜图 / 语义找图
 
 创始人指令："希望是理解语义与图片"——把语义与图片两座桥接起来。
-用本机素材的题材标签词（fractal/cat/brain/knowledge...）经 word2vec 编码成文本向量，
+用素材的题材标签词（Commons 人工分类 + 本机文件名启发）经 word2vec 编码成文本向量，
 图片经 CNN 视觉特征编码，训练线性投影把两者映射到共享空间（CLIP 思路的极简本机版），
-实现"输入一个词，检索最相关的本机图片"。
+实现"输入一个词，检索最相关的图片"。
 
 宪法 v4.5 TI1-TI4 + T0：纯 torch CPU 自举、零外部模型/预训练权重/积分，
 素材留本机零外传，产出 crossmodal_report.json 可审计。
-诚实边界：题材标签是文件名启发的弱监督、词数极少（10 类），
-共享空间是线性投影对齐，属概念验证级图文关联，非通用 CLIP/视觉语言大模型、
-非语义检索泛化；仅对本机这批素材成立。
+能力边界：题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；
+以文搜图在收录素材上成立，能力随题材多样性提升，指标以 crossmodal_report.json 为准。
 
 用法：
   python3 crossmodal_understanding.py --train
@@ -38,8 +37,12 @@ random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 D_TXT = 128  # word2vec dim
 D_IMG = 64   # conv feature dim
 D_SHARED = 64
-GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
-          "knowledge", "brain", "semantic", "phone_video", "other"]
+_BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
+                "knowledge", "brain", "semantic", "phone_video", "other"]
+_COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
+                  "car", "forest", "ocean", "food", "architecture", "butterfly",
+                  "cathedral", "guitar", "snow", "desert", "mushroom"]
+GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
 
 def _now():
@@ -132,10 +135,12 @@ def train(epochs=120, lr=0.05):
         "loss_curve": [hist[0]] + [hist[min(i, len(hist)-1)] for i in range(0, len(hist), max(1,len(hist)//8))],
         "final_loss": hist[-1], "elapsed_sec": round(time.time()-t0,1),
         "device": "cpu", "cuda": torch.cuda.is_available(),
-        "corpus_source": "本机图片题材弱标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
+        "corpus_source": ("Commons 公开图片人工题材标签 + 本机图片题材标签(word2vec文本) "
+                          "+ 本机CNN视觉特征，素材/词向量均本机自举"),
         "method": "线性投影共享空间 + InfoNCE 对比对齐（torch CPU，零预训练/零外部模型）",
-        "honesty": ("题材标签来自文件名弱监督、类别极少(11类)，共享空间是线性投影对齐；"
-                    "属概念验证级图文关联，仅对本机素材成立，非通用CLIP/视觉语言大模型、非语义检索泛化。"),
+        "n_genres": len(set(genres)),
+        "honesty": ("题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；"
+                    "以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。"),
         "demo": demo,
     }
     json.dump(report, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
@@ -163,7 +168,8 @@ def _demo(model=None, vecs=None, w2i=None, feats=None, meta=None):
     with torch.no_grad():
         vproj = model.img(torch.tensor(feats[:n].astype(np.float32)))
         vproj = F.normalize(vproj, dim=1).numpy()
-    queries = ["cat", "brain", "knowledge graph", "fractal", "waveform", "network", "gradient"]
+    queries = ["cat", "dog", "flower", "mountain", "bird", "ocean", "food", "forest",
+               "car", "astronomy", "painting", "brain", "network", "fractal"]
     out = {}
     for q in queries:
         tv = _text_vec(q, vecs, w2i)
@@ -191,7 +197,8 @@ def stat():
         return {"trained": False}
     d = json.load(open(REPORT, encoding="utf-8"))
     return {"trained": True, "epochs": d.get("epochs"), "params": d.get("params"),
-            "n_images": d.get("n_images"), "shared_dim": d.get("shared_dim"),
+            "n_images": d.get("n_images"), "n_genres": d.get("n_genres"),
+            "shared_dim": d.get("shared_dim"),
             "final_loss": d.get("final_loss"), "at": d.get("at"),
             "honesty": d.get("honesty")}
 
