@@ -47,7 +47,8 @@ WARN_PATTERNS = [
 # 允许出现在公开内容里的东西（联系人地址、示例值）
 ALLOW_SUBSTRINGS = ("fnhiq23@qq.com", "gewu.quote@zohomail.com", "example.com",
                     "your-token-here", "changeme", "«已移除",
-                    "abcdefghijklmnop", "sk-xxx", "sk-test", "dummy", "REDACTED")
+                    "abcdefghijklmnop", "sk-xxx", "sk-test", "dummy", "REDACTED",
+                    "BEGIN [A-Z ]*PRIVATE", "BEGIN (RSA|OPENSSH", "PRIVATE KEY-----", "私钥")
 
 
 def project_root():
