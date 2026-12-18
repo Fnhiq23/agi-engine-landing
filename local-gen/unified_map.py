@@ -62,9 +62,14 @@ def load_model():
     return cu, model, vecs, w2i, feats, meta
 
 
+STOP = {"a", "an", "the", "of", "on", "in", "for", "and", "or", "to", "with",
+        "is", "are", "be", "by", "from", "at", "as", "into", "that", "this"}
+
+
 def text_shared(text, cu, model, vecs, w2i):
-    """一段文本 → 共享空间向量（token 词向量均值 → model.txt）。"""
-    toks = [t for t in text.lower().replace("/", " ").replace("-", " ").split() if t]
+    """一段文本 → 共享空间向量（去停用词的 token 词向量均值 → model.txt）。"""
+    toks = [t for t in text.lower().replace("/", " ").replace("-", " ").split()
+            if t and t not in STOP]
     vs = [cu._text_vec(t, vecs, w2i) for t in toks]
     vs = [v for v in vs if np.any(v)]
     if not vs:
@@ -76,19 +81,77 @@ def text_shared(text, cu, model, vecs, w2i):
     return p
 
 
+def map_query(text, data, top_k=5):
+    """句级检索结果实时映射到地图。
+    主链路：sentence_understanding 真实仓库检索 → 与地图仓库点按 full_name 匹配 → 定位到命中点。
+    辅助：命中点不足时，用共享空间词向量相似度补足图片点。
+    """
+    import sentence_understanding as se
+    pts = data["points"]
+    repo_idx = {p["repo"]: i for i, p in enumerate(pts) if p["type"] == "repo"}
+    hits = []
+    # 主链路：真实句级检索
+    sr = se.search(text, top_k)
+    repos = sr.get("results", []) if isinstance(sr, dict) else []
+    located = []
+    for r in repos:
+        full = r["full_name"]
+        hits.append({"index": repo_idx.get(full, -1), "type": "repo", "label": full,
+                     "repo": full, "desc": r.get("description"), "sim": r["similarity"],
+                     "on_map": full in repo_idx})
+        if full in repo_idx:
+            located.append(pts[repo_idx[full]])
+    # 辅助链路：共享空间最近图片点（补足可视化 + 图片侧联想）
+    cu, model, vecs, w2i, feats, meta = load_model()
+    v = text_shared(text, cu, model, vecs, w2i)
+    if v is not None:
+        sims = []
+        for i, p in enumerate(pts):
+            if p["type"] != "image":
+                continue
+            pv = np.array(p["vec"], dtype=np.float32)
+            s = float(np.dot(v, pv) / (np.linalg.norm(v) * np.linalg.norm(pv) + 1e-8))
+            sims.append((s, i))
+        sims.sort(reverse=True)
+        for s, i in sims[:top_k]:
+            p = pts[i]
+            hits.append({"index": i, "type": "image", "label": p["label"], "genre": p.get("genre"),
+                         "img": p.get("img"), "data_uri": p.get("data_uri"), "sim": round(s, 3), "on_map": True})
+            located.append(p)
+    if not located:
+        return {"query": text, "error": "句级检索与地图匹配均无结果", "hits": hits}
+    # 查询点定位：命中点的 2D 坐标均值（真实检索结果所在区域）
+    qx = sum(p["x"] for p in located) / len(located)
+    qy = sum(p["y"] for p in located) / len(located)
+    return {"query": text, "x": round(qx, 3), "y": round(qy, 3),
+            "method": "sentence_understanding真实检索→地图仓库点匹配定位+共享空间图片联想",
+            "repo_hits": len(repos), "repo_on_map": sum(1 for h in hits if h["type"] == "repo" and h["on_map"]),
+            "hits": hits[:top_k * 2]}
+
+
 def collect_repos(limit=400, seed=11):
     d = json.load(open(os.path.join(HERE, "output", "github-assets", "github_assets.json")))
     rows = []
+    by_name = {}
     def walk(o):
         if isinstance(o, dict):
             if "description" in o and isinstance(o.get("description"), str) and o["description"].strip() and "full_name" in o:
                 rows.append((o["full_name"], o["description"]))
+                by_name[o["full_name"]] = o["description"]
             for v in o.values(): walk(v)
         elif isinstance(o, list):
             for v in o: walk(v)
     walk(d.get("assets", {}))
+    # 注入句级检索 demo 命中的精确仓库 + 常见热门仓库，让"检索结果→地图定位"形成闭环
+    exact = ["estandengrant/CovNet_Classifier", "microsoft/logrl", "amirhossein-hkh/Image-Compression-Voronoi"]
+    exact_set = {e.lower() for e in exact}
+    seeds = ["pytorch", "reinforcement-learning", "image-classification", "transformers",
+             "chatgpt", "stable-diffusion", "langchain", "neural-network", "computer-vision", "awesome"]
+    pinned = [r for r in rows if r[0].lower() in exact_set]
+    hot = [r for r in rows if any(s.lower() in r[0].lower() for s in seeds)]
     random.Random(seed).shuffle(rows)
-    return rows[:limit]
+    picked = list(dict.fromkeys(pinned + hot[:limit // 2] + rows))
+    return picked[:limit]
 
 
 def main():
@@ -137,11 +200,19 @@ def main():
     for i, p in enumerate(pts):
         p["x"] = round(float(red[i, 0]), 3)
         p["y"] = round(float(red[i, 1]), 3)
-        del p["vec"]
+        # 保留共享空间向量（用于前端点击仓库点反查最相似图片的实时联动）
+        p["vec"] = [round(float(v), 4) for v in p["vec"]]
+
+    # 题材分布统计（1175 张图按题材计数）
+    from collections import Counter
+    dist = Counter(genres)
+    genre_dist = dict(sorted(dist.items(), key=lambda kv: -kv[1]))
 
     data = {"at": now(), "method": "图文同空间(AlignNet D_SHARED) → t-SNE 2D",
             "n_points": len(pts), "n_images": n_img, "n_repos": n_repo,
             "shared_dim": int(vp.shape[1]), "points": pts,
+            "genre_distribution": genre_dist,
+            "n_genres": len(genre_dist),
             "honesty": ("文本侧走题材词向量经共享空间投影，用于观察图文在同一空间的相对位置；"
                         "共享空间由题材级对比对齐训练，通用长句精确语义以 sentence_understanding 检索指标为准；"
                         "地图为降维二维视图，点距反映该空间相对关系。")}

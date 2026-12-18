@@ -51,8 +51,23 @@ class Handler(BaseHTTPRequestHandler):
             p = os.path.join(HERE, "output", "unified-map", "unified_map_data.json")
             try:
                 d = json.load(open(p, encoding="utf-8"))
-                # 去掉向量字段（导出时已删），直接返回
                 self._send(200, d)
+            except Exception as e:
+                self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            return
+        if self.path.startswith("/api/map-query"):
+            # 句级检索实时映射：输入句子→投影到共享空间→近似2D位置+最相似点
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            text = (q.get("q") or [""])[0].strip()
+            k = int((q.get("k") or ["5"])[0])
+            if not text:
+                self._send(400, {"error": "缺少查询文本"}); return
+            try:
+                import unified_map as um
+                d = json.load(open(os.path.join(HERE, "output", "unified-map", "unified_map_data.json"), encoding="utf-8"))
+                r = um.map_query(text, d, k)
+                self._send(200, r)
             except Exception as e:
                 self._send(500, {"error": f"{type(e).__name__}: {e}"})
             return
