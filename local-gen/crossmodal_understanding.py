@@ -42,7 +42,8 @@ _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
 _COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
                   "car", "forest", "ocean", "food", "architecture", "butterfly",
                   "cathedral", "guitar", "snow", "desert", "mushroom", "brain", "network",
-                  "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book", "fractal"]
+                  "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book", "fractal",
+                  "insect", "waterfall", "castle", "bridge", "ship", "airplane", "fish", "city", "moon", "volcano", "sunset", "rainbow"]
 GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
 
@@ -171,7 +172,8 @@ def _demo(model=None, vecs=None, w2i=None, feats=None, meta=None):
         vproj = F.normalize(vproj, dim=1).numpy()
     queries = ["cat", "dog", "flower", "mountain", "bird", "ocean", "food", "forest",
                "car", "astronomy", "painting", "brain", "network", "cathedral", "snow", "fractal",
-               "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book"]
+               "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book",
+               "insect", "waterfall", "castle", "bridge", "ship", "airplane", "fish", "city", "moon", "sunset"]
     out = {}
     for q in queries:
         tv = _text_vec(q, vecs, w2i)

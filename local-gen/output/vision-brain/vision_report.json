@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-19T00:54:59+08:00",
-  "params": 608457,
-  "images": 976,
-  "augmented": 2928,
+  "at": "2026-12-19T01:15:58+08:00",
+  "params": 609237,
+  "images": 1175,
+  "augmented": 3525,
   "feat_dim": 64,
   "genres": [
     "fractal",
@@ -42,269 +42,281 @@
     "lab",
     "computer",
     "chip",
-    "book"
+    "book",
+    "insect",
+    "waterfall",
+    "castle",
+    "bridge",
+    "ship",
+    "airplane",
+    "fish",
+    "city",
+    "moon",
+    "volcano",
+    "sunset",
+    "rainbow"
   ],
   "history": [
     {
       "ep": 1,
-      "recon": 0.081,
-      "cls": 3.1648
+      "recon": 0.0767,
+      "cls": 3.4813
     },
     {
       "ep": 2,
-      "recon": 0.0524,
-      "cls": 2.7094
+      "recon": 0.0472,
+      "cls": 3.0177
     },
     {
       "ep": 3,
-      "recon": 0.0546,
-      "cls": 2.5999
+      "recon": 0.0451,
+      "cls": 2.761
     },
     {
       "ep": 4,
-      "recon": 0.0475,
-      "cls": 2.3851
+      "recon": 0.043,
+      "cls": 2.5677
     },
     {
       "ep": 5,
-      "recon": 0.0463,
-      "cls": 2.1805
+      "recon": 0.0414,
+      "cls": 2.3823
     },
     {
       "ep": 6,
-      "recon": 0.0449,
-      "cls": 2.0473
+      "recon": 0.0431,
+      "cls": 2.214
     },
     {
       "ep": 7,
-      "recon": 0.0453,
-      "cls": 1.8849
+      "recon": 0.0419,
+      "cls": 1.9876
     },
     {
       "ep": 8,
-      "recon": 0.0452,
-      "cls": 1.7194
+      "recon": 0.0421,
+      "cls": 1.7394
     },
     {
       "ep": 9,
-      "recon": 0.0442,
-      "cls": 1.5359
+      "recon": 0.0414,
+      "cls": 1.5546
     },
     {
       "ep": 10,
-      "recon": 0.0457,
-      "cls": 1.5227
+      "recon": 0.042,
+      "cls": 1.562
     },
     {
       "ep": 11,
-      "recon": 0.0435,
-      "cls": 1.2984
+      "recon": 0.0412,
+      "cls": 1.2945
     },
     {
       "ep": 12,
-      "recon": 0.0426,
-      "cls": 1.0933
+      "recon": 0.0407,
+      "cls": 1.141
     },
     {
       "ep": 13,
-      "recon": 0.0419,
-      "cls": 1.0007
+      "recon": 0.0411,
+      "cls": 1.0201
     },
     {
       "ep": 14,
-      "recon": 0.0411,
-      "cls": 0.8431
+      "recon": 0.0401,
+      "cls": 0.9168
     },
     {
       "ep": 15,
-      "recon": 0.0415,
-      "cls": 0.8361
+      "recon": 0.0407,
+      "cls": 0.8673
     },
     {
       "ep": 16,
-      "recon": 0.0403,
-      "cls": 0.723
+      "recon": 0.0413,
+      "cls": 1.0448
     },
     {
       "ep": 17,
       "recon": 0.0404,
-      "cls": 0.7004
+      "cls": 0.9442
     },
     {
       "ep": 18,
-      "recon": 0.0408,
-      "cls": 0.7612
+      "recon": 0.0401,
+      "cls": 0.7652
     },
     {
       "ep": 19,
-      "recon": 0.0393,
-      "cls": 0.618
+      "recon": 0.0405,
+      "cls": 0.7305
     },
     {
       "ep": 20,
-      "recon": 0.0392,
-      "cls": 0.5761
+      "recon": 0.039,
+      "cls": 0.6915
     },
     {
       "ep": 21,
-      "recon": 0.0412,
-      "cls": 0.9253
+      "recon": 0.0391,
+      "cls": 0.6693
     },
     {
       "ep": 22,
-      "recon": 0.0401,
-      "cls": 0.6584
+      "recon": 0.0386,
+      "cls": 0.5952
     },
     {
       "ep": 23,
-      "recon": 0.0388,
-      "cls": 0.5155
+      "recon": 0.0409,
+      "cls": 0.8824
     },
     {
       "ep": 24,
-      "recon": 0.0381,
-      "cls": 0.4895
+      "recon": 0.0391,
+      "cls": 0.6251
     },
     {
       "ep": 25,
-      "recon": 0.0374,
-      "cls": 0.4615
+      "recon": 0.0401,
+      "cls": 0.5829
     },
     {
       "ep": 26,
-      "recon": 0.0389,
-      "cls": 0.5424
+      "recon": 0.0382,
+      "cls": 0.5019
     },
     {
       "ep": 27,
       "recon": 0.0376,
-      "cls": 0.4324
+      "cls": 0.4815
     },
     {
       "ep": 28,
-      "recon": 0.0366,
-      "cls": 0.4351
+      "recon": 0.0378,
+      "cls": 0.4628
     },
     {
       "ep": 29,
-      "recon": 0.038,
-      "cls": 0.5818
+      "recon": 0.0394,
+      "cls": 0.6657
     },
     {
       "ep": 30,
-      "recon": 0.0378,
-      "cls": 0.5092
+      "recon": 0.0381,
+      "cls": 0.5264
     },
     {
       "ep": 31,
-      "recon": 0.0363,
-      "cls": 0.4194
+      "recon": 0.0381,
+      "cls": 0.4281
     },
     {
       "ep": 32,
-      "recon": 0.0358,
-      "cls": 0.4099
+      "recon": 0.0378,
+      "cls": 0.4174
     },
     {
       "ep": 33,
-      "recon": 0.0364,
-      "cls": 0.4993
+      "recon": 0.0375,
+      "cls": 0.5417
     },
     {
       "ep": 34,
-      "recon": 0.0371,
-      "cls": 0.4417
+      "recon": 0.0379,
+      "cls": 0.6205
     },
     {
       "ep": 35,
-      "recon": 0.0359,
-      "cls": 0.4151
+      "recon": 0.0383,
+      "cls": 0.5167
     },
     {
       "ep": 36,
-      "recon": 0.0347,
-      "cls": 0.2944
+      "recon": 0.0374,
+      "cls": 0.4216
     },
     {
       "ep": 37,
-      "recon": 0.0356,
-      "cls": 0.4484
+      "recon": 0.0393,
+      "cls": 0.6436
     },
     {
       "ep": 38,
-      "recon": 0.0364,
-      "cls": 0.5922
+      "recon": 0.0379,
+      "cls": 0.4835
     },
     {
       "ep": 39,
-      "recon": 0.0353,
-      "cls": 0.4097
+      "recon": 0.037,
+      "cls": 0.3574
     },
     {
       "ep": 40,
-      "recon": 0.0356,
-      "cls": 0.3875
+      "recon": 0.0365,
+      "cls": 0.3413
     },
     {
       "ep": 41,
-      "recon": 0.0356,
-      "cls": 0.4406
+      "recon": 0.0361,
+      "cls": 0.3074
     },
     {
       "ep": 42,
-      "recon": 0.0356,
-      "cls": 0.4198
+      "recon": 0.036,
+      "cls": 0.325
     },
     {
       "ep": 43,
-      "recon": 0.0354,
-      "cls": 0.3769
+      "recon": 0.0381,
+      "cls": 0.4674
     },
     {
       "ep": 44,
-      "recon": 0.0354,
-      "cls": 0.4138
+      "recon": 0.037,
+      "cls": 0.4056
     },
     {
       "ep": 45,
-      "recon": 0.0362,
-      "cls": 0.5065
+      "recon": 0.0383,
+      "cls": 0.7143
     },
     {
       "ep": 46,
-      "recon": 0.0353,
-      "cls": 0.4164
+      "recon": 0.0416,
+      "cls": 1.0799
     },
     {
       "ep": 47,
-      "recon": 0.0348,
-      "cls": 0.3725
+      "recon": 0.0388,
+      "cls": 0.6901
     },
     {
       "ep": 48,
-      "recon": 0.0352,
-      "cls": 0.4652
+      "recon": 0.0392,
+      "cls": 0.5555
     },
     {
       "ep": 49,
-      "recon": 0.0352,
-      "cls": 0.4095
+      "recon": 0.0369,
+      "cls": 0.3638
     },
     {
       "ep": 50,
       "recon": 0.0352,
-      "cls": 0.3955
+      "cls": 0.2275
     }
   ],
   "final_recon": 0.0352,
-  "final_cls": 0.3955,
-  "elapsed_sec": 123.6,
+  "final_cls": 0.2275,
+  "elapsed_sec": 132.8,
   "device": "cpu",
   "cuda": false,
   "corpus_source": "Wikimedia Commons 公开图片按18题材分类抓取（标签来自人工分类目录）+ 本机 output/ 生成图 + /root/uploads/ 手机视频真实抽帧；素材留本机零外传",
   "method": "Conv 自编码器重建 + 题材分类头（torch 本机 CPU 自举，零预训练权重）",
   "genre_diversity": {
-    "n_genres": 35,
+    "n_genres": 48,
     "distribution": {
       "cat": 42,
       "dog": 40,
@@ -337,35 +349,48 @@
       "chip": 24,
       "book": 24,
       "fractal": 26,
+      "insect": 20,
+      "waterfall": 20,
+      "castle": 10,
+      "bridge": 20,
+      "ship": 20,
+      "airplane": 20,
+      "fish": 20,
+      "city": 20,
+      "moon": 20,
+      "volcano": 5,
+      "sunset": 20,
+      "rainbow": 2,
       "waveform": 1,
       "gradient": 1,
+      "semantic": 2,
       "knowledge": 2,
       "phone_video": 192
     },
-    "commons_count": 774
+    "commons_count": 971
   },
   "honesty": "学的是素材的像素结构/纹理/色彩统计特征，属弱监督视觉表示；近邻/聚类/分类在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。",
   "demo": {
     "image_neighbors": [
       {
         "q": "cat_0001.jpg",
-        "near": "computer_0013.jpg",
-        "sim": 0.839
+        "near": "lab_0023.jpg",
+        "sim": 0.901
       },
       {
         "q": "cat_0002.jpg",
-        "near": "cat_0017.jpg",
-        "sim": 0.81
+        "near": "cat_0013.jpg",
+        "sim": 0.841
       },
       {
         "q": "cat_0003.jpg",
-        "near": "forest_0009.jpg",
+        "near": "cat_0033.jpg",
         "sim": 0.863
       },
       {
         "q": "cat_0004.jpg",
-        "near": "cat_0037.jpg",
-        "sim": 0.783
+        "near": "cat_0017.jpg",
+        "sim": 0.945
       },
       {
         "q": "cat_0005.jpg",
@@ -374,164 +399,200 @@
       },
       {
         "q": "cat_0006.jpg",
-        "near": "cat_0027.jpg",
-        "sim": 0.816
+        "near": "cat_0037.jpg",
+        "sim": 0.878
       },
       {
         "q": "cat_0007.jpg",
-        "near": "cat_0028.jpg",
-        "sim": 0.864
+        "near": "cat_0012.jpg",
+        "sim": 0.872
       },
       {
         "q": "cat_0008.jpg",
-        "near": "cat_0024.jpg",
-        "sim": 0.929
+        "near": "cat_0033.jpg",
+        "sim": 0.889
       },
       {
         "q": "cat_0009.jpg",
-        "near": "cat_0017.jpg",
-        "sim": 0.865
+        "near": "cat_0031.jpg",
+        "sim": 0.849
       },
       {
         "q": "cat_0010.jpg",
-        "near": "cat_0039.jpg",
-        "sim": 0.81
+        "near": "city_0019.jpg",
+        "sim": 0.796
       },
       {
         "q": "cat_0011.jpg",
-        "near": "cat_0020.jpg",
-        "sim": 0.795
+        "near": "lab_0007.jpg",
+        "sim": 0.837
       },
       {
         "q": "cat_0012.jpg",
-        "near": "cat_0034.jpg",
-        "sim": 0.775
+        "near": "cat_0007.jpg",
+        "sim": 0.872
       }
     ],
     "clusters": {
       "cluster0": {
-        "cat": 2,
-        "dog": 1,
-        "astronomy": 11,
-        "ocean": 2,
-        "food": 2,
-        "butterfly": 1,
-        "guitar": 2,
-        "snow": 1,
-        "mushroom": 2,
-        "brain": 3,
-        "network": 11,
-        "data": 6,
-        "chart": 1,
-        "graph": 23,
-        "diagram": 8,
-        "circuit": 8,
-        "microscope": 1,
-        "lab": 1,
-        "computer": 1,
-        "fractal": 3
+        "flower": 1,
+        "astronomy": 5,
+        "bird": 7,
+        "ocean": 5,
+        "snow": 3,
+        "desert": 3,
+        "brain": 9,
+        "network": 6,
+        "data": 13,
+        "chart": 18,
+        "diagram": 11,
+        "circuit": 17,
+        "microscope": 6,
+        "computer": 7,
+        "book": 7,
+        "insect": 3,
+        "castle": 2,
+        "ship": 8,
+        "airplane": 2,
+        "city": 1,
+        "moon": 4,
+        "volcano": 4,
+        "rainbow": 1,
+        "semantic": 2
       },
       "cluster1": {
-        "cat": 13,
-        "dog": 6,
-        "flower": 3,
-        "bird": 4,
-        "painting": 3,
-        "ocean": 6,
-        "food": 3,
-        "architecture": 4,
-        "butterfly": 6,
-        "guitar": 1,
-        "network": 2,
-        "data": 4,
-        "diagram": 1,
-        "computer": 2,
-        "chip": 2,
-        "book": 2,
-        "waveform": 1,
-        "phone_video": 138
-      },
-      "cluster2": {
-        "cat": 23,
-        "dog": 26,
-        "flower": 27,
-        "mountain": 9,
-        "astronomy": 6,
-        "bird": 17,
-        "painting": 15,
-        "forest": 15,
-        "ocean": 7,
-        "food": 5,
-        "architecture": 10,
-        "butterfly": 16,
-        "cathedral": 2,
-        "guitar": 14,
-        "snow": 16,
-        "desert": 16,
-        "mushroom": 14,
-        "brain": 8,
-        "network": 10,
-        "data": 2,
-        "chart": 4,
-        "diagram": 4,
-        "circuit": 1,
-        "microscope": 21,
-        "lab": 10,
-        "computer": 11,
-        "chip": 12,
-        "book": 19,
-        "fractal": 19,
-        "gradient": 1,
-        "phone_video": 9
-      },
-      "cluster3": {
+        "cat": 16,
+        "dog": 7,
         "flower": 1,
         "mountain": 1,
-        "astronomy": 7,
-        "bird": 3,
+        "bird": 1,
+        "forest": 1,
         "ocean": 2,
-        "architecture": 3,
-        "butterfly": 1,
-        "snow": 1,
-        "desert": 1,
-        "brain": 6,
-        "network": 2,
-        "data": 11,
-        "chart": 19,
-        "diagram": 11,
-        "circuit": 15,
-        "microscope": 1,
-        "computer": 10,
-        "chip": 2,
-        "book": 3
+        "food": 3,
+        "architecture": 1,
+        "guitar": 5,
+        "lab": 2,
+        "book": 6,
+        "fractal": 8,
+        "waterfall": 6,
+        "bridge": 1,
+        "airplane": 3,
+        "fish": 3,
+        "sunset": 1,
+        "phone_video": 183
+      },
+      "cluster2": {
+        "cat": 16,
+        "dog": 10,
+        "flower": 36,
+        "astronomy": 4,
+        "bird": 15,
+        "painting": 21,
+        "car": 24,
+        "forest": 11,
+        "ocean": 2,
+        "food": 15,
+        "architecture": 7,
+        "butterfly": 10,
+        "cathedral": 1,
+        "guitar": 6,
+        "snow": 13,
+        "desert": 4,
+        "mushroom": 17,
+        "brain": 11,
+        "network": 13,
+        "chart": 1,
+        "diagram": 1,
+        "microscope": 8,
+        "lab": 10,
+        "computer": 8,
+        "chip": 12,
+        "book": 10,
+        "fractal": 11,
+        "insect": 11,
+        "waterfall": 13,
+        "castle": 2,
+        "bridge": 11,
+        "fish": 14,
+        "city": 5,
+        "moon": 11,
+        "volcano": 1,
+        "sunset": 3,
+        "gradient": 1,
+        "knowledge": 2,
+        "phone_video": 8
+      },
+      "cluster3": {
+        "cat": 8,
+        "dog": 18,
+        "flower": 1,
+        "mountain": 21,
+        "astronomy": 12,
+        "painting": 3,
+        "forest": 12,
+        "ocean": 7,
+        "food": 1,
+        "architecture": 9,
+        "cathedral": 5,
+        "guitar": 3,
+        "snow": 8,
+        "desert": 14,
+        "mushroom": 7,
+        "network": 1,
+        "data": 5,
+        "chart": 3,
+        "diagram": 10,
+        "circuit": 3,
+        "microscope": 5,
+        "lab": 5,
+        "chip": 1,
+        "insect": 2,
+        "waterfall": 1,
+        "castle": 5,
+        "bridge": 8,
+        "ship": 12,
+        "airplane": 15,
+        "fish": 1,
+        "city": 13,
+        "moon": 1,
+        "sunset": 16,
+        "rainbow": 1
       },
       "cluster4": {
-        "cat": 4,
-        "dog": 7,
-        "flower": 9,
-        "mountain": 14,
-        "painting": 6,
-        "car": 24,
-        "forest": 9,
-        "ocean": 7,
-        "food": 14,
+        "cat": 2,
+        "dog": 5,
+        "flower": 1,
+        "mountain": 2,
+        "astronomy": 3,
+        "bird": 1,
+        "ocean": 8,
+        "food": 5,
         "architecture": 7,
-        "cathedral": 4,
-        "guitar": 7,
-        "snow": 6,
-        "desert": 7,
-        "mushroom": 8,
-        "brain": 8,
-        "data": 1,
-        "graph": 1,
-        "microscope": 1,
-        "lab": 13,
-        "chip": 8,
-        "fractal": 4,
-        "knowledge": 2,
-        "phone_video": 45
+        "butterfly": 14,
+        "guitar": 10,
+        "desert": 3,
+        "brain": 5,
+        "network": 5,
+        "data": 6,
+        "chart": 2,
+        "graph": 24,
+        "diagram": 2,
+        "circuit": 4,
+        "microscope": 5,
+        "lab": 7,
+        "computer": 9,
+        "chip": 11,
+        "book": 1,
+        "fractal": 7,
+        "insect": 4,
+        "castle": 1,
+        "fish": 2,
+        "city": 1,
+        "moon": 4,
+        "waveform": 1,
+        "phone_video": 1
       }
     },
-    "n_images": 976
+    "n_images": 1175
   }
 }

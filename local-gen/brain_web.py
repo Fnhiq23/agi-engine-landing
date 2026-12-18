@@ -46,6 +46,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/api/unified-map"):
+            # 图文同空间统一地图数据（1471点：图片+仓库描述，含图片data URI）
+            p = os.path.join(HERE, "output", "unified-map", "unified_map_data.json")
+            try:
+                d = json.load(open(p, encoding="utf-8"))
+                # 去掉向量字段（导出时已删），直接返回
+                self._send(200, d)
+            except Exception as e:
+                self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            return
         if self.path.startswith("/api/maps"):
             # 返回语义地图 PNG（data URI）+ 报告数据，供交互页展示整体理解空间
             sm = os.path.join(HERE, "output", "semantic-map")
@@ -84,6 +94,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, r)
             except Exception as e:
                 self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            return
+        if self.path in ("/map", "/unified_map.html"):
+            try:
+                with open(os.path.join(HERE, "unified_map.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as e:
+                self._send(500, {"error": str(e)})
             return
         if self.path in ("/", "/index.html"):
             try:

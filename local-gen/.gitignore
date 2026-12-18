@@ -24,3 +24,6 @@ output/commons-images/
 # 句子级语义索引含馆藏描述派生向量与元数据（约120MB，内部资产；权重/报告/脚本已入库，可--train本机重建）
 output/sentence-brain/sentence_index.npy
 output/sentence-brain/sentence_index.json
+
+# 统一语义地图数据含图片data URI与馆藏派生投影（约23MB，内部资产；脚本已入库，可运行 unified_map.py 本机重建）
+output/unified-map/unified_map_data.json

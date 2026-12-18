@@ -45,7 +45,8 @@ SZ = 64
 COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
                  "car", "forest", "ocean", "food", "architecture", "butterfly",
                  "cathedral", "guitar", "snow", "desert", "mushroom", "brain", "network",
-                 "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book", "fractal"]
+                 "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book", "fractal",
+                 "insect", "waterfall", "castle", "bridge", "ship", "airplane", "fish", "city", "moon", "volcano", "sunset", "rainbow"]
 _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
                 "knowledge", "brain", "semantic", "phone_video", "other"]
 # 去重后合并，分类头自动适配类别数
