@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-19T00:55:55.567943+08:00",
+  "method": "t-SNE(n_components=2, init=pca) 本机 CPU 降维投影",
+  "honesty": "地图是降维投影的二维视图，点间距离反映本机特征空间中的相对关系；图片特征来自卷积自编码器重构学习，词汇向量来自语料共现学习，规模与泛化以各引擎报告实测指标为准。",
+  "image_map": {
+    "images": 976,
+    "dim": 64,
+    "genres": 38,
+    "png": "output/semantic-map/image_semantic_map.png"
+  },
+  "word_map": {
+    "words": 600,
+    "dim": 128,
+    "anchors_labeled": 19,
+    "png": "output/semantic-map/word_semantic_map.png"
+  }
+}

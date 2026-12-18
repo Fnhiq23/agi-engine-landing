@@ -35,6 +35,12 @@
   .empty{color:var(--mut);font-size:13px;padding:10px 0}
   .status{color:var(--mut);font-size:12px;margin-top:10px;min-height:18px}
   .note{color:var(--mut);font-size:11px;margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+  .map-toggle{background:#21262d;border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;margin-bottom:8px}
+  .map-toggle:hover{border-color:var(--purple);color:var(--purple)}
+  .maps{display:none}
+  .maps h3{font-size:13px;color:var(--mut);margin:14px 0 6px}
+  .maps img{width:100%;border:1px solid var(--border);border-radius:8px;background:#fff}
+  .mstat{font-size:11px;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
@@ -55,6 +61,15 @@
     <span>web framework for building api</span>
   </div>
   <div class="status" id="status"></div>
+
+  <button class="map-toggle" id="mapBtn">🗺️ 展开语义地图（整体理解空间）</button>
+  <div class="card maps" id="mapsBox">
+    <h3>🖼️ 图片语义地图 — 976 张真实图片的视觉特征按题材着色（t-SNE 2D）</h3>
+    <div id="mapImage"></div>
+    <h3>🔤 词汇语义地图 — 600 个高频词语义向量（t-SNE 2D）</h3>
+    <div id="mapWord"></div>
+    <div class="mstat" id="mapStat"></div>
+  </div>
 
   <div class="card">
     <h2>📚 相关仓库 · 句级语义检索</h2>
@@ -97,6 +112,22 @@ async function run(){
   }finally{$('go').disabled=false;}
 }
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let mapsLoaded=false;
+$('mapBtn').onclick=async()=>{
+  const box=$('mapsBox');
+  if(box.style.display==='block'){box.style.display='none';$('mapBtn').textContent='🗺️ 展开语义地图（整体理解空间）';return;}
+  box.style.display='block';$('mapBtn').textContent='🗺️ 收起语义地图';
+  if(mapsLoaded)return;
+  $('mapStat').textContent='加载语义地图…';
+  try{
+    const m=await fetch('/api/maps').then(x=>x.json());
+    if(m.maps.image)$('mapImage').innerHTML=`<img src="${m.maps.image}" alt="图片语义地图"/>`;
+    if(m.maps.word)$('mapWord').innerHTML=`<img src="${m.maps.word}" alt="词汇语义地图"/>`;
+    const si=(m.stats&&m.stats.image_map)||{}, sw=(m.stats&&m.stats.word_map)||{};
+    $('mapStat').textContent=`图片 ${si.images||0} 张 / ${si.genres||0} 题材 · 词汇 ${sw.words||0} 个 · ${m.method||''}`;
+    mapsLoaded=true;
+  }catch(e){$('mapStat').textContent='地图加载出错：'+e.message;}
+};
 </script>
 </body>
 </html>

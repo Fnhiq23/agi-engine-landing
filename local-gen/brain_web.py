@@ -46,6 +46,28 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/api/maps"):
+            # 返回语义地图 PNG（data URI）+ 报告数据，供交互页展示整体理解空间
+            sm = os.path.join(HERE, "output", "semantic-map")
+            out = {"at": None, "maps": {}}
+            try:
+                rep = json.load(open(os.path.join(sm, "semantic_map_report.json"), encoding="utf-8"))
+                out["at"] = rep.get("at")
+                out["method"] = rep.get("method")
+                out["honesty"] = rep.get("honesty")
+                out["stats"] = {k: rep.get(k) for k in ("image_map", "word_map")}
+            except Exception:
+                pass
+            for key, fn in (("image", "image_semantic_map.png"), ("word", "word_semantic_map.png")):
+                p = os.path.join(sm, fn)
+                try:
+                    with open(p, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode()
+                    out["maps"][key] = f"data:image/png;base64,{b64}"
+                except Exception:
+                    out["maps"][key] = None
+            self._send(200, out)
+            return
         if self.path.startswith("/api/understand"):
             from urllib.parse import urlparse, parse_qs
             q = parse_qs(urlparse(self.path).query)

@@ -42,7 +42,7 @@ _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
 _COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
                   "car", "forest", "ocean", "food", "architecture", "butterfly",
                   "cathedral", "guitar", "snow", "desert", "mushroom", "brain", "network",
-                  "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book"]
+                  "data", "chart", "graph", "diagram", "circuit", "microscope", "lab", "computer", "chip", "book", "fractal"]
 GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
 
