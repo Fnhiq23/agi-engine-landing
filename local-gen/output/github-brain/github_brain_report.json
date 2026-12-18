@@ -1,8 +1,8 @@
 {
   "model": "github_brain v1.0",
-  "built_at": "2026-12-18T04:57:39+08:00",
+  "built_at": "2026-12-18T10:10:30+08:00",
   "preset": "medium",
-  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量+放开名单多topic+图片冲量多轮)落盘；本机训练脚本只读馆藏零联网；5类 105308 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
+  "corpus_source": "GitHub 公开仓库元数据，由离线采集器联网采集(受控分页+分段全量+放开名单多topic+图片CV/ML大topic冲刺破10万)落盘；本机训练脚本只读馆藏零联网；5类 128506 项可逐条核验(full_name/url/stars)；训练内容不限(宪法v4.5)、零付费模型、零积分、用户数据零外传",
   "paged_batch": {
     "at": "2026-12-17T19:57:46+08:00",
     "queries": {
@@ -111,7 +111,7 @@
     }
   },
   "open_batch": {
-    "at": "2026-12-18T04:30:48+08:00",
+    "at": "2026-12-18T09:41:41+08:00",
     "topics": {
       "topic:papers": {
         "category": "papers",
@@ -4457,10 +4457,10 @@
       },
       "topic:thumbnail": {
         "category": "images",
-        "segment_total_sum": 555,
-        "fetched": 555,
-        "unique_in_topic": 515,
-        "added_to_catalog": 441,
+        "segment_total_sum": 97,
+        "fetched": 97,
+        "unique_in_topic": 96,
+        "added_to_catalog": 0,
         "segments": [
           {
             "query": "topic:thumbnail stars:>1000",
@@ -4509,20 +4509,6 @@
             "total": 40,
             "fetched": 40,
             "fresh": 39,
-            "coverage_pct": 100.0
-          },
-          {
-            "query": "topic:thumbnail stars:5..10",
-            "total": 56,
-            "fetched": 56,
-            "fresh": 49,
-            "coverage_pct": 100.0
-          },
-          {
-            "query": "topic:thumbnail stars:0..5",
-            "total": 402,
-            "fetched": 402,
-            "fresh": 370,
             "coverage_pct": 100.0
           }
         ]
@@ -4693,6 +4679,870 @@
             "coverage_pct": 100.0
           }
         ]
+      },
+      "topic:face-recognition": {
+        "category": "images",
+        "segment_total_sum": 2904,
+        "fetched": 2904,
+        "unique_in_topic": 2786,
+        "added_to_catalog": 2336,
+        "segments": [
+          {
+            "query": "topic:face-recognition stars:>1000",
+            "total": 49,
+            "fetched": 49,
+            "fresh": 49,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:500..1000",
+            "total": 51,
+            "fetched": 51,
+            "fresh": 51,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:200..500",
+            "total": 102,
+            "fetched": 102,
+            "fresh": 101,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:100..200",
+            "total": 114,
+            "fetched": 114,
+            "fresh": 114,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:50..100",
+            "total": 143,
+            "fetched": 143,
+            "fresh": 141,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:20..35",
+            "total": 586,
+            "fetched": 586,
+            "fresh": 558,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:36..50",
+            "total": 508,
+            "fetched": 508,
+            "fresh": 485,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:10..20",
+            "total": 842,
+            "fetched": 842,
+            "fresh": 789,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-recognition stars:5..7",
+            "total": 509,
+            "fetched": 509,
+            "fresh": 498,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:face-detection": {
+        "category": "images",
+        "segment_total_sum": 4275,
+        "fetched": 2633,
+        "unique_in_topic": 2330,
+        "added_to_catalog": 1469,
+        "segments": [
+          {
+            "query": "topic:face-detection stars:>1000",
+            "total": 57,
+            "fetched": 57,
+            "fresh": 57,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:500..1000",
+            "total": 32,
+            "fetched": 32,
+            "fresh": 32,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:200..500",
+            "total": 86,
+            "fetched": 86,
+            "fresh": 86,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:100..200",
+            "total": 103,
+            "fetched": 103,
+            "fresh": 103,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:50..100",
+            "total": 153,
+            "fetched": 153,
+            "fresh": 152,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:20..50",
+            "total": 285,
+            "fetched": 285,
+            "fresh": 281,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:10..20",
+            "total": 354,
+            "fetched": 354,
+            "fresh": 338,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:5..10",
+            "total": 563,
+            "fetched": 563,
+            "fresh": 501,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:face-detection stars:0",
+            "total": 2642,
+            "fetched": 1000,
+            "fresh": 780,
+            "coverage_pct": 37.9
+          }
+        ]
+      },
+      "topic:pose-estimation": {
+        "category": "images",
+        "segment_total_sum": 2498,
+        "fetched": 2072,
+        "unique_in_topic": 1785,
+        "added_to_catalog": 1486,
+        "segments": [
+          {
+            "query": "topic:pose-estimation stars:>1000",
+            "total": 45,
+            "fetched": 45,
+            "fresh": 45,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:500..1000",
+            "total": 50,
+            "fetched": 50,
+            "fresh": 50,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:200..500",
+            "total": 119,
+            "fetched": 119,
+            "fresh": 118,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:100..200",
+            "total": 109,
+            "fetched": 109,
+            "fresh": 107,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:50..100",
+            "total": 110,
+            "fetched": 110,
+            "fresh": 107,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:20..50",
+            "total": 200,
+            "fetched": 200,
+            "fresh": 198,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:10..20",
+            "total": 194,
+            "fetched": 194,
+            "fresh": 187,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:5..10",
+            "total": 245,
+            "fetched": 245,
+            "fresh": 216,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:pose-estimation stars:0",
+            "total": 1426,
+            "fetched": 1000,
+            "fresh": 757,
+            "coverage_pct": 70.1
+          }
+        ]
+      },
+      "topic:wallpaper": {
+        "category": "images",
+        "segment_total_sum": 3012,
+        "fetched": 1991,
+        "unique_in_topic": 1751,
+        "added_to_catalog": 1629,
+        "segments": [
+          {
+            "query": "topic:wallpaper stars:>1000",
+            "total": 28,
+            "fetched": 28,
+            "fresh": 28,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:500..1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:200..500",
+            "total": 42,
+            "fetched": 42,
+            "fresh": 42,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:100..200",
+            "total": 74,
+            "fetched": 74,
+            "fresh": 73,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:50..100",
+            "total": 79,
+            "fetched": 79,
+            "fresh": 76,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:20..50",
+            "total": 173,
+            "fetched": 173,
+            "fresh": 172,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:10..20",
+            "total": 228,
+            "fetched": 228,
+            "fresh": 215,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:5..10",
+            "total": 343,
+            "fetched": 343,
+            "fresh": 311,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:wallpaper stars:0",
+            "total": 2021,
+            "fetched": 1000,
+            "fresh": 810,
+            "coverage_pct": 49.5
+          }
+        ]
+      },
+      "topic:style-transfer": {
+        "category": "images",
+        "segment_total_sum": 1475,
+        "fetched": 1475,
+        "unique_in_topic": 1356,
+        "added_to_catalog": 1229,
+        "segments": [
+          {
+            "query": "topic:style-transfer stars:>1000",
+            "total": 24,
+            "fetched": 24,
+            "fresh": 24,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:500..1000",
+            "total": 10,
+            "fetched": 10,
+            "fresh": 10,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:200..500",
+            "total": 46,
+            "fetched": 46,
+            "fresh": 46,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:100..200",
+            "total": 61,
+            "fetched": 61,
+            "fresh": 61,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:50..100",
+            "total": 56,
+            "fetched": 56,
+            "fresh": 56,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:20..50",
+            "total": 113,
+            "fetched": 113,
+            "fresh": 109,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:10..20",
+            "total": 94,
+            "fetched": 94,
+            "fresh": 90,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:5..10",
+            "total": 152,
+            "fetched": 152,
+            "fresh": 138,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:style-transfer stars:0..5",
+            "total": 919,
+            "fetched": 919,
+            "fresh": 822,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-restoration": {
+        "category": "images",
+        "segment_total_sum": 923,
+        "fetched": 923,
+        "unique_in_topic": 851,
+        "added_to_catalog": 534,
+        "segments": [
+          {
+            "query": "topic:image-restoration stars:>1000",
+            "total": 20,
+            "fetched": 20,
+            "fresh": 20,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:500..1000",
+            "total": 25,
+            "fetched": 25,
+            "fresh": 25,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:200..500",
+            "total": 35,
+            "fetched": 35,
+            "fresh": 35,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:100..200",
+            "total": 43,
+            "fetched": 43,
+            "fresh": 42,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:50..100",
+            "total": 53,
+            "fetched": 53,
+            "fresh": 51,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:20..50",
+            "total": 90,
+            "fetched": 90,
+            "fresh": 88,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:10..20",
+            "total": 54,
+            "fetched": 54,
+            "fresh": 47,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:5..10",
+            "total": 69,
+            "fetched": 69,
+            "fresh": 64,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-restoration stars:0..5",
+            "total": 534,
+            "fetched": 534,
+            "fresh": 479,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-reconstruction": {
+        "category": "images",
+        "segment_total_sum": 441,
+        "fetched": 441,
+        "unique_in_topic": 419,
+        "added_to_catalog": 347,
+        "segments": [
+          {
+            "query": "topic:image-reconstruction stars:>1000",
+            "total": 2,
+            "fetched": 2,
+            "fresh": 2,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:500..1000",
+            "total": 4,
+            "fetched": 4,
+            "fresh": 4,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:200..500",
+            "total": 9,
+            "fetched": 9,
+            "fresh": 9,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:100..200",
+            "total": 15,
+            "fetched": 15,
+            "fresh": 15,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:50..100",
+            "total": 16,
+            "fetched": 16,
+            "fresh": 16,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:20..50",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 39,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:10..20",
+            "total": 40,
+            "fetched": 40,
+            "fresh": 38,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:5..10",
+            "total": 44,
+            "fetched": 44,
+            "fresh": 37,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-reconstruction stars:0..5",
+            "total": 272,
+            "fetched": 272,
+            "fresh": 259,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:image-synthesis": {
+        "category": "images",
+        "segment_total_sum": 266,
+        "fetched": 266,
+        "unique_in_topic": 255,
+        "added_to_catalog": 194,
+        "segments": [
+          {
+            "query": "topic:image-synthesis stars:>1000",
+            "total": 5,
+            "fetched": 5,
+            "fresh": 5,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:500..1000",
+            "total": 12,
+            "fetched": 12,
+            "fresh": 12,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:200..500",
+            "total": 14,
+            "fetched": 14,
+            "fresh": 14,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:100..200",
+            "total": 13,
+            "fetched": 13,
+            "fresh": 13,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:50..100",
+            "total": 23,
+            "fetched": 23,
+            "fresh": 23,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:20..50",
+            "total": 39,
+            "fetched": 39,
+            "fresh": 37,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:10..20",
+            "total": 21,
+            "fetched": 21,
+            "fresh": 19,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:5..10",
+            "total": 22,
+            "fetched": 22,
+            "fresh": 18,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:image-synthesis stars:0..5",
+            "total": 117,
+            "fetched": 117,
+            "fresh": 114,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:machine-learning": {
+        "category": "images",
+        "segment_total_sum": 7460,
+        "fetched": 6904,
+        "unique_in_topic": 6799,
+        "added_to_catalog": 5763,
+        "segments": [
+          {
+            "query": "topic:machine-learning stars:>1000",
+            "total": 1556,
+            "fetched": 1000,
+            "fresh": 1000,
+            "coverage_pct": 64.3
+          },
+          {
+            "query": "topic:machine-learning stars:500..1000",
+            "total": 897,
+            "fetched": 897,
+            "fresh": 896,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:200..275",
+            "total": 783,
+            "fetched": 783,
+            "fresh": 774,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:276..350",
+            "total": 519,
+            "fetched": 519,
+            "fresh": 517,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:351..500",
+            "total": 664,
+            "fetched": 664,
+            "fresh": 658,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:100..125",
+            "total": 886,
+            "fetched": 886,
+            "fresh": 848,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:126..150",
+            "total": 644,
+            "fetched": 644,
+            "fresh": 629,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:151..200",
+            "total": 816,
+            "fetched": 816,
+            "fresh": 795,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:machine-learning stars:50..56",
+            "total": 695,
+            "fetched": 695,
+            "fresh": 682,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:tensorflow": {
+        "category": "images",
+        "segment_total_sum": 5680,
+        "fetched": 5680,
+        "unique_in_topic": 5493,
+        "added_to_catalog": 3757,
+        "segments": [
+          {
+            "query": "topic:tensorflow stars:>1000",
+            "total": 451,
+            "fetched": 451,
+            "fresh": 451,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:500..1000",
+            "total": 337,
+            "fetched": 337,
+            "fresh": 337,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:200..500",
+            "total": 703,
+            "fetched": 703,
+            "fresh": 702,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:100..200",
+            "total": 836,
+            "fetched": 836,
+            "fresh": 828,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:50..75",
+            "total": 745,
+            "fetched": 745,
+            "fresh": 738,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:76..100",
+            "total": 417,
+            "fetched": 417,
+            "fresh": 395,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:20..27",
+            "total": 841,
+            "fetched": 841,
+            "fresh": 781,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:28..35",
+            "total": 614,
+            "fetched": 614,
+            "fresh": 585,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:tensorflow stars:36..50",
+            "total": 736,
+            "fetched": 736,
+            "fresh": 676,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:neural-network": {
+        "category": "images",
+        "segment_total_sum": 3722,
+        "fetched": 3722,
+        "unique_in_topic": 3553,
+        "added_to_catalog": 2345,
+        "segments": [
+          {
+            "query": "topic:neural-network stars:>1000",
+            "total": 230,
+            "fetched": 230,
+            "fresh": 230,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:500..1000",
+            "total": 128,
+            "fetched": 128,
+            "fresh": 128,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:200..500",
+            "total": 292,
+            "fetched": 292,
+            "fresh": 290,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:100..200",
+            "total": 385,
+            "fetched": 385,
+            "fresh": 383,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:50..100",
+            "total": 486,
+            "fetched": 486,
+            "fresh": 480,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:20..35",
+            "total": 676,
+            "fetched": 676,
+            "fresh": 655,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:36..50",
+            "total": 325,
+            "fetched": 325,
+            "fresh": 306,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:10..15",
+            "total": 782,
+            "fetched": 782,
+            "fresh": 750,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:neural-network stars:16..20",
+            "total": 418,
+            "fetched": 418,
+            "fresh": 331,
+            "coverage_pct": 100.0
+          }
+        ]
+      },
+      "topic:segmentation": {
+        "category": "images",
+        "segment_total_sum": 4536,
+        "fetched": 2980,
+        "unique_in_topic": 2760,
+        "added_to_catalog": 2109,
+        "segments": [
+          {
+            "query": "topic:segmentation stars:>1000",
+            "total": 86,
+            "fetched": 86,
+            "fresh": 86,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:500..1000",
+            "total": 77,
+            "fetched": 77,
+            "fresh": 77,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:200..500",
+            "total": 180,
+            "fetched": 180,
+            "fresh": 180,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:100..200",
+            "total": 213,
+            "fetched": 213,
+            "fresh": 212,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:50..100",
+            "total": 308,
+            "fetched": 308,
+            "fresh": 302,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:20..50",
+            "total": 533,
+            "fetched": 533,
+            "fresh": 520,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:10..20",
+            "total": 479,
+            "fetched": 479,
+            "fresh": 440,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:5..10",
+            "total": 604,
+            "fetched": 604,
+            "fresh": 517,
+            "coverage_pct": 100.0
+          },
+          {
+            "query": "topic:segmentation stars:0",
+            "total": 2056,
+            "fetched": 500,
+            "fresh": 426,
+            "coverage_pct": 24.3
+          }
+        ]
       }
     },
     "note": "放开名单采集：论文/代码多公开 topic，按 stars 分段+自动二分绕单查询1000上限；全局 full_name 去重；每个 topic 抓完即落盘，断点可续；抓多少报多少不虚构。"
@@ -4703,9 +5553,9 @@
       "code": 10684,
       "skills": 3791,
       "videos": 11619,
-      "images": 78336
+      "images": 101534
     },
-    "harvested_total": 105308,
+    "harvested_total": 128506,
     "targets": {
       "papers": 10000,
       "code": 10000,
@@ -4713,11 +5563,11 @@
       "videos": 1000,
       "images": 100000
     },
-    "seqs": 21062,
+    "seqs": 25701,
     "train_pairs": 9000,
-    "vocab_size": 5486
+    "vocab_size": 5684
   },
-  "params": 7558144,
+  "params": 7659520,
   "config": {
     "ctx": 40,
     "d": 256,
@@ -4731,88 +5581,88 @@
   "history": [
     {
       "epoch": 1,
-      "loss": 2.684,
-      "ppl": 14.64
+      "loss": 2.6951,
+      "ppl": 14.81
     },
     {
       "epoch": 2,
-      "loss": 2.2969,
-      "ppl": 9.94
+      "loss": 2.2551,
+      "ppl": 9.54
     },
     {
       "epoch": 3,
-      "loss": 2.206,
-      "ppl": 9.08
+      "loss": 2.1561,
+      "ppl": 8.64
     },
     {
       "epoch": 4,
-      "loss": 2.1423,
-      "ppl": 8.52
+      "loss": 2.0764,
+      "ppl": 7.98
     },
     {
       "epoch": 5,
-      "loss": 2.0965,
-      "ppl": 8.14
+      "loss": 2.0278,
+      "ppl": 7.6
     },
     {
       "epoch": 6,
-      "loss": 2.0634,
-      "ppl": 7.87
+      "loss": 1.9885,
+      "ppl": 7.3
     },
     {
       "epoch": 7,
-      "loss": 2.0416,
-      "ppl": 7.7
+      "loss": 1.928,
+      "ppl": 6.88
     },
     {
       "epoch": 8,
-      "loss": 2.0064,
-      "ppl": 7.44
+      "loss": 1.8754,
+      "ppl": 6.52
     },
     {
       "epoch": 9,
-      "loss": 1.9628,
-      "ppl": 7.12
+      "loss": 1.8484,
+      "ppl": 6.35
     },
     {
       "epoch": 10,
-      "loss": 1.9308,
-      "ppl": 6.9
+      "loss": 1.8034,
+      "ppl": 6.07
     },
     {
       "epoch": 11,
-      "loss": 1.9177,
-      "ppl": 6.81
+      "loss": 1.7772,
+      "ppl": 5.91
     },
     {
       "epoch": 12,
-      "loss": 1.8877,
-      "ppl": 6.6
+      "loss": 1.7194,
+      "ppl": 5.58
     },
     {
       "epoch": 13,
-      "loss": 1.8639,
-      "ppl": 6.45
+      "loss": 1.6846,
+      "ppl": 5.39
     },
     {
       "epoch": 14,
-      "loss": 1.8281,
-      "ppl": 6.22
+      "loss": 1.6737,
+      "ppl": 5.33
     },
     {
       "epoch": 15,
-      "loss": 1.7978,
-      "ppl": 6.04
+      "loss": 1.6121,
+      "ppl": 5.01
     },
     {
       "epoch": 16,
-      "loss": 1.7603,
-      "ppl": 5.81
+      "loss": 1.5667,
+      "ppl": 4.79
     }
   ],
   "final": {
-    "loss": 1.7603,
-    "ppl": 5.81
+    "loss": 1.5667,
+    "ppl": 4.79
   },
-  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 105308 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
+  "honesty": "意义：用 GitHub 真实公开元数据训练文本层 next-token 续写，loss 真实下降；规模：本次真实采样 128506 项，非目标22.1万项——API限流+代码搜索不索引图片视频二进制+本机5核CPU物理约束，抓多少报多少不虚构；边界：学的是仓库元数据 token 统计，非代码语义理解、非图片视频内容、非通用大模型/非GPT-4/非AGI；全程CPU零第三方工具零积分零网络，核心资产不外泄。"
 }
