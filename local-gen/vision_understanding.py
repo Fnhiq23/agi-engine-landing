@@ -269,6 +269,69 @@ def demo():
     _print_demo(_demo(feats, y, meta["meta"]["genres"], meta["paths"], meta["meta"]["genres"]))
 
 
+# ---- 反向理解程序化接口：任意本机图片 → 视觉特征 / 题材 / 相似图 ----
+# 宪法 v4.5 TI1-TI4：复用本机 ConvAE 权重与 features.npy，零外部模型/预训练权重/积分，素材留本机。
+
+def _load_model():
+    """加载本机 ConvAE 权重（enc 输出 64 维视觉特征，cls 为题材分类头）。"""
+    if not os.path.exists(PT):
+        raise RuntimeError("视觉模型尚未训练")
+    ck = torch.load(PT, map_location="cpu", weights_only=False)
+    genres = ck.get("genres", GENRES)
+    model = ConvAE(feat_dim=ck.get("feat_dim", 64), n_genre=len(genres))
+    model.load_state_dict(ck["state"])
+    model.eval()
+    return model, genres
+
+
+def _preprocess(path):
+    """任意图片路径 → [1,3,64,64] 张量，与训练预处理一致（RGB/resize/255/CHW）。"""
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    im = Image.open(path).convert("RGB").resize((SZ, SZ))
+    a = np.asarray(im, dtype=np.float32) / 255.0
+    return torch.tensor(a).permute(2, 0, 1).unsqueeze(0)
+
+
+def encode_image(path):
+    """把任意本机图片编码成 64 维视觉特征（程序化接口）。"""
+    model, _ = _load_model()
+    with torch.no_grad():
+        z = model.enc(_preprocess(path))
+    return z.numpy()[0]
+
+
+def classify_image(path, top_k=3):
+    """用 CNN 题材分类头识别一张本机图片的题材 top-k（内容驱动）。"""
+    model, genres = _load_model()
+    with torch.no_grad():
+        z = model.enc(_preprocess(path))
+        logits = model.cls(z)[0]
+        probs = torch.softmax(logits, dim=0).numpy()
+    order = np.argsort(-probs)[:top_k]
+    return {"image": os.path.basename(path),
+            "top_genres": [{"genre": genres[int(i)], "prob": round(float(probs[i]), 4)} for i in order]}
+
+
+def search_by_image(path, top_k=5):
+    """以图搜图：任意本机图片 → 收录素材中最相似的 top_k 张（余弦相似度）。"""
+    model, _ = _load_model()
+    feats = np.load(FEAT)
+    meta = json.load(open(META, encoding="utf-8"))
+    n = len(meta["paths"])
+    base = feats[:n]                       # 只用原始 n 张，跳过增强副本
+    bn = base / (np.linalg.norm(base, axis=1, keepdims=True) + 1e-9)
+    with torch.no_grad():
+        q = model.enc(_preprocess(path)).numpy()[0]
+    qn = q / (np.linalg.norm(q) + 1e-9)
+    sim = bn @ qn
+    top = np.argsort(-sim)[:top_k]
+    return {"query_image": os.path.basename(path),
+            "results": [{"img": os.path.basename(meta["paths"][int(i)]),
+                         "similarity": round(float(sim[i]), 4),
+                         "genre": meta["meta"]["genres"][int(i)]} for i in top]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train", action="store_true")

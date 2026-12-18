@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""检索质量量化评测：以文搜图 / 以图搜图 / 题材识别 的真实指标
+
+把过去只做定性 demo 的三条通路量化成可审计指标（在收录素材上评测）：
+  · 以文搜图 recall@1 / recall@3：题材词检索，Top-N 图片题材命中该词的比例
+  · 以图搜图 recall@1 / recall@3：每张图视觉近邻中同题材图片占比
+  · 题材分类 Top1 准确率：CNN 分类头在收录素材上的预测一致率
+
+宪法 v4.5：纯本机 CPU 自举，零外部模型/预训练权重/积分，指标落盘可审计。
+诚实边界：评测在【本机收录素材】内进行（含训练集内样本），反映模型对已收录内容的理解一致性，
+不代表开放世界泛化精度；素材规模与题材分布见各引擎训练报告。
+
+用法：
+  python3.11 retrieval_eval.py
+  python3.11 retrieval_eval.py --out output/eval/retrieval_eval_report.json
+"""
+import os, sys, json, argparse
+from datetime import datetime, timezone, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+TZ = timezone(timedelta(hours=8))
+OUT = os.path.join(HERE, "output", "eval")
+REPORT = os.path.join(OUT, "retrieval_eval_report.json")
+
+# 以文搜图评测词：用题材名（这些词在 word2vec 词表内且对应收录题材）
+EVAL_QUERIES = ["cat", "dog", "flower", "mountain", "bird", "ocean", "food", "forest",
+                "car", "painting", "brain", "network", "cathedral", "snow", "fractal",
+                "data", "chart", "graph", "diagram", "circuit", "microscope", "lab",
+                "computer", "chip", "book", "insect", "waterfall", "castle", "bridge",
+                "ship", "airplane", "fish", "city", "moon", "sunset"]
+
+
+def now():
+    return datetime.now(TZ).isoformat(timespec="seconds")
+
+
+def _load_models():
+    import crossmodal_understanding as cu
+    import vision_understanding as vu
+    vecs = np.load(os.path.join(cu.SB, "vectors.npy"))
+    vocab = json.load(open(os.path.join(cu.SB, "vocab.json"), encoding="utf-8"))
+    w2i = {w: i for i, w in enumerate(vocab)}
+    feats = np.load(os.path.join(vu.FEAT))
+    vmeta = json.load(open(vu.META, encoding="utf-8"))
+    amodel = cu._load_model()
+    return cu, vu, vecs, w2i, feats, vmeta, amodel
+
+
+def eval_text2image(vecs, w2i, feats, vmeta, amodel):
+    """以文搜图：题材词→投影查询→Top-N 图片题材命中率。"""
+    n = len(vmeta["paths"])
+    genres = vmeta["meta"]["genres"][:n]
+    with torch.no_grad():
+        vproj = F.normalize(amodel.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
+    hits1 = hits3 = total = 0
+    detail = {}
+    for q in EVAL_QUERIES:
+        tv = cu_text_vec(q, vecs, w2i)
+        if np.linalg.norm(tv) < 1e-6:
+            continue
+        with torch.no_grad():
+            tp = F.normalize(amodel.txt(torch.tensor(tv).unsqueeze(0)), dim=1).numpy()[0]
+        sim = vproj @ tp
+        top = np.argsort(-sim)
+        h1 = 1 if genres[int(top[0])] == q else 0
+        h3 = 1 if any(genres[int(i)] == q for i in top[:3]) else 0
+        hits1 += h1; hits3 += h3; total += 1
+        detail[q] = {"top1": genres[int(top[0])], "hit@1": h1, "hit@3": h3}
+    return {"metric": "以文搜图题材命中率", "n_queries": total,
+            "recall@1": round(hits1 / total, 4) if total else 0.0,
+            "recall@3": round(hits3 / total, 4) if total else 0.0,
+            "hits@1": hits1, "hits@3": hits3, "detail": detail}
+
+
+def cu_text_vec(word, vecs, w2i):
+    parts = [p for p in word.split("_") if p]
+    vs = [vecs[w2i[p]] for p in parts if p in w2i]
+    if not vs:
+        vs = [vecs[w2i[c]] for c in word if c in w2i]
+    if not vs:
+        return np.zeros(vecs.shape[1], dtype=np.float32)
+    return np.mean(vs, axis=0).astype(np.float32)
+
+
+def eval_image_search(vu, vmeta, feats):
+    """以图搜图：每张图视觉近邻 Top-N 同题材占比（排除自身与增强副本）。"""
+    n = len(vmeta["paths"])
+    base = feats[:n]
+    bn = base / (np.linalg.norm(base, axis=1, keepdims=True) + 1e-9)
+    sim = bn @ bn.T
+    np.fill_diagonal(sim, -1)
+    genres = vmeta["meta"]["genres"]
+    hit1 = hit3 = 0
+    for i in range(n):
+        order = np.argsort(-sim[i])
+        # 同题材判定：近邻题材与查询题材一致
+        if genres[int(order[0])] == genres[i]:
+            hit1 += 1
+        if any(genres[int(j)] == genres[i] for j in order[:3]):
+            hit3 += 1
+    return {"n_images": n,
+            "recall@1": round(hit1 / n, 4), "recall@3": round(hit3 / n, 4),
+            "hits1": int(hit1), "hits3": int(hit3)}
+
+
+def eval_classify(vu, feats, vmeta):
+    """题材分类 Top1 准确率：CNN 分类头在收录素材上的预测一致率（训练集内）。"""
+    model, genres = vu._load_model()
+    n = len(vmeta["paths"])
+    # enc 已把增强内嵌在 features；这里对原始 n 张重新过 enc→cls
+    with torch.no_grad():
+        # features 已是 enc 输出，直接接分类头
+        logits = model.cls(torch.tensor(feats[:n].astype(np.float32)))
+        pred = torch.argmax(logits, dim=1).numpy()
+    truth_genres = vmeta["meta"]["genres"][:n]
+    gi = {g: i for i, g in enumerate(genres)}
+    truth = np.array([gi.get(g, len(genres)-1) for g in truth_genres])
+    acc = float((pred == truth).mean())
+    return {"top1_accuracy": round(acc, 4), "n_images": n, "n_classes": len(genres)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=REPORT)
+    a = ap.parse_args()
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    cu, vu, vecs, w2i, feats, vmeta, amodel = _load_models()
+
+    print("[评测] 以文搜图...")
+    t2i = eval_text2image(vecs, w2i, feats, vmeta, amodel)
+    print(f"  recall@1={t2i['recall@1']} recall@3={t2i['recall@3']} ({t2i['hits@1']}/{t2i['n_queries']})")
+    print("[评测] 以图搜图...")
+    i2i = eval_image_search(vu, vmeta, feats)
+    print(f"  recall@1={i2i['recall@1']} recall@3={i2i['recall@3']} ({i2i['hits1']}/{i2i['n_images']})")
+    print("[评测] 题材识别...")
+    cls = eval_classify(vu, feats, vmeta)
+    print(f"  top1={cls['top1_accuracy']} ({cls['n_images']} 张 / {cls['n_classes']} 类)")
+
+    report = {
+        "at": now(), "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
+        "scope": "指标反映收录素材内（含训练集内样本）的理解一致性；开放世界泛化精度以各引擎训练报告为准",
+        "text_to_image": t2i, "image_to_image": i2i, "genre_classify": cls,
+        "sources": {"word_vectors": "semantic_word2vec", "vision_features": "vision_understanding",
+                    "crossmodal_align": "crossmodal_understanding"},
+    }
+    json.dump(report, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(f"[落盘] {a.out}")
+
+
+if __name__ == "__main__":
+    main()

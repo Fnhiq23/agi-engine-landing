@@ -61,6 +61,15 @@ def status():
     import semantic_word2vec as sw, vision_understanding as vu, crossmodal_understanding as cu
     import sentence_understanding as se
     import unified_understanding as uu
+    import reverse_understanding as ru
+    import json as _json
+    eval_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "eval", "retrieval_eval_report.json")
+    eval_stat = {"available": os.path.exists(eval_path)}
+    if eval_stat["available"]:
+        _d = _json.load(open(eval_path, encoding="utf-8"))
+        eval_stat.update({"text_to_image_recall@1": _d["text_to_image"]["recall@1"],
+                          "image_to_image_recall@1": _d["image_to_image"]["recall@1"],
+                          "genre_top1": _d["genre_classify"]["top1_accuracy"], "at": _d["at"]})
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
             "compute_connector": cc.stat(), "multimodal": mb.stat(),
             "paper": pb.stat(), "github": gb.stat(),
@@ -68,7 +77,9 @@ def status():
             "vision_understanding": vu.stat(),
             "crossmodal_understanding": cu.stat(),
             "sentence_understanding": se.stat(),
-            "unified_understanding": {"available": True, "entry": "--understand"}}
+            "unified_understanding": {"available": True, "entry": "--understand"},
+            "reverse_understanding": {"available": True, "entry": "--understand-image"},
+            "retrieval_eval": eval_stat}
 
 
 def main():
@@ -85,6 +96,7 @@ def main():
     ap.add_argument("--github", metavar="TEXT", help="用GitHub馆藏文本层续写（词元统计，事实以溯源层为准）")
     ap.add_argument("--word-near", metavar="WORD", help="语义理解：查一个词的近邻词（分布式语义向量）")
     ap.add_argument("--understand", metavar="TEXT", help="统一理解：一句话同时返回相关仓库+相关图片（语义检索+以文搜图）")
+    ap.add_argument("--understand-image", metavar="PATH", help="反向理解：一张本机图片→题材识别+相似图+相关仓库")
     ap.add_argument("--semantic-search", metavar="TEXT", help="句子级语义检索：输入一句自然语言，返回最相关的真实仓库")
     ap.add_argument("--text2image", nargs="*", help="图文理解：输入词检索最相关的本机图片")
     ap.add_argument("--vision-demo", action="store_true", help="图片理解：以图搜图实测")
@@ -94,6 +106,9 @@ def main():
     if a.understand:
         import unified_understanding as uu
         print(json.dumps(uu.understand(a.understand, a.top_k), ensure_ascii=False, indent=2)); return 0
+    if a.understand_image:
+        import reverse_understanding as ru
+        print(json.dumps(ru.understand_image(a.understand_image, a.top_k), ensure_ascii=False, indent=2)); return 0
     if a.semantic_search:
         import sentence_understanding as se
         r = se.search(a.semantic_search, a.top_k)

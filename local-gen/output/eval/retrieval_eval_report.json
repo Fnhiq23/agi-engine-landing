@@ -1,0 +1,202 @@
+{
+  "at": "2026-12-19T07:05:12+08:00",
+  "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
+  "scope": "指标反映收录素材内（含训练集内样本）的理解一致性；开放世界泛化精度以各引擎训练报告为准",
+  "text_to_image": {
+    "metric": "以文搜图题材命中率",
+    "n_queries": 34,
+    "recall@1": 1.0,
+    "recall@3": 1.0,
+    "hits@1": 34,
+    "hits@3": 34,
+    "detail": {
+      "cat": {
+        "top1": "cat",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "dog": {
+        "top1": "dog",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "flower": {
+        "top1": "flower",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "mountain": {
+        "top1": "mountain",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "bird": {
+        "top1": "bird",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "ocean": {
+        "top1": "ocean",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "food": {
+        "top1": "food",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "forest": {
+        "top1": "forest",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "car": {
+        "top1": "car",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "painting": {
+        "top1": "painting",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "brain": {
+        "top1": "brain",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "network": {
+        "top1": "network",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "snow": {
+        "top1": "snow",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "fractal": {
+        "top1": "fractal",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "data": {
+        "top1": "data",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "chart": {
+        "top1": "chart",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "graph": {
+        "top1": "graph",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "diagram": {
+        "top1": "diagram",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "circuit": {
+        "top1": "circuit",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "microscope": {
+        "top1": "microscope",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "lab": {
+        "top1": "lab",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "computer": {
+        "top1": "computer",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "chip": {
+        "top1": "chip",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "book": {
+        "top1": "book",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "insect": {
+        "top1": "insect",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "waterfall": {
+        "top1": "waterfall",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "castle": {
+        "top1": "castle",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "bridge": {
+        "top1": "bridge",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "ship": {
+        "top1": "ship",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "airplane": {
+        "top1": "airplane",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "fish": {
+        "top1": "fish",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "city": {
+        "top1": "city",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "moon": {
+        "top1": "moon",
+        "hit@1": 1,
+        "hit@3": 1
+      },
+      "sunset": {
+        "top1": "sunset",
+        "hit@1": 1,
+        "hit@3": 1
+      }
+    }
+  },
+  "image_to_image": {
+    "n_images": 1175,
+    "recall@1": 0.6511,
+    "recall@3": 0.8068,
+    "hits1": 765,
+    "hits3": 948
+  },
+  "genre_classify": {
+    "top1_accuracy": 0.943,
+    "n_images": 1175,
+    "n_classes": 50
+  },
+  "sources": {
+    "word_vectors": "semantic_word2vec",
+    "vision_features": "vision_understanding",
+    "crossmodal_align": "crossmodal_understanding"
+  }
+}
