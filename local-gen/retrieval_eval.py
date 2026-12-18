@@ -88,25 +88,38 @@ def cu_text_vec(word, vecs, w2i):
     return np.mean(vs, axis=0).astype(np.float32)
 
 
-def eval_image_search(vu, vmeta, feats):
-    """以图搜图：每张图视觉近邻 Top-N 同题材占比（排除自身与增强副本）。"""
+def eval_image_search(vu, vmeta, feats, model=None):
+    """以图搜图：每张图融合特征近邻 Top-N 同题材占比，并按题材细分（细化口径）。
+
+    检索特征 = enc 视觉纹理（L2归一化）+ CNN 题材分类头概率，内容驱动、纯本机。
+    """
     n = len(vmeta["paths"])
-    base = feats[:n]
-    bn = base / (np.linalg.norm(base, axis=1, keepdims=True) + 1e-9)
+    if model is None:
+        model, _ = vu._load_model()
+    # ens+题材概率融合检索库
+    bank = vu.retrieval_vector(model, feats[:n])
+    bn = bank / (np.linalg.norm(bank, axis=1, keepdims=True) + 1e-9)
     sim = bn @ bn.T
     np.fill_diagonal(sim, -1)
     genres = vmeta["meta"]["genres"]
+    # 全局
     hit1 = hit3 = 0
+    # 按题材细分：{g: [h1, h3, total]}
+    per = {}
     for i in range(n):
+        g = genres[i]
         order = np.argsort(-sim[i])
-        # 同题材判定：近邻题材与查询题材一致
-        if genres[int(order[0])] == genres[i]:
-            hit1 += 1
-        if any(genres[int(j)] == genres[i] for j in order[:3]):
-            hit3 += 1
-    return {"n_images": n,
+        h1 = 1 if genres[int(order[0])] == g else 0
+        h3 = 1 if any(genres[int(j)] == g for j in order[:3]) else 0
+        hit1 += h1; hit3 += h3
+        per.setdefault(g, [0, 0, 0])
+        per[g][0] += h1; per[g][1] += h3; per[g][2] += 1
+    per_genre = {g: {"n": v[2], "recall@1": round(v[0]/v[2], 4),
+                     "recall@3": round(v[1]/v[2], 4)}
+                 for g, v in sorted(per.items(), key=lambda kv: kv[1][0]/kv[1][2])}
+    return {"n_images": n, "method": "enc视觉纹理+CNN题材分类头概率融合（内容驱动）",
             "recall@1": round(hit1 / n, 4), "recall@3": round(hit3 / n, 4),
-            "hits1": int(hit1), "hits3": int(hit3)}
+            "hits1": int(hit1), "hits3": int(hit3), "per_genre": per_genre}
 
 
 def eval_classify(vu, feats, vmeta):

@@ -167,6 +167,8 @@ def train(epochs=40, lr=0.01):
 
     model = ConvAE()
     opt = torch.optim.Adam(model.parameters(), lr=lr)
+    # 余弦退火：题材增多（49类）时固定学习率后期震荡，退火让分类头稳定收敛
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=lr*0.05)
     n = len(X); bs = 32
     hist = []
     for ep in range(epochs):
@@ -181,9 +183,11 @@ def train(epochs=40, lr=0.01):
             loss = rec_loss + 0.5 * cls_loss
             opt.zero_grad(); loss.backward(); opt.step()
             tot_r += float(rec_loss.detach()); tot_c += float(cls_loss.detach()); nb += 1
-        hist.append({"ep": ep+1, "recon": round(tot_r/nb,4), "cls": round(tot_c/nb,4)})
+        sched.step()
+        hist.append({"ep": ep+1, "recon": round(tot_r/nb,4), "cls": round(tot_c/nb,4),
+                     "lr": round(opt.param_groups[0]["lr"], 6)})
         if (ep+1) % 10 == 0 or ep == 0:
-            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} {time.time()-t0:.0f}s")
+            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} lr={opt.param_groups[0]['lr']:.5f} {time.time()-t0:.0f}s")
 
     with torch.no_grad():
         feats = model.enc(X).numpy()
@@ -313,23 +317,50 @@ def classify_image(path, top_k=3):
             "top_genres": [{"genre": genres[int(i)], "prob": round(float(probs[i]), 4)} for i in order]}
 
 
-def search_by_image(path, top_k=5):
-    """以图搜图：任意本机图片 → 收录素材中最相似的 top_k 张（余弦相似度）。"""
-    model, _ = _load_model()
+# 以图搜图融合权重：enc 视觉纹理 + 题材分类头概率（内容驱动，纯本机）
+W_GENRE = 1.0
+
+
+def retrieval_vector(model, z):
+    """enc 特征 z → 融合检索向量：L2 归一化视觉纹理 + 题材分类头概率拼接。
+
+    分类头从像素学题材判别，融合后同类题材聚合更紧，解决纯重建特征对形态跨度大
+    题材（diagram/snow 等）区分度不足的问题。z 为 enc 输出 [N, feat_dim]。
+    """
+    z = np.atleast_2d(np.asarray(z, dtype=np.float32))
+    zn = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-9)
+    with torch.no_grad():
+        prob = torch.softmax(model.cls(torch.tensor(z)), dim=1).numpy()
+    return np.concatenate([zn, prob * W_GENRE], axis=1)
+
+
+def retrieval_bank(model=None):
+    """构建整个收录素材的融合检索库（原图 n 张），返回 (bank, meta)。"""
+    if model is None:
+        model, _ = _load_model()
     feats = np.load(FEAT)
     meta = json.load(open(META, encoding="utf-8"))
     n = len(meta["paths"])
-    base = feats[:n]                       # 只用原始 n 张，跳过增强副本
-    bn = base / (np.linalg.norm(base, axis=1, keepdims=True) + 1e-9)
+    return retrieval_vector(model, feats[:n]), meta
+
+
+def search_by_image(path, top_k=5):
+    """以图搜图：任意本机图片 → 收录素材中最相似的 top_k 张（融合特征余弦相似度）。"""
+    model, _ = _load_model()
+    base, meta = retrieval_bank(model)
     with torch.no_grad():
-        q = model.enc(_preprocess(path)).numpy()[0]
+        qz = model.enc(_preprocess(path)).numpy()
+    q = retrieval_vector(model, qz)[0]
     qn = q / (np.linalg.norm(q) + 1e-9)
+    bn = base / (np.linalg.norm(base, axis=1, keepdims=True) + 1e-9)
     sim = bn @ qn
     top = np.argsort(-sim)[:top_k]
     return {"query_image": os.path.basename(path),
+            "method": "enc视觉特征 + CNN题材分类头概率融合（内容驱动）",
             "results": [{"img": os.path.basename(meta["paths"][int(i)]),
                          "similarity": round(float(sim[i]), 4),
                          "genre": meta["meta"]["genres"][int(i)]} for i in top]}
+
 
 
 def main():
