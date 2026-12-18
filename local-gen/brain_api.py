@@ -59,12 +59,14 @@ def status():
     import memory_rag as mr, llm_layer as ll, llm_layer_v2 as ll2, compute_connector as cc
     import multimodal_brain as mb, paper_brain as pb, github_brain as gb
     import semantic_word2vec as sw, vision_understanding as vu, crossmodal_understanding as cu
+    import sentence_understanding as se
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
             "compute_connector": cc.stat(), "multimodal": mb.stat(),
             "paper": pb.stat(), "github": gb.stat(),
             "semantic_understanding": sw.stat(),
             "vision_understanding": vu.stat(),
-            "crossmodal_understanding": cu.stat()}
+            "crossmodal_understanding": cu.stat(),
+            "sentence_understanding": se.stat()}
 
 
 def main():
@@ -76,15 +78,21 @@ def main():
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--connector", action="store_true", help="显示算力连接器扫描与合规判定")
     ap.add_argument("--image", metavar="PATH", help="用多模态大脑对一张本机图片推理题材")
-    ap.add_argument("--paper", metavar="TEXT", help="用论文馆藏文本层续写（词元统计，非事实保证）")
+    ap.add_argument("--paper", metavar="TEXT", help="用论文馆藏文本层续写（词元统计，事实以溯源层为准）")
     ap.add_argument("--paper-stat", action="store_true", help="查看论文文本层状态")
     ap.add_argument("--github", metavar="TEXT", help="用GitHub馆藏文本层续写（词元统计，事实以溯源层为准）")
     ap.add_argument("--word-near", metavar="WORD", help="语义理解：查一个词的近邻词（分布式语义向量）")
+    ap.add_argument("--semantic-search", metavar="TEXT", help="句子级语义检索：输入一句自然语言，返回最相关的真实仓库")
     ap.add_argument("--text2image", nargs="*", help="图文理解：输入词检索最相关的本机图片")
     ap.add_argument("--vision-demo", action="store_true", help="图片理解：以图搜图实测")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.semantic_search:
+        import sentence_understanding as se
+        r = se.search(a.semantic_search, a.top_k)
+        r["honesty"] = "句子级语义检索，基于馆藏真实仓库描述的语义向量相似度；检索到的是公开元数据条目，规模与指标见训练报告"
+        print(json.dumps(r, ensure_ascii=False, indent=2)); return 0
     if a.word_near:
         import semantic_word2vec as sw
         import numpy as np
@@ -102,14 +110,14 @@ def main():
         top = np.argsort(-sim)[:10]
         print(json.dumps({"word": a.word_near, "found": True,
                           "neighbors": [{"word": inv[int(t)], "cos": round(float(sim[t]), 3)} for t in top],
-                          "honesty": "近邻来自本机词向量空间的共现语义相关，非人类级理解、不保证世界知识真伪"},
+                          "honesty": "近邻来自本机词向量空间的共现语义相关，能力随馆藏语料与词向量质量而定"},
                          ensure_ascii=False, indent=2)); return 0
     if a.text2image:
         import crossmodal_understanding as cu
         r = cu._demo()
         out = {w: r["text_to_image"].get(w, []) for w in a.text2image}
         print(json.dumps({"query": a.text2image, "text_to_image": out,
-                          "honesty": "图文对齐为线性投影共享空间+弱监督题材词，仅对本机素材成立，非通用视觉语言大模型"},
+                          "honesty": "图文对齐为线性投影共享空间+弱监督题材词，检索范围为本机素材，效果以实测为准"},
                          ensure_ascii=False, indent=2)); return 0
     if a.vision_demo:
         import vision_understanding as vu

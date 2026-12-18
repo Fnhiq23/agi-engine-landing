@@ -1,0 +1,137 @@
+{
+  "at": "2026-12-18T23:02:02.389809+08:00",
+  "method": "词向量IDF加权池化 + 对比学习(InfoNCE)投影层，本机CPU自举",
+  "corpus_repos": 160905,
+  "pairs": 160905,
+  "dim": 128,
+  "params": 16640,
+  "epochs": 6,
+  "batch": 256,
+  "tau": 0.07,
+  "lr": 0.01,
+  "loss_curve": [
+    2.0549,
+    1.9894,
+    1.9708,
+    1.9627,
+    1.9584,
+    1.9539
+  ],
+  "final_loss": 1.9539,
+  "elapsed_sec": 22.7,
+  "index_vectors": 160905,
+  "idf_terms": 21560,
+  "device": "cpu",
+  "cuda": false,
+  "honesty": "句向量捕捉语料中共现与对比对齐的语义关联，可测句子相似度与语义检索；属分布式语义表示，能力随馆藏语料与词向量质量而定。",
+  "demo": {
+    "neural network for image classification": [
+      {
+        "full_name": "estandengrant/CovNet_Classifier",
+        "sim": 0.919,
+        "desc": "Convolutional Neural Network for image classification"
+      },
+      {
+        "full_name": "A-geeky-man/Neural-Network",
+        "sim": 0.91,
+        "desc": "Text and image classification using neural network."
+      },
+      {
+        "full_name": "ankur219/ECG-Arrhythmia-classification",
+        "sim": 0.872,
+        "desc": "ECG arrhythmia classification using a 2-D convolutional neural network"
+      },
+      {
+        "full_name": "Netcodez/Image-classification-Convolutional-Neural-Network",
+        "sim": 0.843,
+        "desc": "Deep learning: Image Classification using a Convolutional Neural Network"
+      },
+      {
+        "full_name": "redouanelg/EddyNet",
+        "sim": 0.837,
+        "desc": "EddyNet: A Deep Neural Network For Pixel-Wise Classification of Oceanic Eddies"
+      }
+    ],
+    "reinforcement learning agent": [
+      {
+        "full_name": "microsoft/logrl",
+        "sim": 0.954,
+        "desc": "Logarithmic Reinforcement Learning"
+      },
+      {
+        "full_name": "RayXBuilds/Reinforcement-Learning",
+        "sim": 0.954,
+        "desc": "Reinforcement Learning学习之路"
+      },
+      {
+        "full_name": "im0qianqian/Reversi-based-RL",
+        "sim": 0.954,
+        "desc": "🎲 又是一个黑白棋，毕业设计（reinforcement learning）"
+      },
+      {
+        "full_name": "zhongruiwang/memristor_RL",
+        "sim": 0.954,
+        "desc": "Memristor Reinforcement Learning"
+      },
+      {
+        "full_name": "thanhkaist/CCFDM1",
+        "sim": 0.954,
+        "desc": "CCFDM reinforcement learning"
+      }
+    ],
+    "awesome list of papers": [
+      {
+        "full_name": "lloydzhou/awesome-x6",
+        "sim": 0.817,
+        "desc": "Awesome list of antv x6"
+      },
+      {
+        "full_name": "talgautb/frontenders",
+        "sim": 0.815,
+        "desc": "List of awesome frontenders"
+      },
+      {
+        "full_name": "yangwenmai/awesome-papers",
+        "sim": 0.801,
+        "desc": "Awesome papers in reading list."
+      },
+      {
+        "full_name": "rajasegar/awesome-snowpack",
+        "sim": 0.798,
+        "desc": "Awesome list of Snowpack resources"
+      },
+      {
+        "full_name": "ActivityWatch/awesome-activitywatch",
+        "sim": 0.798,
+        "desc": "A list of awesome ActivityWatch resources"
+      }
+    ],
+    "web framework for building api": [
+      {
+        "full_name": "dropseed/plain",
+        "sim": 0.803,
+        "desc": "The Python web framework for building apps."
+      },
+      {
+        "full_name": "Usbac/wolff",
+        "sim": 0.734,
+        "desc": "🐺 Lightweight and easy to use framework for building web apps."
+      },
+      {
+        "full_name": "vercel/eve",
+        "sim": 0.697,
+        "desc": "The Open Framework for Building Agents"
+      },
+      {
+        "full_name": "mikeffendii/Building-Systems-with-the-ChatGPT-API",
+        "sim": 0.689,
+        "desc": "Building Systems with the ChatGPT API"
+      },
+      {
+        "full_name": "FlowLLM-AI/flowllm",
+        "sim": 0.688,
+        "desc": "A lightweight Python framework for building agent-ready applications."
+      }
+    ]
+  }
+}
