@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+crossmodal_understanding.py —— 图文对齐理解层：以文搜图 / 语义找图
+
+创始人指令："希望是理解语义与图片"——把语义与图片两座桥接起来。
+用本机素材的题材标签词（fractal/cat/brain/knowledge...）经 word2vec 编码成文本向量，
+图片经 CNN 视觉特征编码，训练线性投影把两者映射到共享空间（CLIP 思路的极简本机版），
+实现"输入一个词，检索最相关的本机图片"。
+
+宪法 v4.5 TI1-TI4 + T0：纯 torch CPU 自举、零外部模型/预训练权重/积分，
+素材留本机零外传，产出 crossmodal_report.json 可审计。
+诚实边界：题材标签是文件名启发的弱监督、词数极少（10 类），
+共享空间是线性投影对齐，属概念验证级图文关联，非通用 CLIP/视觉语言大模型、
+非语义检索泛化；仅对本机这批素材成立。
+
+用法：
+  python3 crossmodal_understanding.py --train
+  python3 crossmodal_understanding.py --demo
+  python3 crossmodal_understanding.py --query fractal cat brain    # 以文搜图
+"""
+import os, json, argparse, random, time
+from datetime import datetime, timezone, timedelta
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+TZ = timezone(timedelta(hours=8))
+HERE = os.path.dirname(os.path.abspath(__file__))
+SB = os.path.join(HERE, "output", "semantic-brain")
+VB = os.path.join(HERE, "output", "vision-brain")
+OUT = os.path.join(HERE, "output", "crossmodal-brain")
+PT = os.path.join(OUT, "crossmodal.pt")
+REPORT = os.path.join(OUT, "crossmodal_report.json")
+SEED = 20261218
+random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
+D_TXT = 128  # word2vec dim
+D_IMG = 64   # conv feature dim
+D_SHARED = 64
+GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
+          "knowledge", "brain", "semantic", "phone_video", "other"]
+
+
+def _now():
+    return datetime.now(TZ).isoformat(timespec="seconds")
+
+
+def _load():
+    vecs = np.load(os.path.join(SB, "vectors.npy"))
+    vocab = json.load(open(os.path.join(SB, "vocab.json"), encoding="utf-8"))
+    w2i = {w: i for i, w in enumerate(vocab)}
+    feats = np.load(os.path.join(VB, "features.npy"))
+    meta = json.load(open(os.path.join(VB, "meta.json"), encoding="utf-8"))
+    return vecs, w2i, feats, meta
+
+
+def _text_vec(word, vecs, w2i):
+    """题材词→文本向量；复合词取各词向量均值；OOV 用字符回退。"""
+    parts = [p for p in word.split("_") if p]
+    vs = [vecs[w2i[p]] for p in parts if p in w2i]
+    if not vs:
+        # 字符级回退
+        vs = [vecs[w2i[c]] for c in word if c in w2i]
+    if not vs:
+        return np.zeros(D_TXT, dtype=np.float32)
+    return np.mean(vs, axis=0).astype(np.float32)
+
+
+class AlignNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.txt = nn.Linear(D_TXT, D_SHARED)
+        self.img = nn.Linear(D_IMG, D_SHARED)
+
+    def forward(self, t, v):
+        return self.txt(t), self.img(v)
+
+
+def train(epochs=120, lr=0.05):
+    os.makedirs(OUT, exist_ok=True)
+    t0 = time.time()
+    vecs, w2i, feats, meta = _load()
+    # feats 含增强副本（×3），原始 n 张在前（vision_understanding 里 X=cat[x,xf,xb]，原始在 [0:n]）
+    n = len(meta["paths"])
+    f = feats[:n]
+    genres = meta["meta"]["genres"][:n]
+    # 题材词文本向量（用 GENRES 名，phone_video→phone video, other→other）
+    word_of = {g: g.replace("_", " ") for g in GENRES}
+    tvec = np.stack([_text_vec(word_of.get(g, g), vecs, w2i) for g in genres])
+    fv = f.astype(np.float32)
+
+    # 正负配对：同题材图-词为正，异题材为负；对比学习（triplet/ InfoNCE 极简版）
+    T = torch.tensor(tvec)  # [n,128]
+    V = torch.tensor(fv)    # [n,64]
+    gi = {g: i for i, g in enumerate(GENRES)}
+    y = torch.tensor([gi.get(g, len(GENRES)-1) for g in genres])
+
+    model = AlignNet()
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    hist = []
+    for ep in range(epochs):
+        # 构造同题材正样本锚点对
+        tp, vp = [], []
+        for c in range(len(GENRES)):
+            idx = torch.where(y == c)[0]
+            if len(idx) >= 2:
+                a, b = idx[torch.randint(len(idx), (1,))], idx[torch.randint(len(idx), (1,))]
+                tp.append(T[a.item()]); vp.append(V[b.item()])
+        if len(tp) < 2:
+            # 素材题材太分散：退化为每张图与自身题材词对齐
+            for i in range(n):
+                tp.append(T[i]); vp.append(V[i])
+        tp = torch.stack(tp); vp = torch.stack(vp)
+        tt, vv = model(tp, vp)
+        tt = F.normalize(tt, dim=1); vv = F.normalize(vv, dim=1)
+        # InfoNCE：批内同行为正，其余为负
+        logits = (tt @ vv.T) / 0.07
+        labels = torch.arange(len(tt))
+        loss = (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels)) / 2
+        opt.zero_grad(); loss.backward(); opt.step()
+        hist.append(round(float(loss.detach()), 4))
+        if (ep+1) % 30 == 0 or ep == 0:
+            print(f"[epoch {ep+1}/{epochs}] infonce={float(loss.detach()):.4f} {time.time()-t0:.0f}s")
+
+    torch.save({"state": model.state_dict(), "genres": GENRES,
+                "d_txt": D_TXT, "d_img": D_IMG, "d_shared": D_SHARED}, PT)
+    demo = _demo(model, vecs, w2i, feats, meta)
+    report = {
+        "at": _now(), "epochs": epochs, "params": int(sum(p.numel() for p in model.parameters())),
+        "n_images": n, "shared_dim": D_SHARED,
+        "loss_curve": [hist[0]] + [hist[min(i, len(hist)-1)] for i in range(0, len(hist), max(1,len(hist)//8))],
+        "final_loss": hist[-1], "elapsed_sec": round(time.time()-t0,1),
+        "device": "cpu", "cuda": torch.cuda.is_available(),
+        "corpus_source": "本机图片题材弱标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
+        "method": "线性投影共享空间 + InfoNCE 对比对齐（torch CPU，零预训练/零外部模型）",
+        "honesty": ("题材标签来自文件名弱监督、类别极少(11类)，共享空间是线性投影对齐；"
+                    "属概念验证级图文关联，仅对本机素材成立，非通用CLIP/视觉语言大模型、非语义检索泛化。"),
+        "demo": demo,
+    }
+    json.dump(report, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(f"\n[完成] 参数 {report['params']} / loss {hist[0]}->{hist[-1]} / {report['elapsed_sec']}s")
+    print(f"[落盘] {PT}, {REPORT}")
+    _print_demo(demo)
+    return report
+
+
+def _load_model():
+    ck = torch.load(PT, weights_only=False)
+    m = AlignNet(); m.load_state_dict(ck["state"]); m.eval()
+    return m
+
+
+def _demo(model=None, vecs=None, w2i=None, feats=None, meta=None):
+    if model is None:
+        model = _load_model()
+        vecs = np.load(os.path.join(SB, "vectors.npy"))
+        vocab = json.load(open(os.path.join(SB, "vocab.json"), encoding="utf-8"))
+        w2i = {w: i for i, w in enumerate(vocab)}
+        feats = np.load(os.path.join(VB, "features.npy"))
+        meta = json.load(open(os.path.join(VB, "meta.json"), encoding="utf-8"))
+    n = len(meta["paths"])
+    with torch.no_grad():
+        vproj = model.img(torch.tensor(feats[:n].astype(np.float32)))
+        vproj = F.normalize(vproj, dim=1).numpy()
+    queries = ["cat", "brain", "knowledge graph", "fractal", "waveform", "network", "gradient"]
+    out = {}
+    for q in queries:
+        tv = _text_vec(q, vecs, w2i)
+        if np.linalg.norm(tv) < 1e-6: continue
+        with torch.no_grad():
+            tproj = model.txt(torch.tensor(tv).unsqueeze(0))
+            tproj = F.normalize(tproj, dim=1).numpy()[0]
+        sim = vproj @ tproj
+        top = np.argsort(-sim)[:3]
+        out[q] = [{"img": os.path.basename(meta["paths"][int(i)]),
+                   "sim": round(float(sim[i]), 3)} for i in top]
+    return {"text_to_image": out, "n_images": n}
+
+
+def _print_demo(demo):
+    print("\n=== 图文对齐实测（以文搜图）===")
+    for q, hits in demo["text_to_image"].items():
+        print(f"  词「{q}」:")
+        for h in hits:
+            print(f"      {h['img'][:52]:52s} sim={h['sim']}")
+
+
+def stat():
+    if not os.path.exists(REPORT):
+        return {"trained": False}
+    d = json.load(open(REPORT, encoding="utf-8"))
+    return {"trained": True, "epochs": d.get("epochs"), "params": d.get("params"),
+            "n_images": d.get("n_images"), "shared_dim": d.get("shared_dim"),
+            "final_loss": d.get("final_loss"), "at": d.get("at"),
+            "honesty": d.get("honesty")}
+
+
+def query(words):
+    demo = _demo()
+    for w in words:
+        if w in demo["text_to_image"]:
+            print(f"\n词「{w}」-> 最相关图片:")
+            for h in demo["text_to_image"][w]:
+                print(f"   {h['img']} (sim={h['sim']})")
+        else:
+            print(f"\n词「{w}」: 文本向量为零或不在演示集")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--train", action="store_true")
+    ap.add_argument("--demo", action="store_true")
+    ap.add_argument("--query", nargs="*")
+    ap.add_argument("--epochs", type=int, default=120)
+    a = ap.parse_args()
+    if a.train: train(a.epochs)
+    elif a.query: query(a.query)
+    elif a.demo: _print_demo(_demo())
+    else: train(a.epochs)
+
+
+if __name__ == "__main__":
+    main()

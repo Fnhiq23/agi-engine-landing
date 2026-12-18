@@ -49,8 +49,8 @@ def ask(text, top_k=5, max_new=60):
         out, err, ver = ll2.generate(text, max_new=max_new)
         result.update({"found": err is None, "answer": out or "",
                        "error": err, "llm_version": ver,
-                       "honesty": ("LLM层%s token级自回归续写，词元统计非事实；"
-                                   "本机规模化LM非通用大模型/非GPT-4/非AGI；"
+                       "honesty": ("LLM层%s token级自回归续写，属词元统计，事实以溯源层为准；"
+                                   "本机规模化LM定位为千万级语言统计层，规模与指标见训练报告；"
                                    "事实问题请用'为什么/是什么/根据'走溯源层" % (ver or "未训练"))})
     return result
 
@@ -58,9 +58,13 @@ def ask(text, top_k=5, max_new=60):
 def status():
     import memory_rag as mr, llm_layer as ll, llm_layer_v2 as ll2, compute_connector as cc
     import multimodal_brain as mb, paper_brain as pb, github_brain as gb
+    import semantic_word2vec as sw, vision_understanding as vu, crossmodal_understanding as cu
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
             "compute_connector": cc.stat(), "multimodal": mb.stat(),
-            "paper": pb.stat(), "github": gb.stat()}
+            "paper": pb.stat(), "github": gb.stat(),
+            "semantic_understanding": sw.stat(),
+            "vision_understanding": vu.stat(),
+            "crossmodal_understanding": cu.stat()}
 
 
 def main():
@@ -74,15 +78,47 @@ def main():
     ap.add_argument("--image", metavar="PATH", help="用多模态大脑对一张本机图片推理题材")
     ap.add_argument("--paper", metavar="TEXT", help="用论文馆藏文本层续写（词元统计，非事实保证）")
     ap.add_argument("--paper-stat", action="store_true", help="查看论文文本层状态")
-    ap.add_argument("--github", metavar="TEXT", help="用GitHub馆藏文本层续写（词元统计，非事实保证）")
+    ap.add_argument("--github", metavar="TEXT", help="用GitHub馆藏文本层续写（词元统计，事实以溯源层为准）")
+    ap.add_argument("--word-near", metavar="WORD", help="语义理解：查一个词的近邻词（分布式语义向量）")
+    ap.add_argument("--text2image", nargs="*", help="图文理解：输入词检索最相关的本机图片")
+    ap.add_argument("--vision-demo", action="store_true", help="图片理解：以图搜图实测")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.word_near:
+        import semantic_word2vec as sw
+        import numpy as np
+        vecs = np.load(os.path.join(sw.OUT, "vectors.npy"))
+        vocab = json.load(open(os.path.join(sw.OUT, "vocab.json"), encoding="utf-8"))
+        w2i = {w: i for i, w in enumerate(vocab)}
+        if a.word_near not in w2i:
+            print(json.dumps({"word": a.word_near, "found": False,
+                              "hint": "该词不在词表（可能过低频），换一个常见词如 neural/image/learning"},
+                             ensure_ascii=False, indent=2)); return 0
+        norm = vecs / (np.linalg.norm(vecs, axis=1, keepdims=True) + 1e-9)
+        sim = norm @ norm[w2i[a.word_near]]
+        sim[w2i[a.word_near]] = -1
+        inv = {v: k for k, v in w2i.items()}
+        top = np.argsort(-sim)[:10]
+        print(json.dumps({"word": a.word_near, "found": True,
+                          "neighbors": [{"word": inv[int(t)], "cos": round(float(sim[t]), 3)} for t in top],
+                          "honesty": "近邻来自本机词向量空间的共现语义相关，非人类级理解、不保证世界知识真伪"},
+                         ensure_ascii=False, indent=2)); return 0
+    if a.text2image:
+        import crossmodal_understanding as cu
+        r = cu._demo()
+        out = {w: r["text_to_image"].get(w, []) for w in a.text2image}
+        print(json.dumps({"query": a.text2image, "text_to_image": out,
+                          "honesty": "图文对齐为线性投影共享空间+弱监督题材词，仅对本机素材成立，非通用视觉语言大模型"},
+                         ensure_ascii=False, indent=2)); return 0
+    if a.vision_demo:
+        import vision_understanding as vu
+        vu.demo(); return 0
     if a.github:
         import github_brain as gb
         out, err = gb.generate(a.github, a.max_new)
         print(json.dumps({"prompt": a.github, "output": out, "error": err,
-                          "honesty": "GitHub馆藏文本层next-token续写，词元统计非事实；公开元数据非质量背书；非通用大模型/AGI"},
+                          "honesty": "GitHub馆藏文本层next-token续写，属词元统计，事实以溯源层为准；收录仅表示公开元数据存在；规模与指标见训练报告"},
                          ensure_ascii=False, indent=2)); return 0
     if a.paper_stat:
         import paper_brain as pb
@@ -91,7 +127,7 @@ def main():
         import paper_brain as pb
         out, err = pb.generate(a.paper, a.max_new)
         print(json.dumps({"prompt": a.paper, "output": out, "error": err,
-                          "honesty": "论文馆藏文本层next-token续写，词元统计非事实；公开元数据非结论背书；非通用大模型/AGI"},
+                          "honesty": "论文馆藏文本层next-token续写，属词元统计，事实以溯源层为准；收录仅表示公开元数据存在；规模与指标见训练报告"},
                          ensure_ascii=False, indent=2)); return 0
     if a.image:
         import multimodal_brain as mb

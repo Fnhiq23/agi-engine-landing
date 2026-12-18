@@ -1,0 +1,413 @@
+{
+  "at": "2026-12-18T22:52:33+08:00",
+  "preset": "final",
+  "cfg": {
+    "dim": 128,
+    "window": 5,
+    "neg": 5,
+    "min_count": 3,
+    "max_pairs": 1000000,
+    "epochs": 7,
+    "lr": 0.012
+  },
+  "corpus_docs": 159173,
+  "corpus_tokens": 2209045,
+  "vocab_size": 29785,
+  "pairs": 1000000,
+  "loss_curve": [
+    1.9228,
+    1.2567,
+    0.9472,
+    0.8395,
+    0.7869,
+    0.7569,
+    0.7402
+  ],
+  "final_loss": 0.7402,
+  "elapsed_sec": 79.8,
+  "params": 7624960,
+  "device": "cpu",
+  "cuda": false,
+  "corpus_source": "GitHub 公开仓库 description（馆藏已落盘，公开元数据，非用户数据）",
+  "method": "Skip-gram 负采样分布式词向量（torch 本机 CPU 自举）",
+  "honesty": "词向量捕捉语料中共现分布的语义相关，可测近邻/相似度/类比；属分布式语义表示，非人类级理解、非通用大模型，不保证世界知识真伪。",
+  "demo": {
+    "neighbors": {
+      "neural": [
+        [
+          "npus",
+          0.532
+        ],
+        [
+          "network",
+          0.486
+        ],
+        [
+          "multiview",
+          0.482
+        ],
+        [
+          "convolutional",
+          0.467
+        ],
+        [
+          "ademamix",
+          0.456
+        ],
+        [
+          "neurips2024",
+          0.454
+        ],
+        [
+          "ois",
+          0.451
+        ],
+        [
+          "cdn.",
+          0.447
+        ]
+      ],
+      "network": [
+        [
+          "neural",
+          0.486
+        ],
+        [
+          "compensation",
+          0.431
+        ],
+        [
+          "steerable",
+          0.424
+        ],
+        [
+          "webcam.",
+          0.421
+        ],
+        [
+          "wonderful",
+          0.416
+        ],
+        [
+          "cnn",
+          0.412
+        ],
+        [
+          "soundtracks",
+          0.411
+        ],
+        [
+          "digits.",
+          0.403
+        ]
+      ],
+      "image": [
+        [
+          "mnn",
+          0.476
+        ],
+        [
+          "acceptable",
+          0.418
+        ],
+        [
+          "seedream",
+          0.409
+        ],
+        [
+          "scikit-image",
+          0.408
+        ],
+        [
+          "fully-convolutional",
+          0.408
+        ],
+        [
+          "two-level",
+          0.407
+        ],
+        [
+          "batch",
+          0.403
+        ],
+        [
+          "cutter",
+          0.393
+        ]
+      ],
+      "learning": [
+        [
+          "necessary",
+          0.5
+        ],
+        [
+          "deep",
+          0.477
+        ],
+        [
+          "certificate",
+          0.465
+        ],
+        [
+          "iclr2023",
+          0.459
+        ],
+        [
+          "impossible",
+          0.44
+        ],
+        [
+          "revisions",
+          0.437
+        ],
+        [
+          "sharp.",
+          0.436
+        ],
+        [
+          "silverstripe",
+          0.435
+        ]
+      ],
+      "data": [
+        [
+          "recursion",
+          0.411
+        ],
+        [
+          "hadith",
+          0.393
+        ],
+        [
+          "potentially",
+          0.383
+        ],
+        [
+          "map",
+          0.377
+        ],
+        [
+          "files.",
+          0.377
+        ],
+        [
+          "quran",
+          0.371
+        ],
+        [
+          "openapi.",
+          0.369
+        ],
+        [
+          "matcher",
+          0.366
+        ]
+      ],
+      "game": [
+        [
+          "unity",
+          0.442
+        ],
+        [
+          "image-to-3d",
+          0.441
+        ],
+        [
+          "kualitas",
+          0.408
+        ],
+        [
+          "jam",
+          0.402
+        ],
+        [
+          "rtf",
+          0.397
+        ],
+        [
+          "inconsistency",
+          0.396
+        ],
+        [
+          "mahjong",
+          0.393
+        ],
+        [
+          "palettes",
+          0.389
+        ]
+      ],
+      "render": [
+        [
+          "distributes",
+          0.488
+        ],
+        [
+          "pysimplegui",
+          0.477
+        ],
+        [
+          "yes.",
+          0.472
+        ],
+        [
+          "compositions",
+          0.446
+        ],
+        [
+          "thumbnail.",
+          0.431
+        ],
+        [
+          "thinkbox",
+          0.42
+        ],
+        [
+          "planets",
+          0.42
+        ],
+        [
+          "connect.",
+          0.419
+        ]
+      ],
+      "visual": [
+        [
+          "vqa",
+          0.422
+        ],
+        [
+          "omnimodal",
+          0.421
+        ],
+        [
+          "fakes",
+          0.386
+        ],
+        [
+          "diary.",
+          0.383
+        ],
+        [
+          "arts",
+          0.382
+        ],
+        [
+          "code-switching",
+          0.381
+        ],
+        [
+          "confidence-aware",
+          0.378
+        ],
+        [
+          "neurips2023",
+          0.376
+        ]
+      ],
+      "deep": [
+        [
+          "learning",
+          0.477
+        ],
+        [
+          "crnn",
+          0.476
+        ],
+        [
+          "convertor",
+          0.467
+        ],
+        [
+          "chainer",
+          0.464
+        ],
+        [
+          "wheat",
+          0.447
+        ],
+        [
+          "wdsr",
+          0.436
+        ],
+        [
+          "depthai",
+          0.434
+        ],
+        [
+          "sass.",
+          0.428
+        ]
+      ],
+      "graph": [
+        [
+          "heterogeneous",
+          0.486
+        ],
+        [
+          "reconfigurable",
+          0.426
+        ],
+        [
+          "runtime",
+          0.423
+        ],
+        [
+          "latent",
+          0.419
+        ],
+        [
+          "adjoint",
+          0.408
+        ],
+        [
+          "prompt-based",
+          0.407
+        ],
+        [
+          "scalability.",
+          0.395
+        ],
+        [
+          "graphs.",
+          0.39
+        ]
+      ]
+    },
+    "similarity": {
+      "neural~network": 0.486,
+      "image~video": 0.267,
+      "deep~learning": 0.477,
+      "game~engine": 0.345,
+      "visual~image": 0.116
+    },
+    "analogy": {
+      "image:processing :: neural:?": [
+        [
+          "additions",
+          0.423
+        ],
+        [
+          "j.a.r.v.i.s",
+          0.42
+        ],
+        [
+          "jetson.",
+          0.405
+        ],
+        [
+          "convolutional",
+          0.405
+        ],
+        [
+          "graph",
+          0.401
+        ],
+        [
+          "bdd100k",
+          0.396
+        ]
+      ]
+    }
+  }
+}

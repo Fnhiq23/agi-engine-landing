@@ -1,0 +1,321 @@
+{
+  "at": "2026-12-18T22:53:28+08:00",
+  "params": 606702,
+  "images": 202,
+  "augmented": 606,
+  "feat_dim": 64,
+  "genres": [
+    "fractal",
+    "waveform",
+    "network",
+    "gradient",
+    "cat",
+    "hologram",
+    "knowledge",
+    "brain",
+    "semantic",
+    "phone_video",
+    "other"
+  ],
+  "history": [
+    {
+      "ep": 1,
+      "recon": 0.0701,
+      "cls": 0.8883
+    },
+    {
+      "ep": 2,
+      "recon": 0.0608,
+      "cls": 0.3628
+    },
+    {
+      "ep": 3,
+      "recon": 0.0592,
+      "cls": 0.2887
+    },
+    {
+      "ep": 4,
+      "recon": 0.0571,
+      "cls": 0.3179
+    },
+    {
+      "ep": 5,
+      "recon": 0.0534,
+      "cls": 0.3196
+    },
+    {
+      "ep": 6,
+      "recon": 0.0575,
+      "cls": 0.3078
+    },
+    {
+      "ep": 7,
+      "recon": 0.054,
+      "cls": 0.284
+    },
+    {
+      "ep": 8,
+      "recon": 0.0472,
+      "cls": 0.2769
+    },
+    {
+      "ep": 9,
+      "recon": 0.0457,
+      "cls": 0.2636
+    },
+    {
+      "ep": 10,
+      "recon": 0.0462,
+      "cls": 0.2655
+    },
+    {
+      "ep": 11,
+      "recon": 0.0434,
+      "cls": 0.232
+    },
+    {
+      "ep": 12,
+      "recon": 0.0426,
+      "cls": 0.2164
+    },
+    {
+      "ep": 13,
+      "recon": 0.0392,
+      "cls": 0.1923
+    },
+    {
+      "ep": 14,
+      "recon": 0.0448,
+      "cls": 0.1749
+    },
+    {
+      "ep": 15,
+      "recon": 0.043,
+      "cls": 0.1732
+    },
+    {
+      "ep": 16,
+      "recon": 0.0415,
+      "cls": 0.1595
+    },
+    {
+      "ep": 17,
+      "recon": 0.0363,
+      "cls": 0.1501
+    },
+    {
+      "ep": 18,
+      "recon": 0.0354,
+      "cls": 0.117
+    },
+    {
+      "ep": 19,
+      "recon": 0.0354,
+      "cls": 0.1212
+    },
+    {
+      "ep": 20,
+      "recon": 0.0341,
+      "cls": 0.0908
+    },
+    {
+      "ep": 21,
+      "recon": 0.0336,
+      "cls": 0.0776
+    },
+    {
+      "ep": 22,
+      "recon": 0.0338,
+      "cls": 0.0836
+    },
+    {
+      "ep": 23,
+      "recon": 0.0321,
+      "cls": 0.069
+    },
+    {
+      "ep": 24,
+      "recon": 0.034,
+      "cls": 0.078
+    },
+    {
+      "ep": 25,
+      "recon": 0.037,
+      "cls": 0.0681
+    },
+    {
+      "ep": 26,
+      "recon": 0.0336,
+      "cls": 0.0535
+    },
+    {
+      "ep": 27,
+      "recon": 0.032,
+      "cls": 0.0221
+    },
+    {
+      "ep": 28,
+      "recon": 0.0321,
+      "cls": 0.0796
+    },
+    {
+      "ep": 29,
+      "recon": 0.0313,
+      "cls": 0.0454
+    },
+    {
+      "ep": 30,
+      "recon": 0.0308,
+      "cls": 0.0276
+    },
+    {
+      "ep": 31,
+      "recon": 0.0296,
+      "cls": 0.022
+    },
+    {
+      "ep": 32,
+      "recon": 0.029,
+      "cls": 0.0187
+    },
+    {
+      "ep": 33,
+      "recon": 0.0316,
+      "cls": 0.0335
+    },
+    {
+      "ep": 34,
+      "recon": 0.0312,
+      "cls": 0.0289
+    },
+    {
+      "ep": 35,
+      "recon": 0.0311,
+      "cls": 0.0132
+    },
+    {
+      "ep": 36,
+      "recon": 0.0285,
+      "cls": 0.028
+    },
+    {
+      "ep": 37,
+      "recon": 0.0325,
+      "cls": 0.0425
+    },
+    {
+      "ep": 38,
+      "recon": 0.0306,
+      "cls": 0.0156
+    },
+    {
+      "ep": 39,
+      "recon": 0.0286,
+      "cls": 0.0162
+    },
+    {
+      "ep": 40,
+      "recon": 0.0276,
+      "cls": 0.0109
+    }
+  ],
+  "final_recon": 0.0276,
+  "final_cls": 0.0109,
+  "elapsed_sec": 26.4,
+  "device": "cpu",
+  "cuda": false,
+  "corpus_source": "本机 output/ 真实图片 + /root/uploads/ 手机视频真实抽帧（素材留本机，零外传）",
+  "method": "Conv 自编码器重建 + 题材分类头（torch 本机 CPU 自举，零预训练权重）",
+  "honesty": "学的是本机少量素材的像素结构/纹理/色彩统计特征，属弱监督视觉表示；近邻/聚类/分类在本机素材上成立，非人类级视觉理解、非通用视觉大模型、非开放世界识别。",
+  "demo": {
+    "image_neighbors": [
+      {
+        "q": "A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png",
+        "near": "A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png",
+        "sim": 0.799
+      },
+      {
+        "q": "01-fractal.png",
+        "near": "1797503373634168438-image_picker_02322A0A-B19E-4775-8EC7-6941BBD4D3B9-11362-000002993512A98FIMG_3814.mp4",
+        "sim": 0.888
+      },
+      {
+        "q": "02-waveform.png",
+        "near": "03-network.png",
+        "sim": 0.863
+      },
+      {
+        "q": "03-network.png",
+        "near": "02-waveform.png",
+        "sim": 0.863
+      },
+      {
+        "q": "04-gradient.png",
+        "near": "1797503374144634505-image_picker_379E7293-567D-43B7-B960-B44336DEFC4A-11362-0000029934FCEABAIMG_2492.mp4",
+        "sim": 0.868
+      },
+      {
+        "q": "A_cyberpunk_cat__close_up__neo_2026-12-16T19-20-09.png",
+        "near": "A_cyberpunk_cat__close_up_port_2026-12-16T19-15-30.png",
+        "sim": 0.799
+      },
+      {
+        "q": "A_luminous_AI_brain_made_of_in_2026-12-16T19-04-47.png",
+        "near": "showcase-semantic-10s.mp4",
+        "sim": 0.934
+      },
+      {
+        "q": "A_vast_glowing_knowledge_graph_2026-12-16T19-05-23.png",
+        "near": "Futuristic_zero_knowledge_bloc_2026-12-16T19-05-40.png",
+        "sim": 0.948
+      },
+      {
+        "q": "Abstract_fractal_geometry_with_2026-12-16T19-05-06.png",
+        "near": "Holographic_data_stream_flowin_2026-12-16T19-32-36.mp4",
+        "sim": 0.843
+      },
+      {
+        "q": "Futuristic_zero_knowledge_bloc_2026-12-16T19-05-40.png",
+        "near": "A_vast_glowing_knowledge_graph_2026-12-16T19-05-23.png",
+        "sim": 0.948
+      },
+      {
+        "q": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+        "near": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+        "sim": 0.991
+      },
+      {
+        "q": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+        "near": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+        "sim": 0.996
+      }
+    ],
+    "clusters": {
+      "cluster0": {
+        "fractal": 1,
+        "phone_video": 38
+      },
+      "cluster1": {
+        "phone_video": 58
+      },
+      "cluster2": {
+        "cat": 1,
+        "brain": 1,
+        "fractal": 1,
+        "phone_video": 32
+      },
+      "cluster3": {
+        "cat": 1,
+        "waveform": 1,
+        "network": 1,
+        "knowledge": 2,
+        "phone_video": 34
+      },
+      "cluster4": {
+        "gradient": 1,
+        "phone_video": 30
+      }
+    },
+    "n_images": 202
+  }
+}
