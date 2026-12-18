@@ -60,13 +60,15 @@ def status():
     import multimodal_brain as mb, paper_brain as pb, github_brain as gb
     import semantic_word2vec as sw, vision_understanding as vu, crossmodal_understanding as cu
     import sentence_understanding as se
+    import unified_understanding as uu
     return {"rag": mr.stat(), "llm_v1": ll.stat(), "llm_v2": ll2.stat(),
             "compute_connector": cc.stat(), "multimodal": mb.stat(),
             "paper": pb.stat(), "github": gb.stat(),
             "semantic_understanding": sw.stat(),
             "vision_understanding": vu.stat(),
             "crossmodal_understanding": cu.stat(),
-            "sentence_understanding": se.stat()}
+            "sentence_understanding": se.stat(),
+            "unified_understanding": {"available": True, "entry": "--understand"}}
 
 
 def main():
@@ -82,12 +84,16 @@ def main():
     ap.add_argument("--paper-stat", action="store_true", help="查看论文文本层状态")
     ap.add_argument("--github", metavar="TEXT", help="用GitHub馆藏文本层续写（词元统计，事实以溯源层为准）")
     ap.add_argument("--word-near", metavar="WORD", help="语义理解：查一个词的近邻词（分布式语义向量）")
+    ap.add_argument("--understand", metavar="TEXT", help="统一理解：一句话同时返回相关仓库+相关图片（语义检索+以文搜图）")
     ap.add_argument("--semantic-search", metavar="TEXT", help="句子级语义检索：输入一句自然语言，返回最相关的真实仓库")
     ap.add_argument("--text2image", nargs="*", help="图文理解：输入词检索最相关的本机图片")
     ap.add_argument("--vision-demo", action="store_true", help="图片理解：以图搜图实测")
     a = ap.parse_args()
     if a.status:
         print(json.dumps(status(), ensure_ascii=False, indent=2)); return 0
+    if a.understand:
+        import unified_understanding as uu
+        print(json.dumps(uu.understand(a.understand, a.top_k), ensure_ascii=False, indent=2)); return 0
     if a.semantic_search:
         import sentence_understanding as se
         r = se.search(a.semantic_search, a.top_k)

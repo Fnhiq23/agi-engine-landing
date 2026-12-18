@@ -41,7 +41,7 @@ _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
                 "knowledge", "brain", "semantic", "phone_video", "other"]
 _COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
                   "car", "forest", "ocean", "food", "architecture", "butterfly",
-                  "cathedral", "guitar", "snow", "desert", "mushroom"]
+                  "cathedral", "guitar", "snow", "desert", "mushroom", "brain", "network"]
 GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
 
@@ -169,7 +169,7 @@ def _demo(model=None, vecs=None, w2i=None, feats=None, meta=None):
         vproj = model.img(torch.tensor(feats[:n].astype(np.float32)))
         vproj = F.normalize(vproj, dim=1).numpy()
     queries = ["cat", "dog", "flower", "mountain", "bird", "ocean", "food", "forest",
-               "car", "astronomy", "painting", "brain", "network", "fractal"]
+               "car", "astronomy", "painting", "brain", "network", "cathedral", "snow", "fractal"]
     out = {}
     for q in queries:
         tv = _text_vec(q, vecs, w2i)
@@ -201,6 +201,34 @@ def stat():
             "shared_dim": d.get("shared_dim"),
             "final_loss": d.get("final_loss"), "at": d.get("at"),
             "honesty": d.get("honesty")}
+
+
+def search(text, top_k=3):
+    """统一检索：把任意文本（整句/词）编码成文本向量，返回最相关图片（程序化接口）。"""
+    model = _load_model()
+    vecs = np.load(os.path.join(SB, "vectors.npy"))
+    vocab = json.load(open(os.path.join(SB, "vocab.json"), encoding="utf-8"))
+    w2i = {w: i for i, w in enumerate(vocab)}
+    feats = np.load(os.path.join(VB, "features.npy"))
+    meta = json.load(open(os.path.join(VB, "meta.json"), encoding="utf-8"))
+    n = len(meta["paths"])
+    with torch.no_grad():
+        vproj = F.normalize(model.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
+    # 整句按空格切词，取各词文本向量的均值（OOV 词自动跳过）
+    toks = [t for t in text.lower().replace("/", " ").split() if t]
+    vs = [_text_vec(t, vecs, w2i) for t in toks]
+    vs = [v for v in vs if np.linalg.norm(v) > 1e-6]
+    if not vs:
+        return {"query": text, "images": []}
+    tv = np.mean(vs, axis=0)
+    with torch.no_grad():
+        tp = F.normalize(model.txt(torch.tensor(tv).unsqueeze(0)), dim=1).numpy()[0]
+    sim = vproj @ tp
+    top = np.argsort(-sim)[:top_k]
+    return {"query": text,
+            "images": [{"img": os.path.basename(meta["paths"][int(i)]),
+                        "similarity": round(float(sim[i]), 3),
+                        "genre": meta["meta"]["genres"][int(i)]} for i in top]}
 
 
 def query(words):

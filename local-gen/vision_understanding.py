@@ -44,7 +44,7 @@ SZ = 64
 # Commons 公开图片题材（标签来自人工分类目录名，比文件名弱监督可靠）
 COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "painting",
                  "car", "forest", "ocean", "food", "architecture", "butterfly",
-                 "cathedral", "guitar", "snow", "desert", "mushroom"]
+                 "cathedral", "guitar", "snow", "desert", "mushroom", "brain", "network"]
 _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
                 "knowledge", "brain", "semantic", "phone_video", "other"]
 # 去重后合并，分类头自动适配类别数
