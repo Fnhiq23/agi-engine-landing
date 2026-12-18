@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""大脑统一理解入口 · 本地可视化 Web 服务
+
+把 brain_api 的统一理解能力（--understand）暴露成本机 HTTP 接口，
+供可视化交互页调用。纯本机、零外部模型/零积分、素材留本机。
+
+用法：
+  python3.11 brain_web.py --port 8710
+  浏览器打开 http://localhost:8710
+"""
+import os, sys, argparse, json, base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+IMG_ROOT = os.path.join(HERE, "output", "commons-images")
+LOCAL_IMG = os.path.join(HERE, "output")
+
+
+def img_data_uri(img_name):
+    """把图片转成 data URI 供页面直接显示（仅本机素材）。"""
+    for root in (IMG_ROOT, LOCAL_IMG):
+        for dirpath, _, files in os.walk(root):
+            if img_name in files:
+                p = os.path.join(dirpath, img_name)
+                try:
+                    ext = os.path.splitext(img_name)[1].lower().lstrip(".") or "jpeg"
+                    if ext == "jpg": ext = "jpeg"
+                    with open(p, "rb") as f:
+                        b64 = base64.b64encode(f.read()).decode()
+                    return f"data:image/{ext};base64,{b64}"
+                except Exception:
+                    return None
+    return None
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.startswith("/api/understand"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            text = (q.get("q") or [""])[0].strip()
+            top_k = int((q.get("k") or ["3"])[0])
+            if not text:
+                self._send(400, {"error": "缺少查询文本"}); return
+            try:
+                import unified_understanding as uu
+                r = uu.understand(text, top_k)
+                # 给图片结果补上可直接显示的 data URI
+                for it in r["channels"]["images"]["items"]:
+                    it["data_uri"] = img_data_uri(it["img"])
+                self._send(200, r)
+            except Exception as e:
+                self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            return
+        if self.path in ("/", "/index.html"):
+            try:
+                with open(os.path.join(HERE, "brain_ui.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as e:
+                self._send(500, {"error": str(e)})
+            return
+        self._send(404, {"error": "not found"})
+
+    def log_message(self, fmt, *args):
+        pass  # 静默日志
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8710)
+    ap.add_argument("--host", default="127.0.0.1")
+    a = ap.parse_args()
+    srv = ThreadingHTTPServer((a.host, a.port), Handler)
+    print(f"大脑可视化入口已启动：http://{a.host}:{a.port}", flush=True)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

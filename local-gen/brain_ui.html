@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大脑统一理解入口</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--fg:#e6edf3;--mut:#8b949e;--acc:#58a6ff;--ok:#3fb950;--purple:#bc8cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:30px 20px 70px}
+  h1{font-size:26px;margin:0 0 4px;background:linear-gradient(90deg,#58a6ff,#bc8cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:22px}
+  .searchbar{display:flex;gap:10px;margin-bottom:8px}
+  input[type=text]{flex:1;background:#0d1117;border:1px solid var(--border);border-radius:9px;padding:13px 16px;color:var(--fg);font-size:15px;outline:none}
+  input[type=text]:focus{border-color:var(--acc)}
+  button{background:linear-gradient(90deg,#1f6feb,#8957e5);color:#fff;border:none;border-radius:9px;padding:0 22px;font-size:15px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:wait}
+  .examples{color:var(--mut);font-size:12px;margin-bottom:22px}
+  .examples span{display:inline-block;background:#21262d;border:1px solid var(--border);border-radius:16px;padding:3px 11px;margin:3px 5px 3px 0;cursor:pointer}
+  .examples span:hover{border-color:var(--acc);color:var(--acc)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .card h2{font-size:16px;margin:0 0 12px;color:var(--acc)}
+  .card h2 img{width:16px;vertical-align:middle;margin-right:6px}
+  .repo{padding:9px 0;border-bottom:1px solid var(--border)}
+  .repo:last-child{border-bottom:none}
+  .repo .t{font-weight:600;color:#79c0ff;font-size:14px}
+  .repo .s{float:right;color:var(--ok);font-variant-numeric:tabular-nums;font-weight:700}
+  .repo .d{color:var(--mut);font-size:12px;margin-top:2px}
+  .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .im{background:#0d1117;border:1px solid var(--border);border-radius:9px;overflow:hidden;text-align:center}
+  .im img{width:100%;height:130px;object-fit:cover;display:block;background:#21262d}
+  .im .cap{padding:6px;font-size:11px;color:var(--mut)}
+  .im .cap b{color:var(--ok)}
+  .empty{color:var(--mut);font-size:13px;padding:10px 0}
+  .status{color:var(--mut);font-size:12px;margin-top:10px;min-height:18px}
+  .note{color:var(--mut);font-size:11px;margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>大脑统一理解入口</h1>
+  <div class="sub">一句话 → 同时检索相关仓库（句级语义）+ 相关图片（以文搜图）· 本机大脑 · 零外部模型</div>
+
+  <div class="searchbar">
+    <input type="text" id="q" placeholder="输入一句自然语言，如：convolutional neural network for image classification" />
+    <button id="go">理解</button>
+  </div>
+  <div class="examples">
+    试试：
+    <span>neural network for image classification</span>
+    <span>cat and dog animal photos</span>
+    <span>data visualization and charts</span>
+    <span>microscope and laboratory science</span>
+    <span>web framework for building api</span>
+  </div>
+  <div class="status" id="status"></div>
+
+  <div class="card">
+    <h2>📚 相关仓库 · 句级语义检索</h2>
+    <div id="repos"><div class="empty">等待查询…</div></div>
+  </div>
+  <div class="card">
+    <h2>🖼️ 相关图片 · 以文搜图</h2>
+    <div id="images"><div class="empty">等待查询…</div></div>
+  </div>
+  <div class="note" id="honesty"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function ex(s){$('q').value=s;run();}
+document.querySelectorAll('.examples span').forEach(e=>e.onclick=()=>ex(e.textContent));
+$('go').onclick=run;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+async function run(){
+  const q=$('q').value.trim();
+  if(!q)return;
+  $('go').disabled=true;$('status').textContent='大脑理解中…';
+  $('repos').innerHTML='<div class="empty">检索中…</div>';
+  $('images').innerHTML='<div class="empty">检索中…</div>';
+  try{
+    const r=await fetch('/api/understand?q='+encodeURIComponent(q)+'&k=4').then(x=>x.json());
+    if(r.error)throw new Error(r.error);
+    const repos=r.channels.repositories.items||[];
+    $('repos').innerHTML=repos.length?repos.map(x=>
+      `<div class="repo"><span class="s">${x.similarity.toFixed(3)}</span><div class="t">${esc(x.full_name)}</div><div class="d">${esc(x.description||'')}</div></div>`
+    ).join(''):'<div class="empty">该查询暂未有匹配仓库</div>';
+    const imgs=r.channels.images.items||[];
+    $('images').innerHTML=imgs.length?'<div class="imgs">'+imgs.map(x=>
+      `<div class="im">${x.data_uri?`<img src="${x.data_uri}" alt="${esc(x.img)}"/>`:''}<div class="cap"><b>${x.similarity.toFixed(3)}</b> ${esc(x.genre||'')}<br>${esc(x.img)}</div></div>`
+    ).join('')+'</div>':'<div class="empty">该查询暂未有匹配图片</div>';
+    $('honesty').textContent=r.honesty||'';
+    $('status').textContent=`完成 · 仓库 ${repos.length} 条 · 图片 ${imgs.length} 张`;
+  }catch(e){
+    $('status').textContent='出错：'+e.message;
+  }finally{$('go').disabled=false;}
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+</script>
+</body>
+</html>
