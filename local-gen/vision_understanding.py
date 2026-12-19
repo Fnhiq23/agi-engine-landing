@@ -155,7 +155,38 @@ class ConvAE(nn.Module):
         return self.dec(z), self.cls(z), z
 
 
-def train(epochs=40, lr=0.01):
+# 监督对比学习：同题材互为正样本、异题材为负样本（内容驱动，纯 torch 本机）
+W_SUPCON = 0.5      # 对比损失权重：0 则退回原始 重建+分类 训练
+SUPCON_TAU = 0.2    # 温度系数：越小越强调难负样本
+
+
+def supcon_loss(z, y, temperature=SUPCON_TAU):
+    """监督对比损失：batch 内同题材样本互为正对，异题材为负对。
+
+    重建损失让特征保留像素结构、分类头给出题材概率；但两者都不直接约束
+    「同类在特征空间聚拢、异类分离」这一检索所需的度量几何。SupCon 直接优化
+    归一化特征上的温度缩放余弦相似度：每个 anchor 拉近同题材、推远异题材。
+    因训练采用 3x 增强（原图/翻转/亮度），同 batch 内天然含同题材正对。
+    """
+    z = F.normalize(z, dim=1)                 # [B,D] 行归一化 → z·z.T 即余弦
+    sim = (z @ z.T) / temperature             # [B,B] 温度缩放相似度
+    sim = sim - sim.max(dim=1, keepdim=True).values.detach()  # 数值稳定
+    exp_sim = torch.exp(sim)
+    labels = y.view(-1, 1)
+    pos = (labels == labels.T).float()
+    pos.fill_diagonal_(0)
+    n_pos = pos.sum(dim=1)
+    eye = torch.eye(sim.size(0), device=sim.device)
+    denom = (exp_sim * (1 - eye)).sum(dim=1) + 1e-9
+    pos_ll = (exp_sim * pos).sum(dim=1) / (n_pos + 1e-9)
+    per_anchor = -torch.log((pos_ll / denom).clamp(min=1e-9))
+    valid = n_pos > 0
+    if valid.sum() == 0:
+        return z.new_tensor(0.0)
+    return per_anchor[valid].mean()
+
+
+def train(epochs=40, lr=0.01, w_supcon=W_SUPCON):
     os.makedirs(OUT, exist_ok=True)
     t0 = time.time()
     x, y, paths, meta = _collect()
@@ -177,21 +208,23 @@ def train(epochs=40, lr=0.01):
     hist = []
     for ep in range(epochs):
         perm = torch.randperm(n)
-        tot_r = tot_c = 0.0; nb = 0
+        tot_r = tot_c = tot_s = 0.0; nb = 0
         for s in range(0, n, bs):
             idx = perm[s:s+bs]
             xb_ = X[idx]; yb_ = Y[idx]
-            rec, logit, _ = model(xb_)
+            rec, logit, z = model(xb_)
             rec_loss = F.mse_loss(rec, xb_)
             cls_loss = F.cross_entropy(logit, yb_)
-            loss = rec_loss + 0.5 * cls_loss
+            sc_loss = supcon_loss(z, yb_) if w_supcon > 0 else z.new_tensor(0.0)
+            loss = rec_loss + 0.5 * cls_loss + w_supcon * sc_loss
             opt.zero_grad(); loss.backward(); opt.step()
-            tot_r += float(rec_loss.detach()); tot_c += float(cls_loss.detach()); nb += 1
+            tot_r += float(rec_loss.detach()); tot_c += float(cls_loss.detach())
+            tot_s += float(sc_loss.detach()); nb += 1
         sched.step()
         hist.append({"ep": ep+1, "recon": round(tot_r/nb,4), "cls": round(tot_c/nb,4),
-                     "lr": round(opt.param_groups[0]["lr"], 6)})
+                     "supcon": round(tot_s/nb,4), "lr": round(opt.param_groups[0]["lr"], 6)})
         if (ep+1) % 10 == 0 or ep == 0:
-            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} lr={opt.param_groups[0]['lr']:.5f} {time.time()-t0:.0f}s")
+            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} supcon={tot_s/nb:.4f} lr={opt.param_groups[0]['lr']:.5f} {time.time()-t0:.0f}s")
 
     with torch.no_grad():
         feats = model.enc(X).numpy()
@@ -205,10 +238,11 @@ def train(epochs=40, lr=0.01):
         "images": int(len(x)), "augmented": int(len(X)), "feat_dim": feats.shape[1],
         "genres": GENRES, "history": hist,
         "final_recon": hist[-1]["recon"], "final_cls": hist[-1]["cls"],
+        "final_supcon": hist[-1]["supcon"], "w_supcon": w_supcon, "supcon_tau": SUPCON_TAU,
         "elapsed_sec": round(time.time()-t0,1), "device": "cpu", "cuda": torch.cuda.is_available(),
         "corpus_source": ("Wikimedia Commons 公开图片按18题材分类抓取（标签来自人工分类目录）"
                           "+ 本机 output/ 生成图 + /root/uploads/ 手机视频真实抽帧；素材留本机零外传"),
-        "method": "Conv 自编码器重建 + 题材分类头（torch 本机 CPU 自举，零预训练权重）",
+        "method": "Conv 自编码器重建 + 题材分类头 + 监督对比损失SupCon（torch 本机 CPU 自举，零预训练权重）",
         "genre_diversity": {
             "n_genres": len(set(meta["genres"])),
             "distribution": dict(__import__('collections').Counter(meta["genres"])),
@@ -379,10 +413,11 @@ def main():
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--lr", type=float, default=0.01)
+    ap.add_argument("--w-supcon", type=float, default=W_SUPCON, help="对比损失权重，0 则退回原始训练")
     a = ap.parse_args()
-    if a.train: train(a.epochs, a.lr)
+    if a.train: train(a.epochs, a.lr, a.w_supcon)
     elif a.demo: demo()
-    else: train(a.epochs, a.lr)
+    else: train(a.epochs, a.lr, a.w_supcon)
 
 
 if __name__ == "__main__":

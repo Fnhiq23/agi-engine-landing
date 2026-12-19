@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-19T22:51:31+08:00",
+  "at": "2026-12-19T23:10:30+08:00",
   "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
   "scope": "指标反映收录素材内（含训练集内样本）的理解一致性；开放世界泛化精度以各引擎训练报告为准",
   "text_to_image": {
@@ -183,12 +183,12 @@
     }
   },
   "image_to_image": {
-    "n_images": 1439,
+    "n_images": 1441,
     "method": "enc视觉纹理+CNN题材分类头概率融合（内容驱动）",
-    "recall@1": 0.8909,
-    "recall@3": 0.9152,
-    "hits1": 1282,
-    "hits3": 1317,
+    "recall@1": 0.9264,
+    "recall@3": 0.9493,
+    "hits1": 1335,
+    "hits3": 1368,
     "per_genre": {
       "other": {
         "n": 1,
@@ -197,145 +197,85 @@
       },
       "diagram": {
         "n": 50,
-        "recall@1": 0.58,
-        "recall@3": 0.78
-      },
-      "circuit": {
-        "n": 24,
-        "recall@1": 0.5833,
-        "recall@3": 0.625
-      },
-      "data": {
-        "n": 24,
-        "recall@1": 0.625,
-        "recall@3": 0.625
-      },
-      "knowledge": {
-        "n": 18,
-        "recall@1": 0.6667,
-        "recall@3": 0.7222
-      },
-      "chart": {
-        "n": 24,
-        "recall@1": 0.6667,
-        "recall@3": 0.75
-      },
-      "astronomy": {
-        "n": 40,
-        "recall@1": 0.675,
-        "recall@3": 0.85
-      },
-      "brain": {
-        "n": 25,
-        "recall@1": 0.76,
-        "recall@3": 0.8
-      },
-      "microscope": {
-        "n": 24,
-        "recall@1": 0.7917,
-        "recall@3": 0.9167
-      },
-      "volcano": {
-        "n": 5,
-        "recall@1": 0.8,
-        "recall@3": 0.8
-      },
-      "moon": {
-        "n": 20,
-        "recall@1": 0.8,
-        "recall@3": 0.8
+        "recall@1": 0.54,
+        "recall@3": 0.74
       },
       "gradient": {
         "n": 5,
-        "recall@1": 0.8,
+        "recall@1": 0.6,
         "recall@3": 0.8
       },
-      "waveform": {
-        "n": 50,
-        "recall@1": 0.82,
-        "recall@3": 0.86
+      "knowledge": {
+        "n": 20,
+        "recall@1": 0.7,
+        "recall@3": 0.95
       },
-      "semantic": {
-        "n": 51,
-        "recall@1": 0.8235,
-        "recall@3": 0.8431
-      },
-      "book": {
+      "circuit": {
         "n": 24,
-        "recall@1": 0.8333,
-        "recall@3": 0.8333
-      },
-      "snow": {
-        "n": 24,
-        "recall@1": 0.8333,
-        "recall@3": 0.8333
-      },
-      "mushroom": {
-        "n": 24,
-        "recall@1": 0.875,
+        "recall@1": 0.7083,
         "recall@3": 0.9167
       },
       "computer": {
         "n": 24,
-        "recall@1": 0.875,
+        "recall@1": 0.75,
+        "recall@3": 0.75
+      },
+      "data": {
+        "n": 24,
+        "recall@1": 0.7917,
         "recall@3": 0.875
       },
-      "ocean": {
-        "n": 40,
-        "recall@1": 0.875,
-        "recall@3": 0.875
+      "chart": {
+        "n": 24,
+        "recall@1": 0.7917,
+        "recall@3": 0.8333
       },
-      "food": {
-        "n": 40,
-        "recall@1": 0.9,
-        "recall@3": 0.925
+      "waveform": {
+        "n": 50,
+        "recall@1": 0.8,
+        "recall@3": 0.84
       },
-      "city": {
+      "moon": {
         "n": 20,
+        "recall@1": 0.85,
+        "recall@3": 0.9
+      },
+      "semantic": {
+        "n": 51,
+        "recall@1": 0.8627,
+        "recall@3": 0.902
+      },
+      "astronomy": {
+        "n": 40,
         "recall@1": 0.9,
         "recall@3": 0.9
       },
-      "sunset": {
-        "n": 20,
-        "recall@1": 0.9,
-        "recall@3": 0.9
-      },
-      "fish": {
-        "n": 20,
-        "recall@1": 0.9,
-        "recall@3": 0.95
-      },
-      "cat": {
-        "n": 42,
-        "recall@1": 0.9048,
-        "recall@3": 0.9286
-      },
-      "lab": {
+      "microscope": {
         "n": 24,
         "recall@1": 0.9167,
         "recall@3": 0.9167
       },
-      "network": {
+      "brain": {
         "n": 25,
         "recall@1": 0.92,
         "recall@3": 0.92
       },
-      "painting": {
+      "ocean": {
         "n": 40,
         "recall@1": 0.925,
+        "recall@3": 0.925
+      },
+      "flower": {
+        "n": 40,
+        "recall@1": 0.95,
+        "recall@3": 1.0
+      },
+      "city": {
+        "n": 20,
+        "recall@1": 0.95,
         "recall@3": 0.95
       },
       "dog": {
-        "n": 40,
-        "recall@1": 0.925,
-        "recall@3": 0.975
-      },
-      "architecture": {
-        "n": 31,
-        "recall@1": 0.9355,
-        "recall@3": 0.9355
-      },
-      "flower": {
         "n": 40,
         "recall@1": 0.95,
         "recall@3": 0.95
@@ -345,12 +285,37 @@
         "recall@1": 0.95,
         "recall@3": 0.95
       },
-      "ship": {
+      "waterfall": {
         "n": 20,
         "recall@1": 0.95,
         "recall@3": 0.95
       },
-      "guitar": {
+      "insect": {
+        "n": 20,
+        "recall@1": 0.95,
+        "recall@3": 0.95
+      },
+      "cat": {
+        "n": 42,
+        "recall@1": 0.9524,
+        "recall@3": 0.9762
+      },
+      "book": {
+        "n": 24,
+        "recall@1": 0.9583,
+        "recall@3": 0.9583
+      },
+      "snow": {
+        "n": 24,
+        "recall@1": 0.9583,
+        "recall@3": 0.9583
+      },
+      "chip": {
+        "n": 24,
+        "recall@1": 0.9583,
+        "recall@3": 0.9583
+      },
+      "bird": {
         "n": 24,
         "recall@1": 0.9583,
         "recall@3": 0.9583
@@ -360,12 +325,22 @@
         "recall@1": 0.9583,
         "recall@3": 0.9583
       },
+      "network": {
+        "n": 25,
+        "recall@1": 0.96,
+        "recall@3": 0.96
+      },
       "fractal": {
         "n": 26,
         "recall@1": 0.9615,
         "recall@3": 0.9615
       },
-      "mountain": {
+      "architecture": {
+        "n": 31,
+        "recall@1": 0.9677,
+        "recall@3": 0.9677
+      },
+      "food": {
         "n": 40,
         "recall@1": 0.975,
         "recall@3": 0.975
@@ -373,7 +348,17 @@
       "phone_video": {
         "n": 192,
         "recall@1": 0.9948,
-        "recall@3": 0.9948
+        "recall@3": 1.0
+      },
+      "guitar": {
+        "n": 24,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "volcano": {
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@3": 1.0
       },
       "rainbow": {
         "n": 2,
@@ -385,7 +370,17 @@
         "recall@1": 1.0,
         "recall@3": 1.0
       },
+      "mushroom": {
+        "n": 24,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
       "bridge": {
+        "n": 20,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "sunset": {
         "n": 20,
         "recall@1": 1.0,
         "recall@3": 1.0
@@ -395,13 +390,13 @@
         "recall@1": 1.0,
         "recall@3": 1.0
       },
-      "forest": {
+      "painting": {
         "n": 40,
         "recall@1": 1.0,
         "recall@3": 1.0
       },
-      "waterfall": {
-        "n": 20,
+      "forest": {
+        "n": 40,
         "recall@1": 1.0,
         "recall@3": 1.0
       },
@@ -410,18 +405,13 @@
         "recall@1": 1.0,
         "recall@3": 1.0
       },
-      "insect": {
+      "mountain": {
+        "n": 40,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "ship": {
         "n": 20,
-        "recall@1": 1.0,
-        "recall@3": 1.0
-      },
-      "chip": {
-        "n": 24,
-        "recall@1": 1.0,
-        "recall@3": 1.0
-      },
-      "bird": {
-        "n": 24,
         "recall@1": 1.0,
         "recall@3": 1.0
       },
@@ -430,7 +420,17 @@
         "recall@1": 1.0,
         "recall@3": 1.0
       },
+      "fish": {
+        "n": 20,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
       "desert": {
+        "n": 24,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "lab": {
         "n": 24,
         "recall@1": 1.0,
         "recall@3": 1.0
@@ -438,8 +438,8 @@
     }
   },
   "genre_classify": {
-    "top1_accuracy": 0.909,
-    "n_images": 1439,
+    "top1_accuracy": 0.9466,
+    "n_images": 1441,
     "n_classes": 50
   },
   "sources": {
