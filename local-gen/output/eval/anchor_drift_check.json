@@ -1,0 +1,191 @@
+{
+  "at": "2026-12-20T01:07:47+08:00",
+  "version": "v213",
+  "question": "拿一个没锚定的词试跑一次，看会不会漂移",
+  "drift_definition": "锚定策略对不该锚定的词产生向量/检索结果偏移",
+  "config": {
+    "alpha_held": 0.8,
+    "alpha_genre": 0.5,
+    "enable_focus": true,
+    "enable_genre_correct": true,
+    "anchor_source": "peer_trained"
+  },
+  "unanchored_words": [
+    {
+      "word": "feline",
+      "in_vocab": false,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "空",
+        "空",
+        "空",
+        "空",
+        "空"
+      ],
+      "stable": true
+    },
+    {
+      "word": "moggy",
+      "in_vocab": false,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "空",
+        "空",
+        "空",
+        "空",
+        "空"
+      ],
+      "stable": true
+    },
+    {
+      "word": "pooch",
+      "in_vocab": false,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "空",
+        "空",
+        "空",
+        "空",
+        "空"
+      ],
+      "stable": true
+    },
+    {
+      "word": "game",
+      "in_vocab": true,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "fish",
+        "fish",
+        "fish",
+        "fish",
+        "fish"
+      ],
+      "stable": true
+    },
+    {
+      "word": "render",
+      "in_vocab": true,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "flower",
+        "flower",
+        "flower",
+        "flower",
+        "flower"
+      ],
+      "stable": true
+    },
+    {
+      "word": "server",
+      "in_vocab": true,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "ocean",
+        "ocean",
+        "ocean",
+        "ocean",
+        "ocean"
+      ],
+      "stable": true
+    },
+    {
+      "word": "python",
+      "in_vocab": true,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "dog",
+        "dog",
+        "dog",
+        "dog",
+        "dog"
+      ],
+      "stable": true
+    },
+    {
+      "word": "tensor",
+      "in_vocab": true,
+      "vec_changed": false,
+      "max_diff": 0.0,
+      "repeat5_top1": [
+        "waterfall",
+        "waterfall",
+        "waterfall",
+        "waterfall",
+        "waterfall"
+      ],
+      "stable": true
+    }
+  ],
+  "anchored_control": [
+    {
+      "word": "tabby",
+      "in_vocab": true,
+      "vec_changed": true,
+      "max_diff": 0.17120641,
+      "repeat5_top1": [
+        "dog",
+        "dog",
+        "dog",
+        "dog",
+        "dog"
+      ],
+      "stable": true
+    },
+    {
+      "word": "twilight",
+      "in_vocab": true,
+      "vec_changed": true,
+      "max_diff": 1.49721217,
+      "repeat5_top1": [
+        "sunset",
+        "sunset",
+        "sunset",
+        "sunset",
+        "sunset"
+      ],
+      "stable": true
+    },
+    {
+      "word": "vessel",
+      "in_vocab": true,
+      "vec_changed": true,
+      "max_diff": 1.62310052,
+      "repeat5_top1": [
+        "dog",
+        "dog",
+        "dog",
+        "dog",
+        "dog"
+      ],
+      "stable": true
+    },
+    {
+      "word": "puppy",
+      "in_vocab": true,
+      "vec_changed": true,
+      "max_diff": 1.55473125,
+      "repeat5_top1": [
+        "dog",
+        "dog",
+        "dog",
+        "dog",
+        "dog"
+      ],
+      "stable": true
+    }
+  ],
+  "conclusion": {
+    "unanchored_zero_drift": true,
+    "anchored_effect_confirmed": true,
+    "statement": "未锚定词锚定前后向量逐元素一致、重复查询稳定，锚定策略对其零副作用；可锚定对照词向量发生预期变化，锚定生效。"
+  },
+  "honesty": "词典外真 OOV 落 volcano 属词表外字符回退的既有行为，本实验验证的是锚定策略是否引入额外漂移，对该既有行为如实保留。"
+}

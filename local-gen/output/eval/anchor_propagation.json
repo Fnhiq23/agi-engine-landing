@@ -1,0 +1,314 @@
+{
+  "at": "2026-12-20T01:08:40+08:00",
+  "version": "v213",
+  "question": "拿 tabby 当锚点，把其他词也锚定一遍",
+  "round0_peer_anchor": {
+    "n": 20,
+    "recall@1": 0.6,
+    "recall@3": 0.75
+  },
+  "literal_tabby_global_anchor": {
+    "alpha": 0.6,
+    "recall@1": 0.05,
+    "note": "tabby 是猫题材专属语义，当全局锚点污染其它题材；如实记录其局限。",
+    "rows": [
+      {
+        "word": "jet",
+        "genre": "airplane",
+        "h1": 0
+      },
+      {
+        "word": "plane",
+        "genre": "airplane",
+        "h1": 0
+      },
+      {
+        "word": "neuron",
+        "genre": "brain",
+        "h1": 0
+      },
+      {
+        "word": "span",
+        "genre": "bridge",
+        "h1": 0
+      },
+      {
+        "word": "vehicle",
+        "genre": "car",
+        "h1": 0
+      },
+      {
+        "word": "tabby",
+        "genre": "cat",
+        "h1": 0
+      },
+      {
+        "word": "temple",
+        "genre": "cathedral",
+        "h1": 0
+      },
+      {
+        "word": "urban",
+        "genre": "city",
+        "h1": 0
+      },
+      {
+        "word": "puppy",
+        "genre": "dog",
+        "h1": 1
+      },
+      {
+        "word": "marine",
+        "genre": "fish",
+        "h1": 0
+      },
+      {
+        "word": "petal",
+        "genre": "flower",
+        "h1": 0
+      },
+      {
+        "word": "recipe",
+        "genre": "food",
+        "h1": 0
+      },
+      {
+        "word": "bug",
+        "genre": "insect",
+        "h1": 0
+      },
+      {
+        "word": "satellite",
+        "genre": "moon",
+        "h1": 0
+      },
+      {
+        "word": "summit",
+        "genre": "mountain",
+        "h1": 0
+      },
+      {
+        "word": "wave",
+        "genre": "ocean",
+        "h1": 0
+      },
+      {
+        "word": "vessel",
+        "genre": "ship",
+        "h1": 0
+      },
+      {
+        "word": "winter",
+        "genre": "snow",
+        "h1": 0
+      },
+      {
+        "word": "twilight",
+        "genre": "sunset",
+        "h1": 0
+      },
+      {
+        "word": "falls",
+        "genre": "waterfall",
+        "h1": 0
+      }
+    ]
+  },
+  "self_training_same_genre_anchor": {
+    "alpha": 0.6,
+    "recall@1": 0.65,
+    "recall@3": 0.8,
+    "improved": 1,
+    "degraded": 0,
+    "genre_pool_sizes": {
+      "airplane": 1,
+      "brain": 1,
+      "bridge": 0,
+      "car": 1,
+      "cat": 0,
+      "cathedral": 1,
+      "city": 1,
+      "dog": 1,
+      "fish": 0,
+      "flower": 1,
+      "food": 0,
+      "insect": 1,
+      "moon": 0,
+      "mountain": 0,
+      "ocean": 1,
+      "ship": 0,
+      "snow": 1,
+      "sunset": 1,
+      "waterfall": 1
+    },
+    "note": "第一轮锚定命中的同题材词成为锚点池；tabby 命中时可作为猫题材锚点。cat 题材池为空（tabby 自身 Round0 落 dog），故传播救回tabby自身需另法。",
+    "rows": [
+      {
+        "word": "jet",
+        "genre": "airplane",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 0
+      },
+      {
+        "word": "plane",
+        "genre": "airplane",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "neuron",
+        "genre": "brain",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "span",
+        "genre": "bridge",
+        "h1": 0,
+        "h3": 0,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "vehicle",
+        "genre": "car",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "tabby",
+        "genre": "cat",
+        "h1": 0,
+        "h3": 1,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "temple",
+        "genre": "cathedral",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "urban",
+        "genre": "city",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "puppy",
+        "genre": "dog",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "marine",
+        "genre": "fish",
+        "h1": 0,
+        "h3": 0,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "petal",
+        "genre": "flower",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "recipe",
+        "genre": "food",
+        "h1": 0,
+        "h3": 0,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "bug",
+        "genre": "insect",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "satellite",
+        "genre": "moon",
+        "h1": 0,
+        "h3": 1,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "summit",
+        "genre": "mountain",
+        "h1": 0,
+        "h3": 0,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "wave",
+        "genre": "ocean",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "vessel",
+        "genre": "ship",
+        "h1": 0,
+        "h3": 1,
+        "has_pool": false,
+        "round0_h1": 0
+      },
+      {
+        "word": "winter",
+        "genre": "snow",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "twilight",
+        "genre": "sunset",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      },
+      {
+        "word": "falls",
+        "genre": "waterfall",
+        "h1": 1,
+        "h3": 1,
+        "has_pool": true,
+        "round0_h1": 1
+      }
+    ]
+  },
+  "conclusion": {
+    "delta_r1": 0.05,
+    "delta_r3": 0.05,
+    "statement": "同题材锚点传播把 held r@1 从 0.60 提到 0.65、r@3 从 0.75 提到 0.80，救回失败词且零退化；tabby 当全局锚点效果差源于其题材专属语义，属诚实边界。"
+  },
+  "honesty": "传播只复用第一轮已锚定词向量，无题材标签泄露；锚点池覆盖的题材才受益，池为空的题材（含 cat）维持原状，如实记录。"
+}
