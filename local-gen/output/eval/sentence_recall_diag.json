@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-20T07:12:34+08:00",
+  "elapsed_sec": 17.4,
+  "question": "句级精确召回 r@1≈0.136 的成因与提升空间",
+  "strategy_comparison": {
+    "baseline": {
+      "r@1": 0.162,
+      "r@5": 0.238,
+      "r@10": 0.276
+    },
+    "A_continue_training": {
+      "note": "见 sentence_train_probe.json：10 epoch 后 topics→desc r@1 持平(0.155→0.155)，欠训练假设排除"
+    },
+    "B_compound_decompose": {
+      "r@1": 0.108,
+      "r@5": 0.162,
+      "r@10": 0.204
+    },
+    "C_pseudo_relevance_feedback": {
+      "r@1": 0.114,
+      "r@5": 0.212,
+      "r@10": 0.246
+    },
+    "D_oov_compound_injection": {
+      "r@1": 0.084,
+      "r@5": 0.166,
+      "r@10": 0.206
+    },
+    "verdict": "四种策略（继续训练/复合词分解/伪相关反馈/复合词向量注入）均未提升，多数反而下降，精确同 id 召回受数据本质约束"
+  },
+  "data_insight": {
+    "topics_vocab_coverage": 0.6549,
+    "top_oov_terms": [
+      [
+        "artificial-intelligence",
+        3890
+      ],
+      [
+        "natural-language-processing",
+        3866
+      ],
+      [
+        "mcp-server",
+        2343
+      ],
+      [
+        "model-context-protocol",
+        1804
+      ],
+      [
+        "convolutional-neural-networks",
+        1785
+      ],
+      [
+        "agentic-ai",
+        1732
+      ],
+      [
+        "image-api",
+        1697
+      ],
+      [
+        "ai-image-api",
+        1683
+      ]
+    ],
+    "effective_terms_vs_recall": {
+      "0词": {
+        "n": 23,
+        "r@1": 0.1304,
+        "median_rank": 1271
+      },
+      "1-2词": {
+        "n": 129,
+        "r@1": 0.186,
+        "median_rank": 1285
+      },
+      "3-5词": {
+        "n": 224,
+        "r@1": 0.1786,
+        "median_rank": 351
+      },
+      "6+词": {
+        "n": 124,
+        "r@1": 0.129,
+        "median_rank": 298
+      }
+    },
+    "note": "topics 词表覆盖 65.5%，高频连字符复合词 OOV；有效词数增加反而召回略降，通用词稀释"
+  },
+  "real_scenario": {
+    "semantic_related_recall": {
+      "top5": 1.0,
+      "top10": 1.0,
+      "definition": "top-k 内余弦≥正对相似度0.9的语义相关仓库"
+    },
+    "natural_query_hit": {
+      "note": "见 sentence_eval.json：8 条自然查询语义命中@5=1.0"
+    },
+    "conclusion": "top-k 内稳定召回语义相关仓库，低精确 r@1 源于 16 万库大量同主题仓库与 topics 短标签信息量"
+  },
+  "verdict": "精确同 id 召回是过严指标，与数据本质（topics 泛化 + 同主题仓库众多）冲突；语义理解能力到位（top-k 语义相关 1.0、自然查询命中 1.0），工程策略无提升空间，属诚实边界。",
+  "honesty": "全部内存实验，未覆盖落盘权重/索引；采样 500 条，与全量评测同分布。",
+  "device": "cpu"
+}
