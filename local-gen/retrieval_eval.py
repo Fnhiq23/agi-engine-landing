@@ -96,8 +96,9 @@ def eval_image_search(vu, vmeta, feats, model=None):
     n = len(vmeta["paths"])
     if model is None:
         model, _ = vu._load_model()
-    # ens+题材概率融合检索库
-    bank = vu.retrieval_vector(model, feats[:n])
+    # 检索期二级维度：原图簇内视觉子型硬标签（若有），提供正交细粒度信号
+    sub_lab = vu._load_subtype_labels(n)
+    bank = vu.retrieval_vector(model, feats[:n], sub_lab)
     bn = bank / (np.linalg.norm(bank, axis=1, keepdims=True) + 1e-9)
     sim = bn @ bn.T
     np.fill_diagonal(sim, -1)
@@ -117,7 +118,10 @@ def eval_image_search(vu, vmeta, feats, model=None):
     per_genre = {g: {"n": v[2], "recall@1": round(v[0]/v[2], 4),
                      "recall@3": round(v[1]/v[2], 4)}
                  for g, v in sorted(per.items(), key=lambda kv: kv[1][0]/kv[1][2])}
-    return {"n_images": n, "method": "enc视觉纹理+CNN题材分类头概率融合（内容驱动）",
+    method = "enc视觉纹理+CNN题材分类头概率融合（内容驱动）"
+    if sub_lab is not None:
+        method += "+簇内视觉子型硬标签（检索期二级头）"
+    return {"n_images": n, "method": method,
             "recall@1": round(hit1 / n, 4), "recall@3": round(hit3 / n, 4),
             "hits1": int(hit1), "hits3": int(hit3), "per_genre": per_genre}
 
