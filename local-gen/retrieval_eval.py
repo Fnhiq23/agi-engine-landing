@@ -207,29 +207,35 @@ def eval_synonym_generalization(cu_text_vec_fn, vecs, w2i, feats, vmeta, amodel)
     with torch.no_grad():
         vproj = F.normalize(amodel.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
 
+    # v214：评测口径收敛到 QueryTemplate 单一真相源，与正式 search() 完全一致。
+    # 主口径含：形态还原+词典语义锚定(auto) → 题材名条件自校正 → 题材视觉质心二次校正。
+    # norm_fn 仅用于策略对比（直查/形态还原基线），跳过所有校正。
+    tpl = cu._get_template(vecs, w2i)
+    centroid = cu._get_centroids(feats, vmeta)
+
+    def txt_project_fn(v):
+        with torch.no_grad():
+            return F.normalize(amodel.txt(torch.tensor(np.asarray(v, dtype=np.float32)).unsqueeze(0)), dim=1).numpy()[0]
+
     def probe(word, target, norm_fn=None):
-        # 主口径走正式查询接口 cu.anchored_text_vec（含形态还原+词典语义锚定），
-        # 与 search() 完全一致，反映用户真实查询能力；norm_fn 用于策略对比覆盖。
-        tv = cu.anchored_text_vec(word, vecs, w2i) if norm_fn is None else norm_fn(word)
+        if norm_fn is None:
+            tv = cu.anchored_text_vec(word, vecs, w2i)
+        else:
+            tv = norm_fn(word)
         if np.linalg.norm(tv) < 1e-6:
             return 0, 0
         with torch.no_grad():
             tp = F.normalize(amodel.txt(torch.tensor(tv).unsqueeze(0)), dim=1).numpy()[0]
-        o = np.argsort(-(vproj @ tp))
-        # 题材名条件自校正（与正式 search 口径一致）：查询词是题材名且裸查询 top1
-        # 与该题材不符时，用同题材已训练同义词锚定重算。
-        if norm_fn is None and word in cu.GENRES and genres[int(o[0])] != word:
-            peers = [x for x in GENRE_SYNONYMS.get(word, [])
-                     if x in w2i and x in SYN_TRAIN.get(word, [])]
-            if peers:
-                pv = np.mean([vecs[w2i[x]] / (np.linalg.norm(vecs[w2i[x]]) + 1e-9) for x in peers], axis=0)
-                pv = pv / (np.linalg.norm(pv) + 1e-9)
-                with torch.no_grad():
-                    tp2 = F.normalize(amodel.txt(torch.tensor(pv.astype(np.float32)).unsqueeze(0)), dim=1).numpy()[0]
-                o2 = np.argsort(-(vproj @ tp2))
-                if genres[int(o2[0])] == word:
-                    o = o2
-        return int(genres[int(o[0])] == target), int(any(genres[int(i)] == target for i in o[:3]))
+        sim = vproj @ tp
+        top = np.argsort(-sim)
+        if norm_fn is None:
+            # 题材名条件自校正（QueryTemplate 单一真相源）
+            sim, top = tpl.genre_correct([word], tp, vproj, genres,
+                                         txt_project_fn, top_k=3)
+            # v214：题材视觉质心二次校正（单词查询落错时）
+            sim, top = tpl.centroid_correct([word], sim, top, vproj,
+                                            genres, centroid, top_k=3)
+        return int(genres[int(top[0])] == target), int(any(genres[int(i)] == target for i in top[:3]))
 
     # 档1：题材名本身
     base = {g: g.replace("_", " ") for g in ["cat", "dog", "flower", "ocean", "car", "bird", "moon", "sunset"]}
@@ -275,9 +281,15 @@ def eval_synonym_generalization(cu_text_vec_fn, vecs, w2i, feats, vmeta, amodel)
         "synonym_transfer": {"n": len(transfer), "recall@1": round(t1/len(transfer), 4), "recall@3": round(t3/len(transfer), 4)},
         "transfer_strategies": strategies,
         "transfer_best": max(strategies.items(), key=lambda kv: kv[1]["recall@1"])[0],
-        "method": "三档以文搜图（主口径走正式查询接口 anchored_text_vec，与 search 一致）："
-                  "题材名对齐 / 训练同义泛化 / SYN_HELD词典外迁移；"
+        "method": "三档以文搜图（v214 起评测口径收敛到 QueryTemplate 单一真相源，与正式 search 完全一致）："
+                  "形态还原+词典语义锚定(auto, alpha_held=1.0 去raw噪声) → 题材名条件自校正 → "
+                  "题材视觉质心二次校正；题材名对齐 / 训练同义泛化 / SYN_HELD词典外迁移；"
                   "迁移档含直查/形态还原/词典语义锚定三策略对比；词典外真OOV仍为诚实边界",
+        "centroid_correct": {
+            "enabled": True,
+            "note": "v214：单词查询锚定后 top1 落错题材时，用题材视觉质心（本机库图投影均值）"
+                    "在共享空间重排；训练词/题材名/范围外词零副作用。题材级语义导航，非细粒度实例检索。",
+        },
     }
 
 

@@ -1,14 +1,17 @@
 {
-  "at": "2026-12-20T01:07:47+08:00",
+  "at": "2026-12-20T01:14:50+08:00",
   "version": "v213",
   "question": "拿一个没锚定的词试跑一次，看会不会漂移",
   "drift_definition": "锚定策略对不该锚定的词产生向量/检索结果偏移",
   "config": {
-    "alpha_held": 0.8,
+    "alpha_held": 1.0,
     "alpha_genre": 0.5,
     "enable_focus": true,
     "enable_genre_correct": true,
-    "anchor_source": "peer_trained"
+    "anchor_source": "peer_trained",
+    "enable_propagation": false,
+    "alpha_prop": 0.6,
+    "enable_centroid_correct": true
   },
   "unanchored_words": [
     {
@@ -129,13 +132,13 @@
       "word": "tabby",
       "in_vocab": true,
       "vec_changed": true,
-      "max_diff": 0.17120641,
+      "max_diff": 0.21801023,
       "repeat5_top1": [
-        "dog",
-        "dog",
-        "dog",
-        "dog",
-        "dog"
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
       ],
       "stable": true
     },
@@ -143,7 +146,7 @@
       "word": "twilight",
       "in_vocab": true,
       "vec_changed": true,
-      "max_diff": 1.49721217,
+      "max_diff": 1.54005647,
       "repeat5_top1": [
         "sunset",
         "sunset",
@@ -157,13 +160,13 @@
       "word": "vessel",
       "in_vocab": true,
       "vec_changed": true,
-      "max_diff": 1.62310052,
+      "max_diff": 1.67629647,
       "repeat5_top1": [
-        "dog",
-        "dog",
-        "dog",
-        "dog",
-        "dog"
+        "ship",
+        "ship",
+        "ship",
+        "ship",
+        "ship"
       ],
       "stable": true
     },
@@ -171,7 +174,7 @@
       "word": "puppy",
       "in_vocab": true,
       "vec_changed": true,
-      "max_diff": 1.55473125,
+      "max_diff": 1.63421524,
       "repeat5_top1": [
         "dog",
         "dog",

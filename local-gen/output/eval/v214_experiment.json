@@ -1,0 +1,118 @@
+{
+  "at": "2026-12-20T01:12:57+08:00",
+  "version": "v214-experiment",
+  "n_held": 20,
+  "strategies": [
+    "auto",
+    "peer",
+    "peer_ctr"
+  ],
+  "tiers": {
+    "held": {
+      "auto": {
+        "n": 20,
+        "recall@1": 0.6,
+        "recall@3": 0.75,
+        "h1": 12,
+        "h3": 15
+      },
+      "peer": {
+        "n": 20,
+        "recall@1": 0.8,
+        "recall@3": 0.9,
+        "h1": 16,
+        "h3": 18
+      },
+      "peer_ctr": {
+        "n": 20,
+        "recall@1": 0.95,
+        "recall@3": 1.0,
+        "h1": 19,
+        "h3": 20
+      }
+    },
+    "syn_train": {
+      "auto": {
+        "n": 48,
+        "recall@1": 0.9167,
+        "recall@3": 1.0,
+        "h1": 44,
+        "h3": 48
+      },
+      "peer": {
+        "n": 48,
+        "recall@1": 0.6875,
+        "recall@3": 0.7917,
+        "h1": 33,
+        "h3": 38
+      },
+      "peer_ctr": {
+        "n": 48,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "h1": 48,
+        "h3": 48
+      }
+    },
+    "genre_name": {
+      "auto": {
+        "n": 8,
+        "recall@1": 0.875,
+        "recall@3": 1.0,
+        "h1": 7,
+        "h3": 8
+      },
+      "peer": {
+        "n": 8,
+        "recall@1": 0.875,
+        "recall@3": 1.0,
+        "h1": 7,
+        "h3": 8
+      },
+      "peer_ctr": {
+        "n": 8,
+        "recall@1": 0.875,
+        "recall@3": 1.0,
+        "h1": 7,
+        "h3": 8
+      }
+    },
+    "morph": {
+      "auto": {
+        "n": 4,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "h1": 4,
+        "h3": 4
+      },
+      "peer": {
+        "n": 4,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "h1": 4,
+        "h3": 4
+      },
+      "peer_ctr": {
+        "n": 4,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "h1": 4,
+        "h3": 4
+      }
+    }
+  },
+  "oov_boundary": [
+    {
+      "word": "feline",
+      "genre_found": null
+    },
+    {
+      "word": "moggy",
+      "genre_found": null
+    },
+    {
+      "word": "pooch",
+      "genre_found": null
+    }
+  ]
+}

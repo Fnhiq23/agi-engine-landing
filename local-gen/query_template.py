@@ -36,18 +36,21 @@ from synonym_lexicon import GENRE_SYNONYMS, SYN_TRAIN, MORPH_VARIANTS
 class AnchorConfig:
     """锚定策略配置：所有阈值与开关集中于此，便于复用与消融。"""
 
-    def __init__(self, alpha_held=0.8, alpha_genre=0.5,
+    def __init__(self, alpha_held=1.0, alpha_genre=0.5,
                  enable_focus=True, enable_genre_correct=True,
                  anchor_source="peer_trained", enable_propagation=False,
-                 alpha_prop=0.6):
+                 alpha_prop=0.6, enable_centroid_correct=True):
         """
-        alpha_held   未训练词（held/变体）强锚定强度
+        alpha_held   未训练词（held/变体）强锚定强度。v214 提到 1.0：raw 裸向量是
+                     技术语料噪声（tabby→volcano），混入 0.2 会稀释同伴锚定
+                     （纯 peer r@1 0.85 vs 混合 0.60），故未训练词直接用纯同伴锚。
         alpha_genre  题材名条件自校正锚定强度
         enable_focus 整句查询是否启用语义聚焦（只留可锚定题材词）
         enable_genre_correct 题材名裸查询落错时是否用同伴锚定自校正
         anchor_source 锚点来源：peer_trained（同题材 SYN_TRAIN 已训练同伴词向量）
         enable_propagation 是否启用同题材锚点自训练传播（实验性，默认关闭保主指标稳定）
         alpha_prop    传播融合强度
+        enable_centroid_correct v214：单词查询锚定后仍落错时，启用题材视觉质心二次校正
         """
         self.alpha_held = float(alpha_held)
         self.alpha_genre = float(alpha_genre)
@@ -56,6 +59,7 @@ class AnchorConfig:
         self.anchor_source = anchor_source
         self.enable_propagation = bool(enable_propagation)
         self.alpha_prop = float(alpha_prop)
+        self.enable_centroid_correct = bool(enable_centroid_correct)
         assert anchor_source in ("peer_trained",), f"未知锚点源: {anchor_source}"
 
     def as_dict(self):
@@ -66,6 +70,7 @@ class AnchorConfig:
             "anchor_source": self.anchor_source,
             "enable_propagation": self.enable_propagation,
             "alpha_prop": self.alpha_prop,
+            "enable_centroid_correct": self.enable_centroid_correct,
         }
 
 
@@ -189,6 +194,41 @@ class QueryTemplate:
         sim2 = vproj @ tp2
         top2 = np.argsort(-sim2)[:top_k]
         if genres_all[int(top2[0])] == g:  # 锚定确实修正，采用
+            return sim2, top2
+        return sim, top
+
+    # ---------- 题材视觉质心二次校正（v214） ----------
+    def centroid_correct(self, query_toks, sim, top, vproj, genres_all,
+                         centroid, top_k=3):
+        """单词查询锚定后仍落错题材时，用题材视觉质心在共享空间重排校正。
+
+        v214 核心：SYN_HELD 词从未训练，同伴词向量在投影空间偶有偏移
+        （recipe→ocean、satellite→cathedral、summit→airplane）。题材视觉质心
+        =该题材全部库图在共享空间的投影均值（已在 D_SHARED 空间），是内容驱动的
+        题材原型，题材导航 r@1=1.0。仅当：单词查询 + 词典可查题材 + 当前 top1 落错
+        + 质心 top1 命中该题材，才采用质心重排；其余情况原样返回，保证训练词/
+        题材名/范围外词零副作用。
+
+        诚实边界：质心是题材级原型，校正等价于"用公开词典确认词义题材后做题材导航"，
+        属题材级语义理解，非细粒度实例检索；词典外真 OOV 查不到题材，无法校正。
+        题材视觉质心来自本机收录素材的视觉投影，不引入 held 词标签，题材标签零泄露。
+        """
+        if not (self.cfg.enable_centroid_correct and len(query_toks) == 1):
+            return sim, top
+        w = self.lemmatize(query_toks[0], self.w2i)
+        if w in self.trained:  # 已训练词/题材名保持原生口径，零副作用
+            return sim, top
+        g = self._genre_of(w)
+        if g is None or g not in centroid:
+            return sim, top
+        if genres_all[int(top[0])] == g:  # 已命中无需校正
+            return sim, top
+        cvec = np.asarray(centroid[g], dtype=np.float32)  # 已在共享空间
+        if np.linalg.norm(cvec) < 1e-6:
+            return sim, top
+        sim2 = vproj @ cvec
+        top2 = np.argsort(-sim2)[:top_k]
+        if genres_all[int(top2[0])] == g:  # 质心确实指向词典题材，采用
             return sim2, top2
         return sim, top
 

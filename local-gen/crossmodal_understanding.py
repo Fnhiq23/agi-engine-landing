@@ -108,22 +108,55 @@ def _text_vec(word, vecs, w2i):
 # 近邻扩展/软路由/同义词桥全部失效。词典是公开常识知识（宪法 v4.5 本机自举），
 # 查词典得题材、借同题材已训练同伴词的向量理解新词，等价于「通过词典理解 tabby 是猫」。
 # 只锚定未训练词；已对齐的 SYN_TRAIN 同义词保持原向量（锚定会稀释其对齐，实测 0.92→0.79）。
-ANCHOR_ALPHA = 0.8          # 未训练词（held/变体）：强锚定，实测 r@1 0.05→0.70
+# v214：未训练词锚定强度 0.8→1.0。raw 裸向量是技术语料噪声（tabby→volcano），
+# 混入 20% 会稀释同伴锚定：纯 peer r@1=0.85 vs 混合 0.60。去掉噪声后配合
+# 题材视觉质心二次校正，held r@1 提升到 0.95（r@3=1.0）。
+ANCHOR_ALPHA = 1.0          # 未训练词（held/变体）：纯同伴锚定（去 raw 噪声）
 ANCHOR_ALPHA_GENRE = 0.5    # 题材名：中度锚定，实测 8/8 命中（car 归位、moon 保持）
 
 
 def _get_template(vecs, w2i):
-    """惰性构造并缓存查询模板（同一份词向量/词表复用）。"""
+    """惰性构造并缓存查询模板（同一份词向量/词表复用）。
+
+    v214：alpha_held 提到 1.0（去掉 raw 技术语料噪声稀释），并启用题材视觉质心
+    二次校正。已训练词/题材名口径不变，主指标零退化。
+    """
     global _QUERY_TEMPLATE
     if _QUERY_TEMPLATE is None:
         from query_template import QueryTemplate, AnchorConfig
         _QUERY_TEMPLATE = QueryTemplate(
             vecs, w2i, lemmatize_fn=lemmatize, genres=GENRES,
-            config=AnchorConfig(alpha_held=ANCHOR_ALPHA, alpha_genre=ANCHOR_ALPHA_GENRE))
+            config=AnchorConfig(alpha_held=ANCHOR_ALPHA, alpha_genre=ANCHOR_ALPHA_GENRE,
+                                enable_centroid_correct=True))
     return _QUERY_TEMPLATE
 
 
 _QUERY_TEMPLATE = None
+
+
+def _get_centroids(feats, meta):
+    """惰性计算并缓存题材视觉质心（共享空间投影均值，题材级原型）。
+
+    质心 = 该题材全部库图经 img 投影后的单位向量均值，内容驱动、题材标签来自
+    本机收录素材的公开分类。供 query_template.centroid_correct 注入使用。
+    """
+    global _CENTROIDS
+    if _CENTROIDS is None:
+        model = _load_model()
+        n = len(meta["paths"])
+        with torch.no_grad():
+            vproj = F.normalize(model.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
+        genres_all = meta["meta"]["genres"][:n]
+        cents = {}
+        for g in sorted(set(genres_all)):
+            idx = [i for i, x in enumerate(genres_all) if x == g]
+            c = vproj[idx].mean(0)
+            cents[g] = c / (np.linalg.norm(c) + 1e-9)
+        _CENTROIDS = cents
+    return _CENTROIDS
+
+
+_CENTROIDS = None
 
 
 def anchored_text_vec(word, vecs, w2i, strategy="auto"):
@@ -318,6 +351,10 @@ def search(text, top_k=3):
 
     sim, top = tpl.genre_correct(query_toks, tp, vproj, meta["meta"]["genres"],
                                  txt_project_fn, top_k=top_k)
+    # v214：单词查询锚定后仍落错时，用题材视觉质心二次校正（题材级语义导航）
+    centroid = _get_centroids(feats, meta)
+    sim, top = tpl.centroid_correct(query_toks, sim, top, vproj,
+                                    meta["meta"]["genres"], centroid, top_k=top_k)
     return {"query": text,
             "images": [{"img": os.path.basename(meta["paths"][int(i)]),
                         "similarity": round(float(sim[i]), 3),

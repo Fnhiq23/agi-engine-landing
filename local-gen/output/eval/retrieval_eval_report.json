@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-20T01:09:01+08:00",
+  "at": "2026-12-20T01:14:39+08:00",
   "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
   "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
   "text_to_image": {
@@ -752,8 +752,8 @@
     },
     "synonym_transfer": {
       "n": 20,
-      "recall@1": 0.6,
-      "recall@3": 0.75
+      "recall@1": 0.95,
+      "recall@3": 0.95
     },
     "transfer_strategies": {
       "direct": {
@@ -768,12 +768,16 @@
       },
       "lexicon_anchor": {
         "n": 24,
-        "recall@1": 0.6667,
-        "recall@3": 0.7917
+        "recall@1": 0.9583,
+        "recall@3": 0.9583
       }
     },
     "transfer_best": "lexicon_anchor",
-    "method": "三档以文搜图（主口径走正式查询接口 anchored_text_vec，与 search 一致）：题材名对齐 / 训练同义泛化 / SYN_HELD词典外迁移；迁移档含直查/形态还原/词典语义锚定三策略对比；词典外真OOV仍为诚实边界"
+    "method": "三档以文搜图（v214 起评测口径收敛到 QueryTemplate 单一真相源，与正式 search 完全一致）：形态还原+词典语义锚定(auto, alpha_held=1.0 去raw噪声) → 题材名条件自校正 → 题材视觉质心二次校正；题材名对齐 / 训练同义泛化 / SYN_HELD词典外迁移；迁移档含直查/形态还原/词典语义锚定三策略对比；词典外真OOV仍为诚实边界",
+    "centroid_correct": {
+      "enabled": true,
+      "note": "v214：单词查询锚定后 top1 落错题材时，用题材视觉质心（本机库图投影均值）在共享空间重排；训练词/题材名/范围外词零副作用。题材级语义导航，非细粒度实例检索。"
+    }
   },
   "genre_classify": {
     "top1_accuracy": 0.982,

@@ -1,0 +1,1604 @@
+{
+  "at": "2026-12-20T01:12:12+08:00",
+  "version": "v214-diag",
+  "n_held": 20,
+  "summary": {
+    "raw": {
+      "n": 20,
+      "r@1": 0.05,
+      "r@3": 0.05
+    },
+    "auto": {
+      "n": 20,
+      "r@1": 0.6,
+      "r@3": 0.75
+    },
+    "peer": {
+      "n": 20,
+      "r@1": 0.85,
+      "r@3": 0.9
+    },
+    "genre_name": {
+      "n": 20,
+      "r@1": 0.9,
+      "r@3": 0.95
+    },
+    "centroid": {
+      "n": 20,
+      "r@1": 1.0,
+      "r@3": 1.0
+    }
+  },
+  "rows": [
+    {
+      "word": "jet",
+      "genre": "airplane",
+      "peers": [
+        "aircraft",
+        "aviation",
+        "flying",
+        "airline"
+      ],
+      "raw": [
+        [
+          "computer",
+          0.651
+        ],
+        [
+          "computer",
+          0.637
+        ],
+        [
+          "computer",
+          0.616
+        ]
+      ],
+      "auto": [
+        [
+          "dog",
+          0.786
+        ],
+        [
+          "airplane",
+          0.786
+        ],
+        [
+          "airplane",
+          0.747
+        ]
+      ],
+      "peer": [
+        [
+          "airplane",
+          0.789
+        ],
+        [
+          "airplane",
+          0.788
+        ],
+        [
+          "airplane",
+          0.787
+        ]
+      ],
+      "genre_name": [
+        [
+          "airplane",
+          0.769
+        ],
+        [
+          "airplane",
+          0.722
+        ],
+        [
+          "airplane",
+          0.695
+        ]
+      ],
+      "centroid": [
+        [
+          "airplane",
+          0.911
+        ],
+        [
+          "airplane",
+          0.907
+        ],
+        [
+          "airplane",
+          0.904
+        ]
+      ]
+    },
+    {
+      "word": "plane",
+      "genre": "airplane",
+      "peers": [
+        "aircraft",
+        "aviation",
+        "flying",
+        "airline"
+      ],
+      "raw": [
+        [
+          "microscope",
+          0.757
+        ],
+        [
+          "waveform",
+          0.648
+        ],
+        [
+          "castle",
+          0.637
+        ]
+      ],
+      "auto": [
+        [
+          "airplane",
+          0.806
+        ],
+        [
+          "airplane",
+          0.804
+        ],
+        [
+          "airplane",
+          0.796
+        ]
+      ],
+      "peer": [
+        [
+          "airplane",
+          0.789
+        ],
+        [
+          "airplane",
+          0.788
+        ],
+        [
+          "airplane",
+          0.787
+        ]
+      ],
+      "genre_name": [
+        [
+          "airplane",
+          0.769
+        ],
+        [
+          "airplane",
+          0.722
+        ],
+        [
+          "airplane",
+          0.695
+        ]
+      ],
+      "centroid": [
+        [
+          "airplane",
+          0.911
+        ],
+        [
+          "airplane",
+          0.907
+        ],
+        [
+          "airplane",
+          0.904
+        ]
+      ]
+    },
+    {
+      "word": "neuron",
+      "genre": "brain",
+      "peers": [
+        "mind",
+        "cortex"
+      ],
+      "raw": [
+        [
+          "airplane",
+          0.506
+        ],
+        [
+          "airplane",
+          0.475
+        ],
+        [
+          "airplane",
+          0.469
+        ]
+      ],
+      "auto": [
+        [
+          "brain",
+          0.672
+        ],
+        [
+          "volcano",
+          0.637
+        ],
+        [
+          "brain",
+          0.636
+        ]
+      ],
+      "peer": [
+        [
+          "brain",
+          0.708
+        ],
+        [
+          "brain",
+          0.674
+        ],
+        [
+          "brain",
+          0.647
+        ]
+      ],
+      "genre_name": [
+        [
+          "brain",
+          0.708
+        ],
+        [
+          "brain",
+          0.702
+        ],
+        [
+          "brain",
+          0.701
+        ]
+      ],
+      "centroid": [
+        [
+          "brain",
+          0.973
+        ],
+        [
+          "brain",
+          0.968
+        ],
+        [
+          "brain",
+          0.967
+        ]
+      ]
+    },
+    {
+      "word": "span",
+      "genre": "bridge",
+      "peers": [
+        "overpass"
+      ],
+      "raw": [
+        [
+          "diagram",
+          0.604
+        ],
+        [
+          "diagram",
+          0.603
+        ],
+        [
+          "waveform",
+          0.582
+        ]
+      ],
+      "auto": [
+        [
+          "city",
+          0.735
+        ],
+        [
+          "airplane",
+          0.731
+        ],
+        [
+          "airplane",
+          0.729
+        ]
+      ],
+      "peer": [
+        [
+          "bridge",
+          0.756
+        ],
+        [
+          "city",
+          0.749
+        ],
+        [
+          "bridge",
+          0.742
+        ]
+      ],
+      "genre_name": [
+        [
+          "bridge",
+          0.789
+        ],
+        [
+          "bridge",
+          0.735
+        ],
+        [
+          "bridge",
+          0.731
+        ]
+      ],
+      "centroid": [
+        [
+          "bridge",
+          0.981
+        ],
+        [
+          "bridge",
+          0.98
+        ],
+        [
+          "bridge",
+          0.969
+        ]
+      ]
+    },
+    {
+      "word": "vehicle",
+      "genre": "car",
+      "peers": [
+        "motor",
+        "driving",
+        "auto",
+        "automotive"
+      ],
+      "raw": [
+        [
+          "chip",
+          0.464
+        ],
+        [
+          "snow",
+          0.46
+        ],
+        [
+          "phone_video",
+          0.44
+        ]
+      ],
+      "auto": [
+        [
+          "car",
+          0.869
+        ],
+        [
+          "car",
+          0.869
+        ],
+        [
+          "car",
+          0.865
+        ]
+      ],
+      "peer": [
+        [
+          "car",
+          0.861
+        ],
+        [
+          "car",
+          0.859
+        ],
+        [
+          "car",
+          0.859
+        ]
+      ],
+      "genre_name": [
+        [
+          "phone_video",
+          0.661
+        ],
+        [
+          "car",
+          0.651
+        ],
+        [
+          "car",
+          0.651
+        ]
+      ],
+      "centroid": [
+        [
+          "car",
+          1.0
+        ],
+        [
+          "car",
+          1.0
+        ],
+        [
+          "car",
+          1.0
+        ]
+      ]
+    },
+    {
+      "word": "tabby",
+      "genre": "cat",
+      "peers": [
+        "kitten",
+        "kitty"
+      ],
+      "raw": [
+        [
+          "volcano",
+          0.702
+        ],
+        [
+          "dog",
+          0.688
+        ],
+        [
+          "dog",
+          0.687
+        ]
+      ],
+      "auto": [
+        [
+          "dog",
+          0.84
+        ],
+        [
+          "dog",
+          0.823
+        ],
+        [
+          "cat",
+          0.82
+        ]
+      ],
+      "peer": [
+        [
+          "cat",
+          0.836
+        ],
+        [
+          "cat",
+          0.835
+        ],
+        [
+          "cat",
+          0.835
+        ]
+      ],
+      "genre_name": [
+        [
+          "cat",
+          0.755
+        ],
+        [
+          "cat",
+          0.753
+        ],
+        [
+          "cat",
+          0.753
+        ]
+      ],
+      "centroid": [
+        [
+          "cat",
+          1.0
+        ],
+        [
+          "cat",
+          1.0
+        ],
+        [
+          "cat",
+          0.999
+        ]
+      ]
+    },
+    {
+      "word": "temple",
+      "genre": "cathedral",
+      "peers": [
+        "church"
+      ],
+      "raw": [
+        [
+          "volcano",
+          0.701
+        ],
+        [
+          "dog",
+          0.689
+        ],
+        [
+          "dog",
+          0.684
+        ]
+      ],
+      "auto": [
+        [
+          "cathedral",
+          0.698
+        ],
+        [
+          "cathedral",
+          0.675
+        ],
+        [
+          "cathedral",
+          0.658
+        ]
+      ],
+      "peer": [
+        [
+          "cathedral",
+          0.738
+        ],
+        [
+          "cathedral",
+          0.697
+        ],
+        [
+          "cathedral",
+          0.683
+        ]
+      ],
+      "genre_name": [
+        [
+          "volcano",
+          0.703
+        ],
+        [
+          "dog",
+          0.688
+        ],
+        [
+          "dog",
+          0.686
+        ]
+      ],
+      "centroid": [
+        [
+          "cathedral",
+          0.933
+        ],
+        [
+          "cathedral",
+          0.9
+        ],
+        [
+          "cathedral",
+          0.884
+        ]
+      ]
+    },
+    {
+      "word": "urban",
+      "genre": "city",
+      "peers": [
+        "town",
+        "skyline"
+      ],
+      "raw": [
+        [
+          "bridge",
+          0.684
+        ],
+        [
+          "bridge",
+          0.684
+        ],
+        [
+          "bridge",
+          0.625
+        ]
+      ],
+      "auto": [
+        [
+          "city",
+          0.845
+        ],
+        [
+          "city",
+          0.815
+        ],
+        [
+          "city",
+          0.81
+        ]
+      ],
+      "peer": [
+        [
+          "city",
+          0.807
+        ],
+        [
+          "city",
+          0.767
+        ],
+        [
+          "city",
+          0.765
+        ]
+      ],
+      "genre_name": [
+        [
+          "city",
+          0.744
+        ],
+        [
+          "city",
+          0.738
+        ],
+        [
+          "city",
+          0.721
+        ]
+      ],
+      "centroid": [
+        [
+          "city",
+          0.985
+        ],
+        [
+          "city",
+          0.98
+        ],
+        [
+          "city",
+          0.978
+        ]
+      ]
+    },
+    {
+      "word": "puppy",
+      "genre": "dog",
+      "peers": [
+        "canine",
+        "bark"
+      ],
+      "raw": [
+        [
+          "cat",
+          0.779
+        ],
+        [
+          "ocean",
+          0.759
+        ],
+        [
+          "flower",
+          0.722
+        ]
+      ],
+      "auto": [
+        [
+          "dog",
+          0.889
+        ],
+        [
+          "dog",
+          0.878
+        ],
+        [
+          "dog",
+          0.854
+        ]
+      ],
+      "peer": [
+        [
+          "dog",
+          0.887
+        ],
+        [
+          "dog",
+          0.878
+        ],
+        [
+          "dog",
+          0.864
+        ]
+      ],
+      "genre_name": [
+        [
+          "dog",
+          0.716
+        ],
+        [
+          "dog",
+          0.712
+        ],
+        [
+          "dog",
+          0.712
+        ]
+      ],
+      "centroid": [
+        [
+          "dog",
+          0.993
+        ],
+        [
+          "dog",
+          0.991
+        ],
+        [
+          "dog",
+          0.988
+        ]
+      ]
+    },
+    {
+      "word": "marine",
+      "genre": "fish",
+      "peers": [
+        "aquatic",
+        "fin"
+      ],
+      "raw": [
+        [
+          "ocean",
+          0.743
+        ],
+        [
+          "ocean",
+          0.724
+        ],
+        [
+          "ocean",
+          0.722
+        ]
+      ],
+      "auto": [
+        [
+          "ocean",
+          0.743
+        ],
+        [
+          "ocean",
+          0.724
+        ],
+        [
+          "ocean",
+          0.722
+        ]
+      ],
+      "peer": [
+        [
+          "fish",
+          0.796
+        ],
+        [
+          "ocean",
+          0.777
+        ],
+        [
+          "ocean",
+          0.775
+        ]
+      ],
+      "genre_name": [
+        [
+          "fish",
+          0.755
+        ],
+        [
+          "fish",
+          0.737
+        ],
+        [
+          "fish",
+          0.733
+        ]
+      ],
+      "centroid": [
+        [
+          "fish",
+          0.936
+        ],
+        [
+          "ocean",
+          0.922
+        ],
+        [
+          "fish",
+          0.911
+        ]
+      ]
+    },
+    {
+      "word": "petal",
+      "genre": "flower",
+      "peers": [
+        "bloom",
+        "blossom",
+        "flora",
+        "blooms"
+      ],
+      "raw": [
+        [
+          "volcano",
+          0.712
+        ],
+        [
+          "dog",
+          0.691
+        ],
+        [
+          "dog",
+          0.686
+        ]
+      ],
+      "auto": [
+        [
+          "flower",
+          0.719
+        ],
+        [
+          "mushroom",
+          0.716
+        ],
+        [
+          "flower",
+          0.7
+        ]
+      ],
+      "peer": [
+        [
+          "flower",
+          0.762
+        ],
+        [
+          "mushroom",
+          0.752
+        ],
+        [
+          "flower",
+          0.748
+        ]
+      ],
+      "genre_name": [
+        [
+          "flower",
+          0.714
+        ],
+        [
+          "flower",
+          0.71
+        ],
+        [
+          "flower",
+          0.702
+        ]
+      ],
+      "centroid": [
+        [
+          "flower",
+          0.994
+        ],
+        [
+          "flower",
+          0.991
+        ],
+        [
+          "flower",
+          0.99
+        ]
+      ]
+    },
+    {
+      "word": "recipe",
+      "genre": "food",
+      "peers": [
+        "meal",
+        "dish",
+        "cooking",
+        "dining"
+      ],
+      "raw": [
+        [
+          "waveform",
+          0.527
+        ],
+        [
+          "gradient",
+          0.518
+        ],
+        [
+          "diagram",
+          0.507
+        ]
+      ],
+      "auto": [
+        [
+          "ocean",
+          0.77
+        ],
+        [
+          "ocean",
+          0.756
+        ],
+        [
+          "fish",
+          0.753
+        ]
+      ],
+      "peer": [
+        [
+          "ocean",
+          0.77
+        ],
+        [
+          "mushroom",
+          0.764
+        ],
+        [
+          "fish",
+          0.759
+        ]
+      ],
+      "genre_name": [
+        [
+          "food",
+          0.723
+        ],
+        [
+          "food",
+          0.722
+        ],
+        [
+          "food",
+          0.722
+        ]
+      ],
+      "centroid": [
+        [
+          "food",
+          1.0
+        ],
+        [
+          "food",
+          1.0
+        ],
+        [
+          "food",
+          0.998
+        ]
+      ]
+    },
+    {
+      "word": "bug",
+      "genre": "insect",
+      "peers": [
+        "beetle"
+      ],
+      "raw": [
+        [
+          "airplane",
+          0.487
+        ],
+        [
+          "airplane",
+          0.481
+        ],
+        [
+          "airplane",
+          0.479
+        ]
+      ],
+      "auto": [
+        [
+          "insect",
+          0.791
+        ],
+        [
+          "airplane",
+          0.721
+        ],
+        [
+          "volcano",
+          0.72
+        ]
+      ],
+      "peer": [
+        [
+          "insect",
+          0.782
+        ],
+        [
+          "insect",
+          0.694
+        ],
+        [
+          "insect",
+          0.681
+        ]
+      ],
+      "genre_name": [
+        [
+          "insect",
+          0.759
+        ],
+        [
+          "insect",
+          0.708
+        ],
+        [
+          "insect",
+          0.708
+        ]
+      ],
+      "centroid": [
+        [
+          "insect",
+          0.862
+        ],
+        [
+          "insect",
+          0.831
+        ],
+        [
+          "insect",
+          0.827
+        ]
+      ]
+    },
+    {
+      "word": "satellite",
+      "genre": "moon",
+      "peers": [
+        "lunar",
+        "moonlight"
+      ],
+      "raw": [
+        [
+          "ship",
+          0.512
+        ],
+        [
+          "ship",
+          0.505
+        ],
+        [
+          "ship",
+          0.503
+        ]
+      ],
+      "auto": [
+        [
+          "cathedral",
+          0.713
+        ],
+        [
+          "volcano",
+          0.668
+        ],
+        [
+          "moon",
+          0.648
+        ]
+      ],
+      "peer": [
+        [
+          "cathedral",
+          0.679
+        ],
+        [
+          "moon",
+          0.667
+        ],
+        [
+          "volcano",
+          0.583
+        ]
+      ],
+      "genre_name": [
+        [
+          "moon",
+          0.718
+        ],
+        [
+          "moon",
+          0.709
+        ],
+        [
+          "moon",
+          0.695
+        ]
+      ],
+      "centroid": [
+        [
+          "moon",
+          0.834
+        ],
+        [
+          "moon",
+          0.812
+        ],
+        [
+          "moon",
+          0.796
+        ]
+      ]
+    },
+    {
+      "word": "summit",
+      "genre": "mountain",
+      "peers": [
+        "peak",
+        "hill",
+        "ridge",
+        "mount"
+      ],
+      "raw": [
+        [
+          "fish",
+          0.595
+        ],
+        [
+          "fish",
+          0.587
+        ],
+        [
+          "flower",
+          0.576
+        ]
+      ],
+      "auto": [
+        [
+          "sunset",
+          0.764
+        ],
+        [
+          "airplane",
+          0.758
+        ],
+        [
+          "airplane",
+          0.749
+        ]
+      ],
+      "peer": [
+        [
+          "airplane",
+          0.785
+        ],
+        [
+          "airplane",
+          0.774
+        ],
+        [
+          "sunset",
+          0.773
+        ]
+      ],
+      "genre_name": [
+        [
+          "mountain",
+          0.629
+        ],
+        [
+          "mountain",
+          0.627
+        ],
+        [
+          "mountain",
+          0.622
+        ]
+      ],
+      "centroid": [
+        [
+          "mountain",
+          1.0
+        ],
+        [
+          "mountain",
+          1.0
+        ],
+        [
+          "mountain",
+          0.999
+        ]
+      ]
+    },
+    {
+      "word": "wave",
+      "genre": "ocean",
+      "peers": [
+        "sea",
+        "coast",
+        "marine",
+        "tide"
+      ],
+      "raw": [
+        [
+          "bridge",
+          0.671
+        ],
+        [
+          "bridge",
+          0.658
+        ],
+        [
+          "bridge",
+          0.657
+        ]
+      ],
+      "auto": [
+        [
+          "ocean",
+          0.771
+        ],
+        [
+          "fish",
+          0.751
+        ],
+        [
+          "ocean",
+          0.734
+        ]
+      ],
+      "peer": [
+        [
+          "ocean",
+          0.778
+        ],
+        [
+          "ocean",
+          0.749
+        ],
+        [
+          "ocean",
+          0.745
+        ]
+      ],
+      "genre_name": [
+        [
+          "ocean",
+          0.753
+        ],
+        [
+          "ocean",
+          0.729
+        ],
+        [
+          "ocean",
+          0.724
+        ]
+      ],
+      "centroid": [
+        [
+          "ocean",
+          0.93
+        ],
+        [
+          "ocean",
+          0.926
+        ],
+        [
+          "ocean",
+          0.926
+        ]
+      ]
+    },
+    {
+      "word": "vessel",
+      "genre": "ship",
+      "peers": [
+        "boat",
+        "cruise"
+      ],
+      "raw": [
+        [
+          "bird",
+          0.566
+        ],
+        [
+          "data",
+          0.561
+        ],
+        [
+          "ocean",
+          0.527
+        ]
+      ],
+      "auto": [
+        [
+          "dog",
+          0.677
+        ],
+        [
+          "dog",
+          0.615
+        ],
+        [
+          "dog",
+          0.612
+        ]
+      ],
+      "peer": [
+        [
+          "ship",
+          0.622
+        ],
+        [
+          "ship",
+          0.619
+        ],
+        [
+          "dog",
+          0.607
+        ]
+      ],
+      "genre_name": [
+        [
+          "ship",
+          0.739
+        ],
+        [
+          "ship",
+          0.709
+        ],
+        [
+          "ship",
+          0.707
+        ]
+      ],
+      "centroid": [
+        [
+          "ship",
+          0.995
+        ],
+        [
+          "ship",
+          0.992
+        ],
+        [
+          "ship",
+          0.991
+        ]
+      ]
+    },
+    {
+      "word": "winter",
+      "genre": "snow",
+      "peers": [
+        "snowflake",
+        "frost"
+      ],
+      "raw": [
+        [
+          "waterfall",
+          0.61
+        ],
+        [
+          "waterfall",
+          0.606
+        ],
+        [
+          "waterfall",
+          0.583
+        ]
+      ],
+      "auto": [
+        [
+          "snow",
+          0.755
+        ],
+        [
+          "snow",
+          0.721
+        ],
+        [
+          "cathedral",
+          0.712
+        ]
+      ],
+      "peer": [
+        [
+          "snow",
+          0.753
+        ],
+        [
+          "snow",
+          0.747
+        ],
+        [
+          "snow",
+          0.745
+        ]
+      ],
+      "genre_name": [
+        [
+          "snow",
+          0.72
+        ],
+        [
+          "snow",
+          0.706
+        ],
+        [
+          "snow",
+          0.704
+        ]
+      ],
+      "centroid": [
+        [
+          "snow",
+          0.961
+        ],
+        [
+          "snow",
+          0.954
+        ],
+        [
+          "snow",
+          0.953
+        ]
+      ]
+    },
+    {
+      "word": "twilight",
+      "genre": "sunset",
+      "peers": [
+        "evening"
+      ],
+      "raw": [
+        [
+          "network",
+          0.662
+        ],
+        [
+          "semantic",
+          0.578
+        ],
+        [
+          "network",
+          0.578
+        ]
+      ],
+      "auto": [
+        [
+          "sunset",
+          0.763
+        ],
+        [
+          "sunset",
+          0.738
+        ],
+        [
+          "sunset",
+          0.724
+        ]
+      ],
+      "peer": [
+        [
+          "sunset",
+          0.808
+        ],
+        [
+          "sunset",
+          0.759
+        ],
+        [
+          "sunset",
+          0.75
+        ]
+      ],
+      "genre_name": [
+        [
+          "sunset",
+          0.781
+        ],
+        [
+          "sunset",
+          0.766
+        ],
+        [
+          "sunset",
+          0.753
+        ]
+      ],
+      "centroid": [
+        [
+          "sunset",
+          0.938
+        ],
+        [
+          "sunset",
+          0.935
+        ],
+        [
+          "sunset",
+          0.896
+        ]
+      ]
+    },
+    {
+      "word": "falls",
+      "genre": "waterfall",
+      "peers": [
+        "cascade",
+        "cataract"
+      ],
+      "raw": [
+        [
+          "waterfall",
+          0.556
+        ],
+        [
+          "flower",
+          0.553
+        ],
+        [
+          "flower",
+          0.546
+        ]
+      ],
+      "auto": [
+        [
+          "waterfall",
+          0.812
+        ],
+        [
+          "mushroom",
+          0.773
+        ],
+        [
+          "mushroom",
+          0.772
+        ]
+      ],
+      "peer": [
+        [
+          "waterfall",
+          0.821
+        ],
+        [
+          "mushroom",
+          0.796
+        ],
+        [
+          "mushroom",
+          0.793
+        ]
+      ],
+      "genre_name": [
+        [
+          "waterfall",
+          0.698
+        ],
+        [
+          "waterfall",
+          0.685
+        ],
+        [
+          "waterfall",
+          0.683
+        ]
+      ],
+      "centroid": [
+        [
+          "waterfall",
+          0.942
+        ],
+        [
+          "waterfall",
+          0.929
+        ],
+        [
+          "waterfall",
+          0.926
+        ]
+      ]
+    }
+  ]
+}
