@@ -46,34 +46,10 @@ _COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "pain
                   "insect", "waterfall", "castle", "bridge", "ship", "airplane", "fish", "city", "moon", "volcano", "sunset", "rainbow"]
 GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
-# 同义词/上位词词典：把"理解语义"从题材名硬对齐扩展到同义泛化。
-# 只收公开常识词、且经词表验证存在；剔除跨题材冲突词（marine 同属 ocean/fish、
-# sunrise 与 sunset 语义相反、arch 属 architecture、nest/pest 过泛等）。
-# 宪法 v4.5：纯本机构造的公开常识词，零外部模型、用户数据零外传。
-SYNONYMS = {
-    "cat": ["kitten", "kitty", "tabby"],
-    "dog": ["puppy", "canine"],
-    "flower": ["bloom", "blossom", "petal", "flora"],
-    "mountain": ["peak", "hill", "ridge", "summit"],
-    "bird": ["feather"],
-    "ocean": ["sea", "wave", "coast"],
-    "food": ["meal", "dish", "cooking"],
-    "forest": ["trees"],
-    "car": ["vehicle", "motor", "driving"],
-    "brain": ["mind", "cortex"],
-    "cathedral": ["church", "temple"],
-    "snow": ["snowflake", "winter", "frost"],
-    "insect": ["bug", "beetle"],
-    "waterfall": ["cascade", "falls", "cataract"],
-    "castle": ["fortress"],
-    "bridge": ["viaduct", "overpass"],
-    "ship": ["vessel", "boat", "cruise"],
-    "airplane": ["aircraft", "plane", "aviation", "jet", "flying"],
-    "fish": ["aquatic", "fin"],
-    "city": ["town", "urban", "skyline"],
-    "moon": ["lunar", "satellite", "moonlight"],
-    "sunset": ["dusk", "twilight", "evening"],
-}
+# 同义词/上位词词典：单一数据源在 synonym_lexicon.py（宪法 v4.5 公开常识词本机自举）。
+# 训练正对只用 SYN_TRAIN；SYN_HELD 从未训练，留给诚实迁移评测（创始人指令3）。
+from synonym_lexicon import GENRE_SYNONYMS as SYNONYMS_ALL, SYN_TRAIN, SYN_HELD
+SYNONYMS = SYN_TRAIN  # 训练期正对词典 = train 部分（兼容旧引用名）
 
 
 def _now():
@@ -89,10 +65,33 @@ def _load():
     return vecs, w2i, feats, meta
 
 
+def lemmatize(word, w2i):
+    """形态还原（迁移词策略）：复数/派生变体→词根，借已训练词根的题材映射。
+
+    创始人指令2：词典外迁移词多策略尝试。技术语料的词向量近邻是随机技术词，
+    近邻扩展/软路由均失效；形态还原稳定有效（blooms→bloom、kittens→kitten）。
+    只做公开常识的形态规则，零外部模型。
+    """
+    from synonym_lexicon import MORPH_VARIANTS
+    # 已知形态变体强制还原到词根（即使变体在词表——技术语料里变体向量常与题材不对齐）
+    for root, variants in MORPH_VARIANTS.items():
+        if word in variants and root in w2i:
+            return root
+    if word in w2i:
+        return word  # 其余在词表直接用，不破坏已训练词
+    # 通用复数规则：+s / +es 去尾回退到词表词
+    for cut in (word[:-1], word[:-2], word[:-3]):
+        if cut and cut in w2i:
+            return cut
+    return word
+
+
 def _text_vec(word, vecs, w2i):
-    """题材词→文本向量；复合词取各词向量均值；OOV 用字符回退。"""
+    """题材词→文本向量；复合词取各词向量均值；已知形态变体还原词根，OOV 再字符回退。"""
     parts = [p for p in word.split("_") if p]
-    vs = [vecs[w2i[p]] for p in parts if p in w2i]
+    # 迁移词策略：lemmatize 对已知变体还原词根（含在词表的技术语料变体），其余原样返回
+    parts2 = [lemmatize(p, w2i) for p in parts]
+    vs = [vecs[w2i[p]] for p in parts2 if p in w2i]
     if not vs:
         # 字符级回退
         vs = [vecs[w2i[c]] for c in word if c in w2i]
@@ -189,6 +188,9 @@ def train(epochs=120, lr=0.05):
         "n_genres": len(set(genres)),
         "synonym_classes": n_syn_classes,
         "synonym_pairs_per_epoch": n_syn_classes,
+        "synonym_split": {"train_words": sum(len(v) for v in SYN_TRAIN.values()),
+                          "held_words": sum(len(v) for v in SYN_HELD.values()),
+                          "note": "训练正对只用 SYN_TRAIN；SYN_HELD 从未训练，留作诚实迁移评测"},
         "honesty": ("题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；"
                     "以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。"),
         "demo": demo,

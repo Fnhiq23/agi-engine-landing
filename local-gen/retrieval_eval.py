@@ -196,17 +196,21 @@ def eval_image_search_heldout(vu, vmeta, feats, model=None, ratio=0.7, seed=42):
 def eval_synonym_generalization(cu_text_vec_fn, vecs, w2i, feats, vmeta, amodel):
     """语义泛化评测：题材名 / 训练同义词 / 词典外迁移词 三档以文搜图命中率。
 
-    题材名档检验词→标签对齐；同义词档检验训练期注入的同义泛化；
-    迁移词档检验未训练同义词的泛化（诚实边界，通常较低）。
+    口径修正（v210）：SYN_HELD 从未进词向量共现注入、从未进 crossmodal 对齐正对，
+    是真正的"词典外迁移词"；v209 的 transfer 词（kitten/canine 等）其实在训练词典内，
+    口径不纯。本版迁移档 = SYN_HELD + 形态变体，并给出多策略对比（形态还原有效）。
     """
     import crossmodal_understanding as cu
+    from synonym_lexicon import SYN_TRAIN, SYN_HELD, MORPH_VARIANTS, GENRE_SYNONYMS
     n = len(vmeta["paths"])
     genres = vmeta["meta"]["genres"][:n]
     with torch.no_grad():
         vproj = F.normalize(amodel.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
 
-    def probe(word, target):
-        tv = cu_text_vec_fn(word, vecs, w2i)
+    def probe(word, target, norm_fn=None):
+        # 统一走正式接口 cu._text_vec（含形态还原），与 search() 口径一致；
+        # norm_fn 用于策略对比时覆盖（如强制还原的 lemmatize 变体）。
+        tv = cu._text_vec(word, vecs, w2i) if norm_fn is None else norm_fn(word)
         if np.linalg.norm(tv) < 1e-6:
             return 0, 0
         with torch.no_grad():
@@ -218,21 +222,45 @@ def eval_synonym_generalization(cu_text_vec_fn, vecs, w2i, feats, vmeta, amodel)
     base = {g: g.replace("_", " ") for g in ["cat", "dog", "flower", "ocean", "car", "bird", "moon", "sunset"]}
     b1 = sum(probe(w, g)[0] for w, g in base.items())
     b3 = sum(probe(w, g)[1] for w, g in base.items())
-    # 档2：词典内同义词（训练期注入）
-    in_words = [(w, g) for g, ws in cu.SYNONYMS.items() for w in ws if w in w2i]
+    # 档2：训练同义词（SYN_TRAIN，进过对齐正对）
+    in_words = [(w, g) for g, ws in SYN_TRAIN.items() for w in ws if w in w2i]
     s1 = sum(probe(w, g)[0] for w, g in in_words)
     s3 = sum(probe(w, g)[1] for w, g in in_words)
-    # 档3：词典外迁移词（未训练，诚实边界）
-    transfer = {"kitten": "cat", "canine": "dog", "blossom": "flower", "petal": "flower",
-                "lunar": "moon", "blooms": "flower", "feline": "cat", "automobile": "car"}
-    tr_words = [(w, g) for w, g in transfer.items() if w in w2i]
-    t1 = sum(probe(w, g)[0] for w, g in tr_words)
-    t3 = sum(probe(w, g)[1] for w, g in tr_words)
+    # 档3：词典外迁移词（SYN_HELD，从未训练，诚实边界）
+    transfer = [(w, g) for g, ws in SYN_HELD.items() for w in ws if w in w2i]
+    t1 = sum(probe(w, g)[0] for w, g in transfer)
+    t3 = sum(probe(w, g)[1] for w, g in transfer)
+
+    # 多策略对比：形态变体词（词根在 train，变体未见）直查 vs 形态还原
+    root2genre = {}
+    for g, ws in GENRE_SYNONYMS.items():
+        for w in ws:
+            root2genre[w] = g
+    morph = [(v, root2genre[root]) for root, vs in MORPH_VARIANTS.items()
+             for v in vs if root in root2genre]
+    morph_all = transfer + morph
+    def raw_vec(word):
+        # 裸查询：跳过形态还原，直接词表/字符回退（对照基线）
+        return cu_text_vec_fn(word, vecs, w2i)
+    def lemma_vec(word):
+        # 形态还原：变体→词根后取词向量（正式接口策略）
+        return cu_text_vec_fn(cu.lemmatize(word, w2i), vecs, w2i)
+    d1 = sum(probe(w, g, norm_fn=raw_vec)[0] for w, g in morph_all)       # 裸查询基线
+    d3 = sum(probe(w, g, norm_fn=raw_vec)[1] for w, g in morph_all)
+    l1 = sum(probe(w, g, norm_fn=lemma_vec)[0] for w, g in morph_all)     # 形态还原
+    l3 = sum(probe(w, g, norm_fn=lemma_vec)[1] for w, g in morph_all)
+    strategies = {
+        "direct": {"n": len(morph_all), "recall@1": round(d1/len(morph_all), 4), "recall@3": round(d3/len(morph_all), 4)},
+        "lemmatize": {"n": len(morph_all), "recall@1": round(l1/len(morph_all), 4), "recall@3": round(l3/len(morph_all), 4)},
+    }
     return {
         "genre_name": {"n": len(base), "recall@1": round(b1/len(base), 4), "recall@3": round(b3/len(base), 4)},
         "synonym_trained": {"n": len(in_words), "recall@1": round(s1/len(in_words), 4), "recall@3": round(s3/len(in_words), 4)},
-        "synonym_transfer": {"n": len(tr_words), "recall@1": round(t1/len(tr_words), 4), "recall@3": round(t3/len(tr_words), 4)},
-        "method": "三档以文搜图：题材名对齐 / 训练同义泛化 / 词典外迁移（诚实边界）",
+        "synonym_transfer": {"n": len(transfer), "recall@1": round(t1/len(transfer), 4), "recall@3": round(t3/len(transfer), 4)},
+        "transfer_strategies": strategies,
+        "transfer_best": max(strategies.items(), key=lambda kv: kv[1]["recall@1"])[0],
+        "method": "三档以文搜图：题材名对齐 / 训练同义泛化 / SYN_HELD词典外迁移（诚实边界）；"
+                  "迁移档含直查vs形态还原多策略对比",
     }
 
 
@@ -291,6 +319,9 @@ def main():
     print(f"  题材名 r@1={syn['genre_name']['recall@1']} "
           f"训练同义词 r@1={syn['synonym_trained']['recall@1']} "
           f"迁移词 r@1={syn['synonym_transfer']['recall@1']}")
+    print(f"  迁移策略对比: " + ", ".join(
+        f"{k}={v['recall@1']}/{v['recall@3']}" for k, v in syn['transfer_strategies'].items())
+        + f" (最优={syn['transfer_best']})")
     print("[评测] 题材识别...")
     cls = eval_classify(vu, feats, vmeta)
     print(f"  top1={cls['top1_accuracy']} ({cls['n_images']} 张 / {cls['n_classes']} 类)")

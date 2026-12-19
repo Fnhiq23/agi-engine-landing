@@ -1,520 +1,525 @@
 {
-  "at": "2026-12-20T00:39:54+08:00",
+  "at": "2026-12-20T00:48:29+08:00",
   "epochs": 160,
   "params": 12416,
   "n_images": 1443,
   "shared_dim": 64,
   "loss_curve": [
-    5.7777,
-    5.7777,
-    1.8335,
-    1.5688,
-    1.3939,
-    1.7106,
-    1.1935,
-    1.3987,
-    1.5479
+    5.3691,
+    5.3691,
+    1.6735,
+    1.442,
+    0.9559,
+    1.1365,
+    1.0861,
+    1.1247,
+    0.8963
   ],
-  "final_loss": 1.2619,
+  "final_loss": 0.9699,
   "elapsed_sec": 1.5,
   "device": "cpu",
   "cuda": false,
   "corpus_source": "Commons 公开图片人工题材标签 + 本机图片题材标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
   "method": "线性投影共享空间 + InfoNCE 对比对齐 + 同义词正样本泛化（torch CPU，零预训练/零外部模型）",
   "n_genres": 49,
-  "synonym_classes": 22,
-  "synonym_pairs_per_epoch": 22,
+  "synonym_classes": 21,
+  "synonym_pairs_per_epoch": 21,
+  "synonym_split": {
+    "train_words": 48,
+    "held_words": 20,
+    "note": "训练正对只用 SYN_TRAIN；SYN_HELD 从未训练，留作诚实迁移评测"
+  },
   "honesty": "题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。",
   "demo": {
     "text_to_image": {
       "cat": [
         {
-          "img": "cat_0027.jpg",
-          "sim": 0.601
+          "img": "cat_0025.jpg",
+          "sim": 0.755
         },
         {
-          "img": "cat_0020.jpg",
-          "sim": 0.601
+          "img": "cat_0012.jpg",
+          "sim": 0.753
         },
         {
-          "img": "cat_0038.jpg",
-          "sim": 0.6
+          "img": "cat_0007.jpg",
+          "sim": 0.753
         }
       ],
       "dog": [
         {
-          "img": "dog_0037.jpg",
-          "sim": 0.67
+          "img": "dog_0011.jpg",
+          "sim": 0.716
         },
         {
-          "img": "dog_0022.jpg",
-          "sim": 0.666
+          "img": "dog_0028.jpg",
+          "sim": 0.712
         },
         {
           "img": "dog_0012.jpg",
-          "sim": 0.656
+          "sim": 0.712
         }
       ],
       "flower": [
         {
+          "img": "flower_0018.jpg",
+          "sim": 0.714
+        },
+        {
           "img": "flower_0029.jpg",
-          "sim": 0.609
+          "sim": 0.71
         },
         {
           "img": "flower_0040.jpg",
-          "sim": 0.608
-        },
-        {
-          "img": "flower_0008.jpg",
-          "sim": 0.608
+          "sim": 0.702
         }
       ],
       "mountain": [
         {
-          "img": "mountain_0037.jpg",
-          "sim": 0.606
+          "img": "mountain_0040.jpg",
+          "sim": 0.689
         },
         {
-          "img": "mountain_0027.jpg",
-          "sim": 0.602
+          "img": "mountain_0029.jpg",
+          "sim": 0.679
         },
         {
-          "img": "mountain_0032.jpg",
-          "sim": 0.599
+          "img": "mountain_0013.jpg",
+          "sim": 0.677
         }
       ],
       "bird": [
         {
-          "img": "bird_0022.jpg",
-          "sim": 0.71
-        },
-        {
-          "img": "bird_0003.jpg",
-          "sim": 0.707
+          "img": "bird_0017.jpg",
+          "sim": 0.808
         },
         {
           "img": "bird_0019.jpg",
-          "sim": 0.672
+          "sim": 0.807
+        },
+        {
+          "img": "bird_0006.jpg",
+          "sim": 0.777
         }
       ],
       "ocean": [
         {
-          "img": "ocean_0014.jpg",
-          "sim": 0.774
+          "img": "ocean_0026.jpg",
+          "sim": 0.753
         },
         {
           "img": "ocean_0019.jpg",
-          "sim": 0.759
+          "sim": 0.729
         },
         {
-          "img": "ocean_0034.jpg",
-          "sim": 0.749
+          "img": "ocean_0014.jpg",
+          "sim": 0.724
         }
       ],
       "food": [
         {
           "img": "food_0018.jpg",
-          "sim": 0.617
-        },
-        {
-          "img": "food_0024.jpg",
-          "sim": 0.616
+          "sim": 0.723
         },
         {
           "img": "food_0040.jpg",
-          "sim": 0.613
+          "sim": 0.722
+        },
+        {
+          "img": "food_0024.jpg",
+          "sim": 0.722
         }
       ],
       "forest": [
         {
           "img": "forest_0003.jpg",
-          "sim": 0.695
+          "sim": 0.753
+        },
+        {
+          "img": "forest_0011.jpg",
+          "sim": 0.747
         },
         {
           "img": "forest_0009.jpg",
-          "sim": 0.691
-        },
-        {
-          "img": "forest_0037.jpg",
-          "sim": 0.685
+          "sim": 0.747
         }
       ],
       "car": [
         {
-          "img": "car_0015.jpg",
-          "sim": 0.623
+          "img": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+          "sim": 0.661
         },
         {
-          "img": "car_0031.jpg",
-          "sim": 0.622
+          "img": "car_0028.jpg",
+          "sim": 0.651
         },
         {
-          "img": "car_0020.jpg",
-          "sim": 0.622
+          "img": "car_0018.jpg",
+          "sim": 0.651
         }
       ],
       "astronomy": [
         {
-          "img": "astronomy_0029.jpg",
-          "sim": 0.796
-        },
-        {
           "img": "astronomy_0031.jpg",
-          "sim": 0.789
+          "sim": 0.87
         },
         {
           "img": "astronomy_0030.jpg",
-          "sim": 0.786
+          "sim": 0.866
+        },
+        {
+          "img": "astronomy_0027.jpg",
+          "sim": 0.862
         }
       ],
       "painting": [
         {
-          "img": "painting_0018.jpg",
-          "sim": 0.732
+          "img": "painting_0007.jpg",
+          "sim": 0.7
         },
         {
           "img": "painting_0008.jpg",
-          "sim": 0.726
+          "sim": 0.699
         },
         {
-          "img": "painting_0029.jpg",
-          "sim": 0.726
+          "img": "painting_0021.jpg",
+          "sim": 0.696
         }
       ],
       "brain": [
         {
           "img": "brain_0003.jpg",
-          "sim": 0.711
+          "sim": 0.708
         },
         {
-          "img": "brain_0018.jpg",
-          "sim": 0.704
+          "img": "brain_0005.jpg",
+          "sim": 0.702
         },
         {
-          "img": "brain_0010.jpg",
-          "sim": 0.695
+          "img": "brain_0017.jpg",
+          "sim": 0.701
         }
       ],
       "network": [
         {
-          "img": "network_0023.jpg",
-          "sim": 0.802
+          "img": "network_0014.jpg",
+          "sim": 0.764
+        },
+        {
+          "img": "network_0006.jpg",
+          "sim": 0.753
         },
         {
           "img": "network_0020.jpg",
-          "sim": 0.779
-        },
-        {
-          "img": "network_0003.jpg",
-          "sim": 0.777
+          "sim": 0.742
         }
       ],
       "snow": [
         {
-          "img": "snow_0015.jpg",
-          "sim": 0.75
+          "img": "snow_0016.jpg",
+          "sim": 0.72
         },
         {
-          "img": "snow_0007.jpg",
-          "sim": 0.676
+          "img": "snow_0013.jpg",
+          "sim": 0.706
         },
         {
-          "img": "snow_0020.jpg",
-          "sim": 0.674
+          "img": "snow_0003.jpg",
+          "sim": 0.704
         }
       ],
       "fractal": [
         {
           "img": "fractal_0021.jpg",
-          "sim": 0.821
+          "sim": 0.715
         },
         {
-          "img": "fractal_0022.jpg",
-          "sim": 0.769
+          "img": "fractal_0004.jpg",
+          "sim": 0.697
         },
         {
-          "img": "fractal_0002.jpg",
-          "sim": 0.741
+          "img": "fractal_0024.jpg",
+          "sim": 0.688
         }
       ],
       "data": [
         {
-          "img": "data_0021.jpg",
-          "sim": 0.728
+          "img": "data_0003.jpg",
+          "sim": 0.836
         },
         {
-          "img": "data_0016.jpg",
-          "sim": 0.718
+          "img": "data_0008.jpg",
+          "sim": 0.804
         },
         {
-          "img": "data_0007.jpg",
-          "sim": 0.715
+          "img": "data_0019.jpg",
+          "sim": 0.781
         }
       ],
       "chart": [
         {
           "img": "chart_0010.jpg",
-          "sim": 0.793
-        },
-        {
-          "img": "chart_0021.jpg",
-          "sim": 0.781
+          "sim": 0.763
         },
         {
           "img": "chart_0003.jpg",
-          "sim": 0.764
+          "sim": 0.755
+        },
+        {
+          "img": "chart_0008.jpg",
+          "sim": 0.75
         }
       ],
       "graph": [
         {
-          "img": "graph_0022.jpg",
-          "sim": 0.736
-        },
-        {
           "img": "graph_0013.jpg",
-          "sim": 0.736
+          "sim": 0.804
         },
         {
           "img": "graph_0021.jpg",
-          "sim": 0.736
+          "sim": 0.802
+        },
+        {
+          "img": "graph_0004.jpg",
+          "sim": 0.801
         }
       ],
       "diagram": [
         {
           "img": "diagram_0046.jpg",
-          "sim": 0.855
+          "sim": 0.872
         },
         {
-          "img": "diagram_0037.jpg",
-          "sim": 0.85
+          "img": "diagram_0002.jpg",
+          "sim": 0.852
         },
         {
-          "img": "diagram_0032.jpg",
-          "sim": 0.85
+          "img": "diagram_0006.jpg",
+          "sim": 0.849
         }
       ],
       "circuit": [
         {
+          "img": "circuit_0013.jpg",
+          "sim": 0.787
+        },
+        {
+          "img": "circuit_0004.jpg",
+          "sim": 0.777
+        },
+        {
           "img": "circuit_0017.jpg",
-          "sim": 0.843
-        },
-        {
-          "img": "circuit_0011.jpg",
-          "sim": 0.795
-        },
-        {
-          "img": "circuit_0020.jpg",
-          "sim": 0.784
+          "sim": 0.769
         }
       ],
       "microscope": [
         {
           "img": "microscope_0005.jpg",
-          "sim": 0.842
-        },
-        {
-          "img": "microscope_0017.jpg",
-          "sim": 0.813
+          "sim": 0.853
         },
         {
           "img": "microscope_0018.jpg",
-          "sim": 0.783
+          "sim": 0.825
+        },
+        {
+          "img": "microscope_0002.jpg",
+          "sim": 0.793
         }
       ],
       "lab": [
         {
           "img": "lab_0023.jpg",
-          "sim": 0.819
+          "sim": 0.721
         },
         {
           "img": "lab_0016.jpg",
-          "sim": 0.804
+          "sim": 0.701
         },
         {
-          "img": "lab_0004.jpg",
-          "sim": 0.803
+          "img": "lab_0012.jpg",
+          "sim": 0.694
         }
       ],
       "computer": [
         {
-          "img": "computer_0017.jpg",
-          "sim": 0.816
-        },
-        {
-          "img": "computer_0004.jpg",
-          "sim": 0.814
-        },
-        {
           "img": "computer_0015.jpg",
-          "sim": 0.809
+          "sim": 0.786
+        },
+        {
+          "img": "computer_0010.jpg",
+          "sim": 0.784
+        },
+        {
+          "img": "computer_0017.jpg",
+          "sim": 0.761
         }
       ],
       "chip": [
         {
           "img": "chip_0003.jpg",
-          "sim": 0.896
+          "sim": 0.898
         },
         {
-          "img": "chip_0018.jpg",
-          "sim": 0.869
+          "img": "chip_0013.jpg",
+          "sim": 0.846
         },
         {
           "img": "chip_0022.jpg",
-          "sim": 0.848
+          "sim": 0.821
         }
       ],
       "book": [
         {
-          "img": "book_0015.jpg",
-          "sim": 0.773
+          "img": "book_0005.jpg",
+          "sim": 0.79
         },
         {
-          "img": "book_0022.jpg",
-          "sim": 0.766
+          "img": "book_0007.jpg",
+          "sim": 0.739
         },
         {
-          "img": "book_0019.jpg",
-          "sim": 0.765
+          "img": "book_0004.jpg",
+          "sim": 0.737
         }
       ],
       "insect": [
         {
-          "img": "insect_0013.jpg",
-          "sim": 0.764
-        },
-        {
           "img": "insect_0016.jpg",
-          "sim": 0.724
+          "sim": 0.759
         },
         {
-          "img": "insect_0003.jpg",
-          "sim": 0.721
+          "img": "insect_0013.jpg",
+          "sim": 0.708
+        },
+        {
+          "img": "insect_0006.jpg",
+          "sim": 0.708
         }
       ],
       "waterfall": [
         {
-          "img": "waterfall_0006.jpg",
-          "sim": 0.707
+          "img": "waterfall_0013.jpg",
+          "sim": 0.698
+        },
+        {
+          "img": "waterfall_0012.jpg",
+          "sim": 0.685
         },
         {
           "img": "waterfall_0011.jpg",
-          "sim": 0.704
-        },
-        {
-          "img": "waterfall_0014.jpg",
-          "sim": 0.698
+          "sim": 0.683
         }
       ],
       "castle": [
         {
           "img": "castle_0004.jpg",
-          "sim": 0.699
+          "sim": 0.653
         },
         {
           "img": "castle_0001.jpg",
-          "sim": 0.678
+          "sim": 0.646
         },
         {
-          "img": "castle_0003.jpg",
-          "sim": 0.656
+          "img": "castle_0007.jpg",
+          "sim": 0.64
         }
       ],
       "bridge": [
         {
           "img": "bridge_0008.jpg",
-          "sim": 0.676
-        },
-        {
-          "img": "bridge_0019.jpg",
-          "sim": 0.656
+          "sim": 0.789
         },
         {
           "img": "bridge_0006.jpg",
-          "sim": 0.649
+          "sim": 0.735
+        },
+        {
+          "img": "bridge_0009.jpg",
+          "sim": 0.731
         }
       ],
       "ship": [
         {
           "img": "ship_0002.jpg",
-          "sim": 0.65
+          "sim": 0.739
         },
         {
-          "img": "ship_0020.jpg",
-          "sim": 0.637
+          "img": "ship_0017.jpg",
+          "sim": 0.709
         },
         {
-          "img": "ship_0011.jpg",
-          "sim": 0.636
+          "img": "ship_0013.jpg",
+          "sim": 0.707
         }
       ],
       "airplane": [
         {
           "img": "airplane_0002.jpg",
-          "sim": 0.793
-        },
-        {
-          "img": "airplane_0006.jpg",
-          "sim": 0.738
+          "sim": 0.769
         },
         {
           "img": "airplane_0008.jpg",
-          "sim": 0.73
+          "sim": 0.722
+        },
+        {
+          "img": "airplane_0010.jpg",
+          "sim": 0.695
         }
       ],
       "fish": [
         {
-          "img": "fish_0009.jpg",
-          "sim": 0.685
-        },
-        {
           "img": "fish_0017.jpg",
-          "sim": 0.67
+          "sim": 0.755
         },
         {
-          "img": "fish_0012.jpg",
-          "sim": 0.647
+          "img": "fish_0011.jpg",
+          "sim": 0.737
+        },
+        {
+          "img": "fish_0018.jpg",
+          "sim": 0.733
         }
       ],
       "city": [
         {
-          "img": "city_0008.jpg",
-          "sim": 0.725
-        },
-        {
           "img": "city_0011.jpg",
-          "sim": 0.67
+          "sim": 0.744
         },
         {
           "img": "city_0010.jpg",
-          "sim": 0.663
+          "sim": 0.738
+        },
+        {
+          "img": "city_0006.jpg",
+          "sim": 0.721
         }
       ],
       "moon": [
         {
-          "img": "moon_0007.jpg",
-          "sim": 0.656
-        },
-        {
           "img": "moon_0013.jpg",
-          "sim": 0.654
+          "sim": 0.718
         },
         {
-          "img": "moon_0012.jpg",
-          "sim": 0.653
+          "img": "moon_0004.jpg",
+          "sim": 0.709
+        },
+        {
+          "img": "moon_0001.jpg",
+          "sim": 0.695
         }
       ],
       "sunset": [
         {
-          "img": "sunset_0019.jpg",
-          "sim": 0.673
-        },
-        {
-          "img": "sunset_0018.jpg",
-          "sim": 0.656
+          "img": "sunset_0008.jpg",
+          "sim": 0.781
         },
         {
           "img": "sunset_0020.jpg",
-          "sim": 0.645
+          "sim": 0.766
+        },
+        {
+          "img": "sunset_0018.jpg",
+          "sim": 0.753
         }
       ]
     },

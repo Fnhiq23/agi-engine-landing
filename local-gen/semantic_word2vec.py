@@ -121,7 +121,46 @@ class SkipGramNN(nn.Module):
         return pos_logit, neg_logit
 
 
-def train(preset="medium", epochs=None, lr=None):
+def _inject_synonym_pairs(pairs, w2i, repeats=120):
+    """把同义词↔题材名共现对注入 skip-gram 正样本（宪法：公开常识词本机自举）。
+
+    根因：GitHub 技术 description 里自然同义词几乎不共现（kitten~cat=-0.023），
+    线性投影保序会把同义词投向随机题材。这里用 SYN_TRAIN 的同义词与题材名
+    构造受控强度的共现对，让词向量层真正编码同义关系。SYN_HELD 完全不注入，
+    保证迁移评测诚实。注入比例受控（约 3%~5%），不破坏原语料的通用语义分布。
+    """
+    from synonym_lexicon import SYN_TRAIN
+    extra = []
+    for g, words in SYN_TRAIN.items():
+        ids = []
+        if g in w2i:
+            ids.append(w2i[g])          # 题材名锚点：同义词绑定到题材名向量
+        ids += [w2i[w] for w in words if w in w2i]
+        for a in ids:
+            for b in ids:
+                if a != b:
+                    extra.extend([(a, b)] * repeats)
+    if not extra:
+        return pairs, 0
+    merged = np.concatenate([pairs, np.asarray(extra, dtype=np.int64)], axis=0)
+    return merged, len(extra)
+
+
+def _syn_check(vecs, w2i):
+    """训练后关键同义/题材相似度自检（验证同义关系是否真的建立）。"""
+    from synonym_lexicon import SYN_TRAIN
+    n = vecs / (np.linalg.norm(vecs, axis=1, keepdims=True) + 1e-9)
+    def cos(a, b):
+        if a not in w2i or b not in w2i: return None
+        return round(float(n[w2i[a]] @ n[w2i[b]]), 3)
+    out = {}
+    for g, words in SYN_TRAIN.items():
+        if g in w2i:
+            out[g] = {w: cos(g, w) for w in words if w in w2i}
+    return out
+
+
+def train(preset="medium", epochs=None, lr=None, syn_boost=False, syn_repeats=120):
     cfg = PRESETS[preset].copy()
     if epochs: cfg["epochs"] = epochs
     if lr: cfg["lr"] = lr
@@ -141,6 +180,10 @@ def train(preset="medium", epochs=None, lr=None):
     pairs, _ = _build_pairs(token_ids, cfg["window"], cfg["max_pairs"], cfg["min_count"])
     print(f"[样本] skip-gram 正样本对 {len(pairs)}")
     pairs = np.asarray(pairs, dtype=np.int64)
+    n_syn_injected = 0
+    if syn_boost:
+        pairs, n_syn_injected = _inject_synonym_pairs(pairs, w2i, repeats=syn_repeats)
+        print(f"[样本] 注入同义共现对 {n_syn_injected}（SYN_TRAIN，SYN_HELD 未注入）-> 合计 {len(pairs)}")
 
     K = 1  # 每个 center 1 个正样本（pairs 已展开到 (c,ctx) 粒度）
     N = cfg["neg"]
@@ -177,8 +220,15 @@ def train(preset="medium", epochs=None, lr=None):
 
     # 实测语义理解：近邻 + 类比
     demo = _demo_from_vecs(vecs, w2i)
+    syn_check = _syn_check(vecs, w2i) if syn_boost else None
+    if syn_check:
+        print("[自检] 同义词↔题材名相似度（注入后）:")
+        for g, d in syn_check.items():
+            print(f"   {g:10s}: " + ", ".join(f"{w}={s}" for w, s in list(d.items())[:3]))
     report = {
         "at": _now(), "preset": preset, "cfg": cfg,
+        "syn_boost": syn_boost, "syn_repeats": syn_repeats if syn_boost else 0,
+        "syn_pairs_injected": n_syn_injected, "syn_check": syn_check,
         "corpus_docs": len(docs), "corpus_tokens": len(toks),
         "vocab_size": len(vocab), "pairs": int(len(pairs)),
         "loss_curve": losses, "final_loss": losses[-1] if losses else None,
@@ -268,13 +318,15 @@ def main():
     ap.add_argument("--preset", default="medium", choices=list(PRESETS))
     ap.add_argument("--epochs", type=int)
     ap.add_argument("--lr", type=float)
+    ap.add_argument("--syn-boost", action="store_true", help="注入 SYN_TRAIN 同义共现对重训同义词向量")
+    ap.add_argument("--syn-repeats", type=int, default=120)
     a = ap.parse_args()
     if a.train:
-        train(a.preset, a.epochs, a.lr)
+        train(a.preset, a.epochs, a.lr, a.syn_boost, a.syn_repeats)
     elif a.demo:
         demo()
     else:
-        train(a.preset, a.epochs, a.lr)
+        train(a.preset, a.epochs, a.lr, a.syn_boost, a.syn_repeats)
 
 
 if __name__ == "__main__":

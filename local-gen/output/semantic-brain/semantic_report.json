@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T22:52:33+08:00",
+  "at": "2026-12-20T00:48:21+08:00",
   "preset": "final",
   "cfg": {
     "dim": 128,
@@ -10,21 +10,113 @@
     "epochs": 7,
     "lr": 0.012
   },
+  "syn_boost": true,
+  "syn_repeats": 120,
+  "syn_pairs_injected": 22080,
+  "syn_check": {
+    "airplane": {
+      "aircraft": 0.697,
+      "airline": 0.859,
+      "aviation": 0.736,
+      "flying": 0.712
+    },
+    "brain": {
+      "cortex": 0.508,
+      "mind": 0.388
+    },
+    "bridge": {
+      "overpass": 0.335
+    },
+    "car": {
+      "auto": 0.254,
+      "automotive": 0.433,
+      "driving": 0.413,
+      "motor": 0.422
+    },
+    "castle": {
+      "fortress": 0.524
+    },
+    "cat": {
+      "kitten": 0.693,
+      "kitty": 0.507
+    },
+    "city": {
+      "skyline": 0.529,
+      "town": 0.621
+    },
+    "dog": {
+      "bark": 0.539,
+      "canine": 0.599
+    },
+    "fish": {
+      "aquatic": 0.642,
+      "fin": 0.665
+    },
+    "flower": {
+      "bloom": 0.628,
+      "blooms": 0.783,
+      "blossom": 0.77,
+      "flora": 0.805
+    },
+    "food": {
+      "cooking": 0.659,
+      "dining": 0.575,
+      "dish": 0.614,
+      "meal": 0.576
+    },
+    "forest": {
+      "trees": 0.166
+    },
+    "insect": {
+      "beetle": 0.637
+    },
+    "moon": {
+      "lunar": 0.759,
+      "moonlight": 0.741
+    },
+    "mountain": {
+      "hill": 0.73,
+      "mount": 0.719,
+      "peak": 0.757,
+      "ridge": 0.852
+    },
+    "ocean": {
+      "coast": 0.702,
+      "marine": 0.665,
+      "sea": 0.609,
+      "tide": 0.731
+    },
+    "ship": {
+      "boat": 0.449,
+      "cruise": 0.504
+    },
+    "snow": {
+      "frost": 0.672,
+      "snowflake": 0.598
+    },
+    "sunset": {
+      "evening": 0.469
+    },
+    "waterfall": {
+      "cascade": 0.509,
+      "cataract": 0.565
+    }
+  },
   "corpus_docs": 159173,
   "corpus_tokens": 2209045,
   "vocab_size": 29785,
-  "pairs": 1000000,
+  "pairs": 1022080,
   "loss_curve": [
-    1.9228,
-    1.2567,
-    0.9472,
-    0.8395,
-    0.7869,
-    0.7569,
-    0.7402
+    1.8907,
+    1.2332,
+    0.9321,
+    0.8236,
+    0.7781,
+    0.75,
+    0.7326
   ],
-  "final_loss": 0.7402,
-  "elapsed_sec": 79.8,
+  "final_loss": 0.7326,
+  "elapsed_sec": 94.8,
   "params": 7624960,
   "device": "cpu",
   "cuda": false,
@@ -35,377 +127,377 @@
     "neighbors": {
       "neural": [
         [
-          "npus",
-          0.532
-        ],
-        [
-          "network",
-          0.486
-        ],
-        [
-          "multiview",
-          0.482
-        ],
-        [
           "convolutional",
-          0.467
+          0.466
         ],
         [
-          "ademamix",
-          0.456
+          "pretext",
+          0.458
         ],
         [
-          "neurips2024",
-          0.454
-        ],
-        [
-          "ois",
+          "skeleton-based",
           0.451
         ],
         [
-          "cdn.",
-          0.447
+          "pgn",
+          0.438
+        ],
+        [
+          "phantoms",
+          0.432
+        ],
+        [
+          "network",
+          0.43
+        ],
+        [
+          "stable-diffusion.cpp",
+          0.424
+        ],
+        [
+          "neuro-symbolic",
+          0.42
         ]
       ],
       "network": [
         [
           "neural",
-          0.486
+          0.43
         ],
         [
-          "compensation",
-          0.431
+          "event-driven",
+          0.429
         ],
         [
-          "steerable",
+          "coregold.",
+          0.428
+        ],
+        [
+          "independently.",
+          0.428
+        ],
+        [
+          "multi-person",
+          0.425
+        ],
+        [
+          "localisation",
+          0.425
+        ],
+        [
+          "low-",
           0.424
         ],
         [
-          "webcam.",
-          0.421
-        ],
-        [
-          "wonderful",
-          0.416
-        ],
-        [
-          "cnn",
-          0.412
-        ],
-        [
-          "soundtracks",
-          0.411
-        ],
-        [
-          "digits.",
-          0.403
+          "recurrent",
+          0.407
         ]
       ],
       "image": [
         [
-          "mnn",
-          0.476
+          "perspective",
+          0.503
         ],
         [
-          "acceptable",
-          0.418
+          "annotate.",
+          0.492
         ],
         [
-          "seedream",
-          0.409
+          "modeled",
+          0.469
         ],
         [
-          "scikit-image",
-          0.408
+          "dual-branch",
+          0.442
         ],
         [
-          "fully-convolutional",
-          0.408
+          "labeling.",
+          0.433
         ],
         [
-          "two-level",
-          0.407
+          "polyline",
+          0.427
         ],
         [
-          "batch",
-          0.403
+          "compressed",
+          0.426
         ],
         [
-          "cutter",
-          0.393
+          "singan",
+          0.423
         ]
       ],
       "learning": [
         [
-          "necessary",
-          0.5
+          "termux",
+          0.474
         ],
         [
-          "deep",
-          0.477
+          "matcher",
+          0.472
         ],
         [
-          "certificate",
-          0.465
+          "fcos",
+          0.47
         ],
         [
-          "iclr2023",
-          0.459
+          "appear.",
+          0.468
         ],
         [
-          "impossible",
-          0.44
+          "regularizing",
+          0.462
         ],
         [
-          "revisions",
-          0.437
+          "approach.",
+          0.457
         ],
         [
-          "sharp.",
-          0.436
+          "shoe",
+          0.445
         ],
         [
-          "silverstripe",
-          0.435
+          "post-hoc",
+          0.445
         ]
       ],
       "data": [
         [
-          "recursion",
-          0.411
+          "multi-tier",
+          0.439
         ],
         [
-          "hadith",
-          0.393
+          "resize.",
+          0.423
         ],
         [
-          "potentially",
-          0.383
+          "simulators.",
+          0.422
         ],
         [
-          "map",
-          0.377
+          "employed",
+          0.421
         ],
         [
-          "files.",
-          0.377
+          "forecasting",
+          0.42
         ],
         [
-          "quran",
-          0.371
+          "databases",
+          0.418
         ],
         [
-          "openapi.",
-          0.369
+          "brotli",
+          0.416
         ],
         [
-          "matcher",
-          0.366
+          "remotely",
+          0.413
         ]
       ],
       "game": [
         [
-          "unity",
-          0.442
-        ],
-        [
-          "image-to-3d",
-          0.441
-        ],
-        [
-          "kualitas",
-          0.408
-        ],
-        [
           "jam",
-          0.402
+          0.499
         ],
         [
-          "rtf",
-          0.397
+          "aesthetically",
+          0.465
         ],
         [
-          "inconsistency",
-          0.396
+          "il2cpp",
+          0.461
         ],
         [
-          "mahjong",
-          0.393
+          "dodge",
+          0.429
         ],
         [
-          "palettes",
-          0.389
+          "community-developed",
+          0.428
+        ],
+        [
+          "replica",
+          0.422
+        ],
+        [
+          "survey.",
+          0.422
+        ],
+        [
+          "imperfect",
+          0.418
         ]
       ],
       "render": [
         [
-          "distributes",
-          0.488
+          "wall",
+          0.49
         ],
         [
-          "pysimplegui",
-          0.477
+          "choreography",
+          0.462
         ],
         [
-          "yes.",
-          0.472
+          "farm",
+          0.439
         ],
         [
-          "compositions",
-          0.446
+          "sale",
+          0.429
         ],
         [
-          "thumbnail.",
-          0.431
+          "rhino",
+          0.423
+        ],
+        [
+          "file-capable",
+          0.421
+        ],
+        [
+          "attributed",
+          0.415
         ],
         [
           "thinkbox",
-          0.42
-        ],
-        [
-          "planets",
-          0.42
-        ],
-        [
-          "connect.",
-          0.419
+          0.413
         ]
       ],
       "visual": [
         [
-          "vqa",
-          0.422
+          "arts",
+          0.42
         ],
         [
-          "omnimodal",
-          0.421
-        ],
-        [
-          "fakes",
-          0.386
+          "void",
+          0.413
         ],
         [
           "diary.",
-          0.383
+          0.404
         ],
         [
-          "arts",
-          0.382
+          "mixture",
+          0.404
         ],
         [
-          "code-switching",
-          0.381
+          "hidream",
+          0.397
         ],
         [
-          "confidence-aware",
-          0.378
+          "fakes",
+          0.395
         ],
         [
-          "neurips2023",
-          0.376
+          "sci",
+          0.393
+        ],
+        [
+          "dense",
+          0.388
         ]
       ],
       "deep": [
         [
-          "learning",
-          0.477
-        ],
-        [
-          "crnn",
-          0.476
-        ],
-        [
           "convertor",
-          0.467
+          0.444
         ],
         [
-          "chainer",
-          0.464
+          "siamfc",
+          0.438
         ],
         [
-          "wheat",
-          0.447
+          "michigan",
+          0.421
         ],
         [
-          "wdsr",
-          0.436
+          "incubating",
+          0.417
         ],
         [
-          "depthai",
-          0.434
+          "leaning",
+          0.415
         ],
         [
-          "sass.",
-          0.428
+          "networks",
+          0.411
+        ],
+        [
+          "steerable",
+          0.404
+        ],
+        [
+          "dcnn",
+          0.4
         ]
       ],
       "graph": [
         [
-          "heterogeneous",
-          0.486
-        ],
-        [
-          "reconfigurable",
-          0.426
-        ],
-        [
-          "runtime",
-          0.423
-        ],
-        [
-          "latent",
-          0.419
-        ],
-        [
-          "adjoint",
-          0.408
-        ],
-        [
-          "prompt-based",
-          0.407
-        ],
-        [
-          "scalability.",
-          0.395
-        ],
-        [
-          "graphs.",
+          "pseudo",
           0.39
+        ],
+        [
+          "privacy-preserving",
+          0.389
+        ],
+        [
+          "trained",
+          0.388
+        ],
+        [
+          "annoying",
+          0.386
+        ],
+        [
+          "recall",
+          0.384
+        ],
+        [
+          "camera-based",
+          0.38
+        ],
+        [
+          "plos",
+          0.378
+        ],
+        [
+          "retell",
+          0.372
         ]
       ]
     },
     "similarity": {
-      "neural~network": 0.486,
-      "image~video": 0.267,
-      "deep~learning": 0.477,
-      "game~engine": 0.345,
-      "visual~image": 0.116
+      "neural~network": 0.43,
+      "image~video": 0.225,
+      "deep~learning": 0.349,
+      "game~engine": 0.3,
+      "visual~image": 0.202
     },
     "analogy": {
       "image:processing :: neural:?": [
         [
-          "additions",
-          0.423
+          "skeleton-based",
+          0.427
         ],
         [
-          "j.a.r.v.i.s",
-          0.42
+          "pretext",
+          0.395
         ],
         [
-          "jetson.",
-          0.405
+          "neuro-symbolic",
+          0.393
         ],
         [
-          "convolutional",
-          0.405
+          "relays",
+          0.38
         ],
         [
-          "graph",
-          0.401
+          "rigid",
+          0.38
         ],
         [
-          "bdd100k",
-          0.396
+          "siglip",
+          0.375
         ]
       ]
     }

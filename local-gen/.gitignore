@@ -18,6 +18,10 @@ image_boost.py
 image_diversity_harvest.py
 output/github-assets/*.bak_v*
 
+# v210 重训前脚本/权重备份（本机保留可回退，不入库）
+*.bak_v209
+output/semantic-brain.bak_v209/
+
 # Commons 多题材图片素材（公开图片二进制，约数百张，留本机训练；权重/报告/脚本入库，素材可重抓）
 output/commons-images/
 
