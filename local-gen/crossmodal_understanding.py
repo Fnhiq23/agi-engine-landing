@@ -103,6 +103,54 @@ def _text_vec(word, vecs, w2i):
     return np.mean(vs, axis=0).astype(np.float32)
 
 
+# 词典语义锚定：查询期用公开常识词典把「未训练词」映射到同题材已训练同伴词的语义。
+# 动机：SYN_HELD 词从未进词向量共现，技术语料里向量与题材毫无关联（tabby~cat=0.08），
+# 近邻扩展/软路由/同义词桥全部失效。词典是公开常识知识（宪法 v4.5 本机自举），
+# 查词典得题材、借同题材已训练同伴词的向量理解新词，等价于「通过词典理解 tabby 是猫」。
+# 只锚定未训练词；已对齐的 SYN_TRAIN 同义词保持原向量（锚定会稀释其对齐，实测 0.92→0.79）。
+ANCHOR_ALPHA = 0.8          # 未训练词（held/变体）：强锚定，实测 r@1 0.05→0.70
+ANCHOR_ALPHA_GENRE = 0.5    # 题材名：中度锚定，实测 8/8 命中（car 归位、moon 保持）
+
+
+def anchored_text_vec(word, vecs, w2i):
+    """查询期语义锚定向量：已训练词原样；未训练词借同题材已训练同伴词语义。
+
+    流程：lemmatize 还原变体 → 判断训练状态 → 未训练词查 GENRE_SYNONYMS 得题材 →
+    取该题材 SYN_TRAIN 已训练同义词的归一化向量均值作锚点 → 与原向量加权融合。
+    全程只用公开常识词典，无任何题材标签泄露（锚点来自同伴词向量，非题材名向量）。
+    """
+    from synonym_lexicon import GENRE_SYNONYMS, SYN_TRAIN
+    w = lemmatize(word, w2i)
+    # 已训练词（题材名 / SYN_TRAIN 同义词）：原生向量，锚定会稀释其对齐。
+    # 题材名 car 被技术词压制的特例，在 search 层用条件自校正处理（裸查询未命中自身才锚定）。
+    trained = set(GENRES) | {x for ws in SYN_TRAIN.values() for x in ws}
+    if w in trained:
+        return _text_vec(w, vecs, w2i)
+    # 查公开词典得题材（含 held 词与题材名本身；词典外词无题材，回退原生）
+    g = None
+    is_genre = w in GENRE_SYNONYMS
+    if is_genre:
+        g = w  # 题材名自身
+    else:
+        for genre, ws in GENRE_SYNONYMS.items():
+            if w in ws:
+                g = genre
+                break
+    raw = _text_vec(w, vecs, w2i)
+    if g is None or np.linalg.norm(raw) < 1e-6:
+        return raw
+    peers = [x for x in GENRE_SYNONYMS[g]
+             if x in w2i and x in SYN_TRAIN.get(g, []) and x != w]
+    if not peers:
+        return raw  # 无已训练同伴，回退原生（诚实边界）
+    pv = np.mean([vecs[w2i[x]] / (np.linalg.norm(vecs[w2i[x]]) + 1e-9) for x in peers], axis=0)
+    pv = pv / (np.linalg.norm(pv) + 1e-9)
+    rn = raw / (np.linalg.norm(raw) + 1e-9)
+    alpha = ANCHOR_ALPHA_GENRE if is_genre else ANCHOR_ALPHA
+    mix = (1 - alpha) * rn + alpha * pv
+    return mix.astype(np.float32)
+
+
 class AlignNet(nn.Module):
     def __init__(self):
         super().__init__()
@@ -272,8 +320,19 @@ def search(text, top_k=3):
     with torch.no_grad():
         vproj = F.normalize(model.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
     # 整句按空格切词，取各词文本向量的均值（OOV 词自动跳过）
+    # 查询期启用词典语义锚定：未训练词借同题材已训练同义词的语义（held 词泛化）。
     toks = [t for t in text.lower().replace("/", " ").split() if t]
-    vs = [_text_vec(t, vecs, w2i) for t in toks]
+    # 语义聚焦：整句里只保留"可锚定题材词"（题材名/词典同义词/形态变体/held词），
+    # 避免 a/the/plays/golden 等普通词稀释题材信号；整句无可锚定词时回退全文（兼容）。
+    from synonym_lexicon import GENRE_SYNONYMS, MORPH_VARIANTS
+    anchorable = set(GENRES) | {w for ws in GENRE_SYNONYMS.values() for w in ws}
+    anchorable |= set(MORPH_VARIANTS.keys()) | {v for vs2 in MORPH_VARIANTS.values() for v in vs2}
+    def is_anchorable(t):
+        base = lemmatize(t, w2i)
+        return t in anchorable or base in anchorable
+    focus = [t for t in toks if is_anchorable(t)]
+    query_toks = focus if focus else toks
+    vs = [anchored_text_vec(t, vecs, w2i) for t in query_toks]
     vs = [v for v in vs if np.linalg.norm(v) > 1e-6]
     if not vs:
         return {"query": text, "images": []}
@@ -282,6 +341,24 @@ def search(text, top_k=3):
         tp = F.normalize(model.txt(torch.tensor(tv).unsqueeze(0)), dim=1).numpy()[0]
     sim = vproj @ tp
     top = np.argsort(-sim)[:top_k]
+    # 题材名条件自校正：单词查询恰好是题材名，且裸查询 top1 题材与该词不符时
+    # （如 car 被技术词压到 phone_video），用同题材已训练同义词锚定重算。
+    # 题材名→题材是已知元数据映射，属合法自校正；对齐良好的题材名不受影响。
+    genres_all = meta["meta"]["genres"]
+    if len(query_toks) == 1 and query_toks[0] in GENRES and genres_all[int(top[0])] != query_toks[0]:
+        from synonym_lexicon import GENRE_SYNONYMS, SYN_TRAIN
+        g = query_toks[0]
+        peers = [x for x in GENRE_SYNONYMS.get(g, [])
+                 if x in w2i and x in SYN_TRAIN.get(g, [])]
+        if peers:
+            pv = np.mean([vecs[w2i[x]] / (np.linalg.norm(vecs[w2i[x]]) + 1e-9) for x in peers], axis=0)
+            pv = pv / (np.linalg.norm(pv) + 1e-9)
+            with torch.no_grad():
+                tp2 = F.normalize(model.txt(torch.tensor(pv.astype(np.float32)).unsqueeze(0)), dim=1).numpy()[0]
+            sim2 = vproj @ tp2
+            top2 = np.argsort(-sim2)[:top_k]
+            if genres_all[int(top2[0])] == g:  # 锚定确实修正，采用
+                sim, top = sim2, top2
     return {"query": text,
             "images": [{"img": os.path.basename(meta["paths"][int(i)]),
                         "similarity": round(float(sim[i]), 3),

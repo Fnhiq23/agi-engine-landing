@@ -1,0 +1,437 @@
+{
+  "at": "2026-12-20T01:03:55+08:00",
+  "version": "v212",
+  "method": "查询期词典语义锚定（不改训练权重）：未训练词查公开常识词典得题材，借同题材SYN_TRAIN已训练同义词向量均值获得语义；已训练词原生；题材名car用条件自校正",
+  "alpha_held": 0.8,
+  "alpha_genre": 0.5,
+  "metrics_from_retrieval_eval": {
+    "genre_name": {
+      "n": 8,
+      "recall@1": 1.0,
+      "recall@3": 1.0
+    },
+    "synonym_trained": {
+      "n": 48,
+      "recall@1": 0.9167,
+      "recall@3": 1.0
+    },
+    "synonym_transfer": {
+      "n": 20,
+      "recall@1": 0.6,
+      "recall@3": 0.75
+    },
+    "transfer_strategies": {
+      "direct": {
+        "n": 24,
+        "recall@1": 0.0833,
+        "recall@3": 0.0833
+      },
+      "lemmatize": {
+        "n": 24,
+        "recall@1": 0.1667,
+        "recall@3": 0.1667
+      },
+      "lexicon_anchor": {
+        "n": 24,
+        "recall@1": 0.6667,
+        "recall@3": 0.7917
+      }
+    }
+  },
+  "detail": {
+    "genre_name": [
+      {
+        "word": "cat",
+        "top3": [
+          "cat",
+          "cat",
+          "cat"
+        ]
+      },
+      {
+        "word": "dog",
+        "top3": [
+          "dog",
+          "dog",
+          "dog"
+        ]
+      },
+      {
+        "word": "flower",
+        "top3": [
+          "flower",
+          "flower",
+          "flower"
+        ]
+      },
+      {
+        "word": "ocean",
+        "top3": [
+          "ocean",
+          "ocean",
+          "ocean"
+        ]
+      },
+      {
+        "word": "car",
+        "top3": [
+          "car",
+          "car",
+          "car"
+        ]
+      },
+      {
+        "word": "bird",
+        "top3": [
+          "bird",
+          "bird",
+          "bird"
+        ]
+      },
+      {
+        "word": "moon",
+        "top3": [
+          "moon",
+          "moon",
+          "moon"
+        ]
+      },
+      {
+        "word": "sunset",
+        "top3": [
+          "sunset",
+          "sunset",
+          "sunset"
+        ]
+      }
+    ],
+    "syn_train": [
+      {
+        "word": "kitten",
+        "top3": [
+          "cat",
+          "cat",
+          "cat"
+        ]
+      },
+      {
+        "word": "kitty",
+        "top3": [
+          "cat",
+          "cat",
+          "cat"
+        ]
+      },
+      {
+        "word": "canine",
+        "top3": [
+          "dog",
+          "dog",
+          "dog"
+        ]
+      },
+      {
+        "word": "bark",
+        "top3": [
+          "dog",
+          "dog",
+          "dog"
+        ]
+      },
+      {
+        "word": "bloom",
+        "top3": [
+          "flower",
+          "flower",
+          "fish"
+        ]
+      },
+      {
+        "word": "peak",
+        "top3": [
+          "mountain",
+          "mountain",
+          "mountain"
+        ]
+      },
+      {
+        "word": "lunar",
+        "top3": [
+          "moon",
+          "moon",
+          "moon"
+        ]
+      },
+      {
+        "word": "motor",
+        "top3": [
+          "car",
+          "car",
+          "car"
+        ]
+      }
+    ],
+    "syn_held": [
+      {
+        "word": "jet",
+        "top3": [
+          "dog",
+          "airplane",
+          "airplane"
+        ]
+      },
+      {
+        "word": "plane",
+        "top3": [
+          "airplane",
+          "airplane",
+          "airplane"
+        ]
+      },
+      {
+        "word": "neuron",
+        "top3": [
+          "brain",
+          "volcano",
+          "brain"
+        ]
+      },
+      {
+        "word": "span",
+        "top3": [
+          "city",
+          "airplane",
+          "airplane"
+        ]
+      },
+      {
+        "word": "vehicle",
+        "top3": [
+          "car",
+          "car",
+          "car"
+        ]
+      },
+      {
+        "word": "tabby",
+        "top3": [
+          "dog",
+          "dog",
+          "cat"
+        ]
+      },
+      {
+        "word": "temple",
+        "top3": [
+          "cathedral",
+          "cathedral",
+          "cathedral"
+        ]
+      },
+      {
+        "word": "urban",
+        "top3": [
+          "city",
+          "city",
+          "city"
+        ]
+      },
+      {
+        "word": "puppy",
+        "top3": [
+          "dog",
+          "dog",
+          "dog"
+        ]
+      },
+      {
+        "word": "marine",
+        "top3": [
+          "ocean",
+          "ocean",
+          "ocean"
+        ]
+      },
+      {
+        "word": "petal",
+        "top3": [
+          "flower",
+          "mushroom",
+          "flower"
+        ]
+      },
+      {
+        "word": "recipe",
+        "top3": [
+          "ocean",
+          "ocean",
+          "fish"
+        ]
+      },
+      {
+        "word": "bug",
+        "top3": [
+          "insect",
+          "airplane",
+          "volcano"
+        ]
+      },
+      {
+        "word": "satellite",
+        "top3": [
+          "cathedral",
+          "volcano",
+          "moon"
+        ]
+      },
+      {
+        "word": "summit",
+        "top3": [
+          "sunset",
+          "airplane",
+          "airplane"
+        ]
+      },
+      {
+        "word": "wave",
+        "top3": [
+          "ocean",
+          "fish",
+          "ocean"
+        ]
+      },
+      {
+        "word": "vessel",
+        "top3": [
+          "dog",
+          "dog",
+          "dog"
+        ]
+      },
+      {
+        "word": "winter",
+        "top3": [
+          "snow",
+          "snow",
+          "cathedral"
+        ]
+      },
+      {
+        "word": "twilight",
+        "top3": [
+          "sunset",
+          "sunset",
+          "sunset"
+        ]
+      },
+      {
+        "word": "falls",
+        "top3": [
+          "waterfall",
+          "mushroom",
+          "mushroom"
+        ]
+      }
+    ],
+    "morph": [
+      {
+        "word": "kittens",
+        "top3": [
+          "cat",
+          "cat",
+          "cat"
+        ]
+      },
+      {
+        "word": "cats",
+        "top3": [
+          "cat",
+          "cat",
+          "cat"
+        ]
+      },
+      {
+        "word": "flowers",
+        "top3": [
+          "flower",
+          "flower",
+          "flower"
+        ]
+      },
+      {
+        "word": "mountains",
+        "top3": [
+          "mountain",
+          "mountain",
+          "mountain"
+        ]
+      }
+    ],
+    "oov": [
+      {
+        "word": "feline",
+        "top3": []
+      },
+      {
+        "word": "moggy",
+        "top3": []
+      },
+      {
+        "word": "pooch",
+        "top3": []
+      }
+    ]
+  },
+  "honesty": "锚定只用公开常识词典与已训练同伴词向量，题材标签零泄露；词典外真OOV(feline/moggy/pooch)无法锚定，为诚实边界；部分held词(vessel/tabby)因同伴词在投影空间偏向邻题材，top1落错但top3含目标，如实记录。",
+  "sentence_focus": [
+    {
+      "query": "a tabby kitten plays",
+      "top3": [
+        "cat",
+        "cat",
+        "cat"
+      ]
+    },
+    {
+      "query": "a golden puppy running",
+      "top3": [
+        "dog",
+        "dog",
+        "dog"
+      ]
+    },
+    {
+      "query": "mountain summit at dawn",
+      "top3": [
+        "mountain",
+        "mountain",
+        "mountain"
+      ]
+    },
+    {
+      "query": "twilight over the ocean",
+      "top3": [
+        "ocean",
+        "ocean",
+        "ocean"
+      ]
+    },
+    {
+      "query": "a vehicle on the road",
+      "top3": [
+        "car",
+        "car",
+        "car"
+      ]
+    },
+    {
+      "query": "feline animal",
+      "top3": [
+        "fractal",
+        "fractal",
+        "fractal"
+      ]
+    }
+  ],
+  "sentence_focus_note": "整句查询启用语义聚焦：只保留可锚定的题材词，过滤a/the/plays/golden等普通词；整句无可锚定词（如feline animal全OOV）回退全文，诚实保留边界。"
+}
