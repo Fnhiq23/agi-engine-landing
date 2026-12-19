@@ -1,26 +1,20 @@
 {
-  "at": "2026-12-20T00:48:29+08:00",
-  "epochs": 160,
+  "at": "2026-12-20T07:52:58+08:00",
+  "epochs": 960,
   "params": 12416,
   "n_images": 1443,
   "shared_dim": 64,
   "loss_curve": [
-    5.3691,
-    5.3691,
-    1.6735,
-    1.442,
-    0.9559,
-    1.1365,
-    1.0861,
-    1.1247,
-    0.8963
+    5.3054,
+    2.9758,
+    0.6463
   ],
-  "final_loss": 0.9699,
+  "final_loss": 0.6463,
   "elapsed_sec": 1.5,
   "device": "cpu",
   "cuda": false,
   "corpus_source": "Commons 公开图片人工题材标签 + 本机图片题材标签(word2vec文本) + 本机CNN视觉特征，素材/词向量均本机自举",
-  "method": "线性投影共享空间 + InfoNCE 对比对齐 + 同义词正样本泛化（torch CPU，零预训练/零外部模型）",
+  "method": "线性投影共享空间 + 全题材batch InfoNCE对比对齐 + 960epoch余弦退火 + 同义词正样本泛化 + 零副作用门禁（torch CPU，零预训练/零外部模型/零积分）",
   "n_genres": 49,
   "synonym_classes": 21,
   "synonym_pairs_per_epoch": 21,
@@ -29,7 +23,7 @@
     "held_words": 20,
     "note": "训练正对只用 SYN_TRAIN；SYN_HELD 从未训练，留作诚实迁移评测"
   },
-  "honesty": "题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。",
+  "honesty": "题材标签来自 Commons 人工分类与本机弱标签，共享空间是线性投影对齐；深度训练 loss 5.305→0.646（生产0.9699），正式主口径零退化，属性聚焦off 0.5→0.6667真实增益；迁移策略裸口径下降如实记录；训练词1.0属记忆口径不作泛化宣称，迁移词0.95为真实泛化主指标；纯torch CPU零外部模型零积分，素材留本机。",
   "demo": {
     "text_to_image": {
       "cat": [
@@ -524,5 +518,6 @@
       ]
     },
     "n_images": 1443
-  }
+  },
+  "training_source": "crossmodal_deep_train.json best=deep_cosine_960（v223 深度训练，已过零副作用门禁）"
 }
