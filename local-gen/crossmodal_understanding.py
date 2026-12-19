@@ -72,17 +72,20 @@ def lemmatize(word, w2i):
     近邻扩展/软路由均失效；形态还原稳定有效（blooms→bloom、kittens→kitten）。
     只做公开常识的形态规则，零外部模型。
     """
-    from synonym_lexicon import MORPH_VARIANTS
+    from synonym_lexicon import MORPH_VARIANTS, GENRE_SYNONYMS
+    # 受控词根集合：题材名 + 词典同义词，复数还原只允许落到这些已知题材词根，
+    # 避免误伤 gas→ga 这类在词表的普通技术词。
+    roots = set(GENRES) | {w for ws in GENRE_SYNONYMS.values() for w in ws}
     # 已知形态变体强制还原到词根（即使变体在词表——技术语料里变体向量常与题材不对齐）
     for root, variants in MORPH_VARIANTS.items():
         if word in variants and root in w2i:
             return root
+    # 复数规则：+s / +es 去尾，命中受控题材词根才还原（即使变体本身在词表）
+    for cut in (word[:-1], word[:-2], word[:-3]):
+        if cut and cut in roots and cut in w2i:
+            return cut
     if word in w2i:
         return word  # 其余在词表直接用，不破坏已训练词
-    # 通用复数规则：+s / +es 去尾回退到词表词
-    for cut in (word[:-1], word[:-2], word[:-3]):
-        if cut and cut in w2i:
-            return cut
     return word
 
 

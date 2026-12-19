@@ -1,0 +1,161 @@
+{
+  "at": "2026-12-20T00:55:24+08:00",
+  "version": "v211",
+  "image": "cat_0001.jpg",
+  "reverse_understanding": {
+    "image": "cat_0001.jpg",
+    "path": "output/commons-images/cat/cat_0001.jpg",
+    "at": "2026-12-20T00:55:23+08:00",
+    "channels": {
+      "genres": {
+        "status": "ok",
+        "items": [
+          {
+            "genre": "cat",
+            "prob": 0.9994
+          },
+          {
+            "genre": "dog",
+            "prob": 0.0006
+          },
+          {
+            "genre": "butterfly",
+            "prob": 0.0
+          }
+        ]
+      },
+      "similar_images": {
+        "status": "ok",
+        "items": [
+          {
+            "img": "cat_0001.jpg",
+            "similarity": 1.0,
+            "genre": "cat"
+          },
+          {
+            "img": "cat_0039.jpg",
+            "similarity": 1.0,
+            "genre": "cat"
+          },
+          {
+            "img": "cat_0029.jpg",
+            "similarity": 0.9998,
+            "genre": "cat"
+          }
+        ]
+      },
+      "repositories": {
+        "status": "ok",
+        "via_genre": "cat",
+        "items": [
+          {
+            "full_name": "AyushExel/GANs",
+            "similarity": 0.5393,
+            "description": "Implementation of GANs research paper."
+          },
+          {
+            "full_name": "cieske/Diverse-RecSys",
+            "similarity": 0.5222,
+            "description": "Collection of diverse recommendation papers"
+          },
+          {
+            "full_name": "Victarry/awesome-image-synthesis",
+            "similarity": 0.5133,
+            "description": "Collection of papers in image synthesis with paper graph."
+          }
+        ]
+      }
+    },
+    "honesty": "题材来自本机 CNN 分类头，相似图来自 ConvAE 视觉特征近邻，仓库由识别题材经句级语义检索馆藏公开元数据得到；三步均为本机自举模型，能力随素材与语料而定，指标见各引擎训练报告。"
+  },
+  "transfer_word_search": {
+    "cat": {
+      "kind": "genre_name",
+      "top5_genres": [
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "cat_hits": 5,
+      "top1": "cat",
+      "top1_sim": 0.755
+    },
+    "kitten": {
+      "kind": "syn_train",
+      "top5_genres": [
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "cat_hits": 5,
+      "top1": "cat",
+      "top1_sim": 0.777
+    },
+    "kitty": {
+      "kind": "syn_train",
+      "top5_genres": [
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "cat_hits": 5,
+      "top1": "cat",
+      "top1_sim": 0.736
+    },
+    "tabby": {
+      "kind": "syn_held",
+      "top5_genres": [
+        "volcano",
+        "dog",
+        "dog",
+        "dog",
+        "cathedral"
+      ],
+      "cat_hits": 0,
+      "top1": "volcano",
+      "top1_sim": 0.702
+    },
+    "kittens": {
+      "kind": "morph_variant",
+      "top5_genres": [
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "cat_hits": 5,
+      "top1": "cat",
+      "top1_sim": 0.777
+    },
+    "cats": {
+      "kind": "morph_variant",
+      "top5_genres": [
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "cat_hits": 5,
+      "top1": "cat",
+      "top1_sim": 0.755
+    }
+  },
+  "summary": {
+    "genre_top1": "cat",
+    "genre_prob": 0.9994,
+    "similar_images_all_cat": true,
+    "repositories_found": 3,
+    "syn_train_cat5of5": true,
+    "morph_cat5of5": true,
+    "syn_held_result": "volcano"
+  },
+  "honesty": "kitten/kitty 为训练同义词，kittens/cats 为形态变体（词根还原），均命中猫图；tabby 属 SYN_HELD 从未训练，落在 volcano，为诚实边界。全程本机自举模型，结果以本报告为准。"
+}

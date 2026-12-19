@@ -1,0 +1,1854 @@
+{
+  "summary": {
+    "at": "2026-12-20T00:56:08+08:00",
+    "source": "semantic_word2vec.py --syn-boost / _inject_synonym_pairs",
+    "repeats_per_pair": 120,
+    "unique_pairs": 184,
+    "total_injected_pairs": 22080,
+    "genres": 20,
+    "held_pairs_excluded": 19,
+    "genre_anchor_pairs": 94,
+    "syn_to_syn_pairs": 90,
+    "skipped_genres": {
+      "cathedral": {
+        "genre_in_vocab": false,
+        "synonyms": [
+          "church"
+        ],
+        "reason": "题材名与词表内同义词合计不足 2 个，无法构成共现对（实际训练同样跳过）"
+      }
+    },
+    "honesty": "共现词对全部来自公开常识同义词词典 SYN_TRAIN；SYN_HELD 从未注入，单列对照。cosine_after 为注入重训后在词向量空间的真实相似度。"
+  },
+  "injected_pairs": [
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "aircraft",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6974,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "airline",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8592,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "aviation",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7356,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "flying",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7116,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aircraft",
+      "word_b": "airplane",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6974,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aircraft",
+      "word_b": "airline",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7226,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aircraft",
+      "word_b": "aviation",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6682,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aircraft",
+      "word_b": "flying",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6939,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airline",
+      "word_b": "airplane",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8592,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airline",
+      "word_b": "aircraft",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7226,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airline",
+      "word_b": "aviation",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7798,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airline",
+      "word_b": "flying",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7897,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aviation",
+      "word_b": "airplane",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7356,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aviation",
+      "word_b": "aircraft",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6682,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aviation",
+      "word_b": "airline",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7798,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "aviation",
+      "word_b": "flying",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6909,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "flying",
+      "word_b": "airplane",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7116,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "flying",
+      "word_b": "aircraft",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6939,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "flying",
+      "word_b": "airline",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7897,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "flying",
+      "word_b": "aviation",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6909,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "brain",
+      "word_b": "cortex",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5083,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "brain",
+      "word_b": "mind",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3875,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "cortex",
+      "word_b": "brain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5083,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "cortex",
+      "word_b": "mind",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4865,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "mind",
+      "word_b": "brain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3875,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "brain",
+      "word_a": "mind",
+      "word_b": "cortex",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4865,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "bridge",
+      "word_a": "bridge",
+      "word_b": "overpass",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3352,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "bridge",
+      "word_a": "overpass",
+      "word_b": "bridge",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3352,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "car",
+      "word_b": "auto",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.2541,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "car",
+      "word_b": "automotive",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4327,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "car",
+      "word_b": "driving",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4132,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "car",
+      "word_b": "motor",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4215,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "auto",
+      "word_b": "car",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.2541,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "auto",
+      "word_b": "automotive",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3014,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "auto",
+      "word_b": "driving",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3434,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "auto",
+      "word_b": "motor",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4251,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "automotive",
+      "word_b": "car",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4327,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "automotive",
+      "word_b": "auto",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3014,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "automotive",
+      "word_b": "driving",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4527,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "automotive",
+      "word_b": "motor",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5792,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "driving",
+      "word_b": "car",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4132,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "driving",
+      "word_b": "auto",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.3434,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "driving",
+      "word_b": "automotive",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4527,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "driving",
+      "word_b": "motor",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4682,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "motor",
+      "word_b": "car",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4215,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "motor",
+      "word_b": "auto",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4251,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "motor",
+      "word_b": "automotive",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5792,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "car",
+      "word_a": "motor",
+      "word_b": "driving",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4682,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "castle",
+      "word_a": "castle",
+      "word_b": "fortress",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5239,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "castle",
+      "word_a": "fortress",
+      "word_b": "castle",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5239,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "cat",
+      "word_b": "kitten",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6934,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "cat",
+      "word_b": "kitty",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.507,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "kitten",
+      "word_b": "cat",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6934,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "kitten",
+      "word_b": "kitty",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6716,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "kitty",
+      "word_b": "cat",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.507,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "cat",
+      "word_a": "kitty",
+      "word_b": "kitten",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6716,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "city",
+      "word_b": "skyline",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5288,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "city",
+      "word_b": "town",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6214,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "skyline",
+      "word_b": "city",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5288,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "skyline",
+      "word_b": "town",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.588,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "town",
+      "word_b": "city",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6214,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "city",
+      "word_a": "town",
+      "word_b": "skyline",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.588,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "dog",
+      "word_b": "bark",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5393,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "dog",
+      "word_b": "canine",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5986,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "bark",
+      "word_b": "dog",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5393,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "bark",
+      "word_b": "canine",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7617,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "canine",
+      "word_b": "dog",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5986,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "dog",
+      "word_a": "canine",
+      "word_b": "bark",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7617,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "fish",
+      "word_b": "aquatic",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6416,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "fish",
+      "word_b": "fin",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6645,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "aquatic",
+      "word_b": "fish",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6416,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "aquatic",
+      "word_b": "fin",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8372,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "fin",
+      "word_b": "fish",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6645,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "fish",
+      "word_a": "fin",
+      "word_b": "aquatic",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8372,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flower",
+      "word_b": "bloom",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6282,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flower",
+      "word_b": "blooms",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7833,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flower",
+      "word_b": "blossom",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7699,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flower",
+      "word_b": "flora",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8054,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "bloom",
+      "word_b": "flower",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6282,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "bloom",
+      "word_b": "blooms",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6798,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "bloom",
+      "word_b": "blossom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7365,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "bloom",
+      "word_b": "flora",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6973,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blooms",
+      "word_b": "flower",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7833,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blooms",
+      "word_b": "bloom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6798,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blooms",
+      "word_b": "blossom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8452,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blooms",
+      "word_b": "flora",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8516,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blossom",
+      "word_b": "flower",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7699,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blossom",
+      "word_b": "bloom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7365,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blossom",
+      "word_b": "blooms",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8452,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "blossom",
+      "word_b": "flora",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.9191,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flora",
+      "word_b": "flower",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8054,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flora",
+      "word_b": "bloom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6973,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flora",
+      "word_b": "blooms",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8516,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flora",
+      "word_b": "blossom",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.9191,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "food",
+      "word_b": "cooking",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.659,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "food",
+      "word_b": "dining",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5754,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "food",
+      "word_b": "dish",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6145,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "food",
+      "word_b": "meal",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5765,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "cooking",
+      "word_b": "food",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.659,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "cooking",
+      "word_b": "dining",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7967,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "cooking",
+      "word_b": "dish",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8773,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "cooking",
+      "word_b": "meal",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8268,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dining",
+      "word_b": "food",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5754,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dining",
+      "word_b": "cooking",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7967,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dining",
+      "word_b": "dish",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7882,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dining",
+      "word_b": "meal",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7581,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dish",
+      "word_b": "food",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6145,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dish",
+      "word_b": "cooking",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8773,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dish",
+      "word_b": "dining",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7882,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "dish",
+      "word_b": "meal",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8351,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "meal",
+      "word_b": "food",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5765,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "meal",
+      "word_b": "cooking",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8268,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "meal",
+      "word_b": "dining",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7581,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "food",
+      "word_a": "meal",
+      "word_b": "dish",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8351,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "forest",
+      "word_a": "forest",
+      "word_b": "trees",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.1661,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "forest",
+      "word_a": "trees",
+      "word_b": "forest",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.1661,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "insect",
+      "word_a": "insect",
+      "word_b": "beetle",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6366,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "insect",
+      "word_a": "beetle",
+      "word_b": "insect",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6366,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "moon",
+      "word_b": "lunar",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7594,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "moon",
+      "word_b": "moonlight",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.741,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "lunar",
+      "word_b": "moon",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7594,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "lunar",
+      "word_b": "moonlight",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8918,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "moonlight",
+      "word_b": "moon",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.741,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "moon",
+      "word_a": "moonlight",
+      "word_b": "lunar",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8918,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mountain",
+      "word_b": "hill",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7304,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mountain",
+      "word_b": "mount",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7192,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mountain",
+      "word_b": "peak",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7575,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mountain",
+      "word_b": "ridge",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.852,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "hill",
+      "word_b": "mountain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7304,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "hill",
+      "word_b": "mount",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6244,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "hill",
+      "word_b": "peak",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7504,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "hill",
+      "word_b": "ridge",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.787,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mount",
+      "word_b": "mountain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7192,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mount",
+      "word_b": "hill",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6244,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mount",
+      "word_b": "peak",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6721,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mount",
+      "word_b": "ridge",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7196,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "peak",
+      "word_b": "mountain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7575,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "peak",
+      "word_b": "hill",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7504,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "peak",
+      "word_b": "mount",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6721,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "peak",
+      "word_b": "ridge",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7922,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "ridge",
+      "word_b": "mountain",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.852,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "ridge",
+      "word_b": "hill",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.787,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "ridge",
+      "word_b": "mount",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7196,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "ridge",
+      "word_b": "peak",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7922,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "ocean",
+      "word_b": "coast",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7023,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "ocean",
+      "word_b": "marine",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6651,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "ocean",
+      "word_b": "sea",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6094,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "ocean",
+      "word_b": "tide",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.731,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "coast",
+      "word_b": "ocean",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7023,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "coast",
+      "word_b": "marine",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7987,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "coast",
+      "word_b": "sea",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8373,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "coast",
+      "word_b": "tide",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.9096,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "marine",
+      "word_b": "ocean",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6651,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "marine",
+      "word_b": "coast",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7987,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "marine",
+      "word_b": "sea",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7459,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "marine",
+      "word_b": "tide",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.786,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "sea",
+      "word_b": "ocean",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6094,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "sea",
+      "word_b": "coast",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8373,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "sea",
+      "word_b": "marine",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7459,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "sea",
+      "word_b": "tide",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7939,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "tide",
+      "word_b": "ocean",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.731,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "tide",
+      "word_b": "coast",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.9096,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "tide",
+      "word_b": "marine",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.786,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "tide",
+      "word_b": "sea",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7939,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "ship",
+      "word_b": "boat",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4491,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "ship",
+      "word_b": "cruise",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5041,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "boat",
+      "word_b": "ship",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4491,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "boat",
+      "word_b": "cruise",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8198,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "cruise",
+      "word_b": "ship",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5041,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "ship",
+      "word_a": "cruise",
+      "word_b": "boat",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.8198,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "snow",
+      "word_b": "frost",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6723,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "snow",
+      "word_b": "snowflake",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5982,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "frost",
+      "word_b": "snow",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.6723,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "frost",
+      "word_b": "snowflake",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7432,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "snowflake",
+      "word_b": "snow",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5982,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "snow",
+      "word_a": "snowflake",
+      "word_b": "frost",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.7432,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "sunset",
+      "word_a": "sunset",
+      "word_b": "evening",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4692,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "sunset",
+      "word_a": "evening",
+      "word_b": "sunset",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.4692,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "waterfall",
+      "word_b": "cascade",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5089,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "waterfall",
+      "word_b": "cataract",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5648,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "cascade",
+      "word_b": "waterfall",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5089,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "cascade",
+      "word_b": "cataract",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5931,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "cataract",
+      "word_b": "waterfall",
+      "relation": "genre_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5648,
+      "split": "SYN_TRAIN"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "cataract",
+      "word_b": "cascade",
+      "relation": "syn_to_syn",
+      "repeats": 120,
+      "cosine_after": 0.5931,
+      "split": "SYN_TRAIN"
+    }
+  ],
+  "held_excluded": [
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "jet",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1695,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "airplane",
+      "word_a": "airplane",
+      "word_b": "plane",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1793,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "brain",
+      "word_a": "brain",
+      "word_b": "neuron",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.2863,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "bridge",
+      "word_a": "bridge",
+      "word_b": "span",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1364,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "car",
+      "word_a": "car",
+      "word_b": "vehicle",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.3722,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "cat",
+      "word_a": "cat",
+      "word_b": "tabby",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.0357,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "city",
+      "word_a": "city",
+      "word_b": "urban",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.3875,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "dog",
+      "word_a": "dog",
+      "word_b": "puppy",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1926,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "fish",
+      "word_a": "fish",
+      "word_b": "marine",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.5842,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "flower",
+      "word_a": "flower",
+      "word_b": "petal",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": -0.015,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "food",
+      "word_a": "food",
+      "word_b": "recipe",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1204,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "insect",
+      "word_a": "insect",
+      "word_b": "bug",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1663,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "moon",
+      "word_a": "moon",
+      "word_b": "satellite",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.222,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "mountain",
+      "word_a": "mountain",
+      "word_b": "summit",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.371,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "ocean",
+      "word_a": "ocean",
+      "word_b": "wave",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1229,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "ship",
+      "word_a": "ship",
+      "word_b": "vessel",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.1385,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "snow",
+      "word_a": "snow",
+      "word_b": "winter",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.2908,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "sunset",
+      "word_a": "sunset",
+      "word_b": "twilight",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.4899,
+      "split": "SYN_HELD"
+    },
+    {
+      "genre": "waterfall",
+      "word_a": "waterfall",
+      "word_b": "falls",
+      "relation": "genre_to_syn",
+      "repeats": 0,
+      "cosine_after": 0.2495,
+      "split": "SYN_HELD"
+    }
+  ]
+}
