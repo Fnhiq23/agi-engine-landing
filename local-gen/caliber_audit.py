@@ -45,6 +45,7 @@ def build():
     se = load("sentence_eval.json")
     sf = load("sentence_eval_full.json")
     srd = load("sentence_recall_diag.json")
+    pcv = load("primary_caliber_verify.json")  # v222 主口径重跑验证
 
     cls_formal = rev.get("channels", {}).get("genre_classify", {}).get("top1_accuracy")
     cls_saved = ret.get("genre_classify", {}).get("top1_accuracy")
@@ -193,6 +194,18 @@ def build():
         "primary_reason": "真实数据全量口径；逐层排除是数据边界分析，非能力指标",
         "defect": "v219以'清晰口径0.9929'作badge亮点，该值为排除37张(6零特征+6跨题材重复+5近空白)后的口径；零特征图是数据质量边界，排除后抬升0.0108属口径红利",
         "handling": "主口径为全量0.982/正式接口0.9653；0.9854/0.9895/0.9929逐层标注为排除样本的数据边界对照，如实显示'6张全零特征图任何口径均无法分类'",
+        "rerun_verification": {
+            "at": pcv.get("at"),
+            "source": "primary_caliber_verify.json（v222 现场重跑，全量不排除）",
+            "primary_top1": pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("top1_accuracy"),
+            "primary_n": pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("n"),
+            "facade_ref": pcv.get("facade_reference", {}).get("hard_excl_zero_cross_blank"),
+            "gap": (round(pcv.get("facade_reference", {}).get("hard_excl_zero_cross_blank", 0) -
+                          pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("top1_accuracy", 0), 4)
+                    if pcv.get("results") else None),
+            "zero_detected": pcv.get("zero_feature_evidence", {}).get("n_detected"),
+            "verdict": pcv.get("verdict"),
+        } if pcv.get("results") else None,
     })
 
     # 7. 训练同义词 vs 迁移词（记忆 vs 泛化口径）
@@ -220,7 +233,7 @@ def build():
         "principle": "同一指标多口径并存时声明主口径(最严格/最贴近真实场景)，宽松口径仅作对照并显式标注样本与适用范围；禁止用清洗后/精选子集/采样/记忆口径当能力主指标",
         "n_splits": len(splits),
         "splits": splits,
-        "verdict": "共登记7类口径分裂。零特征排除(0.982→0.9929)是其中一类；其余6类为题材分类三口径、题材名8词vs34词、以图搜图库内vs留出、句级采样vs全量、语义相关软指标替换、训练词记忆vs迁移词泛化。逐条给出主口径择定与缺陷-处置对，可复现。",
+        "verdict": "共登记7类口径分裂。零特征排除(0.982→0.9929)是其中一类；其余6类为题材分类三口径、题材名8词vs34词、以图搜图库内vs留出、句级采样vs全量、语义相关软指标替换、训练词记忆vs迁移词泛化。逐条给出主口径择定与缺陷-处置对，可复现。第6类(零特征排除链)已按主口径现场重跑验证：全量不排除top1=0.9653(1393/1443)，门面口径0.9929，差0.0276，现场自判6张零特征图与历史记录逐一吻合。",
         "honesty": "本审计如实登记各汇报页口径切换与门面指标问题（含未/不/无/非陈述），不掩盖；所有缺陷均配处置或主口径择定；数值全部从现有评测JSON读取可追溯，口径定义与择定为审计判断。",
     }
 

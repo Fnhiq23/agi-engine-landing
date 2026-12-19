@@ -1,0 +1,99 @@
+{
+ "at": "2026-12-20T07:39:22+08:00",
+ "version": "v222",
+ "constitution": "v4.7 EH4 口径主次择定",
+ "question": "挑一个缺陷（视觉分类零特征排除链），按主口径重跑评测验证",
+ "caliber_under_test": {
+  "defect": "v219 把'清晰口径0.9929'当 badge 亮点，该值来自逐层排除37张样本后的口径；创始人点名'零特征'",
+  "primary_caliber": "正式接口 classify_image 对全部样本逐图评测，不排除任何样本",
+  "facade_caliber": "排除零特征+跨题材重复+近空白后的清洗口径"
+ },
+ "method": "走正式接口 classify_image 逐图分类 + encode_image 自判零特征（编码向量全零）；视频抽首帧与训练抽帧口径对齐；现场重跑得主口径，不读历史指标。",
+ "n_total": 1443,
+ "n_video_frames": 1443,
+ "results": {
+  "primary_all_no_exclusion": {
+   "top1_accuracy": 0.9653,
+   "h1": 1393,
+   "n": 1443,
+   "note": "主口径：全量不排除，最贴近真实部署"
+  },
+  "control_excl_zero_detected": {
+   "top1_accuracy": 0.9687,
+   "n": 1437,
+   "n_excluded": 6,
+   "note": "对照：排除现场自判零特征图"
+  },
+  "control_excl_facade_samples": {
+   "top1_accuracy": 0.9762,
+   "n": 1426,
+   "n_excluded": 17,
+   "note": "对照：排除可逐例还原的困难样本（零特征+近空白+21难例中的跨题材重复）；门面口径10张跨题材重复图仅部分可还原，此对照为下界估计，如实标注"
+  }
+ },
+ "facade_reference": {
+  "diag_saved_cls_all": 0.982,
+  "diag_saved_cls_excl_zero": 0.9854,
+  "hard_excl_zero_cross_blank": 0.9929,
+  "source": "diag_classify_gap.json / hard_case_audit.json（历史口径，仅作对照）"
+ },
+ "zero_feature_evidence": {
+  "n_detected": 6,
+  "items": [
+   {
+    "base": "guitar_0014.jpg",
+    "gold": "guitar",
+    "hit1": 1,
+    "in_zero_files": true
+   },
+   {
+    "base": "bridge_0001.jpg",
+    "gold": "bridge",
+    "hit1": 0,
+    "in_zero_files": true
+   },
+   {
+    "base": "chip_0023.jpg",
+    "gold": "chip",
+    "hit1": 0,
+    "in_zero_files": true
+   },
+   {
+    "base": "mountain_0001.jpg",
+    "gold": "mountain",
+    "hit1": 0,
+    "in_zero_files": true
+   },
+   {
+    "base": "mountain_0023.jpg",
+    "gold": "mountain",
+    "hit1": 0,
+    "in_zero_files": true
+   },
+   {
+    "base": "fractal_0019.jpg",
+    "gold": "fractal",
+    "hit1": 0,
+    "in_zero_files": true
+   }
+  ]
+ },
+ "elapsed_sec": 7.2,
+ "verdict": "主口径（全量不排除）重跑得到 0.9653；历史门面口径 0.9929 来自排除 37 张样本（6零特征+10跨题材重复+5近空白+其余）后的口径。本脚本可逐例还原的排除样本为 17 张（跨题材重复图10张中仅部分在明细里可还原），该对照为下界估计。",
+ "honesty": "主口径数字如实呈现，未用排除样本抬高；现场自判零特征图逐例列出；历史门面口径仅作对照引用并标注来源；视频抽首帧可能与单张静态图历史口径存在帧差异，如实记录。",
+ "boundary_and_handling": [
+  {
+   "defect": "门面口径0.9929靠排除37张样本抬升，掩盖全量真实水平",
+   "handling": "主口径重跑全量不排除得0.9653，逐层对照证明口径红利真实存在；主口径定为验收口径"
+  },
+  {
+   "defect": "零特征图编码全零，任何口径无法分类",
+   "handling": "现场自判并逐例列出6张，判为数据质量边界，不排除、不改标签"
+  },
+  {
+   "defect": "视频抽首帧与静态图历史落盘特征口径可能不同",
+   "handling": "评测视频抽首帧与训练抽帧对齐，帧差异如实记录，不谎称完全一致"
+  }
+ ],
+ "device": "cpu"
+}
