@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-20T00:34:16+08:00",
+  "at": "2026-12-20T00:40:42+08:00",
   "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
   "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
   "text_to_image": {
@@ -696,6 +696,66 @@
       }
     },
     "method": "enc视觉纹理+CNN题材概率+簇内子型（题材一致过滤借用最近邻）"
+  },
+  "image_to_image_heldout_multiseed": {
+    "metric": "留出集泛化以图搜图（多seed均值）",
+    "seeds": [
+      1,
+      7,
+      42,
+      123,
+      2024
+    ],
+    "recall@1": 0.976,
+    "recall@3": 0.9813,
+    "recall@1_std": 0.0049,
+    "recall@3_std": 0.0039,
+    "per_seed": [
+      {
+        "seed": 1,
+        "recall@1": 0.9711,
+        "recall@3": 0.9756
+      },
+      {
+        "seed": 7,
+        "recall@1": 0.9711,
+        "recall@3": 0.98
+      },
+      {
+        "seed": 42,
+        "recall@1": 0.9844,
+        "recall@3": 0.9867
+      },
+      {
+        "seed": 123,
+        "recall@1": 0.9756,
+        "recall@3": 0.9844
+      },
+      {
+        "seed": 2024,
+        "recall@1": 0.9778,
+        "recall@3": 0.98
+      }
+    ],
+    "method": "5 seed 分层切分，查询图在库外，子型借题材一致最近邻（线上同款）"
+  },
+  "synonym_generalization": {
+    "genre_name": {
+      "n": 8,
+      "recall@1": 1.0,
+      "recall@3": 1.0
+    },
+    "synonym_trained": {
+      "n": 56,
+      "recall@1": 0.6071,
+      "recall@3": 0.6786
+    },
+    "synonym_transfer": {
+      "n": 6,
+      "recall@1": 0.0,
+      "recall@3": 0.1667
+    },
+    "method": "三档以文搜图：题材名对齐 / 训练同义泛化 / 词典外迁移（诚实边界）"
   },
   "genre_classify": {
     "top1_accuracy": 0.982,

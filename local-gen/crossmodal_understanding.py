@@ -46,6 +46,35 @@ _COMMON_GENRES = ["cat", "dog", "flower", "mountain", "astronomy", "bird", "pain
                   "insect", "waterfall", "castle", "bridge", "ship", "airplane", "fish", "city", "moon", "volcano", "sunset", "rainbow"]
 GENRES = _BASE_GENRES + [g for g in _COMMON_GENRES if g not in _BASE_GENRES]
 
+# 同义词/上位词词典：把"理解语义"从题材名硬对齐扩展到同义泛化。
+# 只收公开常识词、且经词表验证存在；剔除跨题材冲突词（marine 同属 ocean/fish、
+# sunrise 与 sunset 语义相反、arch 属 architecture、nest/pest 过泛等）。
+# 宪法 v4.5：纯本机构造的公开常识词，零外部模型、用户数据零外传。
+SYNONYMS = {
+    "cat": ["kitten", "kitty", "tabby"],
+    "dog": ["puppy", "canine"],
+    "flower": ["bloom", "blossom", "petal", "flora"],
+    "mountain": ["peak", "hill", "ridge", "summit"],
+    "bird": ["feather"],
+    "ocean": ["sea", "wave", "coast"],
+    "food": ["meal", "dish", "cooking"],
+    "forest": ["trees"],
+    "car": ["vehicle", "motor", "driving"],
+    "brain": ["mind", "cortex"],
+    "cathedral": ["church", "temple"],
+    "snow": ["snowflake", "winter", "frost"],
+    "insect": ["bug", "beetle"],
+    "waterfall": ["cascade", "falls", "cataract"],
+    "castle": ["fortress"],
+    "bridge": ["viaduct", "overpass"],
+    "ship": ["vessel", "boat", "cruise"],
+    "airplane": ["aircraft", "plane", "aviation", "jet", "flying"],
+    "fish": ["aquatic", "fin"],
+    "city": ["town", "urban", "skyline"],
+    "moon": ["lunar", "satellite", "moonlight"],
+    "sunset": ["dusk", "twilight", "evening"],
+}
+
 
 def _now():
     return datetime.now(TZ).isoformat(timespec="seconds")
@@ -95,17 +124,26 @@ def train(epochs=120, lr=0.05):
     tvec = np.stack([_text_vec(word_of.get(g, g), vecs, w2i) for g in genres])
     fv = f.astype(np.float32)
 
-    # 正负配对：同题材图-词为正，异题材为负；对比学习（triplet/ InfoNCE 极简版）
-    T = torch.tensor(tvec)  # [n,128]
+    T = torch.tensor(tvec)  # [n,128] 题材名文本向量
     V = torch.tensor(fv)    # [n,64]
     gi = {g: i for i, g in enumerate(GENRES)}
     y = torch.tensor([gi.get(g, len(GENRES)-1) for g in genres])
+    # 同义词文本向量：每个题材的词向量（仅词表内存在的），供语义泛化训练
+    syn_by_class = {}
+    for g, words in SYNONYMS.items():
+        if g not in gi:
+            continue
+        sv = [np.asarray(_text_vec(w, vecs, w2i), dtype=np.float32)
+              for w in words if w in w2i and np.linalg.norm(_text_vec(w, vecs, w2i)) > 1e-6]
+        if sv:
+            syn_by_class[gi[g]] = torch.tensor(np.stack(sv))
+    n_syn_classes = len(syn_by_class)
 
     model = AlignNet()
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     hist = []
     for ep in range(epochs):
-        # 构造同题材正样本锚点对
+        # 构造同题材正样本锚点对（题材名文本↔同题材图片）
         tp, vp = [], []
         for c in range(len(GENRES)):
             idx = torch.where(y == c)[0]
@@ -116,6 +154,14 @@ def train(epochs=120, lr=0.05):
             # 素材题材太分散：退化为每张图与自身题材词对齐
             for i in range(n):
                 tp.append(T[i]); vp.append(V[i])
+        # 语义泛化：混入"同义词文本↔同题材图片"正对，让投影层把同义词拉进题材簇
+        for c, syn_t in syn_by_class.items():
+            idx = torch.where(y == c)[0]
+            if len(idx) < 1:
+                continue
+            b = int(idx[torch.randint(len(idx), (1,))])
+            s = int(torch.randint(len(syn_t), (1,)))
+            tp.append(syn_t[s]); vp.append(V[b])
         tp = torch.stack(tp); vp = torch.stack(vp)
         tt, vv = model(tp, vp)
         tt = F.normalize(tt, dim=1); vv = F.normalize(vv, dim=1)
@@ -139,8 +185,10 @@ def train(epochs=120, lr=0.05):
         "device": "cpu", "cuda": torch.cuda.is_available(),
         "corpus_source": ("Commons 公开图片人工题材标签 + 本机图片题材标签(word2vec文本) "
                           "+ 本机CNN视觉特征，素材/词向量均本机自举"),
-        "method": "线性投影共享空间 + InfoNCE 对比对齐（torch CPU，零预训练/零外部模型）",
+        "method": "线性投影共享空间 + InfoNCE 对比对齐 + 同义词正样本泛化（torch CPU，零预训练/零外部模型）",
         "n_genres": len(set(genres)),
+        "synonym_classes": n_syn_classes,
+        "synonym_pairs_per_epoch": n_syn_classes,
         "honesty": ("题材标签来自 Commons 人工分类与本机图片弱标签，共享空间是线性投影对齐；"
                     "以文搜图在收录素材上成立，能力随题材多样性提升，规模与指标以本报告为准。"),
         "demo": demo,
@@ -236,14 +284,15 @@ def search(text, top_k=3):
 
 
 def query(words):
-    demo = _demo()
+    """以文搜图：任意词/整句/同义词均可检索（走统一 search 接口）。"""
     for w in words:
-        if w in demo["text_to_image"]:
+        r = search(w, top_k=5)
+        if r["images"]:
             print(f"\n词「{w}」-> 最相关图片:")
-            for h in demo["text_to_image"][w]:
-                print(f"   {h['img']} (sim={h['sim']})")
+            for h in r["images"]:
+                print(f"   {h['img']} ({h['genre']}, sim={h['similarity']})")
         else:
-            print(f"\n词「{w}」: 文本向量为零或不在演示集")
+            print(f"\n词「{w}」: 词表与字符回退均无有效向量")
 
 
 def main():

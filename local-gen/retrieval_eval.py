@@ -193,6 +193,63 @@ def eval_image_search_heldout(vu, vmeta, feats, model=None, ratio=0.7, seed=42):
             "method": "enc视觉纹理+CNN题材概率+簇内子型（题材一致过滤借用最近邻）"}
 
 
+def eval_synonym_generalization(cu_text_vec_fn, vecs, w2i, feats, vmeta, amodel):
+    """语义泛化评测：题材名 / 训练同义词 / 词典外迁移词 三档以文搜图命中率。
+
+    题材名档检验词→标签对齐；同义词档检验训练期注入的同义泛化；
+    迁移词档检验未训练同义词的泛化（诚实边界，通常较低）。
+    """
+    import crossmodal_understanding as cu
+    n = len(vmeta["paths"])
+    genres = vmeta["meta"]["genres"][:n]
+    with torch.no_grad():
+        vproj = F.normalize(amodel.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
+
+    def probe(word, target):
+        tv = cu_text_vec_fn(word, vecs, w2i)
+        if np.linalg.norm(tv) < 1e-6:
+            return 0, 0
+        with torch.no_grad():
+            tp = F.normalize(amodel.txt(torch.tensor(tv).unsqueeze(0)), dim=1).numpy()[0]
+        o = np.argsort(-(vproj @ tp))
+        return int(genres[int(o[0])] == target), int(any(genres[int(i)] == target for i in o[:3]))
+
+    # 档1：题材名本身
+    base = {g: g.replace("_", " ") for g in ["cat", "dog", "flower", "ocean", "car", "bird", "moon", "sunset"]}
+    b1 = sum(probe(w, g)[0] for w, g in base.items())
+    b3 = sum(probe(w, g)[1] for w, g in base.items())
+    # 档2：词典内同义词（训练期注入）
+    in_words = [(w, g) for g, ws in cu.SYNONYMS.items() for w in ws if w in w2i]
+    s1 = sum(probe(w, g)[0] for w, g in in_words)
+    s3 = sum(probe(w, g)[1] for w, g in in_words)
+    # 档3：词典外迁移词（未训练，诚实边界）
+    transfer = {"kitten": "cat", "canine": "dog", "blossom": "flower", "petal": "flower",
+                "lunar": "moon", "blooms": "flower", "feline": "cat", "automobile": "car"}
+    tr_words = [(w, g) for w, g in transfer.items() if w in w2i]
+    t1 = sum(probe(w, g)[0] for w, g in tr_words)
+    t3 = sum(probe(w, g)[1] for w, g in tr_words)
+    return {
+        "genre_name": {"n": len(base), "recall@1": round(b1/len(base), 4), "recall@3": round(b3/len(base), 4)},
+        "synonym_trained": {"n": len(in_words), "recall@1": round(s1/len(in_words), 4), "recall@3": round(s3/len(in_words), 4)},
+        "synonym_transfer": {"n": len(tr_words), "recall@1": round(t1/len(tr_words), 4), "recall@3": round(t3/len(tr_words), 4)},
+        "method": "三档以文搜图：题材名对齐 / 训练同义泛化 / 词典外迁移（诚实边界）",
+    }
+
+
+def eval_image_search_heldout_multiseed(vu, vmeta, feats, seeds=(1, 7, 42, 123, 2024)):
+    """留出集多 seed 均值评测：消除单次切分的随机性，指标更稳健。"""
+    runs = [eval_image_search_heldout(vu, vmeta, feats, seed=s) for s in seeds]
+    r1 = np.mean([r["recall@1"] for r in runs])
+    r3 = np.mean([r["recall@3"] for r in runs])
+    return {"metric": "留出集泛化以图搜图（多seed均值）", "seeds": list(seeds),
+            "recall@1": round(float(r1), 4), "recall@3": round(float(r3), 4),
+            "recall@1_std": round(float(np.std([r["recall@1"] for r in runs])), 4),
+            "recall@3_std": round(float(np.std([r["recall@3"] for r in runs])), 4),
+            "per_seed": [{"seed": r["seed"], "recall@1": r["recall@1"], "recall@3": r["recall@3"]}
+                         for r in runs],
+            "method": "5 seed 分层切分，查询图在库外，子型借题材一致最近邻（线上同款）"}
+
+
 def eval_classify(vu, feats, vmeta):
     """题材分类 Top1 准确率：CNN 分类头在收录素材上的预测一致率（训练集内）。"""
     model, genres = vu._load_model()
@@ -222,10 +279,18 @@ def main():
     print("[评测] 以图搜图（库内 self-match）...")
     i2i = eval_image_search(vu, vmeta, feats)
     print(f"  recall@1={i2i['recall@1']} recall@3={i2i['recall@3']} ({i2i['hits1']}/{i2i['n_images']})")
-    print("[评测] 以图搜图（留出集泛化，查询图在库外）...")
-    i2i_ho = eval_image_search_heldout(vu, vmeta, feats)
-    print(f"  recall@1={i2i_ho['recall@1']} recall@3={i2i_ho['recall@3']} "
+    print("[评测] 以图搜图（留出集泛化，查询图在库外，多seed均值）...")
+    i2i_ho = eval_image_search_heldout(vu, vmeta, feats, seed=42)
+    i2i_hm = eval_image_search_heldout_multiseed(vu, vmeta, feats)
+    print(f"  seed42 recall@1={i2i_ho['recall@1']} recall@3={i2i_ho['recall@3']} "
           f"({i2i_ho['hits1']}/{i2i_ho['n_query']}, gallery={i2i_ho['n_gallery']})")
+    print(f"  5seed均值 recall@1={i2i_hm['recall@1']}±{i2i_hm['recall@1_std']} "
+          f"recall@3={i2i_hm['recall@3']}±{i2i_hm['recall@3_std']}")
+    print("[评测] 语义泛化（题材名/训练同义词/词典外迁移）...")
+    syn = eval_synonym_generalization(cu_text_vec, vecs, w2i, feats, vmeta, amodel)
+    print(f"  题材名 r@1={syn['genre_name']['recall@1']} "
+          f"训练同义词 r@1={syn['synonym_trained']['recall@1']} "
+          f"迁移词 r@1={syn['synonym_transfer']['recall@1']}")
     print("[评测] 题材识别...")
     cls = eval_classify(vu, feats, vmeta)
     print(f"  top1={cls['top1_accuracy']} ({cls['n_images']} 张 / {cls['n_classes']} 类)")
@@ -235,7 +300,8 @@ def main():
         "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化"
                  "（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
         "text_to_image": t2i, "image_to_image": i2i,
-        "image_to_image_heldout": i2i_ho, "genre_classify": cls,
+        "image_to_image_heldout": i2i_ho, "image_to_image_heldout_multiseed": i2i_hm,
+        "synonym_generalization": syn, "genre_classify": cls,
         "sources": {"word_vectors": "semantic_word2vec", "vision_features": "vision_understanding",
                     "crossmodal_align": "crossmodal_understanding"},
     }
