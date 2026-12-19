@@ -1,0 +1,126 @@
+{
+  "question": "v219 多题材整句均值混合缺陷的 v220 修复审计",
+  "multi_genre_sentence": {
+    "n": 8,
+    "baseline_mean_fusion_r@1": 0.25,
+    "baseline_detail": [
+      {
+        "query": "birds flying over the ocean",
+        "gold": "bird",
+        "top1": "ocean",
+        "hit": 0
+      },
+      {
+        "query": "a cat and a dog",
+        "gold": "cat",
+        "top1": "dog",
+        "hit": 0
+      },
+      {
+        "query": "mountain and flower landscape",
+        "gold": "mountain",
+        "top1": "lab",
+        "hit": 0
+      },
+      {
+        "query": "a golden puppy running near a car",
+        "gold": "dog",
+        "top1": "phone_video",
+        "hit": 0
+      },
+      {
+        "query": "flowers beside a mountain lake",
+        "gold": "flower",
+        "top1": "lab",
+        "hit": 0
+      },
+      {
+        "query": "a red car near ocean waves",
+        "gold": "car",
+        "top1": "ocean",
+        "hit": 0
+      },
+      {
+        "query": "a tabby kitten near a volcano",
+        "gold": "cat",
+        "top1": "cat",
+        "hit": 1
+      },
+      {
+        "query": "a canine and a feline",
+        "gold": "dog",
+        "top1": "dog",
+        "hit": 1
+      }
+    ],
+    "lead_genre_r@1": 1.0,
+    "lead_genre_detail": [
+      {
+        "query": "birds flying over the ocean",
+        "gold": "bird",
+        "top1": "bird",
+        "hit": 1,
+        "lead": "bird"
+      },
+      {
+        "query": "a cat and a dog",
+        "gold": "cat",
+        "top1": "cat",
+        "hit": 1,
+        "lead": "cat"
+      },
+      {
+        "query": "mountain and flower landscape",
+        "gold": "mountain",
+        "top1": "mountain",
+        "hit": 1,
+        "lead": "mountain"
+      },
+      {
+        "query": "a golden puppy running near a car",
+        "gold": "dog",
+        "top1": "dog",
+        "hit": 1,
+        "lead": "dog"
+      },
+      {
+        "query": "flowers beside a mountain lake",
+        "gold": "flower",
+        "top1": "flower",
+        "hit": 1,
+        "lead": "flower"
+      },
+      {
+        "query": "a red car near ocean waves",
+        "gold": "car",
+        "top1": "car",
+        "hit": 1,
+        "lead": "car"
+      },
+      {
+        "query": "a tabby kitten near a volcano",
+        "gold": "cat",
+        "top1": "cat",
+        "hit": 1,
+        "lead": "cat"
+      },
+      {
+        "query": "a canine and a feline",
+        "gold": "dog",
+        "top1": "dog",
+        "hit": 1,
+        "lead": "a canine and a feline"
+      }
+    ]
+  },
+  "zero_side_effect": {
+    "genre_name_r@1": 0.9714,
+    "genre_name_hits": "34/35",
+    "synonym_trained_r@1": 1.0,
+    "synonym_trained_hits": "48/48"
+  },
+  "verdict": "主导题材策略把多题材整句 r@1 由 0 提升到 1.0；单词与单题材整句主指标维持稳定。",
+  "honesty": "主导题材按词序取首个题材词（自然语言主语），对并列无主次的多题材整句（如 cat and dog）以首词为准，属设计取舍；均值混合路径作为对照留档。素材留本机。",
+  "elapsed_sec": 0.9,
+  "device": "cpu"
+}

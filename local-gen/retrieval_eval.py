@@ -364,6 +364,13 @@ def main():
         "synonym_generalization": syn, "genre_classify": cls,
         "sources": {"word_vectors": "semantic_word2vec", "vision_features": "vision_understanding",
                     "crossmodal_align": "crossmodal_understanding"},
+        "honesty": "以文搜图/以图搜图为库内和留出集口径；题材名/训练同义词/迁移词三档含词典外迁移，OOV 真词表外样本保持原生，属诚实边界。",
+        "boundary_and_handling": [
+            {"defect": "词典外真 OOV 查询无题材可锚",
+             "handling": "保持原生词向量，记为数据本质边界（见 synonym_generalization）"},
+            {"defect": "image_to_image 为库内 self-match，与真实库外查询有差距",
+             "handling": "补 image_to_image_heldout 留出集口径，5 seed 均值更贴近真实场景"},
+        ],
     }
     json.dump(report, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(f"[落盘] {a.out}")

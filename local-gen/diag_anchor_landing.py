@@ -83,7 +83,14 @@ def acc(key):
 
 summary = {k: acc(k) for k in ("raw", "auto", "peer", "genre_name", "centroid")}
 report = {"at": cu._now(), "version": "v214-diag", "n_held": len(rows),
-          "summary": summary, "rows": rows}
+          "summary": summary, "rows": rows,
+          "honesty": "视觉质心题材导航 r@1 达 1.0 为题材级原型结果，属题材级语义理解，非细粒度实例检索；词典外真 OOV 无法锚定，保持原生；题材标签零泄露。",
+          "boundary_and_handling": [
+              {"defect": "词典外真 OOV（feline/moggy/pooch）查不到题材",
+               "handling": "保持原生词向量，诚实边界，记为数据本质边界"},
+              {"defect": "同伴词向量投影偶向邻题材偏移（recipe→ocean 等）",
+               "handling": "v214 题材视觉质心二次校正，评测见 v214_experiment.json"},
+          ]}
 json.dump(report, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 print("=== 各路 held 命中率（top1 题材正确） ===")

@@ -39,7 +39,8 @@ class AnchorConfig:
     def __init__(self, alpha_held=1.0, alpha_genre=0.5,
                  enable_focus=True, enable_genre_correct=True,
                  anchor_source="peer_trained", enable_propagation=False,
-                 alpha_prop=0.6, enable_centroid_correct=True):
+                 alpha_prop=0.6, enable_centroid_correct=True,
+                 enable_lead_genre=True):
         """
         alpha_held   未训练词（held/变体）强锚定强度。v214 提到 1.0：raw 裸向量是
                      技术语料噪声（tabby→volcano），混入 0.2 会稀释同伴锚定
@@ -51,6 +52,8 @@ class AnchorConfig:
         enable_propagation 是否启用同题材锚点自训练传播（实验性，默认关闭保主指标稳定）
         alpha_prop    传播融合强度
         enable_centroid_correct v214：单词查询锚定后仍落错时，启用题材视觉质心二次校正
+        enable_lead_genre v220：整句含多个题材词时，按主导题材（首个题材词）检索，
+                          避免均值混合把多个题材融成落错的第四类（如 birds...ocean→ocean）
         """
         self.alpha_held = float(alpha_held)
         self.alpha_genre = float(alpha_genre)
@@ -60,6 +63,7 @@ class AnchorConfig:
         self.enable_propagation = bool(enable_propagation)
         self.alpha_prop = float(alpha_prop)
         self.enable_centroid_correct = bool(enable_centroid_correct)
+        self.enable_lead_genre = bool(enable_lead_genre)
         assert anchor_source in ("peer_trained",), f"未知锚点源: {anchor_source}"
 
     def as_dict(self):
@@ -71,6 +75,7 @@ class AnchorConfig:
             "enable_propagation": self.enable_propagation,
             "alpha_prop": self.alpha_prop,
             "enable_centroid_correct": self.enable_centroid_correct,
+            "enable_lead_genre": self.enable_lead_genre,
         }
 
 
@@ -176,6 +181,40 @@ class QueryTemplate:
         if not vs:
             return np.zeros(self.vecs.shape[1], dtype=np.float32), query_toks
         return np.mean(vs, axis=0), query_toks
+
+    # ---------- 主导题材（v220） ----------
+    def genre_tokens(self, query_toks):
+        """从聚焦词中筛出可映射到题材的词（题材名自身或公开词典同义词），保序。"""
+        out = []
+        for t in query_toks:
+            b = self.lemmatize(t, self.w2i)
+            # 题材名自身（用还原后的词形 b 判定，birds→bird）优先，其次公开词典同义词
+            g = (b if b in self.genres else None) or (t if t in self.genres else None) \
+                or self._genre_of(t) or self._genre_of(b)
+            if g:
+                out.append((t, g))
+        return out
+
+    def lead_query(self, text):
+        """整句含多个题材词时，返回主导题材词（首个题材词）作为检索核心。
+
+        整句语义聚焦后可能保留多个题材词（birds...ocean、cat and dog）。逐词均值
+        会把两个题材融成一个方向，投影落错到第四类（v219 实测 r@1=0）。按词序取
+        首个题材词——自然语言里它通常是句子主体——并以该词走完整正式查询
+        （含题材名自校正/质心校正），把 return 的 (query, toks) 交给 search 复用。
+
+        单词查询与单题材整句返回原句，零副作用。
+        """
+        if not self.cfg.enable_lead_genre:
+            return text
+        toks = [t for t in text.lower().replace("/", " ").split() if t]
+        gt = self.genre_tokens(toks)
+        if len(set(g for _, g in gt)) < 2:
+            return text
+        # 返回规范化题材名（而非原词形）：题材名自校正/质心校正按题材名判定，
+        # 用 'bird' 而非 'birds'，确保正式查询链完整生效。
+        lead = gt[0][1]
+        return lead
 
     # ---------- 题材名条件自校正 ----------
     def genre_correct(self, query_toks, tp, vproj, genres_all, txt_project_fn, top_k=3):

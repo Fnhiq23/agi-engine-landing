@@ -337,8 +337,13 @@ def search(text, top_k=3):
     with torch.no_grad():
         vproj = F.normalize(model.img(torch.tensor(feats[:n].astype(np.float32))), dim=1).numpy()
     # 查询期逻辑全部走可复用查询模板（真相源在 query_template.QueryTemplate）：
-    # 语义聚焦 → 逐词锚定编码 → 均值 → 投影 → 题材名条件自校正。
+    # v220 主导题材 → 语义聚焦 → 逐词锚定编码 → 均值 → 投影 → 题材名条件自校正。
     tpl = _get_template(vecs, w2i)
+    # v220：整句含多个题材词时，取主导题材词（首个题材词）走完整正式查询，
+    # 规避逐词均值把多题材融成落错的第四类（birds...ocean→ocean）。单词/单题材零副作用。
+    lead = tpl.lead_query(text)
+    if lead != text:
+        return search(lead, top_k=top_k)
     tv, query_toks = tpl.encode_query(text)
     if np.linalg.norm(tv) < 1e-6:
         return {"query": text, "images": []}
