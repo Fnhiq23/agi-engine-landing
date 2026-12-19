@@ -1,0 +1,135 @@
+{
+  "at": "2026-12-20T01:34:17+08:00",
+  "elapsed_sec": 3.5,
+  "question": "题材分类 0.84 差异是否为预处理问题",
+  "verdict": "预处理正确（静态图重编码与落盘特征余弦 1.0）；差异来自评测接口对视频 mp4 的输入适配，以及 6 张全零特征图。非预处理错误。",
+  "n_images": 1443,
+  "n_static": 1251,
+  "n_video": 192,
+  "hypothesis_1_preprocess": {
+    "static_reencode_vs_saved_cos_mean": 1.0,
+    "static_reencode_vs_saved_cos_min": 1.0,
+    "n_static_checked": 1245,
+    "conclusion": "静态图 raw 独立重预处理编码与落盘特征逐张余弦 1.0，预处理链路一致"
+  },
+  "hypothesis_2_input_adapt": {
+    "video_sample": "1797503373113250888-image_picker_33062443-0236-40BD-97B7-D7501B819622-11362-0000029934ED8DC9IMG_4216.mp4",
+    "classify_image_on_mp4": {
+      "status": "error",
+      "exception": "UnidentifiedImageError"
+    },
+    "conclusion": "classify_image 只接受图片，直接喂 mp4 抛 UnidentifiedImageError；初版评测未抽帧，192 视频帧被计为错，拉低至 0.84"
+  },
+  "zero_feature_images": {
+    "count": 6,
+    "items": [
+      {
+        "idx": 102,
+        "genre": "guitar",
+        "file": "guitar_0014.jpg"
+      },
+      {
+        "idx": 278,
+        "genre": "bridge",
+        "file": "bridge_0001.jpg"
+      },
+      {
+        "idx": 922,
+        "genre": "chip",
+        "file": "chip_0023.jpg"
+      },
+      {
+        "idx": 948,
+        "genre": "mountain",
+        "file": "mountain_0001.jpg"
+      },
+      {
+        "idx": 970,
+        "genre": "mountain",
+        "file": "mountain_0023.jpg"
+      },
+      {
+        "idx": 1110,
+        "genre": "fractal",
+        "file": "fractal_0019.jpg"
+      }
+    ],
+    "conclusion": "ConvAE 对这批近空白图输出全零特征，任何口径下均无法分类，属数据质量边界"
+  },
+  "error_decomposition": {
+    "saved_cls_top1_all": 0.982,
+    "saved_cls_top1_excl_zero": 0.9854,
+    "total_errors": 26,
+    "errors_from_zero_feature": 5,
+    "errors_from_real_hard_cases": 21,
+    "hard_case_examples": [
+      {
+        "idx": 6,
+        "gold": "waveform",
+        "pred": "diagram",
+        "file": "waveform_0007.jpg"
+      },
+      {
+        "idx": 17,
+        "gold": "waveform",
+        "pred": "diagram",
+        "file": "waveform_0018.jpg"
+      },
+      {
+        "idx": 18,
+        "gold": "waveform",
+        "pred": "diagram",
+        "file": "waveform_0019.jpg"
+      },
+      {
+        "idx": 36,
+        "gold": "waveform",
+        "pred": "diagram",
+        "file": "waveform_0037.jpg"
+      },
+      {
+        "idx": 65,
+        "gold": "astronomy",
+        "pred": "network",
+        "file": "astronomy_0017.jpg"
+      },
+      {
+        "idx": 70,
+        "gold": "astronomy",
+        "pred": "diagram",
+        "file": "astronomy_0022.jpg"
+      },
+      {
+        "idx": 197,
+        "gold": "mushroom",
+        "pred": "flower",
+        "file": "mushroom_0008.jpg"
+      },
+      {
+        "idx": 204,
+        "gold": "mushroom",
+        "pred": "flower",
+        "file": "mushroom_0015.jpg"
+      },
+      {
+        "idx": 322,
+        "gold": "circuit",
+        "pred": "diagram",
+        "file": "circuit_0005.jpg"
+      },
+      {
+        "idx": 324,
+        "gold": "circuit",
+        "pred": "diagram",
+        "file": "circuit_0007.jpg"
+      }
+    ]
+  },
+  "three_figures_explained": {
+    "0.84": "初版 reverse_eval：192 视频被拒读计错 + 6 零特征图，约 (192+26)/1443 量级",
+    "0.9653": "视频首帧适配后：剩 6 零特征图 + 真实难例，三通路量化真实水平",
+    "0.982": "历史 retrieval_eval：落盘特征过 cls 头，与 0.9653 同口径，差在视频抽帧策略与零特征图"
+  },
+  "honesty": "三档数字对应不同评测口径与输入适配状态，非模型能力波动；静态图预处理链路经逐张余弦验证完全一致，差异根因为视频输入适配与零特征图。",
+  "device": "cpu"
+}
