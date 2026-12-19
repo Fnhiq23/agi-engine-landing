@@ -1,0 +1,628 @@
+{
+  "at": "2026-12-20T01:30:44+08:00",
+  "method": "反向理解三通路量化：题材分类/以图搜图走正式接口逐图评测（以图搜图静态图留一法排除自身，视频抽首帧与训练抽帧口径对齐），题材→仓库走句级语义检索；金标准为本机带题材标签原图，仓库侧无题材金标准用可用性指标",
+  "n_images": 1443,
+  "n_video_frames": 192,
+  "n_genres": 49,
+  "elapsed_sec": 55.8,
+  "channels": {
+    "genre_classify": {
+      "top1_accuracy": 0.9653,
+      "top3_accuracy": 0.9778,
+      "h1": 1393,
+      "h3": 1411,
+      "n": 1443
+    },
+    "image_search_leave_one_out": {
+      "top1_genre_consistency": 0.9439,
+      "top3_genre_consistency": 0.9487,
+      "h1": 1362,
+      "h3": 1369,
+      "n": 1443
+    },
+    "genre_to_repo": {
+      "genre_queries": 49,
+      "nonempty_rate": 1.0,
+      "first_token_relevance": 0.9388,
+      "note": "仓库元数据无题材标签金标准，此项为可用性+词面弱相关指标，语义质量见 sentence_eval"
+    },
+    "self_consistency": {
+      "cls_vs_image_top1_agree": 0.9681,
+      "note": "题材分类与以图搜图首位题材一致率，两通路自洽性"
+    }
+  },
+  "per_genre": {
+    "airplane": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "architecture": {
+      "n": 31,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "astronomy": {
+      "n": 40,
+      "cls1": 0.95,
+      "img1": 0.925
+    },
+    "bird": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "book": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "brain": {
+      "n": 25,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "bridge": {
+      "n": 20,
+      "cls1": 0.95,
+      "img1": 0.95
+    },
+    "butterfly": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "car": {
+      "n": 40,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "castle": {
+      "n": 10,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "cat": {
+      "n": 42,
+      "cls1": 0.9286,
+      "img1": 0.9048
+    },
+    "cathedral": {
+      "n": 6,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "chart": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "chip": {
+      "n": 24,
+      "cls1": 0.9583,
+      "img1": 0.9583
+    },
+    "circuit": {
+      "n": 24,
+      "cls1": 0.9167,
+      "img1": 0.9167
+    },
+    "city": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "computer": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "data": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "desert": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "diagram": {
+      "n": 50,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "dog": {
+      "n": 40,
+      "cls1": 0.975,
+      "img1": 0.975
+    },
+    "fish": {
+      "n": 20,
+      "cls1": 0.95,
+      "img1": 0.95
+    },
+    "flower": {
+      "n": 40,
+      "cls1": 1.0,
+      "img1": 0.925
+    },
+    "food": {
+      "n": 40,
+      "cls1": 1.0,
+      "img1": 0.975
+    },
+    "forest": {
+      "n": 40,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "fractal": {
+      "n": 26,
+      "cls1": 0.9615,
+      "img1": 0.9615
+    },
+    "gradient": {
+      "n": 5,
+      "cls1": 0.8,
+      "img1": 0.8
+    },
+    "graph": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "guitar": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 0.9583
+    },
+    "insect": {
+      "n": 20,
+      "cls1": 0.95,
+      "img1": 0.95
+    },
+    "knowledge": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "lab": {
+      "n": 24,
+      "cls1": 0.9583,
+      "img1": 0.9583
+    },
+    "microscope": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "moon": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "mountain": {
+      "n": 40,
+      "cls1": 0.95,
+      "img1": 0.95
+    },
+    "mushroom": {
+      "n": 24,
+      "cls1": 0.9167,
+      "img1": 1.0
+    },
+    "network": {
+      "n": 25,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "ocean": {
+      "n": 40,
+      "cls1": 0.975,
+      "img1": 0.95
+    },
+    "other": {
+      "n": 3,
+      "cls1": 0.6667,
+      "img1": 0.6667
+    },
+    "painting": {
+      "n": 40,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "phone_video": {
+      "n": 192,
+      "cls1": 0.875,
+      "img1": 0.75
+    },
+    "rainbow": {
+      "n": 2,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "semantic": {
+      "n": 51,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "ship": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "snow": {
+      "n": 24,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "sunset": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 0.95
+    },
+    "volcano": {
+      "n": 5,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "waterfall": {
+      "n": 20,
+      "cls1": 1.0,
+      "img1": 1.0
+    },
+    "waveform": {
+      "n": 50,
+      "cls1": 0.9,
+      "img1": 0.9
+    }
+  },
+  "repo_detail": [
+    {
+      "genre": "airplane",
+      "query": "airplane",
+      "nonempty": true,
+      "first_repo": "ionicc/Youtube-mp3-downloader-light",
+      "token_hit": true
+    },
+    {
+      "genre": "architecture",
+      "query": "architecture",
+      "nonempty": true,
+      "first_repo": "davide-abbattista/outGANfit",
+      "token_hit": true
+    },
+    {
+      "genre": "astronomy",
+      "query": "astronomy",
+      "nonempty": true,
+      "first_repo": "Yu-Yang-Li/StarWhisper",
+      "token_hit": true
+    },
+    {
+      "genre": "bird",
+      "query": "bird",
+      "nonempty": true,
+      "first_repo": "JimMaastricht5/birdclassifier",
+      "token_hit": true
+    },
+    {
+      "genre": "book",
+      "query": "book",
+      "nonempty": true,
+      "first_repo": "Visualize-ML/Book3_Elements-of-Mathematics",
+      "token_hit": true
+    },
+    {
+      "genre": "brain",
+      "query": "brain neural network",
+      "nonempty": true,
+      "first_repo": "MohamedAliHabib/Brain-Tumor-Detection",
+      "token_hit": true
+    },
+    {
+      "genre": "bridge",
+      "query": "bridge",
+      "nonempty": true,
+      "first_repo": "agent-bridges/ab",
+      "token_hit": true
+    },
+    {
+      "genre": "butterfly",
+      "query": "butterfly",
+      "nonempty": true,
+      "first_repo": "Imageomics/wing-segmentation",
+      "token_hit": true
+    },
+    {
+      "genre": "car",
+      "query": "car",
+      "nonempty": true,
+      "first_repo": "erquren/vehicle_recognition",
+      "token_hit": true
+    },
+    {
+      "genre": "castle",
+      "query": "castle",
+      "nonempty": true,
+      "first_repo": "CaliCastle/skills",
+      "token_hit": true
+    },
+    {
+      "genre": "cat",
+      "query": "cat",
+      "nonempty": true,
+      "first_repo": "Wangmmx/nuonuo",
+      "token_hit": true
+    },
+    {
+      "genre": "cathedral",
+      "query": "cathedral",
+      "nonempty": true,
+      "first_repo": "hyeon-in/Misty-Traveler",
+      "token_hit": false
+    },
+    {
+      "genre": "chart",
+      "query": "chart plotting",
+      "nonempty": true,
+      "first_repo": "dcf21/jsplot",
+      "token_hit": true
+    },
+    {
+      "genre": "chip",
+      "query": "microchip processor",
+      "nonempty": true,
+      "first_repo": "SheetJS/js-wmf",
+      "token_hit": true
+    },
+    {
+      "genre": "circuit",
+      "query": "electronic circuit",
+      "nonempty": true,
+      "first_repo": "SergioGasquez/awesome-electronic-engineering",
+      "token_hit": true
+    },
+    {
+      "genre": "city",
+      "query": "city",
+      "nonempty": true,
+      "first_repo": "ilirhushi/albania-map",
+      "token_hit": true
+    },
+    {
+      "genre": "computer",
+      "query": "computer vision",
+      "nonempty": true,
+      "first_repo": "AnnaKompan/NYCU_Visual_Recognition_Using_DL",
+      "token_hit": true
+    },
+    {
+      "genre": "data",
+      "query": "data visualization",
+      "nonempty": true,
+      "first_repo": "99ff00/react-charty",
+      "token_hit": true
+    },
+    {
+      "genre": "desert",
+      "query": "desert",
+      "nonempty": true,
+      "first_repo": "hmenn/CSE396-rasp-ali-recogner",
+      "token_hit": true
+    },
+    {
+      "genre": "diagram",
+      "query": "technical diagram",
+      "nonempty": true,
+      "first_repo": "amirhossein-hkh/Image-Compression-Voronoi",
+      "token_hit": true
+    },
+    {
+      "genre": "dog",
+      "query": "dog",
+      "nonempty": true,
+      "first_repo": "WHaverals/CERberus",
+      "token_hit": true
+    },
+    {
+      "genre": "fish",
+      "query": "fish",
+      "nonempty": true,
+      "first_repo": "WHOIGit/FishDetector",
+      "token_hit": true
+    },
+    {
+      "genre": "flower",
+      "query": "flower",
+      "nonempty": true,
+      "first_repo": "mgmacias95/Flower-Recognition",
+      "token_hit": true
+    },
+    {
+      "genre": "food",
+      "query": "food",
+      "nonempty": true,
+      "first_repo": "chambliss/foodbert",
+      "token_hit": true
+    },
+    {
+      "genre": "forest",
+      "query": "forest",
+      "nonempty": true,
+      "first_repo": "r-lidar/arbor",
+      "token_hit": true
+    },
+    {
+      "genre": "fractal",
+      "query": "fractal generation",
+      "nonempty": true,
+      "first_repo": "dg92/fractal-tree",
+      "token_hit": true
+    },
+    {
+      "genre": "gradient",
+      "query": "gradient",
+      "nonempty": true,
+      "first_repo": "CyberZHG/keras-gradient-accumulation",
+      "token_hit": true
+    },
+    {
+      "genre": "graph",
+      "query": "graph visualization",
+      "nonempty": true,
+      "first_repo": "memgraph/orb",
+      "token_hit": true
+    },
+    {
+      "genre": "guitar",
+      "query": "guitar",
+      "nonempty": true,
+      "first_repo": "omnibrain/svguitar",
+      "token_hit": true
+    },
+    {
+      "genre": "insect",
+      "query": "insect",
+      "nonempty": true,
+      "first_repo": "maxsitt/insect-detect",
+      "token_hit": true
+    },
+    {
+      "genre": "knowledge",
+      "query": "knowledge graph",
+      "nonempty": true,
+      "first_repo": "basiralab/TIS-Net",
+      "token_hit": true
+    },
+    {
+      "genre": "lab",
+      "query": "lab",
+      "nonempty": true,
+      "first_repo": "ai-twinkle/llm-lab",
+      "token_hit": true
+    },
+    {
+      "genre": "microscope",
+      "query": "microscope",
+      "nonempty": true,
+      "first_repo": "fbasatemur/Microscopy_Image_Stitching",
+      "token_hit": true
+    },
+    {
+      "genre": "moon",
+      "query": "moon",
+      "nonempty": true,
+      "first_repo": "aerokube/images",
+      "token_hit": true
+    },
+    {
+      "genre": "mountain",
+      "query": "mountain",
+      "nonempty": true,
+      "first_repo": "tonyghiani/mountain-ui",
+      "token_hit": true
+    },
+    {
+      "genre": "mushroom",
+      "query": "mushroom",
+      "nonempty": true,
+      "first_repo": "WIYN-ODI/QuickReduce",
+      "token_hit": false
+    },
+    {
+      "genre": "network",
+      "query": "neural network graph",
+      "nonempty": true,
+      "first_repo": "microsoft/ptgnn",
+      "token_hit": true
+    },
+    {
+      "genre": "ocean",
+      "query": "ocean",
+      "nonempty": true,
+      "first_repo": "shipharbor/merry",
+      "token_hit": true
+    },
+    {
+      "genre": "other",
+      "query": "other",
+      "nonempty": true,
+      "first_repo": "ThisIsSakshi/Books",
+      "token_hit": true
+    },
+    {
+      "genre": "painting",
+      "query": "painting",
+      "nonempty": true,
+      "first_repo": "QuintessentialForms/ParrotLUX",
+      "token_hit": true
+    },
+    {
+      "genre": "phone_video",
+      "query": "video processing",
+      "nonempty": true,
+      "first_repo": "scikit-video/scikit-video",
+      "token_hit": true
+    },
+    {
+      "genre": "rainbow",
+      "query": "rainbow",
+      "nonempty": true,
+      "first_repo": "valeoai/rainbow-iqn-apex",
+      "token_hit": true
+    },
+    {
+      "genre": "semantic",
+      "query": "semantic understanding",
+      "nonempty": true,
+      "first_repo": "TuSimple/TuSimple-DUC",
+      "token_hit": true
+    },
+    {
+      "genre": "ship",
+      "query": "ship",
+      "nonempty": true,
+      "first_repo": "the-artinet-project/artinet-sdk",
+      "token_hit": true
+    },
+    {
+      "genre": "snow",
+      "query": "snow",
+      "nonempty": true,
+      "first_repo": "valignatev/python-snowterm",
+      "token_hit": true
+    },
+    {
+      "genre": "sunset",
+      "query": "sunset",
+      "nonempty": true,
+      "first_repo": "AirLumiere/golden-hour-radar",
+      "token_hit": true
+    },
+    {
+      "genre": "volcano",
+      "query": "volcano",
+      "nonempty": true,
+      "first_repo": "mobius3/tweeny",
+      "token_hit": false
+    },
+    {
+      "genre": "waterfall",
+      "query": "waterfall",
+      "nonempty": true,
+      "first_repo": "IT-Berater/TWPlotter",
+      "token_hit": true
+    },
+    {
+      "genre": "waveform",
+      "query": "waveform",
+      "nonempty": true,
+      "first_repo": "jerosoler/wave-audio-path-player",
+      "token_hit": true
+    }
+  ],
+  "honesty": "指标反映本机收录素材与自举模型的真实能力；题材标签来自 Commons 目录名，以图搜图在库内评测题材一致性并留一排除自身；仓库侧无题材金标准，题材→仓库只用非空率与词面弱相关衡量可用性，语义检索质量另见句级评测。",
+  "device": "cpu"
+}

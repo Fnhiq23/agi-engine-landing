@@ -1,0 +1,141 @@
+{
+  "at": "2026-12-20T01:29:07+08:00",
+  "method": "整句理解量化：自查询召回验证索引/编码器同步；description↔topics 正对留出集召回（确定性切分，与训练隔离）；正负对余弦分离度；自然查询语义命中；OOV 边界。",
+  "corpus_repos": 160905,
+  "dim": 128,
+  "elapsed_sec": 18.2,
+  "index_sync": {
+    "self_recall@1": 0.955,
+    "n": 200,
+    "note": "此前索引与编码器失配致自查询 rank 3 万+，本轮重建索引后恢复"
+  },
+  "positive_pair_recall": {
+    "topics_to_desc": {
+      "n": 500,
+      "r@1": 0.162,
+      "r@5": 0.238,
+      "r@10": 0.276,
+      "h1": 81,
+      "h5": 119,
+      "h10": 138
+    },
+    "desc_to_topics": {
+      "n": 500,
+      "r@1": 0.17,
+      "r@5": 0.266,
+      "r@10": 0.31,
+      "h1": 85,
+      "h5": 133,
+      "h10": 155
+    },
+    "holdout_seed": 43
+  },
+  "similarity_separation": {
+    "pos_mean": 0.6907,
+    "neg_mean": 0.4727,
+    "gap": 0.218,
+    "pos_gt_neg_rate": 0.8733,
+    "n_pairs": 300
+  },
+  "natural_query_hit": {
+    "hit@5": 1.0,
+    "n": 8,
+    "detail": [
+      {
+        "query": "neural network for image classification",
+        "keywords": [
+          "neural",
+          "classif"
+        ],
+        "hit@5": true,
+        "top1": "estandengrant/CovNet_Classifier",
+        "top1_sim": 0.9507
+      },
+      {
+        "query": "reinforcement learning agent",
+        "keywords": [
+          "reinforcement",
+          "learning"
+        ],
+        "hit@5": true,
+        "top1": "microsoft/logrl",
+        "top1_sim": 0.9692
+      },
+      {
+        "query": "awesome list of papers",
+        "keywords": [
+          "awesome",
+          "papers"
+        ],
+        "hit@5": true,
+        "top1": "talgautb/frontenders",
+        "top1_sim": 0.8653
+      },
+      {
+        "query": "web framework for building api",
+        "keywords": [
+          "framework",
+          "api"
+        ],
+        "hit@5": true,
+        "top1": "dropseed/plain",
+        "top1_sim": 0.8924
+      },
+      {
+        "query": "image captioning model",
+        "keywords": [
+          "caption"
+        ],
+        "hit@5": true,
+        "top1": "nayeem8527/Chitra-VarNan",
+        "top1_sim": 0.9565
+      },
+      {
+        "query": "object detection yolo",
+        "keywords": [
+          "yolo",
+          "detect"
+        ],
+        "hit@5": true,
+        "top1": "vietnh1009/Yolo-v2-pytorch",
+        "top1_sim": 0.9391
+      },
+      {
+        "query": "graph neural network",
+        "keywords": [
+          "graph",
+          "neural"
+        ],
+        "hit@5": true,
+        "top1": "microsoft/ptgnn",
+        "top1_sim": 0.9466
+      },
+      {
+        "query": "text to speech synthesis",
+        "keywords": [
+          "speech",
+          "tts"
+        ],
+        "hit@5": true,
+        "top1": "r9y9/tacotron_pytorch",
+        "top1_sim": 0.8711
+      }
+    ]
+  },
+  "oov_boundary": [
+    {
+      "query": "zzzqqxxwv",
+      "returns": 3,
+      "top1": "hyeon-in/Misty-Traveler",
+      "top1_sim": 1.0
+    },
+    {
+      "query": "1234567890qqq",
+      "returns": 3,
+      "top1": "hyeon-in/Misty-Traveler",
+      "top1_sim": 1.0
+    }
+  ],
+  "honesty": "正对为馆藏仓库 description↔topics 两种真实视图，留出集与训练隔离；自然查询关键词命中为弱语义代理，反映整句检索的实用相关性；OOV 查询走词表回退，结果相似度与语义质量随馆藏语料而定。",
+  "device": "cpu"
+}

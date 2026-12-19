@@ -216,6 +216,35 @@ def train(args):
     print(f"\n[完成] 句向量 {len(meta)} 条入库，报告 {REPORT}，耗时 {time.time()-t0:.1f}s")
 
 
+def rebuild_index(save=True):
+    """用当前编码器 + 检查点内 idf 重建全库句向量索引，确保索引与权重同步。
+
+    历史缺陷：索引 npy 与 encoder.pt 曾因分别训练而失配（自查询 rank 3 万+），
+    导致 search() 全库检索失效。此函数统一从检查点恢复同一份权重/idf 重算索引，
+    search() 与评测共用，保证检索空间与查询编码一致。纯 CPU，秒级完成。
+    """
+    if not os.path.exists(ENC_PT):
+        return {"error": "句子编码器尚未训练"}
+    vecs, w2i = load_w2v()
+    fallback = vecs.mean(0)
+    rows = load_corpus()
+    ck = torch.load(ENC_PT, map_location="cpu", weights_only=True)
+    model = Projector(ck["dim"])
+    model.W.data = ck["W"]
+    model.ln.weight.data = ck["ln_weight"]
+    model.ln.bias.data = ck["ln_bias"]
+    idf = ck["idf"]
+    all_vecs = np.vstack([sent_vec(r["desc"], vecs, w2i, idf, fallback) for r in rows]).astype(np.float32)
+    all_vecs = all_vecs / (np.linalg.norm(all_vecs, axis=1, keepdims=True) + 1e-8)
+    emb = encode_all(all_vecs, model)
+    meta = [{"full_name": r["full_name"], "cat": r["cat"], "stars": r["stars"],
+             "desc": r["desc"][:160], "url": r["url"]} for r in rows]
+    if save:
+        np.save(IDX_NPY, emb)
+        json.dump(meta, open(IDX_JSON, "w", encoding="utf-8"), ensure_ascii=False)
+    return {"emb": emb, "meta": meta, "n": len(meta)}
+
+
 def stat():
     if not os.path.exists(REPORT):
         return {"trained": False}
