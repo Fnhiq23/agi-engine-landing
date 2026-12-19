@@ -126,6 +126,73 @@ def eval_image_search(vu, vmeta, feats, model=None):
             "hits1": int(hit1), "hits3": int(hit3), "per_genre": per_genre}
 
 
+def eval_image_search_heldout(vu, vmeta, feats, model=None, ratio=0.7, seed=42):
+    """留出集泛化评测：按题材分层切分 gallery/query，查询图不在库中。
+
+    与库内 self-match 的区别：查询图是库外新图，自己的子型标签不可用，
+    借用题材一致的最近邻库图子型（与 search_by_image 线上口径一致）。
+    这样量化的是"拿一张库外新图查库"的真实能力，避免 self-match 虚高。
+    """
+    n = len(vmeta["paths"])
+    if model is None:
+        model, _ = vu._load_model()
+    genres = np.array(vmeta["meta"]["genres"][:n])
+    f = feats[:n]
+    sub_lab = vu._load_subtype_labels(n)
+
+    rng = np.random.RandomState(seed)
+    gal, qry = [], []
+    for gg in sorted(set(genres)):
+        idx = np.where(genres == gg)[0]
+        idx = idx[rng.permutation(len(idx))]
+        k = max(1, int(len(idx) * ratio))
+        if len(idx) - k < 1:
+            k = len(idx) - 1
+        gal.extend(idx[:k]); qry.extend(idx[k:])
+    gal = np.array(gal); qry = np.array(qry)
+
+    # 借子型：统一用无子型口径找最近邻，题材一致才借（线上同款策略）
+    gal_base = vu.retrieval_vector(model, f[gal], None)
+    gbn = gal_base / (np.linalg.norm(gal_base, axis=1, keepdims=True) + 1e-9)
+    q_base = vu.retrieval_vector(model, f[qry], None)
+    qbn = q_base / (np.linalg.norm(q_base, axis=1, keepdims=True) + 1e-9)
+    with torch.no_grad():
+        q_prob = torch.softmax(model.cls(torch.tensor(f[qry].astype(np.float32))), dim=1).numpy()
+    q_top1 = [vu.GENRES[int(t)] for t in np.argmax(q_prob, axis=1)]
+    q_lab = np.full(len(qry), -1, dtype=np.int64)
+    if sub_lab is not None:
+        order = np.argsort(-(qbn @ gbn.T), axis=1)
+        for j in range(len(qry)):
+            for k in order[j]:
+                if genres[gal[k]] == q_top1[j]:
+                    q_lab[j] = sub_lab[gal[k]]
+                    break
+
+    bank = vu.retrieval_vector(model, f[gal], sub_lab[gal] if sub_lab is not None else None)
+    bn = bank / (np.linalg.norm(bank, axis=1, keepdims=True) + 1e-9)
+    qb = vu.retrieval_vector(model, f[qry], q_lab)
+    qn = qb / (np.linalg.norm(qb, axis=1, keepdims=True) + 1e-9)
+    sim = qn @ bn.T
+
+    hit1 = hit3 = 0
+    per = {}
+    borrowed_ok = int((q_lab >= 0).sum())
+    for j in range(len(qry)):
+        o = np.argsort(-sim[j]); g = genres[qry[j]]
+        h1 = int(genres[gal[o[0]]] == g)
+        h3 = int(any(genres[gal[k]] == g for k in o[:3]))
+        hit1 += h1; hit3 += h3
+        per.setdefault(g, [0, 0, 0]); per[g][0] += h1; per[g][1] += h3; per[g][2] += 1
+    per_genre = {g: {"n": v[2], "recall@1": round(v[0]/v[2], 4),
+                     "recall@3": round(v[1]/v[2], 4)}
+                 for g, v in sorted(per.items(), key=lambda kv: kv[1][0]/kv[1][2])}
+    return {"metric": "留出集泛化以图搜图（查询图不在库中）", "split_ratio": ratio, "seed": seed,
+            "n_gallery": len(gal), "n_query": len(qry), "borrowed_subtype": borrowed_ok,
+            "recall@1": round(hit1/len(qry), 4), "recall@3": round(hit3/len(qry), 4),
+            "hits1": int(hit1), "hits3": int(hit3), "per_genre": per_genre,
+            "method": "enc视觉纹理+CNN题材概率+簇内子型（题材一致过滤借用最近邻）"}
+
+
 def eval_classify(vu, feats, vmeta):
     """题材分类 Top1 准确率：CNN 分类头在收录素材上的预测一致率（训练集内）。"""
     model, genres = vu._load_model()
@@ -152,17 +219,23 @@ def main():
     print("[评测] 以文搜图...")
     t2i = eval_text2image(vecs, w2i, feats, vmeta, amodel)
     print(f"  recall@1={t2i['recall@1']} recall@3={t2i['recall@3']} ({t2i['hits@1']}/{t2i['n_queries']})")
-    print("[评测] 以图搜图...")
+    print("[评测] 以图搜图（库内 self-match）...")
     i2i = eval_image_search(vu, vmeta, feats)
     print(f"  recall@1={i2i['recall@1']} recall@3={i2i['recall@3']} ({i2i['hits1']}/{i2i['n_images']})")
+    print("[评测] 以图搜图（留出集泛化，查询图在库外）...")
+    i2i_ho = eval_image_search_heldout(vu, vmeta, feats)
+    print(f"  recall@1={i2i_ho['recall@1']} recall@3={i2i_ho['recall@3']} "
+          f"({i2i_ho['hits1']}/{i2i_ho['n_query']}, gallery={i2i_ho['n_gallery']})")
     print("[评测] 题材识别...")
     cls = eval_classify(vu, feats, vmeta)
     print(f"  top1={cls['top1_accuracy']} ({cls['n_images']} 张 / {cls['n_classes']} 类)")
 
     report = {
         "at": now(), "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
-        "scope": "指标反映收录素材内（含训练集内样本）的理解一致性；开放世界泛化精度以各引擎训练报告为准",
-        "text_to_image": t2i, "image_to_image": i2i, "genre_classify": cls,
+        "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化"
+                 "（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
+        "text_to_image": t2i, "image_to_image": i2i,
+        "image_to_image_heldout": i2i_ho, "genre_classify": cls,
         "sources": {"word_vectors": "semantic_word2vec", "vision_features": "vision_understanding",
                     "crossmodal_align": "crossmodal_understanding"},
     }

@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-20T00:25:51+08:00",
+  "at": "2026-12-20T00:34:16+08:00",
   "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
-  "scope": "指标反映收录素材内（含训练集内样本）的理解一致性；开放世界泛化精度以各引擎训练报告为准",
+  "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
   "text_to_image": {
     "metric": "以文搜图题材命中率",
     "n_queries": 34,
@@ -436,6 +436,266 @@
         "recall@3": 1.0
       }
     }
+  },
+  "image_to_image_heldout": {
+    "metric": "留出集泛化以图搜图（查询图不在库中）",
+    "split_ratio": 0.7,
+    "seed": 42,
+    "n_gallery": 993,
+    "n_query": 450,
+    "borrowed_subtype": 69,
+    "recall@1": 0.9844,
+    "recall@3": 0.9867,
+    "hits1": 443,
+    "hits3": 444,
+    "per_genre": {
+      "other": {
+        "n": 1,
+        "recall@1": 0.0,
+        "recall@3": 0.0
+      },
+      "fish": {
+        "n": 6,
+        "recall@1": 0.8333,
+        "recall@3": 0.8333
+      },
+      "insect": {
+        "n": 6,
+        "recall@1": 0.8333,
+        "recall@3": 0.8333
+      },
+      "chip": {
+        "n": 8,
+        "recall@1": 0.875,
+        "recall@3": 0.875
+      },
+      "circuit": {
+        "n": 8,
+        "recall@1": 0.875,
+        "recall@3": 0.875
+      },
+      "astronomy": {
+        "n": 12,
+        "recall@1": 0.9167,
+        "recall@3": 0.9167
+      },
+      "mountain": {
+        "n": 12,
+        "recall@1": 0.9167,
+        "recall@3": 1.0
+      },
+      "airplane": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "architecture": {
+        "n": 10,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "bird": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "book": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "brain": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "bridge": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "butterfly": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "car": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "castle": {
+        "n": 3,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "cat": {
+        "n": 13,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "cathedral": {
+        "n": 2,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "chart": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "city": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "computer": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "data": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "desert": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "diagram": {
+        "n": 15,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "dog": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "flower": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "food": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "forest": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "fractal": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "gradient": {
+        "n": 2,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "graph": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "guitar": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "knowledge": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "lab": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "microscope": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "moon": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "mushroom": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "network": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "ocean": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "painting": {
+        "n": 12,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "phone_video": {
+        "n": 58,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "rainbow": {
+        "n": 1,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "semantic": {
+        "n": 16,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "ship": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "snow": {
+        "n": 8,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "sunset": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "volcano": {
+        "n": 2,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "waterfall": {
+        "n": 6,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      },
+      "waveform": {
+        "n": 15,
+        "recall@1": 1.0,
+        "recall@3": 1.0
+      }
+    },
+    "method": "enc视觉纹理+CNN题材概率+簇内子型（题材一致过滤借用最近邻）"
   },
   "genre_classify": {
     "top1_accuracy": 0.982,

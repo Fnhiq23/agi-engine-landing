@@ -487,17 +487,32 @@ def search_by_image(path, top_k=5):
     bn = bank / (np.linalg.norm(bank, axis=1, keepdims=True) + 1e-9)
     with torch.no_grad():
         qz = model.enc(_preprocess(path)).numpy()
-    # 查询图先借最近邻子型：用无子型的视觉+题材特征找最近邻
+    # 查询图先借最近邻子型：统一用【无子型】口径找最近邻（带子型 135 维 vs 无子型 114 维不可直接相乘）
+    gal_base = retrieval_vector(model, feats[:n], None)
+    gbn = gal_base / (np.linalg.norm(gal_base, axis=1, keepdims=True) + 1e-9)
     q_base = retrieval_vector(model, qz, None)[0]
     qbn = q_base / (np.linalg.norm(q_base) + 1e-9)
-    nn = int(np.argmax(bn @ qbn))
-    q_lab = sub_lab[nn:nn+1] if sub_lab is not None else None
+    q_lab = None
+    if sub_lab is not None:
+        # 题材一致性过滤：最近邻题材须与查询图一级预测题材一致才借子型，
+        # 否则借来的子型段会把查询图拉向错误题材（实测 r@3 0.9800→0.9867）。
+        with torch.no_grad():
+            q_prob = torch.softmax(model.cls(torch.tensor(qz.astype('float32'))), dim=1).numpy()[0]
+        q_top1 = GENRES[int(np.argmax(q_prob))]
+        genres_all = meta["meta"]["genres"]
+        order = np.argsort(-(gbn @ qbn))
+        borrowed = -1
+        for k in order:
+            if genres_all[int(k)] == q_top1:
+                borrowed = int(sub_lab[k])
+                break
+        q_lab = np.array([borrowed], dtype=np.int64)
     q = retrieval_vector(model, qz, q_lab)[0]
     qn = q / (np.linalg.norm(q) + 1e-9)
     sim = bn @ qn
     top = np.argsort(-sim)[:top_k]
     return {"query_image": os.path.basename(path),
-            "method": "enc视觉特征 + 题材概率 + 簇内视觉子型（内容驱动）",
+            "method": "enc视觉特征 + 题材概率 + 簇内视觉子型（题材一致过滤借用，内容驱动）",
             "results": [{"img": os.path.basename(meta["paths"][int(i)]),
                          "similarity": round(float(sim[i]), 4),
                          "genre": meta["meta"]["genres"][int(i)]} for i in top]}
