@@ -1,0 +1,119 @@
+{
+  "at": "2026-12-20T01:19:09+08:00",
+  "version": "v215",
+  "question": "题材视觉质心校正的作用域：仅未训练词 vs 所有词典可查题材词",
+  "tiers": {
+    "genre_name": {
+      "v214_untrained_only": {
+        "n": 35,
+        "recall@1": 0.9714,
+        "recall@3": 0.9714,
+        "h1": 34,
+        "h3": 34
+      },
+      "v215_all_anchorable": {
+        "n": 35,
+        "recall@1": 0.9714,
+        "recall@3": 0.9714,
+        "h1": 34,
+        "h3": 34
+      }
+    },
+    "synonym_trained": {
+      "v214_untrained_only": {
+        "n": 48,
+        "recall@1": 0.9167,
+        "recall@3": 1.0,
+        "h1": 44,
+        "h3": 48
+      },
+      "v215_all_anchorable": {
+        "n": 48,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "h1": 48,
+        "h3": 48
+      }
+    },
+    "synonym_transfer": {
+      "v214_untrained_only": {
+        "n": 20,
+        "recall@1": 0.95,
+        "recall@3": 0.95,
+        "h1": 19,
+        "h3": 19
+      },
+      "v215_all_anchorable": {
+        "n": 20,
+        "recall@1": 0.95,
+        "recall@3": 0.95,
+        "h1": 19,
+        "h3": 19
+      }
+    }
+  },
+  "recovered_trained_words": [
+    {
+      "word": "auto",
+      "genre": "car",
+      "v214": 0,
+      "v215": 1,
+      "top3": [
+        "car",
+        "car",
+        "car"
+      ]
+    },
+    {
+      "word": "automotive",
+      "genre": "car",
+      "v214": 0,
+      "v215": 1,
+      "top3": [
+        "car",
+        "car",
+        "car"
+      ]
+    },
+    {
+      "word": "flora",
+      "genre": "flower",
+      "v214": 0,
+      "v215": 1,
+      "top3": [
+        "flower",
+        "flower",
+        "flower"
+      ]
+    },
+    {
+      "word": "dining",
+      "genre": "food",
+      "v214": 0,
+      "v215": 1,
+      "top3": [
+        "food",
+        "food",
+        "food"
+      ]
+    }
+  ],
+  "oov_boundary": [
+    {
+      "word": "feline",
+      "top3": []
+    },
+    {
+      "word": "moggy",
+      "top3": []
+    },
+    {
+      "word": "pooch",
+      "top3": []
+    }
+  ],
+  "conclusion": {
+    "statement": "条件式质心校正推广到所有词典可查题材词后，训练同义词 r@1 0.9167→1.0，题材名与迁移词保持不变，OOV 词典外词保持原生，零稀释零副作用。",
+    "mechanism": "条件式校正只在 top1 落错时触发、做题材级重排，不改词向量本身；v212 的稀释来自加权融合，二者机制不同。"
+  }
+}

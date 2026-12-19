@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-20T01:14:39+08:00",
+  "at": "2026-12-20T01:18:26+08:00",
   "method": "本机收录素材内评测，纯 torch CPU，零外部模型",
   "scope": "image_to_image 为库内 self-match（查询图=库图）；image_to_image_heldout 为留出集泛化（查询图在库外，按题材分层切分，子型借题材一致的最近邻），后者更贴近真实以图搜图场景。",
   "text_to_image": {
@@ -747,7 +747,7 @@
     },
     "synonym_trained": {
       "n": 48,
-      "recall@1": 0.9167,
+      "recall@1": 1.0,
       "recall@3": 1.0
     },
     "synonym_transfer": {

@@ -202,22 +202,24 @@ class QueryTemplate:
                          centroid, top_k=3):
         """单词查询锚定后仍落错题材时，用题材视觉质心在共享空间重排校正。
 
-        v214 核心：SYN_HELD 词从未训练，同伴词向量在投影空间偶有偏移
-        （recipe→ocean、satellite→cathedral、summit→airplane）。题材视觉质心
-        =该题材全部库图在共享空间的投影均值（已在 D_SHARED 空间），是内容驱动的
+        v214 核心：词向量在投影空间偶有题材偏移（留出词 recipe→ocean、satellite→cathedral、
+        summit→airplane；已训练词 auto/automotive→phone_video、flora→fish、dining→fractal）。
+        题材视觉质心=该题材全部库图在共享空间的投影均值（已在 D_SHARED 空间），是内容驱动的
         题材原型，题材导航 r@1=1.0。仅当：单词查询 + 词典可查题材 + 当前 top1 落错
-        + 质心 top1 命中该题材，才采用质心重排；其余情况原样返回，保证训练词/
-        题材名/范围外词零副作用。
+        + 质心 top1 命中该题材，才采用质心重排；其余情况原样返回。
+
+        v215 推广：由"仅未训练词"放开到"所有词典可查题材的词"。v212 曾观察到加权
+        锚定会稀释已训练词对齐（0.92→0.79），但那是加权融合的副作用；条件式质心校正
+        只在 top1 落错时触发、做题材级重排，不改词向量本身，实测训练同义词 0.9167→1.0、
+        题材名与迁移词保持不变，无稀释。题材名另有 genre_correct 先行处理，已命中则跳过。
 
         诚实边界：质心是题材级原型，校正等价于"用公开词典确认词义题材后做题材导航"，
         属题材级语义理解，非细粒度实例检索；词典外真 OOV 查不到题材，无法校正。
-        题材视觉质心来自本机收录素材的视觉投影，不引入 held 词标签，题材标签零泄露。
+        题材视觉质心来自本机收录素材的视觉投影，题材标签零泄露。
         """
         if not (self.cfg.enable_centroid_correct and len(query_toks) == 1):
             return sim, top
         w = self.lemmatize(query_toks[0], self.w2i)
-        if w in self.trained:  # 已训练词/题材名保持原生口径，零副作用
-            return sim, top
         g = self._genre_of(w)
         if g is None or g not in centroid:
             return sim, top
