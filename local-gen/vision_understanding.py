@@ -52,6 +52,12 @@ _BASE_GENRES = ["fractal", "waveform", "network", "gradient", "cat", "hologram",
 # 去重后合并，分类头自动适配类别数
 GENRES = _BASE_GENRES + [g for g in COMMON_GENRES if g not in _BASE_GENRES]
 
+# 抽象图形难分簇：这些题材都是黑白线条/节点连线的"图示"类，像素形态高度重叠，
+# 一级 50 类头对它们的区分信号被大量易分题材稀释。二级判别头专门在此簇内做细粒度区分。
+SUB_CLUSTER = ["diagram", "circuit", "data", "chart", "graph", "knowledge", "semantic"]
+SUB_IDX = {g: i for i, g in enumerate(SUB_CLUSTER)}
+N_SUB = len(SUB_CLUSTER)
+
 
 def _now():
     return datetime.now(TZ).isoformat(timespec="seconds")
@@ -135,7 +141,7 @@ def _collect():
 
 class ConvAE(nn.Module):
     """卷积自编码器：encoder→64维视觉特征，decoder重构；附带题材分类头。"""
-    def __init__(self, feat_dim=64, n_genre=len(GENRES)):
+    def __init__(self, feat_dim=64, n_genre=len(GENRES), n_sub=N_SUB):
         super().__init__()
         self.enc = nn.Sequential(
             nn.Conv2d(3, 24, 3, stride=2, padding=1), nn.ReLU(),   # 32
@@ -149,6 +155,8 @@ class ConvAE(nn.Module):
             nn.ConvTranspose2d(48, 24, 3, stride=2, padding=1, output_padding=1), nn.ReLU(),
             nn.ConvTranspose2d(24, 3, 3, stride=2, padding=1, output_padding=1), nn.Sigmoid())
         self.cls = nn.Linear(feat_dim, n_genre)
+        # 二级判别头：专门在抽象图形簇内做细粒度区分（结构相同、独立权重）
+        self.sub_cls = nn.Linear(feat_dim, n_sub)
 
     def forward(self, x):
         z = self.enc(x)
@@ -158,6 +166,9 @@ class ConvAE(nn.Module):
 # 监督对比学习：同题材互为正样本、异题材为负样本（内容驱动，纯 torch 本机）
 W_SUPCON = 0.5      # 对比损失权重：0 则退回原始 重建+分类 训练
 SUPCON_TAU = 0.2    # 温度系数：越小越强调难负样本
+W_SUB = 0.8         # 二级头损失权重：0 则关闭二级判别头
+SUB_SHARP = 3       # 二级检索概率锐化幂次（越大越锐）
+W_SUB_RETR = 0.6    # 二级检索维度权重：0 则检索时忽略二级头
 
 
 def supcon_loss(z, y, temperature=SUPCON_TAU):
@@ -186,7 +197,7 @@ def supcon_loss(z, y, temperature=SUPCON_TAU):
     return per_anchor[valid].mean()
 
 
-def train(epochs=40, lr=0.01, w_supcon=W_SUPCON):
+def train(epochs=40, lr=0.01, w_supcon=W_SUPCON, w_sub=W_SUB):
     os.makedirs(OUT, exist_ok=True)
     t0 = time.time()
     x, y, paths, meta = _collect()
@@ -199,6 +210,8 @@ def train(epochs=40, lr=0.01, w_supcon=W_SUPCON):
     X = torch.cat([x, xf, xb], dim=0)
     Y = torch.cat([y, y, y], dim=0)
     aug_kinds = meta["genres"] * 3
+    # 二级头训练标签：簇内题材→簇内索引，簇外→-1（cross_entropy 的 ignore_index 跳过）
+    sub_y = torch.tensor([SUB_IDX.get(g, -1) for g in aug_kinds], dtype=torch.long)
 
     model = ConvAE()
     opt = torch.optim.Adam(model.parameters(), lr=lr)
@@ -208,23 +221,31 @@ def train(epochs=40, lr=0.01, w_supcon=W_SUPCON):
     hist = []
     for ep in range(epochs):
         perm = torch.randperm(n)
-        tot_r = tot_c = tot_s = 0.0; nb = 0
+        tot_r = tot_c = tot_s = tot_sub = 0.0; nb = 0
         for s in range(0, n, bs):
             idx = perm[s:s+bs]
-            xb_ = X[idx]; yb_ = Y[idx]
+            xb_ = X[idx]; yb_ = Y[idx]; sb_ = sub_y[idx]
             rec, logit, z = model(xb_)
             rec_loss = F.mse_loss(rec, xb_)
             cls_loss = F.cross_entropy(logit, yb_)
             sc_loss = supcon_loss(z, yb_) if w_supcon > 0 else z.new_tensor(0.0)
-            loss = rec_loss + 0.5 * cls_loss + w_supcon * sc_loss
+            # 二级头只在抽象图形簇内样本上算损失（簇外 ignore_index=-1 跳过）
+            # 当 batch 内簇内样本为 0 时 cross_entropy 返回 nan，需显式置 0，避免污染梯度。
+            sub_logit = model.sub_cls(z)
+            if w_sub > 0 and (sb_ >= 0).any():
+                sub_loss = F.cross_entropy(sub_logit, sb_, ignore_index=-1)
+            else:
+                sub_loss = z.new_tensor(0.0)
+            loss = rec_loss + 0.5 * cls_loss + w_supcon * sc_loss + w_sub * sub_loss
             opt.zero_grad(); loss.backward(); opt.step()
             tot_r += float(rec_loss.detach()); tot_c += float(cls_loss.detach())
-            tot_s += float(sc_loss.detach()); nb += 1
+            tot_s += float(sc_loss.detach()); tot_sub += float(sub_loss.detach()); nb += 1
         sched.step()
         hist.append({"ep": ep+1, "recon": round(tot_r/nb,4), "cls": round(tot_c/nb,4),
-                     "supcon": round(tot_s/nb,4), "lr": round(opt.param_groups[0]["lr"], 6)})
+                     "supcon": round(tot_s/nb,4), "sub": round(tot_sub/nb,4),
+                     "lr": round(opt.param_groups[0]["lr"], 6)})
         if (ep+1) % 10 == 0 or ep == 0:
-            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} supcon={tot_s/nb:.4f} lr={opt.param_groups[0]['lr']:.5f} {time.time()-t0:.0f}s")
+            print(f"[epoch {ep+1}/{epochs}] recon={tot_r/nb:.4f} cls={tot_c/nb:.4f} supcon={tot_s/nb:.4f} sub={tot_sub/nb:.4f} lr={opt.param_groups[0]['lr']:.5f} {time.time()-t0:.0f}s")
 
     with torch.no_grad():
         feats = model.enc(X).numpy()
@@ -239,10 +260,11 @@ def train(epochs=40, lr=0.01, w_supcon=W_SUPCON):
         "genres": GENRES, "history": hist,
         "final_recon": hist[-1]["recon"], "final_cls": hist[-1]["cls"],
         "final_supcon": hist[-1]["supcon"], "w_supcon": w_supcon, "supcon_tau": SUPCON_TAU,
+        "final_sub": hist[-1]["sub"], "w_sub": w_sub, "sub_cluster": SUB_CLUSTER,
         "elapsed_sec": round(time.time()-t0,1), "device": "cpu", "cuda": torch.cuda.is_available(),
         "corpus_source": ("Wikimedia Commons 公开图片按18题材分类抓取（标签来自人工分类目录）"
                           "+ 本机 output/ 生成图 + /root/uploads/ 手机视频真实抽帧；素材留本机零外传"),
-        "method": "Conv 自编码器重建 + 题材分类头 + 监督对比损失SupCon（torch 本机 CPU 自举，零预训练权重）",
+        "method": "Conv 自编码器重建 + 题材分类头 + 监督对比SupCon + 抽象图形簇二级判别头（torch 本机 CPU 自举，零预训练权重）",
         "genre_diversity": {
             "n_genres": len(set(meta["genres"])),
             "distribution": dict(__import__('collections').Counter(meta["genres"])),
@@ -320,8 +342,10 @@ def _load_model():
         raise RuntimeError("视觉模型尚未训练")
     ck = torch.load(PT, map_location="cpu", weights_only=False)
     genres = ck.get("genres", GENRES)
-    model = ConvAE(feat_dim=ck.get("feat_dim", 64), n_genre=len(genres))
-    model.load_state_dict(ck["state"])
+    model = ConvAE(feat_dim=ck.get("feat_dim", 64), n_genre=len(genres), n_sub=N_SUB)
+    # 向后兼容：v204 等旧权重缺 sub_cls.*，strict=False 跳过（二级头保留随机初始化，
+    # 旧权重下二级检索分支默认关闭，重训后才生效）。
+    model.load_state_dict(ck["state"], strict=False)
     model.eval()
     return model, genres
 
@@ -362,11 +386,12 @@ PROB_SHARPEN = 3
 
 
 def retrieval_vector(model, z):
-    """enc 特征 z → 融合检索向量：L2 归一化视觉纹理 + 锐化题材概率拼接。
+    """enc 特征 z → 融合检索向量：视觉纹理 + 锐化题材概率 + 抽象图形簇二级概率。
 
-    题材分类头从像素学判别，概率经 PROB_SHARPEN 次幂锐化后，同类题材聚合更紧、
-    模糊题材被抑制，解决形态跨度大题材（diagram 等）的同类区分问题；
-    视觉纹理分支保留同类内部的细粒度排序。全程本机 CPU 自举。
+    一级题材概率经 PROB_SHARPEN 次幂锐化，解决大类聚合；
+    二级头专门在抽象图形簇（diagram/circuit/data/chart/graph/knowledge/semantic）
+    内做细粒度区分——簇内题材一级概率接近，靠二级维度把 diagram 从邻近题材拉开。
+    非簇题材二级维度置 0（余弦下等价于不贡献，保持原有检索行为）。全程本机 CPU 自举。
     """
     z = np.atleast_2d(np.asarray(z, dtype=np.float32))
     zn = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-9)
@@ -375,7 +400,20 @@ def retrieval_vector(model, z):
     if PROB_SHARPEN > 1:
         prob = prob ** PROB_SHARPEN
         prob = prob / (np.linalg.norm(prob, axis=1, keepdims=True) + 1e-9)
-    return np.concatenate([zn, prob * W_GENRE], axis=1)
+    parts = [zn, prob * W_GENRE]
+    # 二级簇内维度：对每张图，若一级预测题材属于抽象图形簇，附加锐化后的二级概率
+    if W_SUB_RETR > 0 and hasattr(model, "sub_cls"):
+        with torch.no_grad():
+            sub_prob = torch.softmax(model.sub_cls(torch.tensor(z)), dim=1).numpy()
+        top1 = np.argmax(prob, axis=1)
+        sub_dim = np.zeros((len(z), N_SUB), dtype=np.float32)
+        in_cluster = np.array([GENRES[int(t)] in SUB_IDX for t in top1])
+        if in_cluster.any():
+            sp = sub_prob[in_cluster] ** SUB_SHARP
+            sp = sp / (np.linalg.norm(sp, axis=1, keepdims=True) + 1e-9)
+            sub_dim[in_cluster] = sp * W_SUB_RETR
+        parts.append(sub_dim)
+    return np.concatenate(parts, axis=1)
 
 
 def retrieval_bank(model=None):
@@ -414,10 +452,11 @@ def main():
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--lr", type=float, default=0.01)
     ap.add_argument("--w-supcon", type=float, default=W_SUPCON, help="对比损失权重，0 则退回原始训练")
+    ap.add_argument("--w-sub", type=float, default=W_SUB, help="二级判别头权重，0 则关闭二级头")
     a = ap.parse_args()
-    if a.train: train(a.epochs, a.lr, a.w_supcon)
+    if a.train: train(a.epochs, a.lr, a.w_supcon, a.w_sub)
     elif a.demo: demo()
-    else: train(a.epochs, a.lr, a.w_supcon)
+    else: train(a.epochs, a.lr, a.w_supcon, a.w_sub)
 
 
 if __name__ == "__main__":
