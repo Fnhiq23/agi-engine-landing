@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-20T07:12:34+08:00",
-  "elapsed_sec": 17.4,
+  "at": "2026-12-20T07:46:01+08:00",
+  "elapsed_sec": 18.1,
   "question": "句级精确召回 r@1≈0.136 的成因与提升空间",
   "strategy_comparison": {
     "baseline": {

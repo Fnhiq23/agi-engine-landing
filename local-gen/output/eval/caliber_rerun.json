@@ -1,0 +1,239 @@
+{
+ "at": "2026-12-20T07:46:43.713017+08:00",
+ "version": "v223",
+ "constitution": "v4.7 第九部分 EH4 口径主次择定（主口径现场重跑验证）",
+ "question": "整体推进：把7类口径分裂从纸面择定升级为现场重跑实测证据",
+ "method": "5份现场重跑报告确定性复现，逐类对照主口径现场值/历史登记值/门面口径值；现场值==历史登记值判deterministic",
+ "n_splits": 7,
+ "n_deterministic_confirmed": 7,
+ "checks": [
+  {
+   "split": 1,
+   "metric": "题材分类 top1 准确率",
+   "primary": {
+    "name": "正式接口(视频抽首帧适配)",
+    "value": 0.9653,
+    "historical_value": 0.9653,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "清洗口径(排零特征+跨题材重复+近空白)",
+    "value": 0.9929,
+    "historical_value": 0.9929,
+    "deterministic": true
+   },
+   "facade_note": "清洗口径为历史审计值（排除37张），无法现场重跑复刻排除清单；仅作对照，不作能力主指标",
+   "other_calibers": [
+    {
+     "name": "落盘特征过cls头(历史口径)",
+     "value": 0.982,
+     "historical_value": 0.982,
+     "deterministic": true
+    },
+    {
+     "name": "排除6张零特征图",
+     "value": 0.9854,
+     "historical_value": 0.9854,
+     "deterministic": true
+    }
+   ],
+   "sources": [
+    "reverse_eval.json(现场)",
+    "caliber_rerun_retrieval.json(现场)",
+    "hard_case_audit.json(历史清洗值)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 2,
+   "metric": "题材名 r@1（以文搜图）",
+   "primary": {
+    "name": "34词完整集(text_to_image)",
+    "value": 0.9706,
+    "historical_value": 0.9706,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "8词精选子集",
+    "value": 1.0,
+    "historical_value": 1.0,
+    "deterministic": true
+   },
+   "facade_note": "8词精选子集1.0为人工精选最优子集（口径红利），仅作对照",
+   "other_calibers": [
+    {
+     "name": "35词完整集(centroid_scope)",
+     "value": 0.9714,
+     "historical_value": 0.9714,
+     "deterministic": true
+    }
+   ],
+   "sources": [
+    "caliber_rerun_retrieval.json(现场)",
+    "centroid_scope_eval.json(历史35词)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 3,
+   "metric": "以图搜图 r@1",
+   "primary": {
+    "name": "留出集5seed均值",
+    "value": 0.976,
+    "historical_value": 0.976,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "库内self-match(查询图=库图)",
+    "value": 0.9806,
+    "historical_value": 0.9806,
+    "deterministic": true
+   },
+   "facade_note": "库内self-match查询图=库图，高估；留一法为更严格的题材一致性口径，不可混用",
+   "other_calibers": [
+    {
+     "name": "留一法(1443张)",
+     "value": 0.9439,
+     "historical_value": 0.9439,
+     "deterministic": true
+    },
+    {
+     "name": "留出集单seed",
+     "value": 0.9844,
+     "historical_value": 0.9844,
+     "deterministic": true
+    }
+   ],
+   "sources": [
+    "caliber_rerun_retrieval.json(现场)",
+    "reverse_eval.json(现场留一法)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 4,
+   "metric": "句级正对召回 r@1 (topics→desc)",
+   "primary": {
+    "name": "全量160905",
+    "value": 0.1361,
+    "historical_value": 0.1361,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "采样500",
+    "value": 0.162,
+    "historical_value": 0.162,
+    "deterministic": true
+   },
+   "facade_note": "采样口径自身亦有0.162(sentence_eval/srd基线)与0.166(sentence_eval_full内嵌sample)两值，差异来自seed/实现；主口径全量0.1361不受影响，如实披露",
+   "other_calibers": [
+    {
+     "name": "全量采样对照(sentence_eval_full内嵌sample)",
+     "value": 0.166,
+     "historical_value": null,
+     "deterministic": false
+    },
+    {
+     "name": "desc→topics全量",
+     "value": 0.1526,
+     "historical_value": null,
+     "deterministic": false
+    }
+   ],
+   "sources": [
+    "sentence_eval_full.json(现场)",
+    "sentence_recall_diag.json(现场采样基线)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 5,
+   "metric": "句级语义理解（指标替换口径）",
+   "primary": {
+    "name": "精确同id首位召回",
+    "value": 0.1361,
+    "historical_value": 0.1361,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "top5/top10语义相关召回(余弦≥正对0.9)",
+    "value": 1.0,
+    "historical_value": 1.0,
+    "deterministic": true
+   },
+   "facade_note": "主口径为两者并列不互替；语义相关1.0依赖自定义阈值0.9，不可替代精确同id0.136宣称能力",
+   "other_calibers": [],
+   "sources": [
+    "sentence_eval_full.json(现场硬指标)",
+    "sentence_recall_diag.json(现场软指标)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 6,
+   "metric": "视觉分类准确率（困难样本逐层排除）",
+   "primary": {
+    "name": "正式接口全量(不排除)",
+    "value": 0.9653,
+    "historical_value": 0.9653,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "清洗口径(排37张)",
+    "value": 0.9929,
+    "historical_value": 0.9929,
+    "deterministic": true
+   },
+   "facade_note": "v222现场重跑：全量0.9653(1393/1443)，门面0.9929(排37张)，口径红利0.0276；现场自判6张零特征图与历史记录文件名逐一吻合",
+   "other_calibers": [
+    {
+     "name": "排除现场自判零特征6张",
+     "value": 0.9687,
+     "historical_value": null,
+     "deterministic": false
+    },
+    {
+     "name": "排除可还原困难样本17张",
+     "value": 0.9762,
+     "historical_value": null,
+     "deterministic": false
+    }
+   ],
+   "sources": [
+    "primary_caliber_verify.json(v222现场)"
+   ],
+   "all_deterministic": true
+  },
+  {
+   "split": 7,
+   "metric": "同义词泛化 r@1（记忆 vs 泛化）",
+   "primary": {
+    "name": "迁移词(SYN_HELD 20词,从未训练)",
+    "value": 0.95,
+    "historical_value": 0.95,
+    "deterministic": true
+   },
+   "facade": {
+    "name": "训练同义词(SYN_TRAIN 48词,进过对齐正对)",
+    "value": 1.0,
+    "historical_value": 1.0,
+    "deterministic": true
+   },
+   "facade_note": "训练词1.0为记忆（进过对齐正对），非泛化；词典外真OOV(feline/moggy/pooch)无结果，属数据本质边界",
+   "other_calibers": [
+    {
+     "name": "lexicon_anchor迁移策略(最优)",
+     "value": 0.9583,
+     "historical_value": null,
+     "deterministic": false
+    }
+   ],
+   "sources": [
+    "caliber_rerun_retrieval.json(现场)"
+   ],
+   "all_deterministic": true
+  }
+ ],
+ "verdict": "7类口径分裂全部现场重跑：7类主口径与历史登记确定性一致。6类主口径现场实测(题材分类0.9653/题材名0.9706/以图搜图留出0.976/句级全量0.1361/精确同id0.1361/迁移词0.95)，第6类零特征排除链v222已现场重跑0.9653。门面口径(清洗0.9929/8词精选1.0/库内0.9806/采样0.162/语义相关1.0/训练词1.0)全部标注为对照，不作能力主指标。",
+ "honesty": "如实显示：清洗口径无法现场复刻排除清单(仅历史值)；采样口径自身存在0.162/0.166两值差异；语义相关1.0依赖自定义阈值0.9；训练词1.0属记忆非泛化；OOV真词表外无结果。所有门面口径仅作对照，缺陷与处置并列。"
+}

@@ -46,6 +46,7 @@ def build():
     sf = load("sentence_eval_full.json")
     srd = load("sentence_recall_diag.json")
     pcv = load("primary_caliber_verify.json")  # v222 主口径重跑验证
+    cr = load("caliber_rerun.json")  # v223 全7类主口径现场重跑聚合验证
 
     cls_formal = rev.get("channels", {}).get("genre_classify", {}).get("top1_accuracy")
     cls_saved = ret.get("genre_classify", {}).get("top1_accuracy")
@@ -194,18 +195,6 @@ def build():
         "primary_reason": "真实数据全量口径；逐层排除是数据边界分析，非能力指标",
         "defect": "v219以'清晰口径0.9929'作badge亮点，该值为排除37张(6零特征+6跨题材重复+5近空白)后的口径；零特征图是数据质量边界，排除后抬升0.0108属口径红利",
         "handling": "主口径为全量0.982/正式接口0.9653；0.9854/0.9895/0.9929逐层标注为排除样本的数据边界对照，如实显示'6张全零特征图任何口径均无法分类'",
-        "rerun_verification": {
-            "at": pcv.get("at"),
-            "source": "primary_caliber_verify.json（v222 现场重跑，全量不排除）",
-            "primary_top1": pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("top1_accuracy"),
-            "primary_n": pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("n"),
-            "facade_ref": pcv.get("facade_reference", {}).get("hard_excl_zero_cross_blank"),
-            "gap": (round(pcv.get("facade_reference", {}).get("hard_excl_zero_cross_blank", 0) -
-                          pcv.get("results", {}).get("primary_all_no_exclusion", {}).get("top1_accuracy", 0), 4)
-                    if pcv.get("results") else None),
-            "zero_detected": pcv.get("zero_feature_evidence", {}).get("n_detected"),
-            "verdict": pcv.get("verdict"),
-        } if pcv.get("results") else None,
     })
 
     # 7. 训练同义词 vs 迁移词（记忆 vs 泛化口径）
@@ -225,16 +214,38 @@ def build():
         "handling": "泛化主指标统一为迁移词0.95；训练词1.0标注为记忆口径（进过训练）；OOV如实记录为数据本质边界",
     })
 
+    # v223: 把 caliber_rerun.json 的全7类现场重跑核验结果注入每条 split
+    rerun_by_split = {c.get("split"): c for c in cr.get("checks", [])}
+    for i, s in enumerate(splits, start=1):
+        c = rerun_by_split.get(i)
+        if not c:
+            continue
+        s["rerun_verification"] = {
+            "at": cr.get("at"),
+            "source": "caliber_rerun.json（v223 全7类主口径现场重跑聚合验证）",
+            "primary_name": c["primary"]["name"],
+            "primary_value": c["primary"]["value"],
+            "primary_historical": c["primary"]["historical_value"],
+            "deterministic": c["primary"]["deterministic"],
+            "facade_name": c["facade"]["name"],
+            "facade_value": c["facade"]["value"],
+            "facade_note": c["facade_note"],
+            "sources": c["sources"],
+            "all_deterministic": c["all_deterministic"],
+        }
+
+    n_det = cr.get("n_deterministic_confirmed")
+    n_splits = cr.get("n_splits")
     return {
         "at": datetime.now(timezone(timedelta(hours=8))).isoformat(),
-        "version": "v221",
-        "constitution": "v4.7 第九部分 EH4 口径主次择定",
-        "question": "系统审计同一指标多口径并存、宽松口径当门面指标的问题（创始人'比如零特征'）",
-        "principle": "同一指标多口径并存时声明主口径(最严格/最贴近真实场景)，宽松口径仅作对照并显式标注样本与适用范围；禁止用清洗后/精选子集/采样/记忆口径当能力主指标",
+        "version": "v223",
+        "constitution": "v4.7 第九部分 EH4 口径主次择定（v223 全7类主口径现场重跑验证）",
+        "question": "系统审计同一指标多口径并存、宽松口径当门面指标的问题（创始人'比如零特征'），并整体推进为全7类主口径现场重跑验证",
+        "principle": "同一指标多口径并存时声明主口径(最严格/最贴近真实场景)，宽松口径仅作对照并显式标注样本与适用范围；禁止用清洗后/精选子集/采样/记忆口径当能力主指标；主口径须现场重跑可复现",
         "n_splits": len(splits),
         "splits": splits,
-        "verdict": "共登记7类口径分裂。零特征排除(0.982→0.9929)是其中一类；其余6类为题材分类三口径、题材名8词vs34词、以图搜图库内vs留出、句级采样vs全量、语义相关软指标替换、训练词记忆vs迁移词泛化。逐条给出主口径择定与缺陷-处置对，可复现。第6类(零特征排除链)已按主口径现场重跑验证：全量不排除top1=0.9653(1393/1443)，门面口径0.9929，差0.0276，现场自判6张零特征图与历史记录逐一吻合。",
-        "honesty": "本审计如实登记各汇报页口径切换与门面指标问题（含未/不/无/非陈述），不掩盖；所有缺陷均配处置或主口径择定；数值全部从现有评测JSON读取可追溯，口径定义与择定为审计判断。",
+        "verdict": "共登记7类口径分裂，v223全部按主口径现场重跑：{}/{}类主口径与历史登记确定性一致。主口径现场实测：题材分类0.9653/题材名完整集0.9706/以图搜图留出5seed0.976/句级全量0.1361/精确同id0.1361/零特征排除链0.9653/迁移词0.95；门面口径(清洗0.9929/8词精选1.0/库内0.9806/采样0.162/语义相关1.0/训练词1.0)全部标注为对照，不作能力主指标。".format(n_det, n_splits),
+        "honesty": "本审计如实登记各汇报页口径切换与门面指标问题（含未/不/无/非陈述），不掩盖；所有缺陷均配处置或主口径择定；数值全部从现有评测JSON读取可追溯，口径定义与择定为审计判断。v223现场重跑如实显示：清洗口径无法现场复刻排除清单(仅历史值)、采样口径自身存在0.162/0.166两值差异、语义相关1.0依赖自定义阈值0.9、训练词1.0属记忆非泛化、OOV真词表外无结果。",
     }
 
 
