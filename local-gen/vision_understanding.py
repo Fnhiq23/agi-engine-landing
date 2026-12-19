@@ -72,9 +72,13 @@ def _collect():
     """TI1：本机真实图片 + 视频抽帧。返回 (tensor[N,3,64,64], labels, paths, genre_names)。"""
     imgs = []
     # ① Commons 多题材真实图片：题材标签直接取分类目录名（人工标注，可靠）
+    # 遍历实际存在的题材目录（含 v204 定向新增的 waveform/semantic/knowledge/gradient），
+    # 让新抓素材自动纳入训练，避免题材表与采集目录脱节。
     croot = os.path.join(HERE, "output", "commons-images")
     commons_n = 0
-    for g in COMMON_GENRES:
+    commons_dirs = [g for g in os.listdir(croot)
+                    if os.path.isdir(os.path.join(croot, g)) and g in GENRES]
+    for g in commons_dirs:
         for p in sorted(glob.glob(os.path.join(croot, g, "*.jpg"))):
             try:
                 im = Image.open(p).convert("RGB").resize((SZ, SZ))
@@ -317,20 +321,26 @@ def classify_image(path, top_k=3):
             "top_genres": [{"genre": genres[int(i)], "prob": round(float(probs[i]), 4)} for i in order]}
 
 
-# 以图搜图融合权重：enc 视觉纹理 + 题材分类头概率（内容驱动，纯本机）
+# 以图搜图融合：enc 视觉纹理 + 题材分类头概率（内容驱动，纯本机）
 W_GENRE = 1.0
+# 题材概率锐化指数：强化同类聚集、抑制题材模糊，细化形态跨度大题材的同类区分
+PROB_SHARPEN = 3
 
 
 def retrieval_vector(model, z):
-    """enc 特征 z → 融合检索向量：L2 归一化视觉纹理 + 题材分类头概率拼接。
+    """enc 特征 z → 融合检索向量：L2 归一化视觉纹理 + 锐化题材概率拼接。
 
-    分类头从像素学题材判别，融合后同类题材聚合更紧，解决纯重建特征对形态跨度大
-    题材（diagram/snow 等）区分度不足的问题。z 为 enc 输出 [N, feat_dim]。
+    题材分类头从像素学判别，概率经 PROB_SHARPEN 次幂锐化后，同类题材聚合更紧、
+    模糊题材被抑制，解决形态跨度大题材（diagram 等）的同类区分问题；
+    视觉纹理分支保留同类内部的细粒度排序。全程本机 CPU 自举。
     """
     z = np.atleast_2d(np.asarray(z, dtype=np.float32))
     zn = z / (np.linalg.norm(z, axis=1, keepdims=True) + 1e-9)
     with torch.no_grad():
         prob = torch.softmax(model.cls(torch.tensor(z)), dim=1).numpy()
+    if PROB_SHARPEN > 1:
+        prob = prob ** PROB_SHARPEN
+        prob = prob / (np.linalg.norm(prob, axis=1, keepdims=True) + 1e-9)
     return np.concatenate([zn, prob * W_GENRE], axis=1)
 
 
