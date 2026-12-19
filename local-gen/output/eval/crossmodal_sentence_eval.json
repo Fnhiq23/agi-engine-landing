@@ -1,0 +1,146 @@
+{
+  "question": "跨模态整句检索量化闭环：整句以文搜图命中、同义词/属性/多题材整句、聚焦机制贡献",
+  "n_images": 1443,
+  "n_genres": 50,
+  "genre_sentence_templates": {
+    "n": 35,
+    "word_baseline_r@1": 0.9714,
+    "templates": {
+      "a photo of {g}": {
+        "r@1": 0.9714,
+        "r@3": 0.9714
+      },
+      "an image showing a {g}": {
+        "r@1": 0.9714,
+        "r@3": 0.9714
+      },
+      "beautiful {g} in nature": {
+        "r@1": 0.9714,
+        "r@3": 0.9714
+      },
+      "a clear {g} in the scene": {
+        "r@1": 0.9714,
+        "r@3": 0.9714
+      }
+    },
+    "conclusion": "整句走正式查询接口（含题材名自校正+质心校正），语义聚焦把通用修饰词滤除后命中与单词基线一致。"
+  },
+  "synonym_sentence": {
+    "train": {
+      "n": 21,
+      "r@1": 1.0,
+      "r@3": 1.0
+    },
+    "held": {
+      "n": 19,
+      "r@1": 0.9474,
+      "r@3": 0.9474
+    }
+  },
+  "attribute_sentence_focus": {
+    "cases": [
+      {
+        "query": "a red car driving fast",
+        "gold": "car",
+        "focus_on_r@1": 1,
+        "focus_off_r@1": 0,
+        "focus_tokens": [
+          "car",
+          "driving"
+        ]
+      },
+      {
+        "query": "a golden canine running on grass",
+        "gold": "dog",
+        "focus_on_r@1": 1,
+        "focus_off_r@1": 0,
+        "focus_tokens": [
+          "canine"
+        ]
+      },
+      {
+        "query": "a fluffy kitten playing",
+        "gold": "cat",
+        "focus_on_r@1": 1,
+        "focus_off_r@1": 0,
+        "focus_tokens": [
+          "kitten"
+        ]
+      },
+      {
+        "query": "birds flying over the ocean",
+        "gold": "bird",
+        "focus_on_r@1": 0,
+        "focus_off_r@1": 1,
+        "focus_tokens": [
+          "birds",
+          "flying",
+          "ocean"
+        ]
+      },
+      {
+        "query": "a mountain summit at dawn",
+        "gold": "mountain",
+        "focus_on_r@1": 1,
+        "focus_off_r@1": 0,
+        "focus_tokens": [
+          "mountain",
+          "summit"
+        ]
+      },
+      {
+        "query": "a bright flower blooming",
+        "gold": "flower",
+        "focus_on_r@1": 1,
+        "focus_off_r@1": 1,
+        "focus_tokens": [
+          "flower",
+          "blooming"
+        ]
+      }
+    ],
+    "focus_on_r@1": 0.8333,
+    "focus_off_r@1": 0.3333,
+    "conclusion": "语义聚焦抑制通用修饰词，多数属性整句命中提升；多题材整句因聚焦保留多题材词而均值混合。"
+  },
+  "multi_genre_boundary": {
+    "cases": [
+      {
+        "query": "birds flying over the ocean",
+        "gold": "bird",
+        "r@1": 0,
+        "r@3": 1,
+        "focus_tokens": [
+          "birds",
+          "flying",
+          "ocean"
+        ]
+      },
+      {
+        "query": "a cat and a dog",
+        "gold": "cat",
+        "r@1": 0,
+        "r@3": 1,
+        "focus_tokens": [
+          "cat",
+          "dog"
+        ]
+      },
+      {
+        "query": "mountain and flower landscape",
+        "gold": "mountain",
+        "r@1": 0,
+        "r@3": 0,
+        "focus_tokens": [
+          "mountain",
+          "flower"
+        ]
+      }
+    ],
+    "conclusion": "整句含两个可锚定题材词时，向量均值混合两题材，首位命中取决于主导词，属诚实边界。"
+  },
+  "verdict": "整句检索经语义聚焦退化为题材词检索：题材名整句与单词基线同为0.9714，稳定可量化；同义词整句随词档迁移；属性整句靠聚焦抑制干扰；多题材整句因均值混合存在落错边界。",
+  "honesty": "整句金标准取语义核心题材；多题材整句无唯一题材，首位命中仅作边界呈现。素材留本机。",
+  "elapsed_sec": 2.0,
+  "device": "cpu"
+}

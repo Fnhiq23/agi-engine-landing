@@ -1,0 +1,380 @@
+{
+  "question": "视觉侧 21 个分类难例逐一归因：数据标注缺陷 vs 模型能力边界",
+  "n_total": 1443,
+  "n_zero_feature": 6,
+  "n_real_hard": 21,
+  "cross_genre_duplicate_groups": 4,
+  "cross_genre_duplicate_images": 10,
+  "cause_distribution": {
+    "B_near_blank": 5,
+    "C_real_confusion": 10,
+    "A_cross_genre_duplicate": 6
+  },
+  "hard_case_details": [
+    {
+      "idx": 6,
+      "file": "waveform_0007.jpg",
+      "kind": "commons",
+      "gold": "waveform",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": false,
+      "near_blank": true,
+      "cause": "B_near_blank"
+    },
+    {
+      "idx": 17,
+      "file": "waveform_0018.jpg",
+      "kind": "commons",
+      "gold": "waveform",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": false,
+      "near_blank": true,
+      "cause": "B_near_blank"
+    },
+    {
+      "idx": 18,
+      "file": "waveform_0019.jpg",
+      "kind": "commons",
+      "gold": "waveform",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": false,
+      "near_blank": true,
+      "cause": "B_near_blank"
+    },
+    {
+      "idx": 36,
+      "file": "waveform_0037.jpg",
+      "kind": "commons",
+      "gold": "waveform",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": false,
+      "near_blank": true,
+      "cause": "B_near_blank"
+    },
+    {
+      "idx": 65,
+      "file": "astronomy_0017.jpg",
+      "kind": "commons",
+      "gold": "astronomy",
+      "pred": "network",
+      "cls_top3": [
+        "network",
+        "moon",
+        "waveform"
+      ],
+      "pixel_std": 54.82,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 70,
+      "file": "astronomy_0022.jpg",
+      "kind": "commons",
+      "gold": "astronomy",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": true,
+      "near_blank": true,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 197,
+      "file": "mushroom_0008.jpg",
+      "kind": "commons",
+      "gold": "mushroom",
+      "pred": "flower",
+      "cls_top3": [
+        "flower",
+        "mushroom",
+        "cat"
+      ],
+      "pixel_std": 42.91,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 204,
+      "file": "mushroom_0015.jpg",
+      "kind": "commons",
+      "gold": "mushroom",
+      "pred": "flower",
+      "cls_top3": [
+        "flower",
+        "mushroom",
+        "cat"
+      ],
+      "pixel_std": 39.72,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 322,
+      "file": "circuit_0005.jpg",
+      "kind": "commons",
+      "gold": "circuit",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": false,
+      "near_blank": true,
+      "cause": "B_near_blank"
+    },
+    {
+      "idx": 324,
+      "file": "circuit_0007.jpg",
+      "kind": "commons",
+      "gold": "circuit",
+      "pred": "diagram",
+      "cls_top3": [
+        "diagram",
+        "waveform",
+        "circuit"
+      ],
+      "pixel_std": 0.0,
+      "cross_genre_duplicate": true,
+      "near_blank": true,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 512,
+      "file": "dog_0014.jpg",
+      "kind": "commons",
+      "gold": "dog",
+      "pred": "cat",
+      "cls_top3": [
+        "cat",
+        "dog",
+        "butterfly"
+      ],
+      "pixel_std": 59.66,
+      "cross_genre_duplicate": true,
+      "near_blank": false,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 584,
+      "file": "cat_0006.jpg",
+      "kind": "commons",
+      "gold": "cat",
+      "pred": "flower",
+      "cls_top3": [
+        "flower",
+        "mushroom",
+        "cat"
+      ],
+      "pixel_std": 44.12,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 597,
+      "file": "cat_0019.jpg",
+      "kind": "commons",
+      "gold": "cat",
+      "pred": "flower",
+      "cls_top3": [
+        "flower",
+        "food",
+        "mushroom"
+      ],
+      "pixel_std": 56.48,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 600,
+      "file": "cat_0022.jpg",
+      "kind": "commons",
+      "gold": "cat",
+      "pred": "food",
+      "cls_top3": [
+        "food",
+        "cat",
+        "ocean"
+      ],
+      "pixel_std": 110.97,
+      "cross_genre_duplicate": true,
+      "near_blank": false,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 788,
+      "file": "ocean_0027.jpg",
+      "kind": "commons",
+      "gold": "ocean",
+      "pred": "food",
+      "cls_top3": [
+        "food",
+        "cat",
+        "ocean"
+      ],
+      "pixel_std": 110.97,
+      "cross_genre_duplicate": true,
+      "near_blank": false,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 876,
+      "file": "gradient_0001.jpg",
+      "kind": "commons",
+      "gold": "gradient",
+      "pred": "food",
+      "cls_top3": [
+        "food",
+        "cat",
+        "ocean"
+      ],
+      "pixel_std": 110.97,
+      "cross_genre_duplicate": true,
+      "near_blank": false,
+      "cause": "A_cross_genre_duplicate"
+    },
+    {
+      "idx": 896,
+      "file": "insect_0017.jpg",
+      "kind": "commons",
+      "gold": "insect",
+      "pred": "phone_video",
+      "cls_top3": [
+        "phone_video",
+        "insect",
+        "brain"
+      ],
+      "pixel_std": 52.19,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 1076,
+      "file": "fish_0005.jpg",
+      "kind": "commons",
+      "gold": "fish",
+      "pred": "ocean",
+      "cls_top3": [
+        "ocean",
+        "fish",
+        "cat"
+      ],
+      "pixel_std": 44.82,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 1182,
+      "file": "lab_0019.jpg",
+      "kind": "commons",
+      "gold": "lab",
+      "pred": "flower",
+      "cls_top3": [
+        "flower",
+        "lab",
+        "mushroom"
+      ],
+      "pixel_std": 35.09,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 1237,
+      "file": "1797696018111132107-1797695967586-x060g983-image_picker_B8B9B628-C6CB-4020-A9B6-98906B83AEC1-2914-000000B04F1B1FBA.jpg",
+      "kind": "image",
+      "gold": "other",
+      "pred": "astronomy",
+      "cls_top3": [
+        "astronomy",
+        "waveform",
+        "network"
+      ],
+      "pixel_std": 21.24,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    },
+    {
+      "idx": 1240,
+      "file": "02-waveform.png",
+      "kind": "image",
+      "gold": "waveform",
+      "pred": "network",
+      "cls_top3": [
+        "network",
+        "waveform",
+        "astronomy"
+      ],
+      "pixel_std": 9.36,
+      "cross_genre_duplicate": false,
+      "near_blank": false,
+      "cause": "C_real_confusion"
+    }
+  ],
+  "accuracy_by_cleaning": {
+    "all_excl_zero": [
+      0.9854,
+      1416,
+      1437
+    ],
+    "excl_zero_and_cross_dup": [
+      0.9895,
+      1412,
+      1427
+    ],
+    "excl_zero_cross_and_blank": [
+      0.9929,
+      1396,
+      1406
+    ]
+  },
+  "centroid_probe": {
+    "hard_top1_correct": 6,
+    "hard_top1_rate": 0.2857,
+    "hard_top3_contain": 12,
+    "hard_top3_rate": 0.5714,
+    "global_centroid_top1": 0.7975,
+    "global_cls_top1": 0.9854,
+    "conclusion": "质心判别题材级原型粒度粗，全局0.7975显著低于cls头0.9854，作为通用分类器会退化；仅对少量难例有纠正，作为能力边界佐证。"
+  },
+  "verdict": "21 个难例中相当比例源于数据标注缺陷（跨题材重复图标签固有冲突、近空白图编码退化），剩余为近邻视觉相似题材的合理混淆；cls top3 已含正确题材的比例高，属排序边界。",
+  "honesty": "近空白图/跨题材重复图是本机收录素材的既有标注状态，如实记录；本审计只做归因，不改写训练标签。",
+  "device": "cpu"
+}
