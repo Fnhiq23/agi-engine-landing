@@ -1,0 +1,164 @@
+{
+  "module": "unified_authorizer",
+  "version": "v236",
+  "passed": 26,
+  "total": 26,
+  "rate": 1,
+  "results": [
+    {
+      "name": "人主体解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "机主体解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "非法主体被拒",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "owner发件放行",
+      "pass": true,
+      "detail": "{\"actor\":true,\"action\":true,\"content\":true,\"principal\":\"alice\",\"rbac\":true,\"registryState\":\"n/a\",\"dualSource\":\"n/a\",\"humanGate\":true}"
+    },
+    {
+      "name": "决策可解释含各闸",
+      "pass": true,
+      "detail": "{\"actor\":true,\"action\":true,\"content\":true,\"principal\":\"alice\",\"rbac\":true,\"registryState\":\"n/a\",\"dualSource\":\"n/a\",\"humanGate\":true}"
+    },
+    {
+      "name": "guest无发件权被拒(rbac)",
+      "pass": true,
+      "detail": "{\"gate\":\"rbac\",\"reason\":\"rbac:capability-denied\"}"
+    },
+    {
+      "name": "机主体无操作者被拒",
+      "pass": true,
+      "detail": "{\"gate\":\"rbac\",\"reason\":\"no-operator-for-agent-principal\"}"
+    },
+    {
+      "name": "注入内容被拒(content)",
+      "pass": true,
+      "detail": "{\"gate\":\"content\",\"reason\":\"injection-blocked\"}"
+    },
+    {
+      "name": "公网端点被拒(content)",
+      "pass": true,
+      "detail": "{\"gate\":\"content\",\"reason\":\"no-endpoints-in-content\"}"
+    },
+    {
+      "name": "高危无人授权闸被拒",
+      "pass": true,
+      "detail": "{\"gate\":\"humanGate\",\"reason\":\"human-gate-absent\"}"
+    },
+    {
+      "name": "未知动作被拒",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "授权时双源一致granted",
+      "pass": true,
+      "detail": "{\"agentId\":\"w1\",\"registry\":\"granted\",\"governance\":\"granted\",\"consistent\":true,\"effectivelyGranted\":true,\"ts\":\"2026-12-20T02:36:32.425Z\"}"
+    },
+    {
+      "name": "集成准备：注册中心granted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "集成准备：治理态granted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "中枢授权后人→机发件成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"by\":\"unified-authorizer\"}"
+    },
+    {
+      "name": "中枢授权后机→人发件成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"by\":\"unified-authorizer\"}"
+    },
+    {
+      "name": "治理暂停成功且声明registrySynced",
+      "pass": true,
+      "detail": "{\"ok\":true,\"agentId\":\"bot\",\"from\":\"granted\",\"to\":\"suspended\",\"forwardOnly\":false,\"registrySynced\":true}"
+    },
+    {
+      "name": "★断点C修复：暂停后注册中心已revoke",
+      "pass": true,
+      "detail": "{\"registry\":\"revoked\",\"governance\":\"suspended\"}"
+    },
+    {
+      "name": "★前向失效：暂停后双源不再granted",
+      "pass": true,
+      "detail": "{\"agentId\":\"bot\",\"registry\":null,\"governance\":\"declared\",\"consistent\":false,\"effectivelyGranted\":false,\"ts\":\"2026-12-20T02:36:32.426Z\"}"
+    },
+    {
+      "name": "★暂停Agent发件被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"err\":\"authorization-denied\",\"reason\":\"agent-not-granted-in-registry\",\"gate\":\"registry\"}"
+    },
+    {
+      "name": "★拒发原因指向注册中心/双源",
+      "pass": true,
+      "detail": "{\"reason\":\"agent-not-granted-in-registry\",\"gate\":\"registry\"}"
+    },
+    {
+      "name": "恢复授权后注册中心re-granted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复后发件再次放行",
+      "pass": true,
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "name": "审计记录allow与deny",
+      "pass": true,
+      "detail": "{\"total\":4}"
+    },
+    {
+      "name": "审计默认拒绝+前向失效标记",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "动作集/高危集非空",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "honesty": [
+    "本机同源授权编排层，不是公网 IAM/零信任/身份认证服务。",
+    "主体为逻辑 ID 无密码学核验；人授权是逻辑 API 须人显式确认；中枢不自行放行高危动作。",
+    "双源一致是本机治理态与注册中心态的比对，非分布式一致性协议；不宣称绝对安全/零滥用。",
+    "前向失效基于每次实时查权威源，非缓存失效，仍依赖注入的权威源真实可靠。",
+    "有限规则集执行非 AGI/意识；修复的是本机逻辑断点，非公网生产授权系统。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "断点A：v233-v235 邮箱发件链从未调用治理 mail.send 权限",
+      "handling": "v236 注入统一授权中枢，发件前统一经治理RBAC+注册中心+双源+内容+人授权裁决；未注入时保留原逻辑向后兼容(mail 28/28)。"
+    },
+    {
+      "defect": "断点C：治理暂停Agent后注册中心仍granted，被暂停Agent仍可发件",
+      "handling": "transitionAgent 对 suspended/revoke 一律 registry.revoke(fail-closed)；中枢每次实时查权威源前向失效；集成测试端到端验证暂停后发件被拒、恢复后放行。"
+    },
+    {
+      "defect": "机主体若匿名(无operator)可绕过人主体RBAC",
+      "handling": "机主体须 ctx.operator 指定人类操作者，否则 default-deny；Agent 代表操作者行动，双重校验(操作者权能+Agent态)。"
+    },
+    {
+      "defect": "双源一致依赖治理态与注册中心态两处写入",
+      "handling": "两态由同一 transitionAgent 内同步写入；中枢 fail-closed 以更严格者为准；本层不提供跨进程分布式一致性，如实标注架构债。"
+    }
+  ]
+}

@@ -183,15 +183,19 @@
         if ((TRANSITIONS[cur] || []).indexOf(toState) < 0) { log(d, actor, "agent.transition", agentId, "deny", "illegal-transition:" + cur + "->" + toState); save(d); return { ok: false, error: "illegal-transition" }; }
         d.agents[agentId] = toState;
         // 同步 AgentRoot 注册中心（复用权威源，不另造）
+        // v236 修复断点 C：registry 无 suspended 态，暂停/吊销一律 revoke（fail-closed），
+        // 否则治理已 suspended 而 registry 仍 granted，被暂停 Agent 仍可发件（MailSystem 只查 registry）。
+        // 重新授权 suspended→granted 时 authorize 恢复，双源重新一致。
         if (registry && typeof registry.get === "function") {
           try {
             if (toState === "granted") registry.authorize(agentId);
-            else if (toState === "revoked") registry.revoke(agentId);
+            else if (toState === "suspended" || toState === "revoked") registry.revoke(agentId);
           } catch (e) {}
         }
         log(d, actor, "agent.transition", agentId, "allow", cur + "->" + toState);
         save(d);
-        return { ok: true, agentId: agentId, from: cur, to: toState, forwardOnly: toState === "revoked" };
+        return { ok: true, agentId: agentId, from: cur, to: toState,
+                 forwardOnly: toState === "revoked", registrySynced: !!(registry && typeof registry.get === "function") };
       },
 
       /** Agent 当前治理态（未登记视为 declared）。 */

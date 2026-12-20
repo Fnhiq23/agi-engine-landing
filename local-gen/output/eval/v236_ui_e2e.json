@@ -1,0 +1,73 @@
+{
+  "module": "v236_browser_e2e",
+  "passed": 10,
+  "total": 10,
+  "results": [
+    {
+      "name": "模块/面板/中枢已挂载",
+      "pass": true,
+      "detail": "{\"ua\":\"object\",\"tA\":\"function\",\"st\":{\"mounted\":true,\"hub\":true,\"registry\":true,\"governance\":true}}"
+    },
+    {
+      "name": "共享中枢权威源已装配(治理+注册中心)",
+      "pass": true,
+      "detail": "{\"mounted\":true,\"hub\":true,\"registry\":true,\"governance\":true}"
+    },
+    {
+      "name": "授权面板渲染",
+      "pass": true,
+      "detail": "{\"exists\":true,\"display\":\"flex\",\"hasOut\":true}"
+    },
+    {
+      "name": "授权链演示含授权后放行",
+      "pass": true,
+      "detail": "[准备] 注册中心=granted 治理态=granted\n[授权后] 机→人发件: 放行 ✓ (经unified-authorizer)\n[暂停] 治理迁移=ok registrySynced=true\n[暂停] 注册中心=revoked"
+    },
+    {
+      "name": "★断点C：暂停后注册中心revoke",
+      "pass": true,
+      "detail": "[暂停] 治理迁移=ok registrySynced=true | [暂停] 注册中心=revoked 治理态=suspended 双源一致=false 有效授权=false"
+    },
+    {
+      "name": "★前向失效：双源不再有效授权",
+      "pass": true,
+      "detail": "[暂停] 治理迁移=ok registrySynced=true | [暂停] 注册中心=revoked 治理态=suspended 双源一致=false 有效授权=false"
+    },
+    {
+      "name": "★断点A+C：暂停Agent发件被拒",
+      "pass": true,
+      "detail": "[暂停后] 机→人发件: 拒绝 ✓ (agent-not-granted-in-registry @registry)"
+    },
+    {
+      "name": "恢复后发件放行",
+      "pass": true,
+      "detail": "[恢复后] 注册中心=granted 机→人发件: 放行 ✓"
+    },
+    {
+      "name": "审计面板输出完整",
+      "pass": true,
+      "detail": "统一授权中枢审计（本机自签，非合规审计）：\n\n决策总数=0 默认拒绝=true 前向失效=true\n动作集=mail.send, mail.read, agent.invoke, agent.compose, browser.embed, brain.run, policy.ch"
+    },
+    {
+      "name": "双源检查可运行",
+      "pass": true,
+      "detail": "注册中心暂无 Agent。可先在治理/ROOT 面板授权一个 Agent 再检查。"
+    }
+  ],
+  "version": "v236",
+  "honesty": [
+    "本机同源无头浏览器端到端验证，非公网部署环境。",
+    "授权链演示用独立内存KV跑真实模块，刻意不污染用户真实localStorage数据；审计面板读全局hub故无演示决策，两者边界如实标注。",
+    "四道闸与双源一致为本机逻辑层比对，非公网IAM/零信任/分布式一致性；人授权在演示中代人确认，真实交互须显式确认。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "E2E首轮暴露演示代码与app.html内联副本不一致(内联仍是v234旧版)导致暂停后仍放行",
+      "handling": "定位后用local-gen最新源码整体替换app.html内联mail/governance副本并重跑，10/10通过；该一致性债由本轮修复，后续同步流程需以源文件为准。"
+    },
+    {
+      "defect": "审计面板与演示使用不同KV，演示决策不出现在全局审计",
+      "handling": "刻意隔离用户真实数据，不污染全局hub；审计功能完整性由Node测试26/26含allow/deny验证，E2E仅验证面板输出完整。"
+    }
+  ]
+}

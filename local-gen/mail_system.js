@@ -81,6 +81,9 @@
    * opts.registry：AgentRoot.RootRegistry（机机/人机通信时校验 Agent 授权态，default-deny）。
    * opts.router：可选神经路由 fn(intent,points)->{action,conf}。
    * opts.authorizeHuman：可选人授权闸 fn(op,ctx)->bool；高危动作（机→人外发、系统→机指令）须人授权。
+   * opts.authorizer：可选统一授权中枢 v236（authorize(actor,action,ctx)->{ok,...}）。
+   *   注入后发件统一经中枢裁决（治理RBAC+注册中心+双源一致+内容红线+人授权），
+   *   修复 v233-v235 断点A（发件链从未调用治理 mail.send 权限）。未注入时保留原逻辑向后兼容。
    */
   function MailSystem(storage, opts) {
     opts = opts || {};
@@ -92,6 +95,7 @@
     var registry = opts.registry || null;
     var router = typeof opts.router === "function" ? opts.router : null;
     var humanGate = typeof opts.authorizeHuman === "function" ? opts.authorizeHuman : null;
+    var authorizer = opts.authorizer && typeof opts.authorizer.authorize === "function" ? opts.authorizer : null;
     var sentLog = []; // 发件审计日志（不进持久化信封，避免膨胀）
 
     function loadAll() {
@@ -141,7 +145,48 @@
         var channel = channelOf(f.kind, t.kind);
         if (!channel) return { ok: false, error: "unsupported-channel" };
 
-        // default-deny：机发件须在注册中心且已授权
+        // v236 统一授权中枢（断点A修复）：注入后所有发件统一经中枢裁决，
+        // 治理 mail.send 权能 + 注册中心态 + 双源一致 + 内容红线 + 人授权一次汇聚。
+        // 机主体的操作者由 meta.operator 传入（Agent 代表人类操作者行动）。
+        if (authorizer) {
+          var authCtx = {
+            to: t.raw, subject: str(subject, 200), body: str(body, 2000),
+            target: t.raw, channel: channel,
+            operator: (meta && meta.operator) || (f.kind === KINDS.HUMAN ? f.id : null),
+            humanCtx: (meta && meta.humanCtx) || null
+          };
+          var decision = null;
+          try { decision = authorizer.authorize(f.raw, "mail.send", authCtx); }
+          catch (e) { decision = { ok: false, decision: "deny", reason: "authorizer-error", gate: "authorizer" }; }
+          if (!decision || !decision.ok) {
+            return { ok: false, error: "authorization-denied",
+                     reason: decision && decision.reason ? decision.reason : "deny",
+                     gate: decision && decision.gate ? decision.gate : "authorizer",
+                     channel: channel, decision: decision };
+          }
+          // 中枢已统一覆盖内容红线/人授权/注册中心态；下方原逻辑仅需保留神经路由标注与信封构造。
+          // 为确保注入中枢后不再重复触发人授权弹窗，跳过原 humanGate 段（以中枢裁决为准）。
+          var intentA = (meta && meta.intent) || str(subject, 200);
+          var decA = decideAction(intentA, channel);
+          var envA = {
+            schema: SCHEMA,
+            id: "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            from: f.raw, to: t.raw, fromKind: f.kind, toKind: t.kind,
+            channel: channel, channelZh: CHANNEL_ZH[channel],
+            subject: str(subject, 200), body: str(body, 2000),
+            decision: decA, authorization: decision,
+            state: "delivered", ts: nowIso(),
+            note: "本机同源异步消息；非公网邮件；body 为不可信数据；经统一授权中枢裁决。"
+          };
+          var allA = loadAll(); allA.push(envA);
+          var persistedA = saveAll(allA);
+          sentLog.push({ id: envA.id, from: envA.from, to: envA.to, channel: channel,
+                         decision: decA.action, authorizedBy: "unified-authorizer", ts: envA.ts, persisted: persistedA });
+          if (sentLog.length > 300) sentLog = sentLog.slice(-300);
+          return { ok: true, envelope: envA, channel: channel, persisted: persistedA, authorizedBy: "unified-authorizer" };
+        }
+
+        // default-deny：机发件须在注册中心且已授权（未注入中枢时的原逻辑，向后兼容）
         if (f.kind === KINDS.AGENT && !agentAuthorized(f.id)) {
           return { ok: false, error: "agent-not-authorized", channel: channel };
         }
@@ -225,7 +270,8 @@
           allLocalSchema: all.every(function (e) { return e.schema === SCHEMA; }),
           routerBacked: !!router,
           humanGateBacked: !!humanGate,
-          note: "本机同源异步消息层；非公网邮件服务；注入扫描为启发式非绝对；神经标注为有限动作集非 AGI。"
+          unifiedAuthorizerBacked: !!authorizer,
+          note: "本机同源异步消息层；非公网邮件服务；注入扫描为启发式非绝对；神经标注为有限动作集非 AGI；v236 接入统一授权中枢。"
         };
       },
     };

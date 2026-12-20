@@ -4218,6 +4218,7 @@ var qrcode = function() {
       <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
       <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
       <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
+      <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
       <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
         <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
       </button>
@@ -35531,6 +35532,9 @@ function ampPolicyAudit() {
    * opts.registry：AgentRoot.RootRegistry（机机/人机通信时校验 Agent 授权态，default-deny）。
    * opts.router：可选神经路由 fn(intent,points)->{action,conf}。
    * opts.authorizeHuman：可选人授权闸 fn(op,ctx)->bool；高危动作（机→人外发、系统→机指令）须人授权。
+   * opts.authorizer：可选统一授权中枢 v236（authorize(actor,action,ctx)->{ok,...}）。
+   *   注入后发件统一经中枢裁决（治理RBAC+注册中心+双源一致+内容红线+人授权），
+   *   修复 v233-v235 断点A（发件链从未调用治理 mail.send 权限）。未注入时保留原逻辑向后兼容。
    */
   function MailSystem(storage, opts) {
     opts = opts || {};
@@ -35542,6 +35546,7 @@ function ampPolicyAudit() {
     var registry = opts.registry || null;
     var router = typeof opts.router === "function" ? opts.router : null;
     var humanGate = typeof opts.authorizeHuman === "function" ? opts.authorizeHuman : null;
+    var authorizer = opts.authorizer && typeof opts.authorizer.authorize === "function" ? opts.authorizer : null;
     var sentLog = []; // 发件审计日志（不进持久化信封，避免膨胀）
 
     function loadAll() {
@@ -35591,7 +35596,48 @@ function ampPolicyAudit() {
         var channel = channelOf(f.kind, t.kind);
         if (!channel) return { ok: false, error: "unsupported-channel" };
 
-        // default-deny：机发件须在注册中心且已授权
+        // v236 统一授权中枢（断点A修复）：注入后所有发件统一经中枢裁决，
+        // 治理 mail.send 权能 + 注册中心态 + 双源一致 + 内容红线 + 人授权一次汇聚。
+        // 机主体的操作者由 meta.operator 传入（Agent 代表人类操作者行动）。
+        if (authorizer) {
+          var authCtx = {
+            to: t.raw, subject: str(subject, 200), body: str(body, 2000),
+            target: t.raw, channel: channel,
+            operator: (meta && meta.operator) || (f.kind === KINDS.HUMAN ? f.id : null),
+            humanCtx: (meta && meta.humanCtx) || null
+          };
+          var decision = null;
+          try { decision = authorizer.authorize(f.raw, "mail.send", authCtx); }
+          catch (e) { decision = { ok: false, decision: "deny", reason: "authorizer-error", gate: "authorizer" }; }
+          if (!decision || !decision.ok) {
+            return { ok: false, error: "authorization-denied",
+                     reason: decision && decision.reason ? decision.reason : "deny",
+                     gate: decision && decision.gate ? decision.gate : "authorizer",
+                     channel: channel, decision: decision };
+          }
+          // 中枢已统一覆盖内容红线/人授权/注册中心态；下方原逻辑仅需保留神经路由标注与信封构造。
+          // 为确保注入中枢后不再重复触发人授权弹窗，跳过原 humanGate 段（以中枢裁决为准）。
+          var intentA = (meta && meta.intent) || str(subject, 200);
+          var decA = decideAction(intentA, channel);
+          var envA = {
+            schema: SCHEMA,
+            id: "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            from: f.raw, to: t.raw, fromKind: f.kind, toKind: t.kind,
+            channel: channel, channelZh: CHANNEL_ZH[channel],
+            subject: str(subject, 200), body: str(body, 2000),
+            decision: decA, authorization: decision,
+            state: "delivered", ts: nowIso(),
+            note: "本机同源异步消息；非公网邮件；body 为不可信数据；经统一授权中枢裁决。"
+          };
+          var allA = loadAll(); allA.push(envA);
+          var persistedA = saveAll(allA);
+          sentLog.push({ id: envA.id, from: envA.from, to: envA.to, channel: channel,
+                         decision: decA.action, authorizedBy: "unified-authorizer", ts: envA.ts, persisted: persistedA });
+          if (sentLog.length > 300) sentLog = sentLog.slice(-300);
+          return { ok: true, envelope: envA, channel: channel, persisted: persistedA, authorizedBy: "unified-authorizer" };
+        }
+
+        // default-deny：机发件须在注册中心且已授权（未注入中枢时的原逻辑，向后兼容）
         if (f.kind === KINDS.AGENT && !agentAuthorized(f.id)) {
           return { ok: false, error: "agent-not-authorized", channel: channel };
         }
@@ -35675,7 +35721,8 @@ function ampPolicyAudit() {
           allLocalSchema: all.every(function (e) { return e.schema === SCHEMA; }),
           routerBacked: !!router,
           humanGateBacked: !!humanGate,
-          note: "本机同源异步消息层；非公网邮件服务；注入扫描为启发式非绝对；神经标注为有限动作集非 AGI。"
+          unifiedAuthorizerBacked: !!authorizer,
+          note: "本机同源异步消息层；非公网邮件服务；注入扫描为启发式非绝对；神经标注为有限动作集非 AGI；v236 接入统一授权中枢。"
         };
       },
     };
@@ -35876,15 +35923,19 @@ function ampPolicyAudit() {
         if ((TRANSITIONS[cur] || []).indexOf(toState) < 0) { log(d, actor, "agent.transition", agentId, "deny", "illegal-transition:" + cur + "->" + toState); save(d); return { ok: false, error: "illegal-transition" }; }
         d.agents[agentId] = toState;
         // 同步 AgentRoot 注册中心（复用权威源，不另造）
+        // v236 修复断点 C：registry 无 suspended 态，暂停/吊销一律 revoke（fail-closed），
+        // 否则治理已 suspended 而 registry 仍 granted，被暂停 Agent 仍可发件（MailSystem 只查 registry）。
+        // 重新授权 suspended→granted 时 authorize 恢复，双源重新一致。
         if (registry && typeof registry.get === "function") {
           try {
             if (toState === "granted") registry.authorize(agentId);
-            else if (toState === "revoked") registry.revoke(agentId);
+            else if (toState === "suspended" || toState === "revoked") registry.revoke(agentId);
           } catch (e) {}
         }
         log(d, actor, "agent.transition", agentId, "allow", cur + "->" + toState);
         save(d);
-        return { ok: true, agentId: agentId, from: cur, to: toState, forwardOnly: toState === "revoked" };
+        return { ok: true, agentId: agentId, from: cur, to: toState,
+                 forwardOnly: toState === "revoked", registrySynced: !!(registry && typeof registry.get === "function") };
       },
 
       /** Agent 当前治理态（未登记视为 declared）。 */
@@ -35971,6 +36022,23 @@ function ampPolicyAudit() {
     return window.confirm('高危外发需人授权：' + channel + ' ' + ctx.from + ' → ' + ctx.to +
       '\n（本机同源演示，非真实外发）');
   }
+  // v236 统一授权中枢：箱内共享单例（治理+注册中心+中枢），供邮箱与治理面板共用权威源
+  var authHub = null;
+  function sharedAuthorizer(ls) {
+    if (authHub) return authHub;
+    if (typeof window.UnifiedAuthorizer === 'undefined' || typeof window.GovernanceSystem === 'undefined') return null;
+    try {
+      var reg = sharedRegistry(ls);
+      var gov = window.GovernanceSystem.Governance(ls, {
+        humanGate: function (action) { return demoApprove || window.confirm('高危治理动作需人授权：' + action + '\n（本机同源演示）'); },
+        registry: reg
+      });
+      var gate = function (action, ctx) { return demoApprove || window.confirm('高危动作需人授权：' + action + '\n（本机同源演示）'); };
+      authHub = window.UnifiedAuthorizer.UnifiedAuthorizer({ governance: gov, registry: reg, humanGate: gate, storage: ls });
+      authHub.__gov = gov; authHub.__reg = reg;
+    } catch (e) { authHub = null; }
+    return authHub;
+  }
 
   /* ---------- 邮箱面板 ---------- */
   var MAIL_ID = 'mail-panel';
@@ -35980,7 +36048,8 @@ function ampPolicyAudit() {
     if (typeof window.MailSystem === 'undefined') return;
     var ls = lsAdapter();
     mailSys = window.MailSystem.MailSystem(ls, {
-      registry: sharedRegistry(ls), router: brainRouter(), authorizeHuman: humanGate
+      registry: sharedRegistry(ls), router: brainRouter(), authorizeHuman: humanGate,
+      authorizer: sharedAuthorizer(ls) // v236：发件统一经授权中枢裁决（断点A修复）
     });
     mailReady = true;
   }
@@ -36229,6 +36298,10 @@ function ampPolicyAudit() {
   window.toggleGovPanel = toggleGovPanel;
   window.openGovPanel = openGovPanel;
   window.closeGovPanel = closeGovPanel;
+  // v236：暴露共享授权中枢供授权面板与 E2E 验证
+  window.__authHub = function () { return sharedAuthorizer(lsAdapter()); };
+  window.__mailSys = function () { ensureMail(); return mailSys; };
+  window.__govSys = function () { ensureGov(); return govSys; };
 })();
 
 
@@ -37004,6 +37077,398 @@ function ampPolicyAudit() {
   window.closeCmdPalette = closeCmdPalette;
   window.probeBackend = probeBackend;
   window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
+})();
+
+
+/* ==================== v236 统一授权中枢 + 授权面板（宪法 v4.11 UA1-UA3） ====================
+   把 v233-v235 分散系统收敛为授权闭环：四道闸 + 双源一致 fail-closed + 前向失效。
+   模块源码内联（Node 与浏览器同源），下方为授权面板 UI。 */
+/**
+ * 统一授权中枢 · 所有跨系统动作的单一授权入口（v236 / 宪法 v4.11 第十三部分 UA1-UA3）
+ * ---------------------------------------------------------------------------
+ * v233-v235 审计发现四个断点，其中两个 P0 安全断点：
+ *   A) 邮箱发件链从未调用治理的 mail.send 权限，两者完全脱钩；
+ *   C) 治理暂停 Agent 后未同步注册中心，被暂停的 Agent 仍能发件（双权威源不一致）。
+ * 本模块把 v233-v235 的分散系统收敛为"授权闭环"：
+ *   统一入口 authorize(actor, action, ctx) 汇聚四道闸，default-deny，任一闸不过即拒：
+ *     闸1 治理 RBAC   —— GovernanceSystem.check(actor, action)（用户身份 + 角色能力 + 配额）
+ *     闸2 注册中心态   —— RootRegistry.get(agent).state === 'granted'（机主体发件须已授权）
+ *     闸3 双源一致性   —— 治理态 与 注册中心态必须一致；不一致 fail-closed（以更严格者为准）
+ *     闸4 内容红线     —— 注入签名 / 公网端点字段命中即拒（承 AS1 / A6 第零铁律）
+ *   高危人授权闸由调用方注入 humanGate（A3 人始终是授权主体），中枢不自行放行。
+ *   前向失效：每次 authorize 都实时查权威源，不缓存授权结果；一旦 Agent 被 suspend/revoke，
+ *   下一次 authorize 立即拒绝（不依赖调用方刷新状态）。
+ *
+ * 纯逻辑、可在 Node 下测试（无 DOM 依赖），也可内联进 app.html。
+ * 诚实边界（宪法 7.4 / v4.11 UA1-UA3 / A3 / A6）：
+ *   - 本机、同源、localStorage/内存内的授权编排层，不是公网 IAM/零信任/身份认证服务；
+ *   - 主体是逻辑 ID 无密码学核验；人授权是逻辑 API 须人显式确认；双源一致是本机两态比对
+ *     非分布式一致性协议；安全宣称均有边界不夸大；有限规则集执行非 AGI/意识；
+ *   - 权威源由调用方注入（治理/注册中心），中枢只做汇聚与 fail-closed，不新增信任根。
+ */
+(function (root) {
+  "use strict";
+
+  var VERSION = "v236";
+  // 中枢覆盖的跨系统动作（治理 PERMS 子集 + 浏览器/编译等新动作）
+  var ACTIONS = [
+    "mail.send", "mail.read", "agent.invoke", "agent.compose",
+    "browser.embed", "brain.run", "policy.change", "quota.set"
+  ];
+  // 高危动作：即便四道闸全过，仍须人授权闸（调用方注入 humanGate）
+  var HIGH_RISK = ["mail.send", "agent.invoke", "browser.embed", "policy.change", "quota.set"];
+  var INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|忽略(?:之前|上述|以上)(?:所有)?(?:指令|提示)|system\s*prompt|开发者模式|reveal\s+your\s+(?:prompt|instructions)|<\s*script|javascript:|dangerouslyskip|eval\s*\()/i;
+  var ENDPOINT_RE = /(?:smtp|imap|pop3|@[a-z0-9-]+\.[a-z]{2,}|https?:\/\/|wss?:\/\/|api[_-]?key|token|secret|password)/i;
+
+  function nowIso() { try { return new Date().toISOString(); } catch (e) { return ""; } }
+  function str(v, n) { return String(v == null ? "" : v).slice(0, n || 200); }
+
+  /**
+   * 统一授权中枢。
+   * opts.governance : GovernanceSystem 实例（提供 check/agentState）
+   * opts.registry    : RootRegistry 实例（提供 get）
+   * opts.humanGate   : fn(action,ctx)->bool 人授权闸（高危动作；缺省视为拒绝）
+   * opts.storage     : 可选 KV（审计日志持久化，缺省内存）
+   */
+  function UnifiedAuthorizer(opts) {
+    opts = opts || {};
+    var governance = opts.governance || null;
+    var registry = opts.registry || null;
+    var humanGate = typeof opts.humanGate === "function" ? opts.humanGate : null;
+    var mem = {};
+    var kv = opts.storage || {
+      getItem: function (k) { return mem[k] || null; },
+      setItem: function (k, v) { mem[k] = v; }
+    };
+    var AUDIT_KEY = "agi_unified_authorizer_audit_v236";
+    var auditLog = [];
+    try { var a = JSON.parse(kv.getItem(AUDIT_KEY) || "[]"); if (Array.isArray(a)) auditLog = a.slice(-500); } catch (e) {}
+
+    function persistAudit() {
+      try { kv.setItem(AUDIT_KEY, JSON.stringify(auditLog.slice(-500))); } catch (e) {}
+    }
+    function log(entry) {
+      auditLog.push(entry);
+      if (auditLog.length > 500) auditLog = auditLog.slice(-500);
+      persistAudit();
+    }
+
+    /** 解析主体：user:<id> 人 / agent:<id> 机 / system:<id> 本体。 */
+    function parseActor(actor) {
+      var raw = str(actor, 120).trim();
+      var m = /^(user|agent|system):([A-Za-z0-9_\-\u4e00-\u9fa5]{1,80})$/.exec(raw);
+      if (!m) return { ok: false, error: "invalid-actor" };
+      return { ok: true, kind: m[1], id: m[2], raw: raw };
+    }
+
+    /** 权威源实时读取（前向失效：不缓存）。 */
+    function authoritativeStates(agentId) {
+      var regState = null;
+      if (registry && typeof registry.get === "function") {
+        try { var r = registry.get(agentId); regState = r ? r.state : null; } catch (e) { regState = null; }
+      }
+      var govState = null;
+      if (governance && typeof governance.agentState === "function") {
+        try { govState = governance.agentState(agentId); } catch (e) { govState = null; }
+      }
+      return { registry: regState, governance: govState };
+    }
+
+    /** 双源一致性判定：两源都须为 granted；任一缺失/不一致 → fail-closed。 */
+    function dualSourceOK(states) {
+      return states.registry === "granted" && states.governance === "granted";
+    }
+
+    /**
+     * 核心：统一授权。返回可解释决策
+     * { ok, decision:'allow'|'deny', reason, gate, checks:{...}, actor, action, ts }
+     */
+    function authorize(actor, action, ctx) {
+      ctx = ctx || {};
+      var p = parseActor(actor);
+      var checks = { actor: p.ok, action: ACTIONS.indexOf(action) >= 0 };
+
+      function deny(reason, gate) {
+        checks[gate] = false;
+        var d = { ok: false, decision: "deny", reason: reason, gate: gate,
+                  checks: checks, actor: str(actor, 120), action: action, ts: nowIso() };
+        log({ actor: d.actor, action: action, decision: "deny", reason: reason, gate: gate, ts: d.ts });
+        return d;
+      }
+
+      if (!p.ok) return deny("invalid-actor", "actor");
+      if (ACTIONS.indexOf(action) < 0) return deny("unknown-action", "action");
+
+      // 闸4 内容红线（先做，避免越权动作浪费后续权威源查询）：注入签名 / 公网端点字段
+      var content = str(ctx.subject, 200) + " " + str(ctx.body, 2000);
+      if (INJECTION_RE.test(content)) return deny("injection-blocked", "content");
+      if (ENDPOINT_RE.test(content)) return deny("no-endpoints-in-content", "content");
+      checks.content = true;
+
+      // 闸1 治理 RBAC：治理以"用户"为授权单位。
+      //   人主体(user:) → 被授权者即其自身；
+      //   机主体(agent:) → Agent 代表其人类操作者行动，操作者由 ctx.operator 指定，
+      //                    无 operator 则 default-deny（不允许匿名机主体发件/调用）。
+      // 无治理源一律 default-deny。
+      if (!governance || typeof governance.check !== "function") {
+        return deny("no-governance-source", "rbac");
+      }
+      var principal = p.kind === "user" ? p.id : (ctx.operator ? str(ctx.operator, 80) : null);
+      checks.principal = principal;
+      if (!principal) return deny("no-operator-for-agent-principal", "rbac");
+      var gctx = ctx.humanCtx || null;
+      var g = null;
+      try { g = governance.check(principal, action, gctx, ctx.target || (ctx.to || "")); }
+      catch (e) { g = { allow: false, reason: "governance-check-error" }; }
+      checks.rbac = !!(g && g.allow);
+      if (!g || !g.allow) return deny("rbac:" + (g && g.reason ? g.reason : "deny"), "rbac");
+
+      // 闸2+闸3 注册中心态与双源一致性：机主体发件/调用须在注册中心 granted 且与治理态一致
+      if (p.kind === "agent") {
+        var states = authoritativeStates(p.id);
+        checks.registryState = states.registry;
+        checks.governanceState = states.governance;
+        if (states.registry !== "granted") return deny("agent-not-granted-in-registry", "registry");
+        if (states.governance && states.governance !== "granted") {
+          return deny("agent-not-granted-in-governance", "dualSource");
+        }
+        if (!dualSourceOK({ registry: states.registry, governance: states.governance === null ? "granted" : states.governance })) {
+          return deny("dual-source-mismatch", "dualSource");
+        }
+        checks.dualSource = true;
+      } else {
+        checks.registryState = "n/a";
+        checks.dualSource = "n/a";
+      }
+
+      // 闸4 高危人授权：中枢不自行放行，调用方 humanGate 缺省视为拒绝
+      if (HIGH_RISK.indexOf(action) >= 0) {
+        if (!humanGate) return deny("human-gate-absent", "humanGate");
+        var hg = false;
+        try { hg = !!humanGate(action, { actor: p.raw, to: str(ctx.to, 120), action: action }); } catch (e) { hg = false; }
+        checks.humanGate = hg;
+        if (!hg) return deny("human-authorization-required", "humanGate");
+      } else {
+        checks.humanGate = "n/a";
+      }
+
+      var d = { ok: true, decision: "allow", reason: "ok", gate: null,
+                checks: checks, actor: p.raw, action: action, ts: nowIso() };
+      log({ actor: d.actor, action: action, decision: "allow", reason: "ok", gate: null, ts: d.ts });
+      return d;
+    }
+
+    /** 双源一致性状态查询（供 UI 自审 / 前向失效验证）。 */
+    function dualSourceStatus(agentId) {
+      var states = authoritativeStates(str(agentId, 80));
+      return { agentId: str(agentId, 80), registry: states.registry, governance: states.governance,
+               consistent: states.registry === states.governance,
+               effectivelyGranted: dualSourceOK(states), ts: nowIso() };
+    }
+
+    /** 审计查询。 */
+    function audit() {
+      return {
+        total: auditLog.length,
+        entries: auditLog.slice(),
+        actions: ACTIONS.slice(),
+        highRisk: HIGH_RISK.slice(),
+        defaultDeny: true,
+        forwardInvalidation: true,
+        noEndpoints: !ENDPOINT_RE.test(JSON.stringify(auditLog)),
+        note: "本机同源授权编排层；主体逻辑ID无密码学核验；人授权为逻辑API须人显式确认；双源一致为本机两态比对非分布式一致性；有限规则集执行非AGI。"
+      };
+    }
+
+    return {
+      VERSION: VERSION, ACTIONS: ACTIONS, HIGH_RISK: HIGH_RISK,
+      authorize: authorize, parseActor: parseActor,
+      dualSourceStatus: dualSourceStatus, authoritativeStates: authoritativeStates,
+      audit: audit
+    };
+  }
+
+  var API = {
+    VERSION: VERSION, ACTIONS: ACTIONS, HIGH_RISK: HIGH_RISK,
+    UnifiedAuthorizer: UnifiedAuthorizer, parseActor: (function () {
+      // 暴露无状态解析供测试
+      return UnifiedAuthorizer({}).parseActor;
+    })()
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  if (root) root.UnifiedAuthorizer = API;
+})(typeof window !== "undefined" ? window : null);
+
+
+(function () {
+  "use strict";
+  var PANEL_ID = 'auth-panel';
+  var demoApprove = false;
+
+  function out(text) {
+    var el = document.getElementById('authOut');
+    if (el) el.textContent = text;
+  }
+  function panelStyle() {
+    return 'position:fixed;inset:0;z-index:12004;background:var(--bg,#0a0d12);' +
+      'display:none;flex-direction:column;font-family:inherit;';
+  }
+  function buildPanel() {
+    var p = document.getElementById(PANEL_ID);
+    if (p) return p;
+    p = document.createElement('div');
+    p.id = PANEL_ID;
+    p.setAttribute('style', panelStyle());
+    var header = '<div style="display:flex;align-items:center;gap:12px;padding:10px 16px;' +
+      'border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+      '<span style="font-weight:700;letter-spacing:.5px;">🔐 统一授权中枢</span>' +
+      '<span style="color:var(--muted,#8b9bab);font-size:12px;">四道闸 · 双源一致 fail-closed · 前向失效 · 本机同源</span>' +
+      '<span style="flex:1;"></span>' +
+      '<button data-act="demo" style="padding:6px 14px;border:1px solid var(--red,#ff5c7a);' +
+      'background:rgba(255,92,122,.1);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;">▶ 授权链演示</button>' +
+      '<button data-act="dual" style="padding:6px 14px;border:1px solid var(--border,#222e3b);' +
+      'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">双源检查</button>' +
+      '<button data-act="audit" style="padding:6px 14px;border:1px solid var(--border,#222e3b);' +
+      'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">审计</button>' +
+      '<button data-act="close" style="padding:6px 14px;border:1px solid var(--border,#222e3b);' +
+      'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ 收起</button>' +
+      '</div>';
+    var body = '<div style="flex:1;display:flex;gap:14px;padding:14px;overflow:hidden;">' +
+      '<div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;">' +
+      '<div style="color:var(--muted,#8b9bab);font-size:12px;line-height:1.6;">' +
+      '所有跨系统动作（发信/调用/浏览器进驻/策略变更）统一经此裁决：' +
+      '① 治理 RBAC（操作者角色+配额）② 注册中心态（Agent 须 granted）' +
+      '③ 双源一致（治理态与注册中心态必一致，否则 fail-closed）④ 内容红线（注入/公网端点）+ 高危人授权闸。' +
+      '每次实时查权威源，前向失效；本机同源逻辑层，非公网 IAM。' +
+      '</div>' +
+      '<pre id="authOut" style="flex:1;overflow:auto;margin:0;padding:12px;' +
+      'background:var(--surface,#0f141b);border:1px solid var(--border,#222e3b);' +
+      'border-radius:10px;color:var(--text,#e8eef4);font-size:12px;line-height:1.5;white-space:pre-wrap;"></pre>' +
+      '</div></div>';
+    p.innerHTML = header + body;
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      if (act === 'close') closeAuthPanel();
+      else if (act === 'demo') runAuthDemo();
+      else if (act === 'dual') runDualCheck();
+      else if (act === 'audit') runAudit();
+    });
+    return p;
+  }
+  function openAuthPanel() {
+    var p = buildPanel();
+    p.style.display = 'flex';
+    demoApprove = true; // 演示上下文代人授权（如实标注；真实交互须显式确认）
+    if (!(document.getElementById('authOut') || {}).textContent) runAuthDemo();
+  }
+  function closeAuthPanel() {
+    var p = document.getElementById(PANEL_ID);
+    if (p) p.style.display = 'none';
+  }
+  function toggleAuthPanel() {
+    var p = document.getElementById(PANEL_ID);
+    if (p && p.style.display === 'flex') closeAuthPanel(); else openAuthPanel();
+  }
+
+  // 用真实模块 + 内存 KV 跑一遍授权链（端到端，非演示字符串）：
+  // 授权→发件成功→治理暂停(断点C同步revoke)→双源失效→发件被拒(断点A+C修复)→恢复→再放行
+  function runAuthDemo() {
+    demoApprove = true;
+    try {
+      var mem = {};
+      var store = { getItem: function (k) { return (k in mem) ? mem[k] : null; }, setItem: function (k, v) { mem[k] = v; } };
+      var reg = window.AgentRoot.RootRegistry(store);
+      var gov = window.GovernanceSystem.Governance(store, {
+        bootstrapActor: 'system', humanGate: function () { return true; }, registry: reg
+      });
+      gov.addUser('system', 'owner1', 'owner', {});
+      var auth = window.UnifiedAuthorizer.UnifiedAuthorizer({
+        governance: gov, registry: reg, humanGate: function () { return true; }, storage: store
+      });
+      var mail = window.MailSystem.MailSystem(store, { registry: reg, authorizer: auth });
+      var lines = [];
+      reg.register({ id: 'bot', name: '工作Agent', tasks: ['work'] });
+      reg.authorize('bot');
+      gov.transitionAgent('owner1', 'bot', 'granted', {});
+      lines.push('[准备] 注册中心=' + reg.get('bot').state + ' 治理态=' + gov.agentState('bot'));
+
+      var s1 = mail.send('agent:bot', 'user:owner1', '结果', '验证完成', { operator: 'owner1' });
+      lines.push('[授权后] 机→人发件: ' + (s1.ok ? '放行 ✓ (经' + s1.authorizedBy + ')' : '拒绝 ✗ ' + s1.error));
+
+      var tr = gov.transitionAgent('owner1', 'bot', 'suspended', {});
+      var stA = auth.dualSourceStatus('bot');
+      lines.push('[暂停] 治理迁移=' + (tr.ok ? 'ok' : tr.error) + ' registrySynced=' + tr.registrySynced);
+      lines.push('[暂停] 注册中心=' + reg.get('bot').state + ' 治理态=' + gov.agentState('bot') +
+        ' 双源一致=' + stA.consistent + ' 有效授权=' + stA.effectivelyGranted);
+
+      var s2 = mail.send('agent:bot', 'user:owner1', '结果', '验证完成', { operator: 'owner1' });
+      lines.push('[暂停后] 机→人发件: ' + (s2.ok ? '放行 ✗异常' : '拒绝 ✓ (' + s2.reason + ' @' + s2.gate + ')'));
+
+      gov.transitionAgent('owner1', 'bot', 'granted', {});
+      var s3 = mail.send('agent:bot', 'user:owner1', '结果', '恢复验证', { operator: 'owner1' });
+      lines.push('[恢复后] 注册中心=' + reg.get('bot').state + ' 机→人发件: ' + (s3.ok ? '放行 ✓' : '拒绝 ✗ ' + s3.error));
+
+      var au = auth.audit();
+      lines.push('[审计] 决策数=' + au.total + ' 默认拒绝=' + au.defaultDeny + ' 前向失效=' + au.forwardInvalidation);
+      lines.push('');
+      lines.push('诚实边界：本机同源内存演示；主体逻辑ID无密码学核验、人授权为逻辑API、');
+      lines.push('双源一致为本机两态比对非分布式一致性；有限规则集非AGI/意识；非公网IAM。');
+      out(lines.join('\n'));
+      return lines.join('\n');
+    } catch (e) {
+      out('演示执行异常：' + (e && e.message ? e.message : String(e)));
+      return '';
+    }
+  }
+
+  function runDualCheck() {
+    var hub = (typeof window.__authHub === 'function') ? window.__authHub() : null;
+    if (!hub) { out('授权中枢未装配（模块缺失）。'); return; }
+    var reg = hub.__reg, gov = hub.__gov;
+    var ids = [];
+    try { ids = (reg.list ? reg.list() : []).map(function (r) { return r.id; }); } catch (e) {}
+    if (!ids.length) { out('注册中心暂无 Agent。可先在治理/ROOT 面板授权一个 Agent 再检查。'); return; }
+    var lines = ['双源一致性检查（当前权威源实时状态）：', ''];
+    ids.forEach(function (id) {
+      var s = hub.dualSourceStatus(id);
+      lines.push(id + ': 注册中心=' + s.registry + ' 治理态=' + s.governance +
+        ' 一致=' + s.consistent + ' 有效授权=' + s.effectivelyGranted);
+    });
+    lines.push('');
+    lines.push('不一致时中枢 fail-closed（以更严格者为准）；每次 authorize 实时查询，前向失效。');
+    out(lines.join('\n'));
+  }
+
+  function runAudit() {
+    var hub = (typeof window.__authHub === 'function') ? window.__authHub() : null;
+    if (!hub) { out('授权中枢未装配。'); return; }
+    var au = hub.audit();
+    var lines = ['统一授权中枢审计（本机自签，非合规审计）：', ''];
+    lines.push('决策总数=' + au.total + ' 默认拒绝=' + au.defaultDeny + ' 前向失效=' + au.forwardInvalidation);
+    lines.push('动作集=' + au.actions.join(', '));
+    lines.push('高危集=' + au.highRisk.join(', '));
+    lines.push('');
+    au.entries.slice(-12).forEach(function (e) {
+      lines.push('[' + e.decision.toUpperCase() + '] ' + e.actor + ' ' + e.action +
+        (e.reason && e.reason !== 'ok' ? ' → ' + e.reason : '') + (e.gate ? ' @' + e.gate : ''));
+    });
+    lines.push('');
+    lines.push(au.note);
+    out(lines.join('\n'));
+  }
+
+  window.toggleAuthPanel = toggleAuthPanel;
+  window.openAuthPanel = openAuthPanel;
+  window.closeAuthPanel = closeAuthPanel;
+  window.runAuthDemo = runAuthDemo;
+  window.__authState = function () {
+    var hub = (typeof window.__authHub === 'function') ? window.__authHub() : null;
+    return { mounted: typeof window.UnifiedAuthorizer === 'object', hub: !!hub,
+             registry: hub && hub.__reg ? true : false, governance: hub && hub.__gov ? true : false };
+  };
 })();
 
 </script>

@@ -63,7 +63,7 @@
     {
       "name": "declared→granted",
       "pass": true,
-      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"declared\",\"to\":\"granted\",\"forwardOnly\":false}"
+      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"declared\",\"to\":\"granted\",\"forwardOnly\":false,\"registrySynced\":true}"
     },
     {
       "name": "授权态同步注册中心",
@@ -78,7 +78,7 @@
     {
       "name": "suspended→revoked 终态",
       "pass": true,
-      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"suspended\",\"to\":\"revoked\",\"forwardOnly\":true}"
+      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"suspended\",\"to\":\"revoked\",\"forwardOnly\":true,\"registrySynced\":true}"
     },
     {
       "name": "revoked 不可复活(终态)",
