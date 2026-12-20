@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>造梦机 · 说句话就能画出来</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1a1d29; --sub:#6b7185; --line:#e7e9f2;
+    --brand:#5b5bd6; --brand2:#8b5cf6; --ok:#12805c; --warn:#9a6700;
+    --shadow:0 8px 30px rgba(40,44,90,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:0 18px 80px}
+
+  /* 顶部：极简品牌，一句话说清能干嘛 */
+  header{padding:42px 4px 22px;text-align:center}
+  .logo{font-size:30px;font-weight:800;letter-spacing:-.5px;
+        background:linear-gradient(100deg,#5b5bd6,#8b5cf6,#ec4899);
+        -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .slogan{font-size:15px;color:var(--sub);margin-top:8px}
+  .slogan b{color:var(--brand);font-weight:700}
+
+  /* 主输入区：一个大框 + 说话/生成两个按钮，别无其他 */
+  .composer{background:var(--card);border:1px solid var(--line);border-radius:20px;
+            box-shadow:var(--shadow);padding:18px;margin-top:6px}
+  .composer textarea{width:100%;border:none;outline:none;resize:none;background:transparent;
+                     font-size:17px;line-height:1.6;color:var(--ink);min-height:64px;font-family:inherit}
+  .composer textarea::placeholder{color:#a8adbd}
+  .row{display:flex;gap:10px;margin-top:14px;align-items:center}
+  .btn{border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;
+       min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+       transition:transform .08s,opacity .2s;white-space:nowrap}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-go{flex:1;background:linear-gradient(100deg,#5b5bd6,#8b5cf6);color:#fff;
+          box-shadow:0 6px 18px rgba(91,91,214,.28)}
+  .btn-mic{width:54px;padding:0;background:#eef0fb;color:var(--brand);font-size:20px}
+  .btn-mic.rec{background:#ffe9ec;color:#d92d20;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+
+  /* 示例气泡：点一下就填，解决"不知道说啥" */
+  .examples{margin-top:20px;text-align:center}
+  .examples .hint{font-size:12.5px;color:var(--sub);margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:20px;padding:8px 15px;
+        font-size:13.5px;color:var(--ink);cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-2px)}
+
+  /* 进行中：友好的分步文案，不是技术日志 */
+  .progress{display:none;margin-top:22px;background:var(--card);border:1px solid var(--line);
+            border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+  .progress .stage{display:flex;align-items:center;gap:12px;padding:9px 2px;color:var(--sub);font-size:14.5px}
+  .progress .dot{width:26px;height:26px;border-radius:50%;background:#eef0fb;color:var(--brand);
+                 display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+  .progress .stage.done{color:var(--ink)}
+  .progress .stage.done .dot{background:var(--ok);color:#fff}
+  .progress .stage.active{color:var(--brand);font-weight:700}
+  .progress .stage.active .dot{background:var(--brand);color:#fff;animation:pulse 1s infinite}
+
+  /* 结果：大图 + 视频 + 下载，一眼看懂 */
+  .result{display:none;margin-top:24px}
+  .result .head{text-align:center;margin-bottom:16px}
+  .result .summary{font-size:16.5px;font-weight:600;color:var(--ink)}
+  .result .meta{font-size:12.5px;color:var(--sub);margin-top:5px}
+  .media{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:600px){.media{grid-template-columns:1fr}}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+        box-shadow:var(--shadow);position:relative}
+  .tile .label{font-size:12px;font-weight:700;color:var(--sub);padding:12px 14px 0;letter-spacing:.5px}
+  .tile .body{padding:10px 14px 14px;display:flex;align-items:center;justify-content:center;min-height:200px}
+  .tile img{width:100%;max-width:300px;image-rendering:pixelated;border-radius:10px;background:#f0f1f7}
+  .tile video{width:100%;max-width:340px;border-radius:10px;background:#000}
+  .dl{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--brand);
+      text-decoration:none;font-weight:700;cursor:pointer}
+
+  /* 高级设置：默认折叠，普通用户永远不用碰 */
+  details.adv{margin-top:34px;background:transparent;border-top:1px solid var(--line);padding-top:14px}
+  details.adv summary{cursor:pointer;font-size:13px;color:var(--sub);list-style:none;text-align:center;
+                      user-select:none;padding:6px}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv .advbody{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:8px;
+                       font-size:13px;color:var(--sub)}
+  details.adv .advbody pre{background:#f6f7fb;border:1px solid var(--line);border-radius:8px;padding:10px;
+                           overflow:auto;font-size:11px;color:#455;max-height:220px;text-align:left}
+  details.adv a{color:var(--brand);text-decoration:none;font-weight:700}
+
+  /* 状态条 */
+  .status{text-align:center;color:var(--warn);font-size:13px;min-height:18px;margin-top:12px}
+  .foot{text-align:center;color:#a8adbd;font-size:11px;margin-top:40px;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">造梦机</div>
+    <div class="slogan">说出你的想法，<b>一秒画出来、动起来</b><br>不用懂技术，一句话就够</div>
+  </header>
+
+  <!-- 主交互：只有输入 + 说话 + 生成 -->
+  <div class="composer">
+    <textarea id="inp" rows="2" maxlength="200" placeholder="比如：一只赛博朋克风格的猫，做成视频"></textarea>
+    <div class="row">
+      <button class="btn btn-mic" id="mic" title="点一下说话">🎤</button>
+      <button class="btn btn-go" id="go">✨ 生成</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="examples">
+    <div class="hint">不知道说什么？点一个试试</div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <!-- 进行中：友好分步 -->
+  <div class="progress" id="progress">
+    <div class="stage" data-s="0"><span class="dot">1</span><span>正在理解你的想法…</span></div>
+    <div class="stage" data-s="1"><span class="dot">2</span><span>正在为你作画…</span></div>
+    <div class="stage" data-s="2"><span class="dot">3</span><span>正在把画面变成视频…</span></div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="result" id="result">
+    <div class="head">
+      <div class="summary" id="summary"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="media">
+      <div class="tile">
+        <div class="label">🖼 你的画</div>
+        <div class="body"><img id="img" alt="生成的图片"></div>
+        <div class="body" style="min-height:0;padding-top:0"><a class="dl" id="dlImg" download="画.png">⬇ 下载图片</a></div>
+      </div>
+      <div class="tile">
+        <div class="label">🎬 你的视频</div>
+        <div class="body"><video id="vid" controls playsinline preload="metadata"></video></div>
+        <div class="body" style="min-height:0;padding-top:0"><a class="dl" id="dlVid" download="视频.mp4">⬇ 下载视频</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 高级设置：折叠，默认关闭 -->
+  <details class="adv">
+    <summary>⚙ 高级设置（一般不用管）</summary>
+    <div class="advbody">
+      这台设备会自动选择最合适的方式生成，<b>默认无需任何设置</b>。
+      想查看设备情况、管理授权或了解能力边界，可打开
+      <a href="/neural_voice" target="_blank">完整控制台 →</a>
+      <pre id="advDetail">（生成后这里会显示技术细节，供需要的用户查看）</pre>
+    </div>
+  </details>
+
+  <div class="foot">
+    本机运行 · 零外部模型 · 零积分 · 说话用的是你浏览器自带语音识别<br>
+    这是 AI 创意小工具：图像为程序化生成、视频为语义动画，不是照片级写实，也不保证事实正确。
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const status=t=>{$('status').textContent=t||''};
+let busy=false, finalTranscript='';
+
+// 加载示例气泡
+fetch('/api/easy/examples').then(r=>r.json()).then(d=>{
+  (d.examples||[]).forEach(e=>{
+    const s=document.createElement('span'); s.className='chip'; s.textContent=e.tag;
+    s.onclick=()=>{$('inp').value=e.text; $('inp').focus(); status('');};
+    $('chips').appendChild(s);
+  });
+}).catch(()=>{});
+
+// 分步动画：0 理解 / 1 作画 / 2 视频
+function setStage(n){
+  document.querySelectorAll('.progress .stage').forEach((el,i)=>{
+    el.classList.toggle('done', i<n);
+    el.classList.toggle('active', i===n);
+  });
+}
+
+async function generate(){
+  const text=$('inp').value.trim();
+  if(!text){status('先说句话，或点一个上面的例子 😊'); $('inp').focus(); return;}
+  if(busy) return;
+  busy=true;
+  $('go').disabled=true; $('mic').disabled=true;
+  $('result').style.display='none'; $('progress').style.display='block';
+  status(''); setStage(0);
+  // 模拟分步推进（请求是同步的，这里给友好的节奏感）
+  const t1=setTimeout(()=>setStage(1), 350);
+  const t2=setTimeout(()=>setStage(2), 900);
+  try{
+    const r=await fetch('/api/easy/run?text='+encodeURIComponent(text)+'&seconds=3')
+              .then(x=>x.json());
+    clearTimeout(t1); clearTimeout(t2);
+    if(!r.ok){status('生成失败：'+(r.error||'请稍后再试')); return;}
+    const res=r.result;
+    // 图片
+    if(res.image && res.image.data_uri){ $('img').src=res.image.data_uri; $('dlImg').href=res.image.data_uri; }
+    // 视频
+    if(res.video && res.video.url){ $('vid').src=res.video.url; $('dlVid').href=res.video.url; $('vid').load(); }
+    $('summary').textContent=res.summary||'做好啦！';
+    $('meta').textContent='用时 '+(res.elapsed_sec||'?')+' 秒 · 本机生成 · 无需设置';
+    // 高级细节折叠区
+    $('advDetail').textContent=JSON.stringify(res.detail||{}, null, 2);
+    // 全部完成
+    document.querySelectorAll('.progress .stage').forEach(el=>{el.classList.remove('active');el.classList.add('done')});
+    setTimeout(()=>{ $('progress').style.display='none'; $('result').style.display='block';
+                     $('result').scrollIntoView({behavior:'smooth',block:'start'}); }, 450);
+  }catch(e){
+    clearTimeout(t1); clearTimeout(t2);
+    status('出错了：'+e.message);
+  }finally{
+    busy=false; $('go').disabled=false; $('mic').disabled=false;
+  }
+}
+
+$('go').onclick=generate;
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))generate()});
+
+// 语音：浏览器自带识别，零外部模型
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+  const rec=new SpeechRecognition(); rec.lang='zh-CN'; rec.interimResults=true; rec.continuous=false;
+  rec.onstart=()=>{$('mic').classList.add('rec'); status('听着呢…说完自动停'); finalTranscript='';};
+  rec.onresult=ev=>{
+    let itm=''; for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const t=ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) finalTranscript+=t; else itm+=t;
+    }
+    $('inp').value=(finalTranscript+itm).trim();
+  };
+  rec.onend=()=>{$('mic').classList.remove('rec'); status(finalTranscript?'说好了，点「生成」就行':'没听清，再试一次或打字');};
+  rec.onerror=ev=>{$('mic').classList.remove('rec'); status('语音没开成功，直接打字也可以');};
+  $('mic').onclick=()=>{try{rec.start()}catch(e){}};
+}else{
+  $('mic').onclick=()=>status('这个浏览器不支持语音，直接打字就行');
+}
+</script>
+</body>
+</html>

@@ -49,8 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v262",
+            caps = ["easy/run", "easy/examples", "ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v263",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -165,6 +165,33 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
             return
         # v260 设备能力自适应端点：以用户设备性能决定能力上限（探测+分级+适配器检测）
+        # v263 零摩擦一键端点：说一句话 → 自动探测/自动选档/内置能力默认可用 → 图片+视频
+        if self.path.startswith("/api/easy/examples"):
+            try:
+                import easy_core as ec
+                self._send(200, {"ok": True, "engine": "easy_core/v263", "examples": ec.examples()["examples"]})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+            return
+        if self.path.startswith("/api/easy/run"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            text = (q.get("text") or [""])[0].strip()
+            if not text:
+                self._send(400, {"ok": False, "error": "请先说一句话"})
+                return
+            seconds = int((q.get("seconds") or ["3"])[0])
+            try:
+                import easy_core as ec
+                r = ec.run_easy(text, seconds=seconds)
+                if r.get("ok") and r["result"].get("video"):
+                    vp = r["result"]["video"].get("path") or ""
+                    rel = vp[len("output/"):] if vp.startswith("output/") else vp
+                    r["result"]["video"]["url"] = "/media/" + rel
+                self._send(200, r)
+            except Exception as e:
+                self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+            return
         if self.path.startswith("/api/capability/scan"):
             try:
                 import adaptive_core as ac
@@ -426,6 +453,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, {"error": f"{type(e).__name__}: {e}"})
             return
         # v259 神经大脑语音演示页
+        if self.path in ("/easy", "/easy.html"):
+            try:
+                with open(os.path.join(HERE, "easy.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as e:
+                self._send(500, {"error": str(e)})
+            return
         if self.path in ("/neural_voice", "/neural_voice.html"):
             try:
                 with open(os.path.join(HERE, "neural_voice.html"), "rb") as f:
@@ -474,9 +513,22 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"error": str(e)})
             return
-        if self.path in ("/", "/index.html"):
+        # 旧技术控制台保留在 /console，供专业用户；根首页切换为傻瓜式零摩擦界面
+        if self.path in ("/console", "/brain_ui.html"):
             try:
                 with open(os.path.join(HERE, "brain_ui.html"), "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as e:
+                self._send(500, {"error": str(e)})
+            return
+        if self.path in ("/", "/index.html"):
+            try:
+                with open(os.path.join(HERE, "easy.html"), "rb") as f:
                     body = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
