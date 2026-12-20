@@ -51,6 +51,7 @@ class Handler(BaseHTTPRequestHandler):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
             caps = ["easy/run", "easy/examples", "ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
             self._send(200, {"ok": True, "status": "ok", "version": "v263",
+                             "homepage": "brain_ui.html (v262 技术控制台，应创始人指令回退；傻瓜式界面仍在 /easy)",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -513,7 +514,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"error": str(e)})
             return
-        # 旧技术控制台保留在 /console，供专业用户；根首页切换为傻瓜式零摩擦界面
+        # 创始人指令：换回大改前的产品——默认首页恢复为 v262 技术控制台（大脑统一理解入口）
+        # /console 为其别名；傻瓜式界面仍保留在 /easy，不删除、可随时访问
         if self.path in ("/console", "/brain_ui.html"):
             try:
                 with open(os.path.join(HERE, "brain_ui.html"), "rb") as f:
@@ -526,9 +528,10 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"error": str(e)})
             return
+        # 默认首页 = v262 技术控制台（应创始人"换回大改前的产品"指令回退）
         if self.path in ("/", "/index.html"):
             try:
-                with open(os.path.join(HERE, "easy.html"), "rb") as f:
+                with open(os.path.join(HERE, "brain_ui.html"), "rb") as f:
                     body = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
