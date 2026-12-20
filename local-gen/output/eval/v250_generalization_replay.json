@@ -1,0 +1,45 @@
+{
+  "version": "v250",
+  "date": "2026-12-20",
+  "title": "深度推进与泛化能力(二)——跨语言归一化+留出集复核+ROOT面板可见",
+  "trigger": "创始人连续第三次'深度推进与泛化能力'+同一ROOT面板截图",
+  "reflection": "v249 是查表式词形规则(81.1%)，日韩语未覆盖、泛化在面板不可见、无法复核。本轮先做三个证伪实验：w2v句子编码器纯英文词表(0中文字符)不可用；形状信号被文本哈希主导无力；NFKC+繁简归一化是真泛化信号(日文汉字词检索/说明/编成/拒否经归一自动命中中文规则)。",
+  "solution": {
+    "normalize": "逐字符 NFKC(全/半角兼容) + 繁→简汉字映射表；日文汉字词字符级共享真泛化，非查表",
+    "rules": "每动作强意图词(w=2)+弱背景词(w=1)加权计分；扩至日文汉字词根+韩文高频锚点(谚文无CJK共享，诚实标注为锚点/查表)",
+    "selfTest": "内置主测试集(74)+留出集(40,从未用于设计规则)+selfTest()；ROOT面板'泛化自测'按钮实时复跑，泛化从暗箱变可见证据",
+    "constitution": "神经仍为本体第一决策来源，符号仅有限动作集词形护栏；覆盖留neuralAction/neuralConf审计；零新增公理不新增宪法章节"
+  },
+  "result": {
+    "main_set": "73/74 = 98.6%",
+    "holdout_set_browser": "38/40 = 95%",
+    "holdout_set_offline": "37/40 = 92.5%",
+    "note": "留出集从未用于设计规则，是真泛化证据；非对测试调参"
+  },
+  "e2e": {
+    "engine": "CDP + 无头Chromium (393px手机 + 1280px桌面)",
+    "mobile": "10/10",
+    "desktop_regression": "6/6",
+    "checks": [
+      "GeneralizationGuard v250可用(selfTest/normalize)",
+      "NFKC繁简归一化生效(検索説明編成→检索说明编成)",
+      "主测试集98.6%/留出集95%",
+      "日文汉字词归一化命中(検索資料→retrieve)",
+      "ROOT面板+泛化自测按钮存在",
+      "泛化自测实时展示",
+      "窄屏4按钮不竖排(h44px)/不溢出(right381<393)",
+      "桌面4按钮同一行",
+      "训练分布8类回归",
+      "AutoPilot/bus.dispatch/NeuroRouter原始前向未破坏,零JS异常"
+    ]
+  },
+  "gates": {
+    "constitution-check": "PASS",
+    "ai-safety-gate": "PASS 零新增公理",
+    "eval-honesty-gate": "PASS 45/45",
+    "training-autonomy-gate": "PASS",
+    "compile-leak-to-gate": "PASS validate",
+    "publish-gate": "PASS"
+  },
+  "boundary": "词形规则+归一化非语义理解/非AGI；韩文靠锚点(查表非泛化)；权重未重训(神经哈希本质边界不变，护栏在外层补偿)；自造同义改写非真实用户分布；无头视口非真机；未实测后端在线完整链路"
+}
