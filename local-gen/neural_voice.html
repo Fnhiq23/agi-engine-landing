@@ -51,6 +51,12 @@
     本机 CPU · 零外部付费模型 · 零积分 · 语音转文字走浏览器 Web Speech API
   </div>
 
+  <div class="card" id="capCard">
+    <h2>⓪ 你的设备能力（决定能力上限）</h2>
+    <div id="capInfo" class="cog"><span class="kv">检测中…</span></div>
+    <div id="capPlan" style="font-size:12px;color:var(--mut);margin-top:10px"></div>
+  </div>
+
   <div class="card">
     <h2>① 说出或输入你的指令</h2>
     <div class="bar">
@@ -105,6 +111,24 @@
 const $=id=>document.getElementById(id);
 const status=t=>{$('status').textContent=t};
 let rec=null, finalTranscript='';
+
+// 设备能力检测：以用户设备性能决定能力上限
+(async()=>{
+  try{
+    const r=await fetch('/api/capability/scan').then(x=>x.json());
+    const c=r.capability||{}, dev=c.device||{}, tiers=c.tier_capabilities||{};
+    const tierName={L0:'CPU 内置小模型',L1:'GPU/MPS + 本地开源模型',L2:'大显存 GPU + 本地大模型'}[c.tier]||c.tier;
+    $('capInfo').innerHTML=
+      `<div class="kv">设备档位: <b>${c.tier} ${tierName}</b></div>`+
+      `<div class="kv">GPU: <b>${dev.gpu_name||'无'}</b></div>`+
+      `<div class="kv">显存: <b>${dev.vram_gb!=null?dev.vram_gb+'GB':'-'}</b></div>`+
+      `<div class="kv">CPU核: <b>${dev.cpu_count||'-'}</b></div>`+
+      Object.entries(tiers).map(([k,v])=>`<div class="kv">${k}: <b>${v.effective}</b></div>`).join('');
+    const plan=c.plan&&c.plan.prerequisites||{};
+    $('capPlan').innerHTML='L1/L2 可落地: '+(c.honesty||'')+'<br>'+
+      Object.entries(plan).map(([k,v])=>`${k}: ${v}`).join(' · ');
+  }catch(e){$('capInfo').innerHTML='<div class="kv">能力检测失败: '+e.message+'</div>'}
+})();
 
 // Web Speech API：浏览器原生语音识别，零外部付费模型
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

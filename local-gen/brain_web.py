@@ -49,8 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v259",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v260",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -93,6 +93,37 @@ class Handler(BaseHTTPRequestHandler):
                                  "note": "整体52.5%含字形泄漏;干净组仅25%左右;审计只披露不提升能力。"})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
+            return
+        # v260 设备能力自适应端点：以用户设备性能决定能力上限（探测+分级+适配器检测）
+        if self.path.startswith("/api/capability/scan"):
+            try:
+                import adaptive_core as ac
+                self._send(200, {"ok": True, "engine": "adaptive_core/v260",
+                                 "capability": ac.capability_report(),
+                                 "note": "零网络探测;L1/L2权重由用户设备自备,项目不下载;档位非能力承诺。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+            return
+        # v260 设备自适应端到端：按当前设备最优适配器跑 语音文本→语义→图片→视频
+        if self.path.startswith("/api/adaptive/run"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            text = (q.get("text") or [""])[0].strip()
+            if not text:
+                self._send(400, {"ok": False, "error": "缺少 text"})
+                return
+            seconds = int((q.get("seconds") or ["4"])[0])
+            try:
+                import adaptive_core as ac
+                r = ac.run(text, seconds=seconds)
+                if r.get("video"):
+                    vp = r["video"]["path"]
+                    rel = vp[len("output/"):] if vp.startswith("output/") else vp
+                    r["video"]["url"] = "/media/" + rel
+                self._send(200, {"ok": True, "engine": "adaptive_core/v260", "result": r,
+                                 "note": "按设备档位自动选最优适配器;本机L0内置模型;L1/L2用户自备权重本地推理。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
             return
         # v259 神经大脑多模态端点：语音转写文本→语义理解→图片→视频 端到端（非演示，服务端实跑）
         if self.path.startswith("/api/brain/multimodal"):
