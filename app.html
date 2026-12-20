@@ -2019,6 +2019,47 @@ body { overflow-wrap: anywhere; }
 }
 /* ==================== /v241 对话页调整层 ==================== */
 
+/* ==================== v242 会话工具条并入顶栏（创始人"融合起来/太占位置"） ====================
+ * 动机：创始人选"并进顶栏一行"。原顶栏55px+工具条53px(含15px间距)=约120px垂直占用。
+ * 做法：会话操作(☰对话列表/＋新对话)与状态(READY/BUILD)并入顶栏；工具条整行隐藏。
+ *   会话按钮复用全局函数 sessToggleList()/sessNew()，状态副本由 chatRefreshMode 同步；
+ *   状态入口移入 ⋯ 抽屉，信息不丢。仅 chat-view + 窄屏(≤520px)生效，桌面/其他 tab 零变化。 */
+/* 会话按钮容器：默认隐藏，仅对话页窄屏显示 */
+.hdr-sess { display: none; align-items: center; gap: 5px; }
+.hdr-sess-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box !important;
+  width: 30px; height: 30px; min-height: 30px !important; padding: 0; margin: 0;
+  border: 1px solid var(--border) !important;
+  background: var(--surface2) !important; color: var(--text) !important;
+  border-radius: 15px; cursor: pointer; font-size: 15px !important; line-height: 1;
+  flex-shrink: 0;
+}
+.hdr-sess-btn.hdr-sess-new {
+  border-color: rgba(56,189,248,.45) !important; color: var(--pri) !important;
+}
+/* 抽屉状态行：跨满格，模式 + 版本，低饱和冷色 */
+.hdr-drawer-status {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 2px 4px 6px; margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+.hdr-drawer-mode { color: var(--muted); font-weight: 600; }
+.hdr-drawer-mode.online { color: var(--pri); }
+.hdr-drawer-build { color: var(--muted); font-family: monospace; opacity: .8; }
+@media (max-width: 520px) {
+  html.chat-view:not(.kb-open) #screen-app .hdr-sess { display: inline-flex !important; }
+  /* 腾位：对话页精简 streak 徽章（其信息仍在首页/成就页可见） */
+  html.chat-view:not(.kb-open) #screen-app #streakBadge { display: none !important; }
+  /* 删除第二行工具条整行：会话操作已在顶栏、状态已在 ⋯ 抽屉 */
+  html.chat-view:not(.kb-open) #tab-chat .chat-head { display: none !important; }
+  /* 工具条隐藏后，chat-card 顶部收紧，对话区上移占满省下的空间 */
+  html.chat-view:not(.kb-open) #tab-chat .chat-card { padding-top: 8px !important; }
+}
+/* ==================== /v242 会话工具条融合层 ==================== */
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -4444,6 +4485,11 @@ var qrcode = function() {
       <div class="logo-dot"></div>
       <span class="logo-text">AGI</span>
       <span class="streak-badge" id="streakBadge">◆ 0</span>
+      <!-- v242 会话操作并入顶栏：与工具条同源全局函数，仅 chat-view 窄屏显示 -->
+      <span class="hdr-sess">
+        <button type="button" class="hdr-sess-btn" onclick="sessToggleList()" aria-label="对话列表" title="对话列表 / Chats">☰</button>
+        <button type="button" class="hdr-sess-btn hdr-sess-new" onclick="sessNew()" aria-label="新对话" title="新对话 / New chat">＋</button>
+      </span>
     </div>
     <div class="header-right">
       <div class="hdr-tools">
@@ -4461,6 +4507,11 @@ var qrcode = function() {
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
       <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" title="更多工具">⋯</button>
       <div class="hdr-drawer" id="hdrDrawer">
+        <!-- v242 状态行：工具条并入顶栏后，模式状态与版本移入抽屉保留可见 -->
+        <div class="hdr-drawer-status" id="hdrDrawerStatus">
+          <span class="hdr-drawer-mode" id="chatModeBadgeDup">本地模式</span>
+          <span class="hdr-drawer-build" data-build-version>v169</span>
+        </div>
         <button onclick="drawerGo('root')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);">◈ ROOT</button>
         <button onclick="drawerGo('mail')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
         <button onclick="drawerGo('gov')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);">⚖ 治理</button>
@@ -23482,6 +23533,12 @@ function chatRefreshMode() {
     // 通道 label 自带中英混排，不并入徽章 title（保持单语纪律）；通道细节在设置页/内核池面板查看。
     badge.setAttribute('data-bi-title', baseZh + '|' + baseEn);
     setBiTitle(badge, baseZh, baseEn);
+    // v242：抽屉内模式副本同步（工具条并入顶栏后状态入口移到 ⋯ 抽屉）
+    const dup = document.getElementById('chatModeBadgeDup');
+    if (dup) {
+      dup.textContent = (byok ? '已接入模型' : (free ? '已接入节点' : '本地模式'));
+      dup.className = 'hdr-drawer-mode' + ((byok || free) ? ' online' : '');
+    }
   }
   // #chatFreeStatus 绿框及其 statusText/statusNotice 已移除（对话页不再被提示条占据）。
   // 数据去向披露见上方徽章 title；下方 hint 只说限流，dataNotice 不再重复。
