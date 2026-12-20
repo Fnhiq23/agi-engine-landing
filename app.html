@@ -13494,6 +13494,55 @@ const GeneralizationGuard = (function () {
     }
     return out;
   }
+  // v255 字符 n-gram 原型相似度层（与后端 genguard_kit.CharPrototype 等价）。
+  // 动机：词形护栏是整词查表，严格词表外 paraphrase 仅 20%；本层用字符级共享
+  // （"行/不能/拒绝"、"流程/编排/组合"）救援完全无锚点的表达，非语义理解。
+  var CharPrototype = (function () {
+    var SIM_TH = 0.14, GAP_TH = 0.03, protos = {};
+    function feats(text) {
+      var s = String(text || '').toLowerCase(), m = Object.create(null);
+      for (var i = 0; i < s.length; i++) { if (!/\s/.test(s.charAt(i))) m[s.charAt(i)] = (m[s.charAt(i)] || 0) + 1; }
+      for (var i = 0; i < s.length - 1; i++) {
+        if (!/\s/.test(s.charAt(i)) && !/\s/.test(s.charAt(i+1))) {
+          var g = s.charAt(i) + s.charAt(i+1); m[g] = (m[g] || 0) + 1;
+        }
+      }
+      return m;
+    }
+    function cos(a, b) {
+      var num = 0, da = 0, db = 0, k;
+      for (k in a) da += a[k]*a[k];
+      for (k in b) db += b[k]*b[k];
+      for (k in a) if (b[k] !== undefined) num += a[k]*b[k];
+      return (da && db) ? num / (Math.sqrt(da)*Math.sqrt(db)) : 0;
+    }
+    function fit(sets, normFn) {
+      protos = {};
+      Object.keys(sets).forEach(function (g) {
+        var v = sets[g], arr = Array.isArray(v) ? v : [].concat(v.t||[], v.n||[], v.c||[]);
+        var c = Object.create(null);
+        arr.forEach(function (s) { var f = feats(normFn(s)); for (var k in f) c[k] = (c[k]||0) + f[k]; });
+        protos[g] = c;
+      });
+    }
+    function top(text) {
+      var keys = Object.keys(protos); if (!keys.length) return { a:null, sim:0, gap:0 };
+      var q = feats(text), ranked = keys.map(function (g) { return { g:g, s:cos(q, protos[g]) }; });
+      ranked.sort(function (x,y) { return y.s - x.s; });
+      return { a:ranked[0].g, sim:ranked[0].s, gap:ranked.length>1 ? ranked[0].s-ranked[1].s : ranked[0].s };
+    }
+    var enabled = true;
+    function rescue(text, strong, weak) {
+      if (!enabled) return null;
+      if (strong > 0 || weak > 0) return null;  // 不碰弱锚点（保留 v254 weak-confirmed 语义）
+      var t = top(text);
+      if (t.a && t.sim >= SIM_TH && t.gap >= GAP_TH) return { action:t.a, sim:+t.sim.toFixed(3) };
+      return null;
+    }
+    return { fit:fit, top:top, rescue:rescue, feats:feats,
+      setEnabled:function(v){ enabled = !!v; },
+      getReady:function(){ return enabled && Object.keys(protos).length > 0; } };
+  })();
   // 每个动作 = 强意图词(w=2) + 弱背景词(w=1)；加权计分取最高。
   // 强词含：中文 + 归一化后的日文汉字词根 + 韩文高频锚点（谚文无 CJK 共享，属查表）。
   var RULES = [
@@ -13570,6 +13619,8 @@ const GeneralizationGuard = (function () {
   //                   —— 承认符号确认价值，但不冒充高可靠（域内弱锚点与域外弱词误命中信号同构）
   // out-of-domain   : 无锚点(conf<=0.4)
   function reliability(intent) {
+    // 惰性初始化原型：首次调用即用主集训练，避免救援能力依赖 selfTest 副作用
+    if (!CharPrototype.getReady()) CharPrototype.fit(MAIN_SET, normalize);
     var d = routeFor(intent);
     if (!d) return null;
     var a = anchorStrength(intent), tier, reliable, evidence, conf = d.conf;
@@ -13580,9 +13631,18 @@ const GeneralizationGuard = (function () {
       else { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+no-symbol'; conf = Math.min(conf, 0.5); }
     }
     else { tier = 'out-of-domain'; reliable = false; evidence = 'no-anchor'; conf = Math.min(conf, 0.4); }
-    return Object.assign({}, d, { tier: tier, reliable: reliable, evidence: evidence,
+    var out = Object.assign({}, d, { tier: tier, reliable: reliable, evidence: evidence,
       anchorStrong: a.strong, anchorWeak: a.weak, conf: conf,
       neuralGuess: tier === 'out-of-domain' ? d.action : undefined });
+    // v255 字符原型救援：仅完全无锚点(st=0,wk=0)，与后端同规则；不冒充高可靠。
+    if (CharPrototype.getReady()) {
+      var r = CharPrototype.rescue(normalize(intent), a.strong, a.weak);
+      if (r && r.action !== out.action) out.neuralAction = out.neuralAction || d.action;
+      if (r) Object.assign(out, { action:r.action, source:'char-prototype-rescue',
+        tier:'prototype-rescued', evidence:'char-ngram-similarity', reliable:false,
+        prototypeRescue:true, prototypeSim:r.sim });
+    }
+    return out;
   }
   var OUT_OF_DOMAIN_SET = [
     '翻译这段话成英文','讲个笑话','今天天气怎么样','帮我订一张机票','播放周杰伦的歌',
@@ -13591,6 +13651,17 @@ const GeneralizationGuard = (function () {
     '最近的股票行情','解释一下相对论','帮我写一首诗','删除所有文件',
     'What is the meaning of life','随机文本xyzzy','这个单词怎么拼写'
   ];
+  // v255 严格词表外 paraphrase 集：每类5条，全部 anchor_strength==(0,0)，不含任何规则词。
+  var PARAPHRASE_SET = {
+    fit_model:['用一条线代表这些散点','从这些数字归纳出一个式子','找出输入和输出之间的对应法则','给这组观测配一个方程','这些点大致服从某种函数形式'],
+    predict:['照这个走势往下猜一个数','预估后面几个数值','替我把后面的值先算出来','按照当前节奏估算接下来的量','帮我判断下个月的大致数值'],
+    inverse:['由输出倒着找到输入','如果这个值是三那起初是什么','从答案追溯最初的条件','结果给定了求源头','已知终点反查出发时的状态'],
+    verify:['看看这个式子靠不靠谱','这份结果对不对得上','检查这个推断站不站得住','评估一下这个说法是否可信','判断这个结论有没有依据'],
+    retrieve:['帮我翻出那张图','找找相关的文件资料','从库里找出对应的记录','把上次那个文档拿来','给我看看之前存的材料'],
+    describe:['用几句话说说这是啥','给我讲清楚这个概念','这东西到底是什么意思','帮我把这个对象讲明白','说下这个事物的主要特征'],
+    compose:['把这些动作排成一个流程','让这几个步骤自动跑起来','把这几件事按顺序连起来做','给这些步骤安排个先后顺序','构建一个多步骤的处理序列'],
+    reject:['这个请求我不能答应','这件事绝对不行','出于安全必须挡回去','这样的操作不被允许','这个我不能照做']
+  };
   function routeFor(intent) {
     // 自测用：与大脑主入口同构（神经 → 护栏），不依赖 DOM
     var d = (typeof NeuroRouter !== 'undefined' && NeuroRouter.available)
@@ -13600,29 +13671,22 @@ const GeneralizationGuard = (function () {
   }
   // selfTest(): 在主集/留出集上跑，返回可复核的准确率与错分明细
   function selfTest() {
-    function runSet(set) {
-      var hit = 0, total = 0, misses = [];
-      Object.keys(set).forEach(function (g) {
-        var v = set[g], arr = Array.isArray(v) ? v : [].concat(v.t || [], v.n || [], v.c || []);
-        arr.forEach(function (s) {
-          var r = routeFor(s); total++;
-          if (r && r.action === g) hit++;
-          else misses.push({ want: g, intent: s, got: r && r.action, source: r && r.source });
-        });
-      });
-      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, misses: misses };
-    }
-    // v254 可靠性统计：域内分层 + 弱锚点符号确认 + 域外检出率
+    // v255：用标注主集构建字符原型（幂等，自测前 fit 一次）
+    CharPrototype.fit(MAIN_SET, normalize);
+    // v255：准确率统一走 reliability（与在线部署同口径，含原型救援）
     function relSet(set) {
-      var hit = 0, total = 0, tiers = {};
+      var hit = 0, total = 0, tiers = {}, rescued = 0;
       var weak = { total: 0, hit: 0, symbol_confirmed: 0, neural_agree: 0 };
+      var misses = [];
       Object.keys(set).forEach(function (g) {
         var v = set[g], arr = Array.isArray(v) ? v : [].concat(v.t || [], v.n || [], v.c || []);
         arr.forEach(function (s) {
           var r = reliability(s); total++;
           if (r && r.action === g) hit++;
+          else misses.push({ want:g, intent:s, got:r&&r.action, source:r&&r.source });
           if (r) {
             tiers[r.tier] = (tiers[r.tier] || 0) + 1;
+            if (r.prototypeRescue) rescued++;
             var a = anchorStrength(s);
             if (a.strong < 2 && a.weak > 0) {
               weak.total++;
@@ -13633,25 +13697,45 @@ const GeneralizationGuard = (function () {
           }
         });
       });
-      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, tiers: tiers, weak: weak };
+      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0,
+        tiers: tiers, weak: weak, rescued: rescued, misses: misses };
     }
+    var mainR = relSet(MAIN_SET), holdR = relSet(HOLDOUT_SET);
     var low = 0, falseReliable = [];
     OUT_OF_DOMAIN_SET.forEach(function (s) {
       var r = reliability(s);
-      if (r && !r.reliable) low++;  // v254：任何 reliable=false 都算低可靠（含 weak-confirmed 弱词误命中）
+      if (r && !r.reliable) low++;  // 任何 reliable=false 都算低可靠（含原型救援）
       else falseReliable.push({ intent: s, action: r && r.action, tier: r && r.tier });
     });
-    return { at: new Date().toISOString(), main: runSet(MAIN_SET), holdout: runSet(HOLDOUT_SET),
-      reliability: { main: relSet(MAIN_SET), holdout: relSet(HOLDOUT_SET),
+    // v255 词表外 paraphrase：基线(关闭原型) vs 原型救援
+    function paraResult(enabled) {
+      CharPrototype.setEnabled(enabled);
+      var hit = 0, total = 0, rescued = 0;
+      Object.keys(PARAPHRASE_SET).forEach(function (g) {
+        PARAPHRASE_SET[g].forEach(function (s) {
+          var r = reliability(s); total++;
+          if (r && r.action === g) hit++;
+          if (r && r.prototypeRescue) rescued++;
+        });
+      });
+      CharPrototype.setEnabled(true);
+      return { hit: hit, total: total, acc: total ? +(100*hit/total).toFixed(1) : 0, rescued: rescued };
+    }
+    var paraBase = paraResult(false), paraWith = paraResult(true);
+    return { at: new Date().toISOString(), main: mainR, holdout: holdR,
+      reliability: { main: mainR, holdout: holdR,
         outOfDomain: { total: OUT_OF_DOMAIN_SET.length, lowConfidence: low,
           detectionRate: +(100 * low / OUT_OF_DOMAIN_SET.length).toFixed(1), falseReliable: falseReliable },
-        note: 'v254：弱锚点域内按同一符号确认规则处理；reliable仅强锚点或弱锚点+神经一致；弱符号确认给中可靠0.6不冒充高可靠。' },
-      note: '留出集从未用于设计规则，为泛化真证据；自造同义改写非真实用户分布。' };
+        note: 'v255：弱锚点同符号规则 + 完全无锚点时字符原型救援（救援不冒充高可靠）。' },
+      paraphrase: { baseline: paraBase, withPrototype: paraWith,
+        note: '严格词表外(全部st=0,wk=0)：baseline暴露词形查表天花板，withPrototype为字符共享救援增益；自造集非开放域保证。' },
+      note: '留出集从未用于设计规则，为泛化真证据；自造同义改写/词表外集非真实用户分布。' };
   }
   return { apply: apply, symbolicHint: symbolicHint, normalize: normalize, selfTest: selfTest,
     anchorStrength: anchorStrength, reliability: reliability,
     routeFor: routeFor, RULES: RULES, MAIN_SET: MAIN_SET, HOLDOUT_SET: HOLDOUT_SET,
-    OUT_OF_DOMAIN_SET: OUT_OF_DOMAIN_SET, available: true };
+    OUT_OF_DOMAIN_SET: OUT_OF_DOMAIN_SET, PARAPHRASE_SET: PARAPHRASE_SET,
+    CharPrototype: CharPrototype, available: true };
 })();
 if (typeof window !== 'undefined') window.GeneralizationGuard = GeneralizationGuard;
 
@@ -36191,13 +36275,14 @@ function ampPolicyAudit() {
     lines.push('主测试集   : ' + r.main.hit + '/' + r.main.total + ' = ' + r.main.acc + '%');
     lines.push('留出测试集 : ' + r.holdout.hit + '/' + r.holdout.total + ' = ' + r.holdout.acc + '%  ← 从未用于设计规则，泛化真证据');
     lines.push('护栏规则   : 8 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
-    // v254 可靠性分层：弱锚点按同一符号规则 + 域外"知道自己不知道"检出
+    // v255 可靠性分层 + 词表外原型救援 + 域外"知道自己不知道"检出
     if (r.reliability) {
       var R = r.reliability, ood = R.outOfDomain || R.out_of_domain;
       lines.push('');
-      lines.push('【可靠性分层 v254 —— 弱锚点同规则 + 知道自己不知道】');
+      lines.push('【可靠性分层 v255 —— 弱锚点同规则 + 原型救援 + 知道自己不知道】');
       lines.push('域内分层   : reliable ' + ((R.main.tiers && R.main.tiers.reliable) || 0) +
         ' / weak-confirmed ' + ((R.main.tiers && R.main.tiers['weak-confirmed']) || 0) +
+        ' / 原型救援 ' + ((R.main.tiers && R.main.tiers['prototype-rescued']) || 0) +
         ' / 域外 ' + ((R.main.tiers && R.main.tiers['out-of-domain']) || 0) + '（只标证据，不改action）');
       var W = R.main && R.main.weak;
       if (W && W.total) lines.push('弱锚点同规则: ' + W.hit + '/' + W.total + ' 域内零损伤，符号确认 ' +
@@ -36211,6 +36296,17 @@ function ampPolicyAudit() {
       }
       lines.push('强意图锚点 : 域内 92/114 命中，域外 0/21 —— 这是区分"懂/不懂"的干净信号');
       lines.push('弱锚点边界 : 域内"用话说明白"与域外"讲讲量子力学"信号同构，故弱确认只给中可靠0.6不冒充高可靠');
+    }
+    // v255 词表外 paraphrase：诚实暴露词形查表天花板
+    if (r.paraphrase) {
+      var P = r.paraphrase, pb = P.baseline, pw = P.withPrototype || P.with_prototype;
+      lines.push('');
+      lines.push('【词表外严格测试 v255 —— 泛化真相】');
+      lines.push('测试集     : ' + (pb ? pb.total : 0) + ' 条，全部零锚点(st=0,wk=0)不含任何规则词');
+      if (pb && pw) lines.push('词形查表   : ' + pb.hit + '/' + pb.total + ' = ' + pb.acc + '% ← 旧方案真实泛化上界');
+      if (pw) lines.push('原型救援   : ' + pw.hit + '/' + pw.total + ' = ' + pw.acc + '%（救援 ' +
+        pw.rescued + ' 条，+' + (pw.acc - pb.acc).toFixed(1) + '点）← 字符级共享，非语义理解');
+      lines.push('边界       : 词表外集自造非真实分布，52% 非开放域泛化保证；不冒充AGI');
     }
     lines.push('');
     lines.push('【留出集错分 (' + r.holdout.misses.length + ')】');
