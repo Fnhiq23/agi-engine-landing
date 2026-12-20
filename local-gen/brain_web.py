@@ -49,8 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v257",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v258",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -91,6 +91,39 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"ok": True, "engine": "generalization-audit/v257",
                                  "audit": r,
                                  "note": "整体52.5%含字形泄漏;干净组仅25%左右;审计只披露不提升能力。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        # v258 中文字符共现向量端点：本机语料训练的共现向量可观测/可查询（非演示，从模型文件加载）
+        if self.path.startswith("/api/charvec/info"):
+            try:
+                import char_cooccur as cc
+                self._send(200, {"ok": True, "engine": "char_cooccur/v258",
+                                 "model": cc.manifest(),
+                                 "note": "本机kb_docs.json语料PPMI+SVD训练;共现分布非语义理解;零外部模型。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        if self.path.startswith("/api/charvec/neighbors"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            chars = (q.get("chars") or ["神经网络数据模型"])[0]
+            k = int((q.get("k") or ["6"])[0])
+            try:
+                import char_cooccur as cc
+                self._send(200, {"ok": True, "engine": "char_cooccur/v258",
+                                 "neighbors": cc.neighbors(list(chars)[:16], k=k),
+                                 "similarity": cc.similarity([("网络", "络"), ("神经", "经"), ("模型", "型")]),
+                                 "note": "近邻=共现相似非同义;服务端从模型文件加载。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        if self.path.startswith("/api/charvec/evaluate"):
+            try:
+                import char_cooccur as cc
+                self._send(200, {"ok": True, "engine": "char_cooccur/v258",
+                                 "evaluate": cc.evaluate(cc.load()),
+                                 "note": "真实相邻字对vs随机字对;共现信号证据非语义理解证据。"})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
