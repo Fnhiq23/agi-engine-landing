@@ -1935,6 +1935,39 @@ body { overflow-wrap: anywhere; }
 .streak-badge { font-family: monospace; }
 /* ==================== /v239 视觉升级层 ==================== */
 
+/* ==================== v240 顶栏状态徽章尺寸统一（创始人反馈"不同大小"） ====================
+ * 根因（无头浏览器客观测量）：全局触控规则 `button,[role=button]{min-height:var(--ux-touch)=44px}`
+ *   只命中 token-pill(role=button) 与 hdr-more(button)，二者被撑到 44px；
+ *   而 streak-badge(level-badge) 是纯 span，保持原生 22px。同排高度差 2 倍即"不同大小"。
+ * v239 已统一配色但未统一尺寸，颜色一致后尺寸差异更显眼。
+ * 修复：四个状态元素统一为同一高度 30px / 同一胶囊圆角 / 同一字号 / 垂直居中，
+ *   位于样式表末尾最高优先级 + !important 覆盖全局触控规则；纯样式零 JS 改动。
+ * 诚实权衡：token-pill/hdr-more 由 44px 触控标准降为 30px（次要状态控件，点击区仍≥30px）；
+ *   主操作按钮（bottom-btn/tab-btn/chat 等）仍保留 44px 可点区，不受影响。 */
+.app-header .streak-badge,
+.app-header .level-badge,
+.app-header .token-pill,
+.app-header .hdr-more {
+  box-sizing: border-box !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  padding: 0 11px !important;
+  border-radius: 15px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+}
+/* ⋯ 更多按钮为方形图标胶囊：宽高拉开一致，去掉文字横向 padding */
+.app-header .hdr-more {
+  width: 34px !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+}
+/* ==================== /v240 顶栏尺寸统一层 ==================== */
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
