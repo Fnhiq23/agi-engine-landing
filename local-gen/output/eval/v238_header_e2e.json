@@ -1,0 +1,72 @@
+{
+  "module": "v238_header_e2e",
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "name": "展开前横幅可见/body无让位类",
+      "pass": true,
+      "detail": "{\"op\":\"1\",\"body\":false}"
+    },
+    {
+      "name": "★抽屉展开横幅淡出让位",
+      "pass": true,
+      "detail": "{\"op\":\"0\",\"body\":true,\"drawer\":true}"
+    },
+    {
+      "name": "抽屉关闭横幅恢复可见",
+      "pass": true,
+      "detail": "{\"op\":\"1\",\"body\":false}"
+    },
+    {
+      "name": "★抽屉间距调大(gap≥12/padding≥12)",
+      "pass": true,
+      "detail": "{\"gap\":\"12px\",\"pad\":\"12px\",\"btnPadTop\":\"12px\",\"btnH\":45}"
+    },
+    {
+      "name": "★769px 自动并排无竖排无溢出",
+      "pass": true,
+      "detail": "{\"tools\":\"flex\",\"more\":\"none\",\"overflow\":false,\"maxBtnH\":44}"
+    },
+    {
+      "name": "★820px 自动并排无竖排无溢出",
+      "pass": true,
+      "detail": "{\"tools\":\"flex\",\"more\":\"none\",\"overflow\":false,\"maxBtnH\":44}"
+    },
+    {
+      "name": "★1024px 自动并排无竖排无溢出",
+      "pass": true,
+      "detail": "{\"tools\":\"flex\",\"more\":\"none\",\"overflow\":false,\"maxBtnH\":44}"
+    },
+    {
+      "name": "★1280px 自动并排无竖排无溢出",
+      "pass": true,
+      "detail": "{\"tools\":\"flex\",\"more\":\"none\",\"overflow\":false,\"maxBtnH\":44}"
+    },
+    {
+      "name": "临界区769px按钮收紧",
+      "pass": true,
+      "detail": "769=11px 1024=12px"
+    }
+  ],
+  "version": "v238",
+  "honesty": [
+    "无头浏览器移动端/临界区/桌面多视口验证，非真机；真机字体渲染与安全区可能有差异。",
+    "三项均为响应式布局微调，不新增功能能力；抽屉项复用现有全局函数。",
+    "横幅让位是抽屉展开期间临时淡出（关闭即恢复），非删除横幅；横幅本身按原逻辑15秒后自动消失。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "v237抽屉浮层压住首访必读横幅文字",
+      "handling": "v238统一开关setHdrDrawer在展开时给body加hdr-drawer-open类，横幅opacity平滑淡出+上移6px让位，关闭恢复；E2E验证展开opacity=0/关闭=1。"
+    },
+    {
+      "defect": "抽屉按钮间距偏小(8px)观感拥挤",
+      "handling": "gap 8→12px、抽屉padding 10→12px、按钮padding 9→12px、宽度210→224px；E2E验证gap/padding≥12。"
+    },
+    {
+      "defect": "用户疑问768px以上按钮如何自动并排",
+      "handling": "实测769/820/1024/1280px均flex单行平铺无溢出(v237媒体查询机制)；v238对769-900px临界区收紧间距(gap5/字体11px)避免刚过断点显拥挤；E2E验证。"
+    }
+  ]
+}
