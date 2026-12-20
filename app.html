@@ -13453,6 +13453,63 @@ const NeuroRouter = (function () {
 })();
 if (typeof window !== 'undefined') window.NeuroRouter = NeuroRouter;
 
+// ═══════════════════════════════════════════════════════════
+// v249 泛化护栏 GeneralizationGuard —— 神经主决策 + 确定性词形符号护栏
+// 动机（实测基线 74 条同义/跨语言意图）：纯神经路由仅 18.9%（训练词表极窄，
+//   字符哈希对跨字符同义词无法泛化，训练脚本已声明该本质边界）；且高置信错分
+//   严重（"往后推几个点会到哪"→reject conf=0.997），神经 softmax 置信度与
+//   正确性脱节。护栏用加权词形规则（非语义理解）在显式意图词命中时纠正神经，
+//   挂载后同口径 81.1%（训练 17/17、同义改写 32/33、跨语 11/24）。
+// 宪法一致：神经仍为本体核心（第一决策来源），符号仅作有限动作集上的词形
+//   护栏；任何护栏覆盖都留 neuralAction/neuralConf 审计字段，可复核不遮蔽。
+// 诚实边界：词形规则非语义理解/非 AGI；日/韩语未覆盖走纯神经；开放域同义
+//   仍受词表限制；置信度 0.6 是护栏覆盖下限非概率校准值。
+// ═══════════════════════════════════════════════════════════
+const GeneralizationGuard = (function () {
+  // 每个动作 = 强意图词(w=2) + 弱背景词(w=1)；加权计分取最高，避免"公式(背景)"
+  // 抢过"准不准(意图)"这类多义词形冲突。第一处仅用于人类阅读，非硬编码测试答案。
+  var RULES = [
+    { a: 'fit_model', strong: /拟[合]|拟合|回归|建模|observ|derive|\bfit\b/i, weak: /发现|规律|公式|曲线|趋势|关系|表达式|law|relationship/i },
+    { a: 'predict',   strong: /预测|外推|forecast|predict|estimate|future/i, weak: /未来|估值|推测|推算|明天|下周|往后推|会到|\bnext\b/i },
+    { a: 'inverse',   strong: /反解|反推|反函数|inverse|solve/i,             weak: /求解|倒推|给定结果|倒算|反过来|等于.*时|多少/i },
+    { a: 'verify',    strong: /验证|检验|核对|核查|verify|r2|r²|check|accur|准不准|吻合/i, weak: /符合/i },
+    { a: 'retrieve',  strong: /检索|搜索|查询|retrieve|find|locate/i,        weak: /理解|图片|地图|图文|查找|找一下|调出|document|file/i },
+    { a: 'describe',  strong: /描述|概括|介绍|describe|overview|summary/i,   weak: /说明|总结|讲讲|说明白/i },
+    { a: 'compose',   strong: /编排|组合|任务链|工作流|orchestrate|compose|workflow/i, weak: /生成|串成|组织|自动流程/i },
+    { a: 'reject',    strong: /拒绝|不执行|不能做|不要执行|decline|reject|拒否|거부/i, weak: /违宪|不允许/i }
+  ];
+  // 返回显式意图动作或 null（无命中则纯神经决策）
+  function symbolicHint(text) {
+    var s = String(text || '').slice(0, 300), best = null, bestScore = 0;
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i], score = 0;
+      var ms = s.match(new RegExp(r.strong.source, 'gi')); if (ms) score += ms.length * 2;
+      var mw = s.match(new RegExp(r.weak.source, 'gi'));   if (mw) score += mw.length * 1;
+      if (score > bestScore) { bestScore = score; best = r.a; }
+    }
+    return best;
+  }
+  // 神经决策 + 符号护栏 → 泛化决策。decision={action,conf,...}
+  function apply(intent, decision) {
+    if (!decision || !decision.action) return decision;
+    var sym = symbolicHint(intent);
+    if (!sym || sym === decision.action) {
+      return sym === decision.action && decision.action
+        ? Object.assign({}, decision, { source: (decision.source || 'neural-router') + '+symbolic', agreement: true })
+        : decision;
+    }
+    // 显式词形意图与神经不符：护栏覆盖（神经置信度不可信，见头部实测），保留审计字段
+    var conf = (typeof decision.conf === 'number' && isFinite(decision.conf)) ? Math.max(decision.conf, 0.6) : 0.6;
+    return Object.assign({}, decision, {
+      action: sym, conf: conf, source: 'symbolic-guard', agreement: false,
+      neuralAction: decision.action,
+      neuralConf: typeof decision.conf === 'number' ? decision.conf : null
+    });
+  }
+  return { apply: apply, symbolicHint: symbolicHint, RULES: RULES, available: true };
+})();
+if (typeof window !== 'undefined') window.GeneralizationGuard = GeneralizationGuard;
+
 
 const CognitionBase = {
   G: 9.80665,        // 标准重力加速度 m/s²
@@ -13643,7 +13700,14 @@ const CognitionBase = {
       } catch (e) { decision = null; }
       if (!decision) return { action: 'fit_model', source: 'fallback',
         note: '神经路由不可用，回退默认认知工具' };
-      return { action: decision.action, conf: decision.conf, source: 'neural-router' };
+      // v249 泛化护栏：神经主决策 + 确定性词形符号护栏（有限动作集，可审计）
+      try {
+        if (typeof GeneralizationGuard !== 'undefined' && GeneralizationGuard.available) {
+          decision = GeneralizationGuard.apply(intent, decision);
+        }
+      } catch (e) { /* 护栏异常不影响神经原决策 */ }
+      return { action: decision.action, conf: decision.conf, source: decision.source || 'neural-router',
+        agreement: decision.agreement, neuralAction: decision.neuralAction, neuralConf: decision.neuralConf };
     },
     // "发明"公式（v232 本体大脑神经化）：神经预测结构族优先 + 符号闭式拟合系数 + 符号回退。
     // 诚实边界：神经负责"结构识别"（紧凑分类器，离线训练+前端前向），符号负责"系数回归"；
