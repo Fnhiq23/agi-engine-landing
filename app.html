@@ -2060,6 +2060,65 @@ body { overflow-wrap: anywhere; }
 }
 /* ==================== /v242 会话工具条融合层 ==================== */
 
+/* ==================== v243 ROOT 面板移动端响应式层 ====================
+   创始人截图'难看'：ROOT 面板内联样式在 393px 窄屏崩坏——顶栏5个flex子项
+   互相挤压，标题◈ROOT/演示四类任务/安全自审全部竖排(高55/71/90px)；主体固定
+   双栏(左260+右133px)右侧文字碎裂。修复仅窄屏(≤640px)生效，桌面零变化。
+   面板为内联style，故用!important覆盖；纯CSS零JS。 */
+@media (max-width: 640px) {
+  /* 顶栏：标题+描述一行，三个按钮另起一行平分，white-space:nowrap 杜绝竖排 */
+  #borderless-root-panel > div:first-child {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 12px !important;
+  }
+  #borderless-root-panel > div:first-child > span:first-child {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  #borderless-root-panel > div:first-child > span:nth-child(2) {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    font-size: 11px !important;
+  }
+  /* 占位 span(flex:1) 强制换行，把三个按钮推到第二行 */
+  #borderless-root-panel > div:first-child > span:nth-child(3) {
+    flex-basis: 100% !important;
+    height: 0 !important;
+    padding: 0 !important;
+  }
+  #borderless-root-panel > div:first-child > button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 9px 4px !important;
+    font-size: 12px !important;
+    text-align: center !important;
+  }
+  /* 主体：桌面固定双栏 → 窄屏上下堆叠，右侧占满全宽 */
+  #borderless-root-panel > div:nth-child(2) {
+    flex-direction: column !important;
+  }
+  #borderless-root-panel > div:nth-child(2) > div:first-child {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    max-height: 32vh !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border,#222e3b) !important;
+    padding: 12px 14px !important;
+  }
+  #borderless-root-panel > div:nth-child(2) > div:nth-child(2) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+  /* 消息区：给足高度、弱化等宽字，JSON 不再挤成一条 */
+  #rootMsg { max-height: 34vh !important; font-size: 11px !important; word-break: break-word !important; }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
