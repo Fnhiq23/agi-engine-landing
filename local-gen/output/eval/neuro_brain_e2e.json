@@ -1,0 +1,88 @@
+{
+  "engine": "纯JS前向（离线torch权重）",
+  "directStructAcc": 0.875,
+  "withFallbackAcc": 0.875,
+  "note": "directStructAcc=神经直接识别；withFallbackAcc=神经+符号回退后本体大脑discover的最终选择（应≥direct，体现零退化）",
+  "rows": [
+    {
+      "true": "const",
+      "neural": "const",
+      "conf": 1,
+      "neuralFitR2": 1,
+      "symbolicBest": "linear",
+      "symbolicR2": 1,
+      "chosen": "const",
+      "match": true
+    },
+    {
+      "true": "linear",
+      "neural": "linear",
+      "conf": 0.995,
+      "neuralFitR2": 1,
+      "symbolicBest": "linear",
+      "symbolicR2": 1,
+      "chosen": "linear",
+      "match": true
+    },
+    {
+      "true": "quadratic",
+      "neural": "quadratic",
+      "conf": 0.782,
+      "neuralFitR2": 1,
+      "symbolicBest": "linear",
+      "symbolicR2": 0.9447,
+      "chosen": "quadratic",
+      "match": true
+    },
+    {
+      "true": "reciprocal",
+      "neural": "reciprocal",
+      "conf": 1,
+      "neuralFitR2": 1,
+      "symbolicBest": "log",
+      "symbolicR2": 0.9927,
+      "chosen": "reciprocal",
+      "match": true
+    },
+    {
+      "true": "sqrt",
+      "neural": "sqrt",
+      "conf": 0.994,
+      "neuralFitR2": 1,
+      "symbolicBest": "power",
+      "symbolicR2": 1,
+      "chosen": "sqrt",
+      "match": true
+    },
+    {
+      "true": "power",
+      "neural": "power",
+      "conf": 0.893,
+      "neuralFitR2": 1,
+      "symbolicBest": "power",
+      "symbolicR2": 1,
+      "chosen": "power",
+      "match": true
+    },
+    {
+      "true": "exp",
+      "neural": "quadratic",
+      "conf": 0.904,
+      "neuralFitR2": 0.9988,
+      "symbolicBest": "exp",
+      "symbolicR2": 1,
+      "chosen": "quadratic",
+      "match": false
+    },
+    {
+      "true": "log",
+      "neural": "log",
+      "conf": 1,
+      "neuralFitR2": 1,
+      "symbolicBest": "log",
+      "symbolicR2": 1,
+      "chosen": "log",
+      "match": true
+    }
+  ]
+}

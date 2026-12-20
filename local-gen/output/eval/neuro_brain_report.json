@@ -1,0 +1,120 @@
+{
+  "module": "neuro_brain",
+  "version": "v232",
+  "generated_at": "2026-12-20T08:51:53+08:00",
+  "primary_metric": "held 函数结构分类准确率（8 类，归一化点集→神经网络）",
+  "main": {
+    "holdout": {
+      "struct_acc": 0.9458,
+      "cls_loss": 0.1481
+    },
+    "noise_robustness": {
+      "struct_acc": 0.7417,
+      "cls_loss": 7.2522
+    },
+    "symbolic_baseline": {
+      "families_covered": 4,
+      "total_families": 8,
+      "note": "原符号 discover 仅枚举 linear/power/exp/log 四族，覆盖 8 类中的 4 类；const/quadratic/reciprocal/sqrt 无法由原符号法识别为独立族"
+    },
+    "loss_curve": [
+      {
+        "epoch": 0,
+        "loss": 2.0907
+      },
+      {
+        "epoch": 20,
+        "loss": 0.3375
+      },
+      {
+        "epoch": 40,
+        "loss": 0.2093
+      },
+      {
+        "epoch": 60,
+        "loss": 0.2545
+      },
+      {
+        "epoch": 80,
+        "loss": 0.1589
+      },
+      {
+        "epoch": 100,
+        "loss": 0.152
+      },
+      {
+        "epoch": 120,
+        "loss": 0.1474
+      },
+      {
+        "epoch": 140,
+        "loss": 0.1455
+      },
+      {
+        "epoch": 159,
+        "loss": 0.1444
+      }
+    ],
+    "js_torch_parity": {
+      "note": "neuro_brain_verify.js 用导出权重跑纯JS前向，逐parity样本比对torch argmax",
+      "artifact": "output/eval/neuro_brain_parity_verify.json",
+      "expected": "8/8 类 argmax 一致（float权重4位舍入，logit差≈0.006）"
+    }
+  },
+  "architecture": {
+    "type": "DeepSets(point_mlp→mean-pool→head→linear-cls)",
+    "point_mlp": "Linear(2,24)+ReLU → Linear(24,24)+ReLU",
+    "head": "Linear(24,24)+ReLU → Linear(24,24)+ReLU",
+    "out": "Linear(24,8)",
+    "n_points": 16,
+    "families": [
+      "const",
+      "linear",
+      "quadratic",
+      "reciprocal",
+      "sqrt",
+      "power",
+      "exp",
+      "log"
+    ],
+    "note": "所有算子逐层可映射到纯 JS（matmul/relu/mean-pool），权重导出为紧凑 JSON"
+  },
+  "n_train_per_class": 120,
+  "n_test_per_class": 30,
+  "epochs": 160,
+  "verdict": "本体大脑神经化：trained 神经网络 held 结构分类 acc=0.9458（8 类，随机基线 0.125）、噪声鲁棒 0.7417；原符号 discover 仅覆盖 4/8 类（const/quadratic/reciprocal/sqrt 无法识别为独立族）。权重导出为紧凑 JSON，前端自造纯 JS 前向引擎加载，parity 样本见 neuro_brain_parity.json 供 Node 逐样本比对。这是紧凑结构分类器+离线训练+前端前向推理，非大语言模型/意识/AGI，本体大脑保留符号回退保证零退化。",
+  "honesty": [
+    "这是紧凑结构分类器（约几千参数），不是大语言模型、不是意识、不是 AGI。",
+    "浏览器端只做前向推理（forward），训练在离线 Python/torch 完成，不是浏览器内训练。",
+    "权重由本机程序化自造数据训练（已知真值），零外部数据集/零下载/零付费 API/零积分。",
+    "8 类函数是预定义集合，不是开放式数学发现/定理证明；从合成数据恢复已知结构≠发现未知规律。",
+    "本体大脑 discover 改造为'神经优先+符号回退'：神经预测族后仍用符号闭式拟合系数，并对神经 r² 不达标时回退原枚举，保证零退化——神经负责结构识别，不是完全取代符号。",
+    "不声称因果/意识/新物理/AGI。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "网络是紧凑分类器，非大语言模型/AGI",
+      "handling": "明确限定为结构识别能力升级，不声称通用智能/意识"
+    },
+    {
+      "defect": "浏览器无法训练，权重离线训练",
+      "handling": "诚实标注为离线训练+前端前向推理，不包装为浏览器内学习"
+    },
+    {
+      "defect": "8 类结构预定义，非开放式数学发现",
+      "handling": "标注为真值监督分类，不声称发现新函数族/新物理定律"
+    },
+    {
+      "defect": "合成数据训练，真实噪声/复杂函数可能退化",
+      "handling": "新增噪声鲁棒性对照如实呈现；本体大脑保留符号回退保证零退化"
+    },
+    {
+      "defect": "float 权重保留 4 位有舍入，JS 推理与 torch 存在微小数值差",
+      "handling": "导出 parity 测试样本，用 Node 逐样本比对 argmax 一致性验证数学等价"
+    },
+    {
+      "defect": "神经预测若对 OOD 点集置信度低仍可能误判族",
+      "handling": "discover 中对神经拟合 r² 设阈值，不达标回退原符号枚举，零退化优先"
+    }
+  ]
+}

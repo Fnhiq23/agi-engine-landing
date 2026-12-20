@@ -1,0 +1,72 @@
+{
+  "ok": 8,
+  "total": 8,
+  "rate": 1,
+  "maxAbsDiff": 0.0124,
+  "rows": [
+    {
+      "id": 0,
+      "label": 0,
+      "pyArg": 0,
+      "jsArg": 0,
+      "match": true,
+      "maxAbsDiff": 0.0101
+    },
+    {
+      "id": 30,
+      "label": 1,
+      "pyArg": 1,
+      "jsArg": 1,
+      "match": true,
+      "maxAbsDiff": 0.0102
+    },
+    {
+      "id": 60,
+      "label": 2,
+      "pyArg": 2,
+      "jsArg": 2,
+      "match": true,
+      "maxAbsDiff": 0.0092
+    },
+    {
+      "id": 90,
+      "label": 3,
+      "pyArg": 3,
+      "jsArg": 3,
+      "match": true,
+      "maxAbsDiff": 0.0078
+    },
+    {
+      "id": 120,
+      "label": 4,
+      "pyArg": 4,
+      "jsArg": 4,
+      "match": true,
+      "maxAbsDiff": 0.0124
+    },
+    {
+      "id": 150,
+      "label": 5,
+      "pyArg": 5,
+      "jsArg": 5,
+      "match": true,
+      "maxAbsDiff": 0.009
+    },
+    {
+      "id": 180,
+      "label": 6,
+      "pyArg": 5,
+      "jsArg": 5,
+      "match": true,
+      "maxAbsDiff": 0.0098
+    },
+    {
+      "id": 210,
+      "label": 7,
+      "pyArg": 7,
+      "jsArg": 7,
+      "match": true,
+      "maxAbsDiff": 0.0051
+    }
+  ]
+}
