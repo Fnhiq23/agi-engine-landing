@@ -13731,7 +13731,50 @@ const GeneralizationGuard = (function () {
         note: '严格词表外(全部st=0,wk=0)：baseline暴露词形查表天花板，withPrototype为字符共享救援增益；自造集非开放域保证。' },
       note: '留出集从未用于设计规则，为泛化真证据；自造同义改写/词表外集非真实用户分布。' };
   }
-  return { apply: apply, symbolicHint: symbolicHint, normalize: normalize, selfTest: selfTest,
+  // v257 无泄漏泛化审计：按"与主集内容字符重叠率"分层，揭穿字形共现伪装成语义泛化。
+  var STOP_CHARS = '的这那个一些是我把用给对和在与为从到有做看找按让就都还也很不没个些之其以将被使再更上下里后前中大小多少怎么什么能否会要可请帮我你他她它们又只并或但如比如所说言语道';
+  function contentChars(text) {
+    var out = {};
+    var s = normalize(text);
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c >= '\u4e00' && c <= '\u9fff' && STOP_CHARS.indexOf(c) < 0) out[c] = 1;
+    }
+    return out;
+  }
+  function audit(scope) {
+    scope = scope || 'global';
+    var trainChars = {}, allChars = {};
+    Object.keys(MAIN_SET).forEach(function (g) {
+      var v = MAIN_SET[g], arr = Array.isArray(v) ? v : [].concat(v.t || [], v.n || [], v.c || []);
+      var cs = {};
+      arr.forEach(function (ex) { var m = contentChars(ex); Object.keys(m).forEach(function (c) { cs[c] = 1; allChars[c] = 1; }); });
+      trainChars[g] = cs;
+    });
+    var bins = { leak: { total: 0, hit: 0, rescue: 0 }, mid: { total: 0, hit: 0, rescue: 0 }, clean: { total: 0, hit: 0, rescue: 0 } };
+    Object.keys(PARAPHRASE_SET).forEach(function (g) {
+      PARAPHRASE_SET[g].forEach(function (s) {
+        var pc = contentChars(s), pk = Object.keys(pc), ref = scope === 'global' ? allChars : (trainChars[g] || {});
+        var ov = 0; pk.forEach(function (c) { if (ref[c]) ov++; });
+        var rate = pk.length ? ov / pk.length : 0;
+        var tier = rate > 0.40 ? 'leak' : (rate <= 0.20 ? 'clean' : 'mid');
+        var d = reliability(s);
+        bins[tier].total++;
+        if (d && d.action === g) bins[tier].hit++;
+        if (d && d.prototypeRescue) bins[tier].rescue++;
+      });
+    });
+    Object.keys(bins).forEach(function (k) { var b = bins[k]; b.acc = b.total ? +(100 * b.hit / b.total).toFixed(1) : 0; });
+    var total = bins.leak.total + bins.mid.total + bins.clean.total;
+    var hit = bins.leak.hit + bins.mid.hit + bins.clean.hit;
+    var nAct = Object.keys(MAIN_SET).length;
+    var base = +(100 / nAct).toFixed(1);
+    return { bins: bins, scope: scope, nActions: nAct, randomBaseline: base,
+      overall: { total: total, hit: hit, acc: total ? +(100 * hit / total).toFixed(1) : 0 },
+      cleanLift: +(bins.clean.acc - base).toFixed(1),
+      note: '重叠率只近似字形泄漏，停用字集为启发式；clean组小样本估计非开放域保证；审计只披露不提升能力。' };
+  }
+  return { apply: apply, symbolicHint: symbolicHint, normalize: normalize, selfTest: selfTest, audit: audit,
     anchorStrength: anchorStrength, reliability: reliability,
     routeFor: routeFor, RULES: RULES, MAIN_SET: MAIN_SET, HOLDOUT_SET: HOLDOUT_SET,
     OUT_OF_DOMAIN_SET: OUT_OF_DOMAIN_SET, PARAPHRASE_SET: PARAPHRASE_SET,
@@ -36269,6 +36312,9 @@ function ampPolicyAudit() {
     if (deployed && typeof window.deployedModelInfo === 'function') {
       try { var mi = await window.deployedModelInfo(); if (mi && mi.ok) modelInfo = mi; } catch (e) {}
     }
+    // v257 无泄漏审计：无论在线离线都取（在线走服务端，离线回退前端）
+    var auditR = null;
+    try { if (typeof window.deployedAudit === 'function') auditR = await window.deployedAudit('global'); } catch (e) {}
     if (!r) {
       var G = (typeof GeneralizationGuard !== 'undefined') ? GeneralizationGuard : null;
       if (!G || !G.selfTest) { out('◈ 泛化护栏模块未加载'); return; }
@@ -36321,6 +36367,19 @@ function ampPolicyAudit() {
       if (pw) lines.push('原型救援   : ' + pw.hit + '/' + pw.total + ' = ' + pw.acc + '%（救援 ' +
         pw.rescued + ' 条，+' + (pw.acc - pb.acc).toFixed(1) + '点）← 字符级共享，非语义理解');
       lines.push('边界       : 词表外集自造非真实分布，52% 非开放域泛化保证；不冒充AGI');
+    }
+    // v257 无泄漏泛化审计：揭穿52.5%里的字形泄漏
+    if (auditR && auditR.ok && auditR.audit) {
+      var A = auditR.audit, B = A.bins;
+      lines.push('');
+      lines.push('【无泄漏泛化审计 v257 —— 揭穿字形泄漏（' + (auditR.deployed ? '服务端' : '本地') + '）】');
+      lines.push('泄漏组>40% : ' + (B.leak ? B.leak.hit + '/' + B.leak.total + ' = ' + B.leak.acc + '%' : '-') + ' ← 靠通用汉字共现，非泛化');
+      lines.push('中间组20-40%: ' + (B.mid ? B.mid.hit + '/' + B.mid.total + ' = ' + B.mid.acc + '%' : '-'));
+      lines.push('干净组<=20% : ' + (B.clean ? B.clean.hit + '/' + B.clean.total + ' = ' + B.clean.acc + '%' : '-') + ' ← 语义近字形远的真实泛化');
+      var randBase = (A.randomBaseline !== undefined) ? A.randomBaseline : A.random_baseline;
+      lines.push('整体       : ' + A.overall.hit + '/' + A.overall.total + ' = ' + A.overall.acc + '%（随机基线 ' + randBase + '%）');
+      var cleanLift = (A.cleanLift !== undefined) ? A.cleanLift : A.clean_lift_over_random;
+      lines.push('结论       : 整体' + A.overall.acc + '%里泄漏组远高于干净组——52.5%主要是字形共现；干净组真实提升仅 +' + cleanLift + ' 点');
     }
     lines.push('');
     lines.push('【留出集错分 (' + r.holdout.misses.length + ')】');
@@ -37670,6 +37729,13 @@ function ampPolicyAudit() {
         return { ok: true, selftest: d.selftest, engine: d.engine || "generalization_guard" };
       });
     }
+    // v257 无泄漏泛化审计：服务端分层审计（泄漏/中间/干净）
+    function generalizationAudit(scope) {
+      return call("/api/generalization/audit", { scope: scope || "global" }, function (d) {
+        if (!d || d.error || !d.audit) return { ok: false, error: d && d.error || "bad-response" };
+        return { ok: true, audit: d.audit, engine: d.engine };
+      });
+    }
     function understand(text, topK) {
       return call("/api/understand", { q: text, k: topK || 3 }, function (d) {
         if (!d || d.error) return { ok: false, error: d && d.error || "bad-response", source: "backend" };
@@ -37689,6 +37755,7 @@ function ampPolicyAudit() {
       state: function () { return Object.assign({}, state); },
       probe: probe, call: call, ask: ask, understand: understand, mapQuery: mapQuery,
       route: route, routeSelftest: routeSelftest, modelInfo: modelInfo,
+      generalizationAudit: generalizationAudit,
       bases: function () { return bases.slice(); },
       audit: function () {
         return { status: state.status, base: state.base, capabilities: state.capabilities.slice(),
@@ -37789,6 +37856,24 @@ function ampPolicyAudit() {
       if (r && r.ok) return { ok: true, deployed: true, model: r.model, loaded_source: r.loaded_source, file_exists: r.file_exists };
       return { ok: false, deployed: false, reason: r && r.error || 'backend-error' };
     }).catch(function (e) { return { ok: false, deployed: false, reason: String(e && e.message || e) }; });
+  }
+  // v257 无泄漏泛化审计：在线优先服务端，离线回退前端 GeneralizationGuard.audit
+  function deployedAudit(scope) {
+    var b = ensureBackend();
+    if (b && typeof b.generalizationAudit === 'function') {
+      return b.generalizationAudit(scope).then(function (r) {
+        if (r && r.ok) return { ok: true, deployed: true, audit: r.audit };
+        return localAudit(scope);
+      }).catch(function () { return localAudit(scope); });
+    }
+    return localAudit(scope);
+  }
+  function localAudit(scope) {
+    try {
+      var G = (typeof GeneralizationGuard !== 'undefined') ? GeneralizationGuard : null;
+      if (G && typeof G.audit === 'function') return Promise.resolve({ ok: true, deployed: false, audit: G.audit(scope) });
+    } catch (e) {}
+    return Promise.resolve({ ok: false, deployed: false, reason: 'audit-unavailable' });
   }
 
   var ap = null;
@@ -38042,6 +38127,7 @@ function ampPolicyAudit() {
   window.deployedRoute = deployedRoute;
   window.deployedSelftest = deployedSelftest;
   window.deployedModelInfo = deployedModelInfo;
+  window.deployedAudit = deployedAudit;
   window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
 })();
 
