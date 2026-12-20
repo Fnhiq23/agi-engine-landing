@@ -2210,6 +2210,17 @@ body { overflow-wrap: anywhere; }
     font-size: 11px !important;
   }
 }
+
+/* ==================== v247 可访问性修复层（axe-core WCAG2.1 AA 扫描驱动） ====================
+   根因：多处 muted 文字叠加 opacity:.7/.75 把有效对比度拉到 3.8~4.3，低于 AA 4.5。
+   修复：去掉削弱透明度的 opacity，用 --muted 原色(#8b9bab on #0a0d12≈6.6)满足 AA。纯展示层零 JS。 */
+.ip-credit, .ip-credit a { opacity: 1 !important; color: var(--muted) !important; }
+#tab-chat .local-goals-panel > summary,
+html.chat-view:not(.kb-open) #tab-chat .local-goals-panel > summary {
+  opacity: 1 !important; color: var(--muted) !important;
+}
+/* gatewayRender 内联生成的 span 带 opacity:.7，需 !important 覆盖 */
+#gatewayList > span { opacity: 1 !important; color: var(--muted) !important; }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -5714,7 +5725,7 @@ var qrcode = function() {
           <div class="card-title" data-bi="◇ 产物工厂（12 个本机算子）|◇ Artifact Factory (12 on-device operators)">◇ 产物工厂（12 个本机算子）</div>
           <div style="font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:9px;border-left:3px solid var(--amb);padding-left:9px;" data-bi="诚实边界：图形/图表/动画是本机确定性算子即时绘制，不是 AI 绘画或文生视频大模型，也未调用任何外部生图服务；文件/代码为模板化生成。产物带内容标识，可预览下载。对话识别到相关意图时会自动建议对应算子。|Honest limits: graphics/charts/animation are drawn on-device by deterministic operators — not AI painting or text-to-video, no external image service. Files/code are template-generated. Artifacts carry AI-generation provenance and can be previewed/downloaded. Chat auto-suggests relevant operators by intent.">诚实边界：图形/图表/动画是本机确定性算子即时绘制，不是 AI 绘画或文生视频大模型，也未调用任何外部生图服务；文件/代码为模板化生成。产物带内容标识，可预览下载。对话识别到相关意图时会自动建议对应算子。</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <select id="mmOp" class="demo-memory-input" style="flex:1;min-width:160px;font-size:12px;">
+            <select id="mmOp" aria-label="选择记忆操作" class="demo-memory-input" style="flex:1;min-width:160px;font-size:12px;">
               <option value="svgShape">图形 SVG</option>
               <option value="svgChart">数据图表</option>
               <option value="frames">动画帧（非视频）</option>
@@ -6298,7 +6309,7 @@ var qrcode = function() {
         </div>
         <div id="l0Status" style="font-size:12px;color:var(--amb);margin-bottom:10px;">状态 / Status: 未加载 / not loaded</div>
         <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">模型 / Model（自检后自动推荐 / auto-suggested after self-check）</label>
-        <select id="l0Model" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;min-height:44px;margin-bottom:10px;">
+        <select id="l0Model" aria-label="选择 L0 模型" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;min-height:44px;margin-bottom:10px;">
           <option value="">自动（按设备档位）/ Auto (by device tier)</option>
           <option value="SmolLM2-135M-Instruct-q0f16-MLC">SmolLM2-135M · ~90MB · 最低配</option>
           <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5-0.5B · ~350MB · 均衡</option>
@@ -6595,7 +6606,7 @@ var qrcode = function() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <input type="text" id="govQuery" class="demo-memory-input" placeholder="关键词（本机检索）" style="flex:1;min-width:140px;">
           <input type="text" id="govTag" class="demo-memory-input" placeholder="标签过滤" style="width:110px;">
-          <select id="govSource" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
+          <select id="govSource" aria-label="按来源过滤" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
             <option value="">全部来源</option>
             <option value="manual">手动</option>
             <option value="markdown">Markdown</option>
@@ -6605,8 +6616,8 @@ var qrcode = function() {
           </select>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <input type="date" id="govFrom" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
-          <input type="date" id="govTo" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
+          <input type="date" id="govFrom" aria-label="起始日期" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
+          <input type="date" id="govTo" aria-label="结束日期" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
           <input type="number" id="govMinConf" min="0" max="1" step="0.1" placeholder="最低置信 0-1" style="width:120px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
           <button class="btn btn-primary btn-sm" onclick="govDoSearch()">在本机检索</button>
         </div>
@@ -6624,7 +6635,7 @@ var qrcode = function() {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-primary btn-sm" onclick="govExportAgi()">导出加密 .agi</button>
-          <input type="file" id="govAgiFile" accept=".agi,.json,.html,.md,.markdown,.txt,text/plain" style="font-size:11px;max-width:100%;">
+          <input type="file" id="govAgiFile" aria-label="选择要导入的 .agi 文件" accept=".agi,.json,.html,.md,.markdown,.txt,text/plain" style="font-size:11px;max-width:100%;">
           <button class="btn btn-secondary btn-sm" onclick="govImportAgiFile()">导入所选文件</button>
         </div>
         <div id="govAgiMsg" style="font-size:12px;color:var(--amb);line-height:1.7;"></div>
@@ -6655,9 +6666,9 @@ var qrcode = function() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="govImportText('markdown')">解析粘贴的 Markdown</button>
           <button class="btn btn-secondary btn-sm" onclick="govImportText('bookmarks')">解析粘贴的书签 HTML</button>
-          <input type="file" id="govMdFile" accept=".md,.markdown,.txt,text/plain" style="font-size:11px;max-width:100%;">
+          <input type="file" id="govMdFile" aria-label="选择要导入的 Markdown 文件" accept=".md,.markdown,.txt,text/plain" style="font-size:11px;max-width:100%;">
           <button class="btn btn-secondary btn-sm" onclick="govReadFile('govMdFile','markdown','govConnectorMsg')">导入 Markdown 文件</button>
-          <input type="file" id="govBmFile" accept=".html,.htm,text/html" style="font-size:11px;max-width:100%;">
+          <input type="file" id="govBmFile" aria-label="选择要导入的书签 HTML 文件" accept=".html,.htm,text/html" style="font-size:11px;max-width:100%;">
           <button class="btn btn-secondary btn-sm" onclick="govReadFile('govBmFile','bookmarks','govConnectorMsg')">导入书签 HTML</button>
         </div>
         <div id="govConnectorMsg" style="font-size:12px;color:var(--amb);line-height:1.7;"></div>
@@ -35842,7 +35853,7 @@ function ampPolicyAudit() {
           'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">演示四类任务</button>' +
         '<button id="rootAuditBtn" style="padding:6px 12px;border:1px solid var(--border,#222e3b);' +
           'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">安全自审</button>' +
-        '<button id="rootCloseBtn" aria-label="关闭" style="padding:6px 14px;border:1px solid var(--border,#222e3b);' +
+        '<button id="rootCloseBtn" aria-label="收起" style="padding:6px 14px;border:1px solid var(--border,#222e3b);' +
           'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ 收起</button>' +
       '</div>' +
       '<div style="display:flex;flex:1;min-height:0;">' +
@@ -36604,7 +36615,7 @@ function ampPolicyAudit() {
         '<div style="flex:1;display:flex;flex-direction:column;min-width:0;">' +
           '<div style="padding:12px;border-bottom:1px solid var(--border,#222e3b);display:flex;gap:8px;align-items:center;">' +
             '<span style="font-size:12px;color:var(--muted,#8b9bab);">查看收件箱</span>' +
-            '<input id="mailInboxAddr" value="user:bob" style="padding:5px 8px;border:1px solid var(--border,#222e3b);' +
+            '<input id="mailInboxAddr" aria-label="收件箱地址" value="user:bob" style="padding:5px 8px;border:1px solid var(--border,#222e3b);' +
             'border-radius:6px;background:var(--surface,#0f141b);color:var(--text,#e8eef4);font-size:12px;">' +
             '<button data-act="inbox" style="padding:5px 12px;border:1px solid var(--border,#222e3b);' +
             'background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:6px;cursor:pointer;">打开</button>' +
@@ -37376,7 +37387,7 @@ function ampPolicyAudit() {
         '<div style="font-size:11px;color:var(--muted,#8b9bab);margin-top:6px;">Ctrl/Cmd+K 随时唤起；高危动作默认拒绝，勾选"高危允许"或弹窗确认后放行。无数据时自动合成（非真实观测）。</div>' +
       '</div>' +
       '<div style="display:flex;flex:1;min-height:0;">' +
-        '<pre id="apOut" style="margin:0;padding:16px;flex:1;overflow:auto;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all;"></pre>' +
+        '<pre id="apOut" tabindex="0" aria-label="自动执行输出" style="margin:0;padding:16px;flex:1;overflow:auto;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all;"></pre>' +
         '<div style="width:240px;padding:16px;border-left:1px solid var(--border,#222e3b);overflow:auto;background:var(--surface,#0f141b);">' +
           '<div style="font-size:12px;color:var(--muted,#8b9bab);margin-bottom:8px;">下一步建议（自动生成）</div>' +
           '<div id="apSuggest" style="font-size:12px;line-height:1.8;"></div>' +
