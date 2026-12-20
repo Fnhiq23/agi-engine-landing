@@ -7539,6 +7539,7 @@ const GAME = {
   chain: null,          // 可信审计链 {v,created,entries,stats}（由 ChainKernel.ensure 惰性创建）
   compile: null,        // 知识编译管线 {v,created,jobs,stats}（由 CompileKernel.ensure 惰性创建）
   zeropoint: null,      // 零度智链合规技术内核 {v,created,runs,stats,account,evolve}（由 ZeroPointKernel.ensure 惰性创建；纯本机演示，无代币/无确权/零网络）
+  compEco: null,        // 组件经济体系统一内核 {v,created,updated,events,stats}（由 CompEconomy.ensure 惰性创建；聚合本机真实产出为可审计价值总账，非代币/非上链/零网络）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -12913,6 +12914,8 @@ const AssetFoundry = {
       try { vaultAudit && vaultAudit('asset_mint', title.slice(0, 60)); } catch (e) {}
       // 铸造成功即把因子织入 AI 大脑（产出因子层），完成"产出→因子"这一步。
       try { if (typeof SoulWeave !== 'undefined') SoulWeave.weld(a); } catch (e) {}
+      // 组件经济体系统一内核：登记铸造事件（只记元数据与哈希，不含正文；失败不影响主流程）。
+      try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('mint', 'asset', a.hashHex, { t: a.type, q: quant.composite }); } catch (e) {}
       return { ok: true, asset: a };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   },
@@ -12973,6 +12976,7 @@ const AssetFoundry = {
     a.updatedAt = Date.now();
     if (typeof saveGame === 'function') saveGame();
     AssetFoundry.render();
+    try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('call', 'asset', a.hashHex, { n: a.calls }); } catch (e) {}
     vStatus(bi('演示记账：+' + author + ' 作者 / +' + fee + ' 平台（模拟，非真实收益）', 'Simulated: +' + author + ' author / +' + fee + ' platform (not real revenue)'));
     return { author: author, platform: fee, calls: a.calls };
   },
@@ -13482,6 +13486,8 @@ const SoulWeave = {
       soul.ledger[sid] = led;
       soul.stats.hits++; soul.stats.credits += unit; soul.stats.platform += platform;
       if (a) { a.soulHits = (Number(a.soulHits) || 0) + 1; a.soulCredits = (Number(a.soulCredits) || 0) + unit; }
+      // 组件经济体系统一内核：登记因子命中事件（来源可追溯到源资产哈希，不含正文）。
+      try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('hit', 'soul', sid, { u: unit, h: heat }); } catch (e) {}
       // 汇入平台内权益分（贡献分）——"永久分润"的本机承载；非真实货币、不可提现。
       GAME.contributionPoints = (Number(GAME.contributionPoints) || 0) + unit;
     });
@@ -27253,6 +27259,8 @@ function exportMemories(encrypted) {
       vault: Array.isArray(GAME.vault) ? GAME.vault : [],
       assets: Array.isArray(GAME.assets) ? GAME.assets : [],
       contributionPoints: Number(GAME.contributionPoints) || 0,
+      // 组件经济体系统一内核：只搬白名单事件元数据，不含正文（非代币/非上链/零网络）。
+      compEco: (typeof CompEconomy !== 'undefined' && CompEconomy.ensure) ? CompEconomy.ensure() : (GAME.compEco || null),
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
       cognition: (typeof CognitionBase !== 'undefined' && CognitionBase.ensure) ? CognitionBase.ensure() : (GAME.cognition || null),
       neural: (typeof NeuralEngine !== 'undefined' && NeuralEngine.ensure) ? NeuralEngine.ensure() : (GAME.neural || null),
@@ -27588,6 +27596,28 @@ async function importMemories(event) {
     }
     if (Number.isFinite(ex.contributionPoints) && ex.contributionPoints >= 0) {
       GAME.contributionPoints = Math.max(Number(GAME.contributionPoints) || 0, Math.floor(ex.contributionPoints));
+    }
+    // 组件经济体系统一内核——白名单清洗，只接收确定结构（非代币/非上链/零敏感明文）。
+    if (ex.compEco && typeof ex.compEco === 'object' && !_ballHasData('compEco')) {
+      try {
+        var ce = ex.compEco;
+        var ceEvents = (Array.isArray(ce.events) ? ce.events : []).slice(0, 200).filter(function (e) {
+          return e && typeof e === 'object' && typeof e.sig === 'string';
+        }).map(function (e) {
+          return { id: String(e.id || '').slice(0, 40), kind: String(e.kind || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24),
+            source: String(e.source || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24), sig: String(e.sig).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32),
+            ts: Math.max(0, Number(e.ts) || 0), meta: String(e.meta || '').slice(0, 240) };
+        });
+        var ceStats0 = (ce.stats && typeof ce.stats === 'object') ? ce.stats : {};
+        GAME.compEco = {
+          v: 1, created: Math.max(0, Number(ce.created) || 0), updated: 0,
+          events: ceEvents,
+          stats: { events: Math.max(0, Number(ceStats0.events) || 0), minted: Math.max(0, Number(ceStats0.minted) || 0),
+            calls: Math.max(0, Number(ceStats0.calls) || 0), hits: Math.max(0, Number(ceStats0.hits) || 0),
+            skills: Math.max(0, Number(ceStats0.skills) || 0) }
+        };
+        extrasRestored += ceEvents.length;
+      } catch (e) {}
     }
     // 恢复产出因子层（产物因子动态关系网络 + 永久分润账本）。白名单清洗，只接收确定结构。
     if (ex.soul && typeof ex.soul === 'object' && ex.soul.factors && typeof ex.soul.factors === 'object' && !_ballHasData('soul')) {
@@ -31675,6 +31705,215 @@ function peerClear() {
   const box = document.getElementById('peerResult'); if (box) box.innerHTML = '';
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// 组件经济体系统一内核 CompEconomy（build v262）
+// ───────────────────────────────────────────────────────────────────────
+// 使命（呼应创始人"深度构建组件经济体系并泛化"）：把本机已经分散存在的
+//   价值组件——铸造凭证(AssetFoundry)、思想因子/分润(SoulWeave)、贡献分、
+//   记忆、技能、对话语料——统一聚合为一本"可审计、可核验、可携带、可退出"
+//   的价值总账。让用户的每一份产出都能被确定性计量、来源可追溯、随时导出。
+//
+// 宪法诚实铁律（A4 诚实 / I1 生存优先 / 经济宪法 EI1-EI5，不可越界）：
+//   · 这是本机确定性记账，不是代币、不是证券、不是可提现/可转让资产；
+//     不发行、不交易、不承诺收益、无跨用户结算、无服务端账本。
+//   · 真实经济体（尤其代币化）必须满足法定前提：境外合规实体、牌照、
+//     KYC/AML、服务端账本、支付通道、审计、法律意见书——当前全部未满足，
+//     故 compliance.tokenEnabled 恒为 false，绝不伪造资产或假装发币。
+//   · 国家法规优先：生存红线（第八条 8.2）绝不授权违法。国内主体面向
+//     境内发行/交易代币属非法金融活动，一律拒绝；"国际版"也须先取得
+//     目标司法辖区牌照与法律意见，本内核只提供就绪度自检与预留接口。
+//   · 零网络、零外部模型、零积分兑现；一切只用本机真实数据，绝不编造。
+// ═══════════════════════════════════════════════════════════════════════
+const CompEconomy = {
+  VERSION: 1,
+  DISCLAIMER: '本机价值记账 · 非代币 · 不可提现/转让 · 无收益承诺 · 无跨用户结算 · 零网络',
+
+  // 惰性创建 GAME.compEco（白名单结构）
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.compEco || typeof GAME.compEco !== 'object' || !Array.isArray(GAME.compEco.events)) {
+      GAME.compEco = {
+        v: this.VERSION, created: Date.now(), updated: 0,
+        events: [], // 价值事件流水：{id,kind,source,sig,ts,meta}，只记元数据与哈希，不记正文
+        stats: { events: 0, minted: 0, calls: 0, hits: 0, skills: 0 }
+      };
+    }
+    return GAME.compEco;
+  },
+
+  _esc: function (s) {
+    try { if (typeof esc === 'function') return esc(s); } catch (e) {}
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  },
+  _bi: function (zh, en) {
+    try { return (typeof bi === 'function') ? bi(zh, en) : (/^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || '')) ? zh : en); }
+    catch (e) { return en; }
+  },
+  _sig: function (s) {
+    try { if (typeof HyperPool !== 'undefined' && HyperPool && typeof HyperPool._sig === 'function') return HyperPool._sig(s); } catch (e) {}
+    var h = 2166136261; s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+
+  // 登记一条价值事件（幂等：同 sig 不重复）。source 标明来自哪个本机组件。
+  record: function (kind, source, ref, meta) {
+    var c = this.ensure(); if (!c) return null;
+    var sig = this._sig(String(kind) + '|' + String(source) + '|' + String(ref || '') + '|' + String(meta || ''));
+    var exist = c.events.find(function (e) { return e.sig === sig; });
+    if (exist) return exist;
+    var ev = {
+      id: 'ce_' + Date.now().toString(36) + '_' + sig.slice(0, 6),
+      kind: String(kind || '').slice(0, 24),
+      source: String(source || '').slice(0, 24),
+      sig: sig, ts: Date.now(),
+      meta: meta && typeof meta === 'object' ? JSON.stringify(meta).slice(0, 240) : String(meta || '').slice(0, 240)
+    };
+    c.events.unshift(ev);
+    if (c.events.length > 200) c.events = c.events.slice(0, 200);
+    c.updated = Date.now();
+    c.stats.events++;
+    if (kind === 'mint') c.stats.minted++;
+    else if (kind === 'call') c.stats.calls++;
+    else if (kind === 'hit') c.stats.hits++;
+    else if (kind === 'skill') c.stats.skills++;
+    return ev;
+  },
+
+  // 从各现有组件真实读数，重算统计（不落盘，纯读），保证总账与各子系统一致。
+  _recount: function () {
+    var c = this.ensure(); if (!c) return;
+    var assets = (typeof GAME !== 'undefined' && Array.isArray(GAME.assets)) ? GAME.assets : [];
+    var calls = 0; assets.forEach(function (a) { calls += Math.max(0, Number(a && a.calls) || 0); });
+    var hits = 0;
+    try { if (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) hits = Number((SoulWeave.ensure().stats || {}).hits) || 0; } catch (e) {}
+    var skills = 0;
+    try { if (typeof GAME !== 'undefined' && GAME.skillUsage && typeof GAME.skillUsage === 'object') skills = Object.keys(GAME.skillUsage).length; } catch (e) {}
+    var minted = assets.length;
+    // 以真实读数为准（取 max：事件计数与组件读数哪个大，用哪个，避免历史丢失）
+    c.stats.minted = Math.max(c.stats.minted || 0, minted);
+    c.stats.calls = Math.max(c.stats.calls || 0, calls);
+    c.stats.hits = Math.max(c.stats.hits || 0, hits);
+    c.stats.skills = Math.max(c.stats.skills || 0, skills);
+  },
+
+  // 统一价值总账：把分散组件聚合成一张可核验的视图（全部本机真实数据）
+  snapshot: function () {
+    var c = this.ensure(); if (!c) return null;
+    this._recount();
+    var g = (typeof GAME !== 'undefined') ? GAME : {};
+    var hpStats = { turns: 0, functions: 0 };
+    try { if (typeof HyperPool !== 'undefined' && HyperPool.load) { var p = HyperPool.load(); hpStats = { turns: (p.stats || {}).turns || 0, functions: Object.keys(p.functions || {}).length }; } } catch (e) {}
+    var soulStats = { factors: 0, fusions: 0, credits: 0, platform: 0 };
+    try { if (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) { var s = (SoulWeave.ensure().stats) || {}; soulStats = { factors: s.factors || 0, fusions: s.fusions || 0, credits: s.credits || 0, platform: s.platform || 0 }; } } catch (e) {}
+    var afStats = { count: 0, calls: 0, revenue: 0, platform: 0 };
+    try { if (typeof AssetFoundry !== 'undefined' && AssetFoundry.stats) afStats = AssetFoundry.stats(); } catch (e) {}
+    return {
+      v: this.VERSION, generated: Date.now(),
+      disclaimer: this.DISCLAIMER,
+      components: {
+        assets: afStats,
+        soul: soulStats,
+        hyperpool: hpStats,
+        contributionPoints: Number(g.contributionPoints) || 0,
+        proDays: Number(g.proDays) || 0,
+        memories: Array.isArray(g.memories) ? g.memories.filter(function (m) { return m && !m.deleted; }).length : 0,
+        skills: c.stats.skills || 0,
+        dialogues: Array.isArray(g.chatHistory) ? g.chatHistory.length : 0
+      },
+      stats: JSON.parse(JSON.stringify(c.stats)),
+      events: c.events.slice(0, 50)
+    };
+  },
+
+  // 合规就绪度自检：真实经济体/代币化所需法定前提，当前全部未满足 → 默认关闭。
+  // 这是对"国际版可上代币"的诚实技术回应：不是拒绝，而是列清达标路径并守住现状。
+  compliance: function () {
+    var reqs = [
+      { id: 'entity',     zh: '境外独立合规实体',           en: 'Offshore compliant legal entity',        met: false },
+      { id: 'license',    zh: '目标司法辖区牌照（VASP/MSB 等）', en: 'Target-jurisdiction license (VASP/MSB)', met: false },
+      { id: 'kyc',        zh: '实名 KYC / 反洗钱 AML',        en: 'KYC / AML controls',                     met: false },
+      { id: 'ledger',     zh: '服务端权威账本（非本机）',      en: 'Server-side authoritative ledger',      met: false },
+      { id: 'payment',    zh: '合规支付与结算通道',           en: 'Compliant payment / settlement',        met: false },
+      { id: 'audit',      zh: '第三方审计与储备证明',         en: 'Third-party audit & proof of reserves',  met: false },
+      { id: 'legal',      zh: '司法辖区法律意见书',           en: 'Jurisdictional legal opinion',           met: false }
+    ];
+    var met = reqs.filter(function (r) { return r.met; }).length;
+    return {
+      tokenEnabled: false, // 恒 false：达标前绝不发行/交易/承诺任何代币或权益资产
+      met: met, total: reqs.length,
+      status: met === reqs.length ? 'ready-for-legal-review' : 'not-ready',
+      requirements: reqs,
+      note: this._bi(
+        '当前仅为离线本机价值记账，不满足任何代币/跨用户结算的法定前提。不发行、不交易、不可提现、不承诺收益；面向境内发行或交易代币属非法金融活动，一律拒绝。国际版亦须先取得目标司法辖区牌照与法律意见书。',
+        'Currently offline on-device value bookkeeping only; no statutory prerequisite for token/cross-user settlement is met. No issuance, no trading, no withdrawal, no yield promise. Issuing/trading tokens to mainland users is illegal financial activity and is refused. International edition also requires a target-jurisdiction license and legal opinion first.'
+      )
+    };
+  },
+
+  // 可携带导出：白名单，仅本机真实元数据，不含正文/端点/密钥
+  exportJSON: function () {
+    var s = this.snapshot(), comp = this.compliance();
+    return JSON.stringify({
+      v: this.VERSION, generated: Date.now(), disclaimer: this.DISCLAIMER,
+      snapshot: s, compliance: { tokenEnabled: comp.tokenEnabled, met: comp.met, total: comp.total, status: comp.status }
+    }, null, 2);
+  },
+
+  // 用户主权：清零本内核聚合视图（不删底层组件数据，用户随时可退出本视图）
+  reset: function () {
+    if (!window.confirm(this._bi('清空组件经济总账视图？底层资产/因子/记忆/贡献分不受影响，仅重置本汇总视图。', 'Clear the component-economy ledger view? Underlying assets/factors/memories/points are untouched.'))) return false;
+    GAME.compEco = null; this.ensure();
+    try { saveGame(); } catch (e) {}
+    if (typeof econRender === 'function') econRender();
+    return true;
+  },
+
+  // 渲染：把统一总账与合规状态注入价值网络卡片（复用现有 .value-node 样式）
+  renderLedger: function () {
+    var s = this.snapshot(), comp = this.compliance();
+    if (!s) return '';
+    var c = s.components;
+    var pill = function (k, v) {
+      return '<span class="value-pill">' + CompEconomy._esc(k) + ' ' + CompEconomy._esc(String(v)) + '</span>';
+    };
+    var head = '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:7px;">' +
+      this._esc(this._bi('◇ 我的组件经济总账（本机 · 可核验）', '◇ My component economy ledger (on-device · verifiable)')) + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+      pill(this._bi('凭证', 'Assets'), c.assets.count) +
+      pill(this._bi('因子', 'Factors'), c.soul.factors) +
+      pill(this._bi('调用', 'Calls'), s.stats.calls) +
+      pill(this._bi('命中', 'Hits'), s.stats.hits) +
+      pill(this._bi('贡献分', 'Points'), c.contributionPoints) +
+      pill(this._bi('记忆', 'Memories'), c.memories) +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:7px;">' +
+      this._esc(this.DISCLAIMER) + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<button class="btn btn-secondary btn-sm" onclick="CompEconomy.uiExport()" data-bi="⬇ 导出总账 .json|⬇ Export ledger .json">' +
+      this._bi('⬇ 导出总账 .json', '⬇ Export ledger .json') + '</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="CompEconomy.reset()" data-bi="清零视图|Reset view">' +
+      this._bi('清零视图', 'Reset view') + '</button>' +
+      '</div>' +
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:8px;">' +
+      this._esc(this._bi(
+        '代币/跨用户经济体就绪度：' + comp.met + '/' + comp.total + ' 项法定前提已满足；当前未发行、不可提现、不承诺收益。',
+        'Token/cross-user economy readiness: ' + comp.met + '/' + comp.total + ' statutory prerequisites met; nothing issued, no withdrawal, no yield promise.'
+      )) + '</div></div>';
+    return head;
+  },
+
+  uiExport: function () {
+    if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function') {
+      return HyperPool.download(this.exportJSON(), 'component-economy-ledger.json', 'application/json');
+    }
+    return null;
+  }
+};
+
 // ── 经济体泛化：诚实聚合已存在的真实价值，不发币、不承诺收益 ──────────
 function econRender() {
   const box = document.getElementById('econList');
@@ -31682,7 +31921,8 @@ function econRender() {
   box.innerHTML = RADAR_ECON.map(k =>
     '<div class="value-node"><div class="vn-k">' + esc(radarT(k)) + '</div>' +
     '<div class="vn-v">' + esc(radarT(k.replace('econ_k', 'econ_v'))) + '</div></div>'
-  ).join('');
+  ).join('') +
+  (typeof CompEconomy !== 'undefined' && CompEconomy.renderLedger ? CompEconomy.renderLedger() : '');
 }
 
 /* ═══════════════════════════════════════════════════════════════
