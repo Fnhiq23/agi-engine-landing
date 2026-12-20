@@ -1842,6 +1842,99 @@ body { overflow-wrap: anywhere; }
 [dir="rtl"] textarea, [dir="rtl"] input[type="text"] { direction: rtl; text-align: right; }
 /* 数字/代码输入框保持 LTR，避免数字顺序错乱 */
 [dir="rtl"] input[type="number"], [dir="rtl"] input[inputmode="numeric"] { direction: ltr; text-align: left; }
+
+/* ==================== v239 系统性视觉升级：统一配色语言 + 精致化 + 修复窄条/裁切 ====================
+ * 动机：创始人反馈"太难看"。诊断发现系统性视觉噪音而非单点：
+ *   ①顶栏5功能按钮各自蓝/绿/橙/红高亮+智驾蓝底+授权红框=霓虹灯效应
+ *   ②streak红棕渐变与冷色主题冲突 ③metric四色数字+quick-act四色圆点堆砌
+ *   ④桌面端main-content为flex子项缺width:100%仅655px→两侧大片空白
+ *   ⑤底部导航11按钮在窄屏硬挤→末尾被裁切
+ * 本层为集中式CSS覆盖，位于样式表末尾获得最高优先级；纯样式，不碰任何JS逻辑/功能，零副作用。
+ * 克制原则：收敛到蓝青主色家族，强调色仅在必要时点缀；提升留白/圆角/阴影层次，不新增能力。 */
+/* —— 1. 主内容区占满宽度：修复桌面窄条(flex子项默认不拉伸) —— */
+#screen-app .main-content { width: 100%; }
+@media (min-width: 769px) {
+  #screen-app .main-content, #screen-app .tab-panel { max-width: 1040px; width: 100%; }
+}
+/* —— 2. 顶栏功能按钮：5色霓虹 → 统一冷色玻璃家族（保留图标本身语义色） —— */
+.hdr-tools > button {
+  border: 1px solid var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  font-weight: 600 !important;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.hdr-tools > button:hover, .hdr-tools > button:focus-visible {
+  border-color: var(--pri) !important;
+  background: rgba(56,189,248,.12) !important;
+  color: var(--pri) !important;
+}
+/* 智驾按钮保留唯一微弱强调（主功能），但去掉实心蓝底改为柔和描边 */
+.hdr-tools .autopilot-btn {
+  border-color: rgba(56,189,248,.45) !important;
+  background: rgba(56,189,248,.08) !important;
+}
+/* 抽屉内按钮同步统一（去掉内联红/绿/橙/蓝描边） */
+.hdr-drawer > button {
+  border: 1px solid var(--border) !important;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  font-weight: 600 !important;
+  transition: background .16s ease, border-color .16s ease;
+}
+.hdr-drawer > button:hover {
+  border-color: var(--pri) !important;
+  background: rgba(56,189,248,.12) !important;
+}
+/* —— 3. streak 卡片：红棕渐变 → 冷青渐变，与主题一致 —— */
+.streak-display {
+  background: linear-gradient(135deg, rgba(56,189,248,.10), rgba(0,229,160,.04)) !important;
+  border-color: rgba(56,189,248,.22) !important;
+}
+.streak-count { color: var(--pri) !important; }
+/* —— 4. metric 数字：四色 → 克制三色（主色/绿/青），去掉过饱和红橙 —— */
+.metric-value { font-family: inherit !important; letter-spacing: -.5px; }
+.metric-value.acc, .metric-value.amb { color: var(--pri) !important; }
+/* —— 5. quick-act 圆点：四色堆砌 → 统一低饱和青色描边点 —— */
+.quick-act::before,
+.quick-act[data-ic="memory"]::before,
+.quick-act[data-ic="reward"]::before,
+.quick-act[data-ic="pro"]::before {
+  background: var(--pri) !important;
+  border-radius: 50% !important;
+  transform: none !important;
+  opacity: .8;
+}
+/* —— 6. 首访横幅：青色描边 → 柔和低饱和，降低视觉冲击 —— */
+.gov-inline-notice {
+  background: rgba(56,189,248,.04) !important;
+  border-color: rgba(56,189,248,.30) !important;
+}
+/* —— 7. 精致化：卡片柔和阴影 + 层次；metric 卡 hover 轻反馈 —— */
+.card, .metric-card {
+  box-shadow: 0 2px 14px rgba(0,0,0,.16);
+}
+.metric-card { transition: transform .16s ease, box-shadow .16s ease; }
+.metric-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.28); }
+/* —— 8. 底部主导航：11按钮窄屏横向滚动，防末尾裁切（隐藏滚动条但可滑） —— */
+.bottom-nav {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  flex-wrap: nowrap !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.bottom-nav::-webkit-scrollbar { display: none; }
+.bottom-nav .bottom-btn { flex: 0 0 auto !important; }
+/* —— 9. 顶栏状态徽章统一：streak红/level绿/token绿 → 统一冷蓝状态胶囊 —— */
+.streak-badge, .level-badge, .token-pill {
+  border: 1px solid rgba(56,189,248,.28) !important;
+  background: rgba(56,189,248,.08) !important;
+  color: var(--pri) !important;
+}
+.streak-badge { font-family: monospace; }
+/* ==================== /v239 视觉升级层 ==================== */
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
