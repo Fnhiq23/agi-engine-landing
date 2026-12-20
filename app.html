@@ -751,7 +751,53 @@ body {
 }
 @keyframes dotBlink { 0%,100%{opacity:1} 50%{opacity:0.4} }
 .logo-text { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
-.header-right { display: flex; align-items: center; gap: 10px; }
+.header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* v237 移动端顶栏适配：防止按钮文字逐字竖排（根因：窄屏 flex 压缩 + 中文换行） */
+.header-left, .header-right { flex-wrap: nowrap; }
+.header-left { min-width: 0; }
+.header-right > button, .header-right > span,
+.header-left > span, .header-left > .logo-dot {
+  flex-shrink: 0; white-space: nowrap;
+}
+/* 功能按钮容器：桌面横排平铺（保持现状） */
+.hdr-tools { display: flex; align-items: center; gap: 8px; }
+.hdr-tools > button { flex-shrink: 0; white-space: nowrap; }
+/* 移动端工具抽屉触发按钮：默认隐藏，窄屏显示 */
+.hdr-more {
+  display: none; align-items: center; justify-content: center;
+  width: 34px; height: 30px; padding: 0;
+  border: 1px solid var(--border, #222e3b);
+  background: var(--surface2, #141b24);
+  color: var(--text, #e8eef4);
+  border-radius: 8px; cursor: pointer; font-size: 16px; line-height: 1;
+  flex-shrink: 0;
+}
+/* 抽屉面板：窄屏弹出网格，收纳原顶栏功能按钮 */
+.hdr-drawer {
+  display: none; position: absolute; top: calc(100% + 6px); right: 12px;
+  z-index: 200; width: 210px;
+  background: var(--surface, #0f141b);
+  border: 1px solid var(--border, #222e3b);
+  border-radius: 12px; padding: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
+}
+.hdr-drawer.open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hdr-drawer button {
+  white-space: nowrap; padding: 9px 6px !important;
+  border-radius: 8px; cursor: pointer; font-size: 12px !important;
+  text-align: center;
+}
+@media (max-width: 768px) {
+  .hdr-tools { display: none; }
+  .hdr-more { display: inline-flex; }
+  .token-pill { font-size: 10px; padding: 4px 7px; }
+  .level-badge { font-size: 10px; padding: 3px 7px; }
+}
+@media (max-width: 380px) {
+  .token-pill { font-size: 9px; padding: 3px 6px; }
+  .streak-badge { font-size: 10px; padding: 3px 7px; }
+  .logo-text { font-size: 15px; }
+}
 .level-badge {
   font-size: 11px; font-weight: 700;
   /* FIX(change): 橙红渐变易被误读为错误提示，改为绿色正向语义 */
@@ -4214,17 +4260,28 @@ var qrcode = function() {
       <span class="streak-badge" id="streakBadge">◆ 0</span>
     </div>
     <div class="header-right">
-      <button class="root-btn" onclick="toggleRootBrowser()" title="无边框浏览器 · 类互联网根" aria-label="无边框浏览器" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">◈ ROOT</button>
-      <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
-      <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
-      <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
-      <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
-      <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
-        <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
-      </button>
+      <div class="hdr-tools">
+        <button class="root-btn" onclick="toggleRootBrowser()" title="无边框浏览器 · 类互联网根" aria-label="无边框浏览器" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">◈ ROOT</button>
+        <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
+        <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
+        <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
+        <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
+        <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
+          <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
+        </button>
+      </div>
       <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
+      <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" title="更多工具">⋯</button>
+      <div class="hdr-drawer" id="hdrDrawer">
+        <button onclick="drawerGo('root')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);">◈ ROOT</button>
+        <button onclick="drawerGo('mail')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
+        <button onclick="drawerGo('gov')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);">⚖ 治理</button>
+        <button onclick="drawerGo('auto')" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);">⚡ 智驾</button>
+        <button onclick="drawerGo('auth')" style="border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);">🔐 授权</button>
+        <button onclick="drawerGo('lang')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);">🌐 语言</button>
+      </div>
     </div>
   </header>
 
@@ -28393,7 +28450,29 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.lang-btn') && !e.target.closest('.lang-menu')) {
     document.querySelectorAll('.lang-menu').forEach(m => m.classList.remove('open'));
   }
+  // v237 移动端工具抽屉：点外部关闭
+  if (!e.target.closest('#hdrMore') && !e.target.closest('#hdrDrawer')) {
+    var d = document.getElementById('hdrDrawer');
+    if (d) d.classList.remove('open');
+  }
 });
+
+/* v237 移动端顶栏工具抽屉：收纳 ROOT/邮箱/治理/智驾/授权/语言，避免窄屏按钮竖排 */
+function toggleHdrDrawer() {
+  var d = document.getElementById('hdrDrawer');
+  if (d) d.classList.toggle('open');
+}
+function drawerGo(which) {
+  var d = document.getElementById('hdrDrawer');
+  if (d) d.classList.remove('open');
+  var act = {
+    root: 'toggleRootBrowser', mail: 'toggleMailPanel', gov: 'toggleGovPanel',
+    auto: 'toggleAutoPilotPanel', auth: 'toggleAuthPanel', lang: 'toggleLangMenu'
+  }[which];
+  if (act && typeof window[act] === 'function') window[act]();
+}
+window.toggleHdrDrawer = toggleHdrDrawer;
+window.drawerGo = drawerGo;
 
 document.addEventListener('DOMContentLoaded', () => {
   buildLangMenu();
