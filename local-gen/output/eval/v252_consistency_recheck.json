@@ -1,0 +1,19 @@
+{
+  "version": "v252-recheck",
+  "date": "2026-12-20",
+  "total_intents": 114,
+  "field_exact_match": 114,
+  "field_exact_pct": 100.0,
+  "mismatch_count": 0,
+  "mismatches": [],
+  "local_selftest": {
+    "main": 98.6,
+    "holdout": 95.0
+  },
+  "server_selftest": {
+    "main": 98.6,
+    "holdout": 95.0
+  },
+  "acc_consistent": true,
+  "all_consistent": true
+}
