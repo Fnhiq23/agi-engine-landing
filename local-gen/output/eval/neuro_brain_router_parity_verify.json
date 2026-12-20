@@ -1,0 +1,73 @@
+{
+  "module": "neuro_brain_router",
+  "rate": 1,
+  "ok": 8,
+  "total": 8,
+  "maxAbsDiff": 0.0018,
+  "featCheck": {
+    "textHashDim": 16,
+    "shapeDim": 8,
+    "expected": [
+      16,
+      8
+    ]
+  },
+  "rows": [
+    {
+      "action": "fit_model",
+      "pyArg": 2,
+      "jsArg": 2,
+      "match": true,
+      "maxAbsDiff": 0.0014
+    },
+    {
+      "action": "predict",
+      "pyArg": 5,
+      "jsArg": 5,
+      "match": true,
+      "maxAbsDiff": 0.0011
+    },
+    {
+      "action": "inverse",
+      "pyArg": 2,
+      "jsArg": 2,
+      "match": true,
+      "maxAbsDiff": 0.0013
+    },
+    {
+      "action": "verify",
+      "pyArg": 3,
+      "jsArg": 3,
+      "match": true,
+      "maxAbsDiff": 0.0012
+    },
+    {
+      "action": "retrieve",
+      "pyArg": 5,
+      "jsArg": 5,
+      "match": true,
+      "maxAbsDiff": 0.0016
+    },
+    {
+      "action": "describe",
+      "pyArg": 1,
+      "jsArg": 1,
+      "match": true,
+      "maxAbsDiff": 0.0012
+    },
+    {
+      "action": "compose",
+      "pyArg": 0,
+      "jsArg": 0,
+      "match": true,
+      "maxAbsDiff": 0.0018
+    },
+    {
+      "action": "reject",
+      "pyArg": 7,
+      "jsArg": 7,
+      "match": true,
+      "maxAbsDiff": 0.001
+    }
+  ]
+}

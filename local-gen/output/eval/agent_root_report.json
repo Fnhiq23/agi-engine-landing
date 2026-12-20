@@ -1,0 +1,95 @@
+{
+  "module": "agent_root",
+  "version": "v233",
+  "passed": 16,
+  "total": 16,
+  "rate": 1,
+  "results": [
+    {
+      "name": "注册成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"id\":\"agent-work-1\",\"existed\":false,\"state\":\"declared\"}"
+    },
+    {
+      "name": "default-deny 未授权",
+      "pass": true,
+      "detail": "{\"agents\":1,\"granted\":0,\"revoked\":0,\"allDefaultDeny\":true,\"noEndpoints\":true}"
+    },
+    {
+      "name": "无端点字段",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未授权无沙箱",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未授权派任务被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"not-authorized\"}"
+    },
+    {
+      "name": "授权后沙箱最小权限(interactive)",
+      "pass": true,
+      "detail": "allow-scripts allow-forms"
+    },
+    {
+      "name": "work 通道神经路由→compose",
+      "pass": true,
+      "detail": "{\"action\":\"compose\",\"conf\":0.8,\"source\":\"neural-router\"}"
+    },
+    {
+      "name": "learn 通道神经路由→describe",
+      "pass": true,
+      "detail": "{\"action\":\"describe\",\"conf\":0.8,\"source\":\"neural-router\"}"
+    },
+    {
+      "name": "chat 通道神经路由→retrieve",
+      "pass": true,
+      "detail": "{\"action\":\"retrieve\",\"conf\":0.8,\"source\":\"neural-router\"}"
+    },
+    {
+      "name": "trade 通道神经路由→verify",
+      "pass": true,
+      "detail": "{\"action\":\"verify\",\"conf\":0.8,\"source\":\"neural-router\"}"
+    },
+    {
+      "name": "trade 通道白名单回退",
+      "pass": true,
+      "detail": "{\"action\":\"verify\",\"conf\":0.8,\"source\":\"task-fallback\"}"
+    },
+    {
+      "name": "越权任务被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"task-not-in-scope\"}"
+    },
+    {
+      "name": "撤销后无沙箱",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "撤销后派任务被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"not-authorized\"}"
+    },
+    {
+      "name": "四类通道日志齐全",
+      "pass": true,
+      "detail": "{\"work\":1,\"chat\":1,\"learn\":1,\"trade\":2}"
+    },
+    {
+      "name": "路由已桥接",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "honesty": [
+    "本机、同源、沙箱内的阶段性底座验证，不是公网互联网根服务器。",
+    "第三方进驻须经能力卡校验 + 人授权，非自动信任；default-deny。",
+    "四类是消息路由通道，不是已服务全球用户的生产交易系统。",
+    "神经路由为有限动作集意图分发，非 AGI/意识；\"无限逼近 AGI\"是宪法愿景锚点。"
+  ]
+}

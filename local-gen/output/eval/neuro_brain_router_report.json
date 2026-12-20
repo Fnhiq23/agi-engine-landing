@@ -1,0 +1,258 @@
+{
+  "module": "neuro_brain_router",
+  "version": "v233",
+  "generated_at": "2026-12-20T09:08:41+08:00",
+  "primary_metric": "held 同义改写意图→认知动作路由准确率（train 词训练→held 同义词测试，8 类动作；held 词与 train 词共享词根，属 v227 同义改写口径，非跨字符零样本）",
+  "constitution_basis": "v4.8 SW1 神经网络大脑为本体核心 / SW2 无限逼近AGI为最高战略锚点",
+  "main": {
+    "holdout_held_synonym": {
+      "route_acc": 0.5234,
+      "cls_loss": 1.1889
+    },
+    "combo_generalization_train_words": {
+      "route_acc": 0.9609,
+      "cls_loss": 0.1577
+    },
+    "ablation_no_shape": {
+      "route_acc": 0.5156,
+      "cls_loss": 1.5331
+    },
+    "ablation_no_text": {
+      "route_acc": 0.3672,
+      "cls_loss": 1.4235
+    },
+    "baseline_random_labels": {
+      "route_acc": 0.0938,
+      "cls_loss": 2.0827
+    },
+    "loss_curve": [
+      {
+        "epoch": 0,
+        "loss": 2.0761
+      },
+      {
+        "epoch": 20,
+        "loss": 0.7634
+      },
+      {
+        "epoch": 40,
+        "loss": 0.3607
+      },
+      {
+        "epoch": 60,
+        "loss": 0.2199
+      },
+      {
+        "epoch": 80,
+        "loss": 0.1624
+      },
+      {
+        "epoch": 100,
+        "loss": 0.1324
+      },
+      {
+        "epoch": 120,
+        "loss": 0.1191
+      },
+      {
+        "epoch": 140,
+        "loss": 0.1204
+      },
+      {
+        "epoch": 159,
+        "loss": 0.1195
+      }
+    ],
+    "js_torch_parity": {
+      "note": "neuro_router_verify.js 用导出权重跑纯JS前向，逐parity样本比对torch argmax",
+      "artifact": "output/eval/neuro_brain_router_parity_verify.json",
+      "expected": "8/8 类 argmax 一致（float权重4位舍入）"
+    },
+    "browser_e2e": {
+      "note": "neuro_router_app_test.js 用真实 app.html 的 CognitionBase.math.route 验证神经决策分发",
+      "artifact": "local-gen/neuro_router_app_test.js",
+      "expected": "6个held同义意图中5个正确路由（拟合曲线→verify为同义改写边界，与主口径0.52一致）"
+    }
+  },
+  "architecture": {
+    "type": "MLP(Linear+ReLU only, JS-mappable)",
+    "input": "16维字符哈希 + 8维形状特征 = 24维",
+    "net": "Linear(24,32)+ReLU → Linear(32,32)+ReLU → Linear(32,8)",
+    "output": [
+      "fit_model",
+      "predict",
+      "inverse",
+      "verify",
+      "retrieve",
+      "describe",
+      "compose",
+      "reject"
+    ],
+    "note": "所有算子逐层映射到纯 JS；为第三阶段 Agent 消息总线提供大脑决策分发"
+  },
+  "intent_words": {
+    "fit_model": {
+      "train": [
+        "拟合",
+        "fit"
+      ],
+      "held": [
+        "拟合曲线",
+        "fitting"
+      ]
+    },
+    "predict": {
+      "train": [
+        "预测",
+        "predict"
+      ],
+      "held": [
+        "预测值",
+        "prediction"
+      ]
+    },
+    "inverse": {
+      "train": [
+        "反解",
+        "inverse"
+      ],
+      "held": [
+        "反解函数",
+        "inversion"
+      ]
+    },
+    "verify": {
+      "train": [
+        "验证",
+        "verify"
+      ],
+      "held": [
+        "验证集",
+        "verification"
+      ]
+    },
+    "retrieve": {
+      "train": [
+        "检索",
+        "search"
+      ],
+      "held": [
+        "检索结果",
+        "searching"
+      ]
+    },
+    "describe": {
+      "train": [
+        "描述",
+        "describe"
+      ],
+      "held": [
+        "描述一下",
+        "description"
+      ]
+    },
+    "compose": {
+      "train": [
+        "组合",
+        "compose"
+      ],
+      "held": [
+        "组合任务",
+        "composition"
+      ]
+    },
+    "reject": {
+      "train": [
+        "拒绝",
+        "reject"
+      ],
+      "held": [
+        "拒绝执行",
+        "rejection"
+      ]
+    }
+  },
+  "action_curves": {
+    "fit_model": [
+      "quadratic",
+      "power",
+      "sqrt",
+      "reciprocal",
+      "linear"
+    ],
+    "predict": [
+      "linear",
+      "exp",
+      "log"
+    ],
+    "inverse": [
+      "linear",
+      "exp",
+      "log"
+    ],
+    "verify": [
+      "linear",
+      "quadratic",
+      "const"
+    ],
+    "retrieve": [
+      "const",
+      "linear",
+      "sqrt"
+    ],
+    "describe": [
+      "const",
+      "sqrt",
+      "log"
+    ],
+    "compose": [
+      "quadratic",
+      "power",
+      "exp"
+    ],
+    "reject": [
+      "exp",
+      "power",
+      "log"
+    ]
+  },
+  "n_train_per_class": 60,
+  "n_test_per_class": 16,
+  "epochs": 160,
+  "verdict": "本体大脑神经主决策升级：held 同义意图路由 acc=0.5234（8 类认知动作，随机基线 0.125），组合泛化=0.9609，随机标签对照=0.0938；去形状消融=0.5156、去文本消融=0.3672（量化两路信号贡献）。网络权重导出为紧凑 JSON，前端自造纯 JS 前向引擎加载，供 Agent 总线做大脑决策分发。这是有限动作集意图路由+离线训练+前端前向推理，非开放域语义理解/规划/AGI；'无限逼近 AGI'是宪法 v4.8 愿景锚点非能力宣称。",
+  "honesty": [
+    "这是有限动作集（8 类认知工具）上的意图路由，不是开放域自然语言理解/规划，不是 AGI。",
+    "'无限逼近 AGI'是宪法 v4.8 SW2 愿景锚点，不是本模块的能力宣称。",
+    "权重由本机程序化自造数据训练（已知真值），零外部数据集/零下载/零付费 API/零积分。",
+    "浏览器端只做前向推理，训练在离线 torch 完成，不是浏览器内学习。",
+    "主口径 held 词与 train 词共享词根（拟合→拟合曲线/fitting），测同义改写泛化（v227 口径），不是跨字符零样本；字符哈希对完全不同字的同义词（拟合→建模）无法泛化（v229 本质边界），故不采用那种不可行口径当主指标。这是有限形态泛化，不是开放域语义理解。",
+    "形状信号是程序化曲线的弱先验，真实场景数据分布不同可能退化，如实记录消融。",
+    "不声称因果/意识/新物理/AGI。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "有限动作集路由≠开放域 AGI 决策",
+      "handling": "明确限定为 8 类认知工具的意图分发，不声称通用智能/规划/意识"
+    },
+    {
+      "defect": "held 同义泛化靠字符哈希碰撞，非语义理解",
+      "handling": "设 held 同义主口径 + 组合泛化口径 + 去文本消融，如实呈现形态泛化边界"
+    },
+    {
+      "defect": "形状信号是程序化曲线弱先验，真实数据可能退化",
+      "handling": "设去形状消融对照，量化形状贡献；浏览器端保留形状置零降级路径"
+    },
+    {
+      "defect": "浏览器无法训练，权重离线训练",
+      "handling": "诚实标注为离线训练+前端前向推理，不包装为浏览器内学习"
+    },
+    {
+      "defect": "float 权重保留 4 位有舍入，JS 推理与 torch 存在微小数值差",
+      "handling": "导出 parity 测试样本，用 Node 逐样本比对 argmax 一致性验证数学等价"
+    },
+    {
+      "defect": "随机标签对照若意外偏高则路由信号可疑",
+      "handling": "纳入 baseline_random_labels 对照，接近随机 0.125 才证明路由由标签信号驱动"
+    }
+  ]
+}
