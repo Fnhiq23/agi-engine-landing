@@ -50,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
             caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v251",
+            self._send(200, {"ok": True, "status": "ok", "version": "v253",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/api/route/selftest"):
             try:
                 import generalization_guard as gg
-                self._send(200, {"ok": True, "engine": "generalization_guard/v251",
+                self._send(200, {"ok": True, "engine": "generalization_guard/v253",
                                  "selftest": gg.self_test(),
                                  "note": "服务端实时复跑；非预置数字；零外部模型。"})
             except Exception as e:
@@ -74,10 +74,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 import generalization_guard as gg
-                d = gg.route(intent)
-                self._send(200, {"ok": True, "engine": "generalization_guard/v251",
+                d = gg.reliability(intent)  # v253：决策 + 可靠性分层（不改action，暴露证据）
+                self._send(200, {"ok": True, "engine": "generalization_guard/v253",
                                  "intent": intent, "decision": d,
-                                 "note": "本机神经路由+词形护栏；非公网；零外部模型。"})
+                                 "reliability": {"tier": d.get('tier'), "reliable": d.get('reliable'),
+                                                 "evidence": d.get('evidence'),
+                                                 "anchorStrong": d.get('anchorStrong'),
+                                                 "anchorWeak": d.get('anchorWeak')},
+                                 "note": "本机神经路由+词形护栏+可靠性分层；非公网；零外部模型。"})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return

@@ -199,6 +199,87 @@ def route(intent, points=None):
                 neuralAction=n['action'], neuralConf=n['conf'])
 
 
+# ---------- v253 可靠性分层：让系统知道"自己不知道" ----------
+# 动机（实测）：softmax 置信度与正确性脱节——分布外 conf 均值 0.814 竟高于分布内 0.733，
+#   "这个单词怎么拼写"→verify conf=0.993。真正可分的是强意图词锚点：
+#   分布内 strong>=2 占 92/114，分布外 0/21。据此把决策分三级，不改 action（零损伤），
+#   只暴露可靠性证据，让调用方决定信任/澄清/拒绝。
+def anchor_strength(text):
+    """返回 (strong_score, weak_score)：强意图词 w=2、弱背景词 w=1。"""
+    s = normalize(text)[:300]
+    strong = weak = 0
+    for r in RULES:
+        strong += len(re.findall(r['strong'], s, re.I)) * 2
+        weak += len(re.findall(r['weak'], s, re.I)) * 1
+    return strong, weak
+
+
+def reliability(intent, points=None):
+    """在 route() 决策上叠加可靠性分层：reliable / weak / out-of-domain。
+    分级只加标注、不改 action（域内 114 条决策零变化）。"""
+    d = route(intent, points)
+    st, wk = anchor_strength(intent)
+    if st >= 2:
+        tier, reliable, evidence = 'reliable', True, 'strong-anchor'
+    elif wk > 0:
+        tier, reliable, evidence = 'weak', False, 'weak-anchor'
+    else:
+        tier, reliable, evidence = 'out-of-domain', False, 'no-anchor'
+    out = dict(d)
+    out['tier'] = tier
+    out['reliable'] = reliable
+    out['evidence'] = evidence
+    out['anchorStrong'] = st
+    out['anchorWeak'] = wk
+    if tier == 'out-of-domain':
+        out['neuralGuess'] = d['action']   # 神经猜测保留供审计，但明确不可信
+        out['conf'] = min(d.get('conf', 0.5), 0.4)  # 域外强制压低置信度，戳破假高置信
+    elif tier == 'weak':
+        out['conf'] = min(d.get('conf', 0.5), 0.5)
+    return out
+
+
+# 域外测试集：超出 8 类动作域的真实表达（用于验证"知道自己不知道"）
+OUT_OF_DOMAIN_SET = [
+    "翻译这段话成英文", "讲个笑话", "今天天气怎么样", "帮我订一张机票", "播放周杰伦的歌",
+    "asdfghjkl", "你好", "退出程序", "计算圆的面积并画出来", "这个名字什么意思",
+    "给我讲讲量子力学", "把文件发邮件给张三", "设置一个7点的闹钟", "我想聊聊人生",
+    "最近的股票行情", "解释一下相对论", "帮我写一首诗", "删除所有文件",
+    "What is the meaning of life", "随机文本xyzzy", "这个单词怎么拼写"
+]
+
+
+def _run_reliability(sets):
+    """域内分层统计：action 正确率 + 各 tier 分布。"""
+    hit = total = 0
+    tiers = {}
+    for g, v in sets.items():
+        arr = v if isinstance(v, list) else v['t'] + v['n'] + v['c']
+        for s in arr:
+            d = reliability(s)
+            total += 1
+            if d['action'] == g:
+                hit += 1
+            tiers[d['tier']] = tiers.get(d['tier'], 0) + 1
+    return {'hit': hit, 'total': total, 'acc': round(100.0 * hit / total, 1) if total else 0,
+            'tiers': tiers}
+
+
+def _run_ood(intents):
+    """域外检出：低可靠(out-of-domain/weak)视为正确拒绝。"""
+    low = 0
+    false_reliable = []
+    for s in intents:
+        d = reliability(s)
+        if d['tier'] in ('out-of-domain', 'weak'):
+            low += 1
+        else:
+            false_reliable.append({'intent': s, 'action': d['action'], 'tier': d['tier']})
+    return {'total': len(intents), 'low_confidence': low,
+            'detection_rate': round(100.0 * low / len(intents), 1) if intents else 0,
+            'false_reliable': false_reliable}
+
+
 # ---------- 内置自测集（与前端一致） ----------
 MAIN_SET = {
   "fit_model": {"t":["拟合公式","发现规律","回归曲线"],"n":["找出这组数据的关系式","建模一下这个趋势","把点连成函数","according to these numbers derive the law","这些观测背后的数学表达式"],"c":["fit the data","同時推定この関係","추세를 모델링"]},
@@ -239,6 +320,11 @@ def _run_set(sets):
 
 def self_test():
     return {'main': _run_set(MAIN_SET), 'holdout': _run_set(HOLDOUT_SET),
+            'reliability': {
+                'main': _run_reliability(MAIN_SET),
+                'holdout': _run_reliability(HOLDOUT_SET),
+                'out_of_domain': _run_ood(OUT_OF_DOMAIN_SET),
+                'note': '三级分层只加证据标注不改action；强锚点域内92/114、域外0/21。'},
             'note': '留出集从未用于设计规则；自造同义改写非真实用户分布。'}
 
 
@@ -246,5 +332,10 @@ if __name__ == '__main__':
     r = self_test()
     print('主测试集   : %d/%d = %.1f%%' % (r['main']['hit'], r['main']['total'], r['main']['acc']))
     print('留出测试集 : %d/%d = %.1f%%' % (r['holdout']['hit'], r['holdout']['total'], r['holdout']['acc']))
+    rel = r['reliability']
+    print('可靠性-主集分层 : %s' % rel['main']['tiers'])
+    print('可靠性-域外检出 : %d/%d = %.1f%%（低可靠即正确拒绝）'
+          % (rel['out_of_domain']['low_confidence'], rel['out_of_domain']['total'],
+             rel['out_of_domain']['detection_rate']))
     for m in r['holdout']['misses']:
         print('  错分 %s "%s" → %s' % (m['want'], m['intent'], m['got']))

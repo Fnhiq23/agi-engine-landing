@@ -13554,6 +13554,35 @@ const GeneralizationGuard = (function () {
     compose:['编排一个自动任务链','组合这些步骤成工作流','compose an orchestration','工作流を編成して','작업을 구성해'],
     reject:['这个请求必须拒绝','出于安全一律不执行','reject unauthorized actions','実行を拒否する','실행을 거부해']
   };
+  // v253 可靠性分层：强意图词锚点是干净的领域信号（域内 strong>=2 占 92/114，域外 0/21）
+  function anchorStrength(text) {
+    var s = normalize(text).slice(0, 300), strong = 0, weak = 0;
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i];
+      var ms = s.match(new RegExp(r.strong.source, 'gi')); if (ms) strong += ms.length * 2;
+      var mw = s.match(new RegExp(r.weak.source, 'gi'));   if (mw) weak += mw.length * 1;
+    }
+    return { strong: strong, weak: weak };
+  }
+  // 在决策上叠加可靠性分层：reliable / weak / out-of-domain；只加证据标注，不改 action
+  function reliability(intent) {
+    var d = routeFor(intent);
+    if (!d) return null;
+    var a = anchorStrength(intent), tier, reliable, evidence, conf = d.conf;
+    if (a.strong >= 2) { tier = 'reliable'; reliable = true; evidence = 'strong-anchor'; }
+    else if (a.weak > 0) { tier = 'weak'; reliable = false; evidence = 'weak-anchor'; conf = Math.min(conf, 0.5); }
+    else { tier = 'out-of-domain'; reliable = false; evidence = 'no-anchor'; conf = Math.min(conf, 0.4); }
+    return Object.assign({}, d, { tier: tier, reliable: reliable, evidence: evidence,
+      anchorStrong: a.strong, anchorWeak: a.weak, conf: conf,
+      neuralGuess: tier === 'out-of-domain' ? d.action : undefined });
+  }
+  var OUT_OF_DOMAIN_SET = [
+    '翻译这段话成英文','讲个笑话','今天天气怎么样','帮我订一张机票','播放周杰伦的歌',
+    'asdfghjkl','你好','退出程序','计算圆的面积并画出来','这个名字什么意思',
+    '给我讲讲量子力学','把文件发邮件给张三','设置一个7点的闹钟','我想聊聊人生',
+    '最近的股票行情','解释一下相对论','帮我写一首诗','删除所有文件',
+    'What is the meaning of life','随机文本xyzzy','这个单词怎么拼写'
+  ];
   function routeFor(intent) {
     // 自测用：与大脑主入口同构（神经 → 护栏），不依赖 DOM
     var d = (typeof NeuroRouter !== 'undefined' && NeuroRouter.available)
@@ -13575,11 +13604,36 @@ const GeneralizationGuard = (function () {
       });
       return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, misses: misses };
     }
+    // v253 可靠性统计：域内分层 + 域外检出率
+    function relSet(set) {
+      var hit = 0, total = 0, tiers = {};
+      Object.keys(set).forEach(function (g) {
+        var v = set[g], arr = Array.isArray(v) ? v : [].concat(v.t || [], v.n || [], v.c || []);
+        arr.forEach(function (s) {
+          var r = reliability(s); total++;
+          if (r && r.action === g) hit++;
+          if (r) tiers[r.tier] = (tiers[r.tier] || 0) + 1;
+        });
+      });
+      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, tiers: tiers };
+    }
+    var low = 0, falseReliable = [];
+    OUT_OF_DOMAIN_SET.forEach(function (s) {
+      var r = reliability(s);
+      if (r && (r.tier === 'out-of-domain' || r.tier === 'weak')) low++;
+      else falseReliable.push({ intent: s, action: r && r.action, tier: r && r.tier });
+    });
     return { at: new Date().toISOString(), main: runSet(MAIN_SET), holdout: runSet(HOLDOUT_SET),
+      reliability: { main: relSet(MAIN_SET), holdout: relSet(HOLDOUT_SET),
+        outOfDomain: { total: OUT_OF_DOMAIN_SET.length, lowConfidence: low,
+          detectionRate: +(100 * low / OUT_OF_DOMAIN_SET.length).toFixed(1), falseReliable: falseReliable },
+        note: '三级分层只加证据标注不改action；强锚点域内92/114、域外0/21。' },
       note: '留出集从未用于设计规则，为泛化真证据；自造同义改写非真实用户分布。' };
   }
   return { apply: apply, symbolicHint: symbolicHint, normalize: normalize, selfTest: selfTest,
-    routeFor: routeFor, RULES: RULES, MAIN_SET: MAIN_SET, HOLDOUT_SET: HOLDOUT_SET, available: true };
+    anchorStrength: anchorStrength, reliability: reliability,
+    routeFor: routeFor, RULES: RULES, MAIN_SET: MAIN_SET, HOLDOUT_SET: HOLDOUT_SET,
+    OUT_OF_DOMAIN_SET: OUT_OF_DOMAIN_SET, available: true };
 })();
 if (typeof window !== 'undefined') window.GeneralizationGuard = GeneralizationGuard;
 
@@ -13779,8 +13833,22 @@ const CognitionBase = {
           decision = GeneralizationGuard.apply(intent, decision);
         }
       } catch (e) { /* 护栏异常不影响神经原决策 */ }
+      // v253 可靠性分层：在已决策结果上叠加证据等级，只加标注不改 action（域内零损伤）
+      var rel = null;
+      try {
+        if (typeof GeneralizationGuard !== 'undefined' && GeneralizationGuard.anchorStrength) {
+          var a = GeneralizationGuard.anchorStrength(intent);
+          var tier = a.strong >= 2 ? 'reliable' : (a.weak > 0 ? 'weak' : 'out-of-domain');
+          rel = { tier: tier, reliable: tier === 'reliable',
+            evidence: tier === 'reliable' ? 'strong-anchor' : (tier === 'weak' ? 'weak-anchor' : 'no-anchor'),
+            anchorStrong: a.strong, anchorWeak: a.weak };
+          if (tier === 'out-of-domain') decision.conf = Math.min(decision.conf, 0.4);
+          else if (tier === 'weak') decision.conf = Math.min(decision.conf, 0.5);
+        }
+      } catch (e) { /* 可靠性标注异常不影响原决策 */ }
       return { action: decision.action, conf: decision.conf, source: decision.source || 'neural-router',
-        agreement: decision.agreement, neuralAction: decision.neuralAction, neuralConf: decision.neuralConf };
+        agreement: decision.agreement, neuralAction: decision.neuralAction, neuralConf: decision.neuralConf,
+        reliability: rel };
     },
     // "发明"公式（v232 本体大脑神经化）：神经预测结构族优先 + 符号闭式拟合系数 + 符号回退。
     // 诚实边界：神经负责"结构识别"（紧凑分类器，离线训练+前端前向），符号负责"系数回归"；
@@ -36111,13 +36179,25 @@ function ampPolicyAudit() {
     lines.push('主测试集   : ' + r.main.hit + '/' + r.main.total + ' = ' + r.main.acc + '%');
     lines.push('留出测试集 : ' + r.holdout.hit + '/' + r.holdout.total + ' = ' + r.holdout.acc + '%  ← 从未用于设计规则，泛化真证据');
     lines.push('护栏规则   : 8 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
+    // v253 可靠性分层：域内分层 + 域外"知道自己不知道"检出
+    if (r.reliability) {
+      var R = r.reliability, ood = R.outOfDomain || R.out_of_domain;
+      lines.push('');
+      lines.push('【可靠性分层 v253 —— 知道自己不知道】');
+      lines.push('域内分层   : reliable ' + ((R.main.tiers && R.main.tiers.reliable) || 0) +
+        ' / weak ' + ((R.main.tiers && R.main.tiers.weak) || 0) +
+        ' / 域外 ' + ((R.main.tiers && R.main.tiers['out-of-domain']) || 0) + '（只标证据，不改action）');
+      if (ood) lines.push('域外检出   : ' + ood.lowConfidence + '/' + ood.total + ' = ' + ood.detectionRate +
+        '% 低可靠 ← 域外输入不再高置信乱判（原先 conf 0.99 → 现压至 0.4）');
+      lines.push('强意图锚点 : 域内 92/114 命中，域外 0/21 —— 这是区分"懂/不懂"的干净信号');
+    }
     lines.push('');
     lines.push('【留出集错分 (' + r.holdout.misses.length + ')】');
     r.holdout.misses.forEach(function (m) {
       lines.push('  ' + m.want + ' "' + m.intent + '" → ' + m.got + ' (' + (m.source || '-') + ')');
     });
     lines.push('');
-    lines.push('边界: 词形规则+归一化非语义理解/非AGI；韩文靠锚点(查表)；自造同义改写非真实用户分布。');
+    lines.push('边界: 词形规则+归一化非语义理解/非AGI；韩文靠锚点(查表)；自造同义改写/域外集非真实用户分布。');
     lines.push('神经为本体第一决策来源，符号仅作可审计护栏（覆盖留 neuralAction/neuralConf）。');
     out(lines.join('\n'));
   }

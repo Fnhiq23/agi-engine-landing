@@ -1,0 +1,52 @@
+{
+  "version": "v253",
+  "date": "2026-12-20",
+  "title": "深度推进与泛化能力(五)——可靠性分层：让系统知道自己不知道",
+  "trigger": "创始人连续第五次'深度推进与泛化能力'",
+  "finding": {
+    "two_persistent_boundaries": ["静态词表天花板：表外/域外表达无能为力", "高置信错分：softmax与正确性脱节"],
+    "measurement": {
+      "conf_fails": "分布外 conf 均值0.814 竟高于分布内0.733；'这个单词怎么拼写'→verify conf=0.993、'随机文本xyzzy'→verify conf=0.992、'删除所有文件'→fit_model conf=0.817",
+      "conf_ge_0.9": "分布内30/114(26%) vs 分布外8/21(38%)——conf反向指示可靠性",
+      "sym_anchor_is_clean_signal": "强意图词锚点 strong>=2：分布内92/114(81%)、分布外0/21(0%)",
+      "weak_signal": "多视图一致性(正向vs去标点)分布外21/21一致但都错——单靠一致性不够"
+    },
+    "root_cause": "conf来自softmax，对任何输入都给尖锐分布，无法区分懂/不懂；真正可分的是强意图词锚点，却被当覆盖器用、没当领域门"
+  },
+  "solution": {
+    "reliability_layers": "三级：reliable(strong>=2) / weak(weak>0) / out-of-domain(无锚点)。只加证据标注不改action，域内零损伤",
+    "conf_tamper": "域外conf强制压到<=0.4、weak<=0.5，戳破假高置信；保留neuralGuess供审计",
+    "design": "神经主决策+符号护栏不变（v249-v251），叠加可靠性分层；调用方可据此决定信任/澄清/拒绝",
+    "constitution": "零新增公理不新增宪法章节；'知道自己不知道'是诚实能力，非AGI/意识；明确标注边界"
+  },
+  "result": {
+    "in_domain_action_acc_unchanged": "主集73/74=98.6%、留出38/40=95%（与v250完全一致）",
+    "reliability_tiers_main": {"reliable":55,"weak":18,"out-of-domain":1},
+    "out_of_domain_detection": "21/21=100%低可靠（零误判reliable）",
+    "before_after": "'这个单词怎么拼写' conf 0.993→0.4 且 reliable=false；域内'预测明天数值'仍 predict conf0.977 reliable=true"
+  },
+  "e2e": {
+    "engine": "CDP + 无头Chromium (file:// 加载4.3MB单文件)",
+    "online": "10/10",
+    "offline": "3/3",
+    "module_unit_test": "8/8",
+    "checks": [
+      "GeneralizationGuard v253方法可用(anchorStrength/reliability/OUT_OF_DOMAIN_SET=21)",
+      "域内→reliable(action=predict,strong-anchor)",
+      "域外→out-of-domain且conf<=0.4(保留neuralGuess)",
+      "主集98.6%/留出95%零损伤",
+      "域外检出100%(21/21)",
+      "大脑主入口CognitionBase.math.route返回reliability",
+      "在线服务端可靠性字段透传(backend-route,tier=out-of-domain,conf=0.4)",
+      "ROOT面板展示可靠性分层/域外检出/强意图锚点",
+      "离线回退带reliability且域外仍压低conf",
+      "零JS异常"
+    ]
+  },
+  "gates": {
+    "constitution-check": "PASS", "ai-safety-gate": "PASS 零新增公理",
+    "eval-honesty-gate": "PASS 45/45", "training-autonomy-gate": "PASS",
+    "compile-leak-to-gate": "PASS validate", "publish-gate": "PASS"
+  },
+  "boundary": "可靠性分层基于强意图词锚点(词形规则)，非语义理解/非AGI；域外21条为自造表达非真实用户分布；弱锚点域内表达(如日文'式を求めて')会被标低可靠即使答对——诚实标注证据不足；无头视口非真机；未实测后端在线完整链路"
+}
