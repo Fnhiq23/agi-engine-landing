@@ -83,6 +83,18 @@ def main():
     _r = gg.reload_model()
     ok &= check("热更新reload_model", _r.get("ok") is True and gg.MODEL_SOURCE == "model-file", gg.MODEL_SOURCE)
 
+    # ---- v257 无泄漏泛化审计：揭穿字形泄漏 ----
+    import generalization_audit as ga
+    au = ga.audit(gg.PARAPHRASE_SET, gg.MAIN_SET, gg.reliability, gg.normalize, scope="global")
+    ok &= check("审计分层完整", all(k in au["bins"] for k in ("leak", "mid", "clean")), list(au["bins"].keys()))
+    ok &= check("泄漏组准确率>干净组", au["bins"]["leak"]["acc"] > au["bins"]["clean"]["acc"],
+                f"leak={au['bins']['leak']['acc']} clean={au['bins']['clean']['acc']}")
+    ok &= check("整体52.5%", au["overall"]["acc"] == 52.5, au["overall"]["acc"])
+    ok &= check("干净组仅25%左右", au["bins"]["clean"]["acc"] <= 30, au["bins"]["clean"]["acc"])
+    au2 = ga.audit(gg.PARAPHRASE_SET, gg.MAIN_SET, gg.reliability, gg.normalize, scope="per_action")
+    ok &= check("per_action口径一致", au2["bins"]["leak"]["acc"] > au2["bins"]["clean"]["acc"],
+                f"leak={au2['bins']['leak']['acc']} clean={au2['bins']['clean']['acc']}")
+
     # ---- 可复用套件：新模型零改框架直接套 ----
     r = demo.guard.self_test(demo.MAIN, demo.HOLDOUT, demo.OOD)
     ok &= check("新模型主集=100%", r["main"]["acc"] == 100, f"{r['main']['acc']}%")

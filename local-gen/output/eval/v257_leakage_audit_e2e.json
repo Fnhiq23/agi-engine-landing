@@ -1,0 +1,83 @@
+{
+  "version": "v257",
+  "at": "2026-12-20T23:14:38",
+  "theme": "无泄漏泛化审计：揭穿52.5%里的字形泄漏",
+  "core_finding": {
+    "headline": "前八轮宣称的52.5%词表外泛化，按内容字符重叠率分层后，泄漏组74-81%、干净组仅25-27%",
+    "global_scope": {
+      "leak": {
+        "hit": 17,
+        "total": 23,
+        "acc": 73.9
+      },
+      "mid": {
+        "hit": 3,
+        "total": 13,
+        "acc": 23.1
+      },
+      "clean": {
+        "hit": 1,
+        "total": 4,
+        "acc": 25.0
+      }
+    },
+    "per_action_scope": {
+      "leak": {
+        "hit": 13,
+        "total": 16,
+        "acc": 81.2
+      },
+      "mid": {
+        "hit": 5,
+        "total": 13,
+        "acc": 38.5
+      },
+      "clean": {
+        "hit": 3,
+        "total": 11,
+        "acc": 27.3
+      }
+    },
+    "overall": 52.5,
+    "random_baseline": 12.5,
+    "clean_lift_over_random": 12.5,
+    "interpretation": "整体52.5%主要靠'点/线/数/出/图/流程'等通用汉字共现；语义近字形远的干净组真实泛化仅25-27%，相对随机12.5%提升有限"
+  },
+  "evidence": {
+    "leak_examples": [
+      "预估后面几个数值(内容字符重叠6/7)",
+      "把这些动作排成一个流程(6/6)",
+      "帮我翻出那张图(4/5)"
+    ],
+    "clean_failures": [
+      "从答案追溯最初的条件(重叠0/8)",
+      "把上次那个文档拿来(1/6)",
+      "这样的操作不被允许(0/5)"
+    ],
+    "mechanism": "字符原型救援靠字形共现而非语义；通用汉字在每类都出现，区分度低"
+  },
+  "experiments": {
+    "LSA_fusion": "尝试本机中文LSA(memory-rag 6万词表/256维)融合救援：干净组top1仅3/9，且引入域外误救援1-3条，零域外约束下无可行点，已放弃",
+    "why_not_tune": "在自造40条上把52.5%调到55%是自欺欺人；本轮选择披露真相而非刷数字"
+  },
+  "delivered": {
+    "module": "generalization_audit.py（可复用审计协议：任意动作集+测试集按内容字符重叠率分层）",
+    "endpoints": [
+      "/api/generalization/audit?scope=global|per_action&details=1"
+    ],
+    "frontend": "GeneralizationGuard.audit() + deployedAudit() + ROOT面板分层展示",
+    "note": "审计只披露不提升能力；重叠率是字形泄漏近似度量，停用字集为启发式"
+  },
+  "verified": {
+    "backend_selftest": "34项全过",
+    "frontend_e2e": "9/9在线 + 2/2离线审计回退",
+    "six_gates": "全绿(eval-honesty 45/45)"
+  },
+  "boundary": [
+    "本轮是诚实的泛化审计，不是能力提升：干净组25-27%是当前真实水平，未改善",
+    "40条词表外集与9条干净组均为自造小样本，非开放域泛化保证",
+    "重叠率只是字形泄漏的近似度量，停用字集是启发式；LSA证伪基于本机特定语料",
+    "模型文件化(v256)是部署形态升级，不改变字符共享的能力上限",
+    "零外部模型/零网络/零积分；服务需手动启动；权重未重训；零新增公理"
+  ]
+}
