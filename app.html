@@ -36064,13 +36064,18 @@ function ampPolicyAudit() {
       { id: 'demo-trade', name: '示例·交易Agent', tasks: ['trade'], tier: 'readonly', intent: '验证账本', task: 'trade' },
     ];
     var lines = [];
+    lines.push('◈ 四类任务分发（本地安全链路 + 服务端泛化护栏真实决策）');
     for (var i = 0; i < demos.length; i++) {
       var d = demos[i];
       registry.register({ id: d.id, name: d.name, tasks: d.tasks, tier: d.tier });
       registry.authorize(d.id); // 演示中代人授权；真实系统须人逐次显式确认
-      var r = bus.dispatch(d.id, d.task, d.intent, null);
-      lines.push('[' + d.task + '] ' + d.intent + ' → ' +
-        (r.ok ? (r.envelope.decision.action + ' (conf ' + r.envelope.decision.conf.toFixed(2) + ', ' + r.envelope.decision.source + ')') : ('拒绝: ' + r.error)));
+      var r = bus.dispatch(d.id, d.task, d.intent, null); // 本地安全审计链路（不变）
+      var dep = null;
+      try { if (typeof window.deployedRoute === 'function') dep = await window.deployedRoute(d.intent, null); } catch (e) {}
+      var depStr = dep ? (dep.decision.action + ' (' + dep.source + ')') : '未接通';
+      lines.push('[' + d.task + '] ' + d.intent + ' → 本地:' +
+        (r.ok ? (r.envelope.decision.action + ' ' + r.envelope.decision.source) : ('拒绝:' + r.error)) +
+        ' | 服务端:' + depStr);
     }
     lines.push('');
     lines.push('安全审计: ' + JSON.stringify(registry.audit()));
@@ -36086,17 +36091,26 @@ function ampPolicyAudit() {
       note: 'default-deny；吊销前向失效；沙箱无 allow-same-origin+scripts 组合；无公网端点字段。'
     }, null, 2));
   }
-  // v250 泛化自测：实时跑内置双测试集，让泛化能力可见、可复核（非暗箱数字）
-  function rootGenTest() {
+  // v250→v251 泛化自测：优先调服务端真实部署的 selfTest（/api/route/selftest），
+  // 离线才回退前端模块本地自测；展示来源徽标，区分"服务端实跑"与"本地回退"。
+  async function rootGenTest() {
     ensureMounted();
-    var G = (typeof GeneralizationGuard !== 'undefined') ? GeneralizationGuard : null;
-    if (!G || !G.selfTest) { out('◈ 泛化护栏模块未加载'); return; }
-    var r = G.selfTest();
+    out('◈ 泛化自测：正在请求本机服务端实时复跑…');
+    var dep = null;
+    try { if (typeof window.deployedSelftest === 'function') dep = await window.deployedSelftest(); } catch (e) {}
+    var deployed = !!(dep && dep.ok && dep.selftest);
+    var r = deployed ? dep.selftest : null;
+    if (!r) {
+      var G = (typeof GeneralizationGuard !== 'undefined') ? GeneralizationGuard : null;
+      if (!G || !G.selfTest) { out('◈ 泛化护栏模块未加载'); return; }
+      r = G.selfTest();
+    }
     var lines = [];
-    lines.push('◈ 泛化自测（本机实时复跑，非预置数字）');
+    lines.push('◈ 泛化自测（' + (deployed ? '服务端实跑 ' + (dep.engine || 'generalization_guard') : '本地回退') + '，非预置数字）');
+    lines.push('执行位置   : ' + (deployed ? '本机 brain_web.py:8710 /api/route/selftest' : '浏览器内联 GeneralizationGuard（后台未接通）'));
     lines.push('主测试集   : ' + r.main.hit + '/' + r.main.total + ' = ' + r.main.acc + '%');
     lines.push('留出测试集 : ' + r.holdout.hit + '/' + r.holdout.total + ' = ' + r.holdout.acc + '%  ← 从未用于设计规则，泛化真证据');
-    lines.push('护栏规则   : ' + G.RULES.length + ' 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
+    lines.push('护栏规则   : 8 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
     lines.push('');
     lines.push('【留出集错分 (' + r.holdout.misses.length + ')】');
     r.holdout.misses.forEach(function (m) {
@@ -37423,6 +37437,20 @@ function ampPolicyAudit() {
                  evidence: d.evidence || null, honesty: d.honesty || null, source: "backend" };
       });
     }
+    // v251 泛化护栏真实部署：调用本机服务端 /api/route（神经路由+词形护栏），非前端演示
+    function route(intent) {
+      return call("/api/route", { intent: intent }, function (d) {
+        if (!d || d.error || !d.decision) return { ok: false, error: d && d.error || "bad-response", source: "backend-route" };
+        return { ok: true, decision: d.decision, engine: d.engine || "generalization_guard",
+                 source: "backend-route" };
+      });
+    }
+    function routeSelftest() {
+      return call("/api/route/selftest", {}, function (d) {
+        if (!d || d.error || !d.selftest) return { ok: false, error: d && d.error || "bad-response" };
+        return { ok: true, selftest: d.selftest, engine: d.engine || "generalization_guard" };
+      });
+    }
     function understand(text, topK) {
       return call("/api/understand", { q: text, k: topK || 3 }, function (d) {
         if (!d || d.error) return { ok: false, error: d && d.error || "bad-response", source: "backend" };
@@ -37441,6 +37469,7 @@ function ampPolicyAudit() {
       safeEndpoint: safeEndpoint,
       state: function () { return Object.assign({}, state); },
       probe: probe, call: call, ask: ask, understand: understand, mapQuery: mapQuery,
+      route: route, routeSelftest: routeSelftest,
       bases: function () { return bases.slice(); },
       audit: function () {
         return { status: state.status, base: state.base, capabilities: state.capabilities.slice(),
@@ -37499,6 +37528,39 @@ function ampPolicyAudit() {
       backendProbeDone = true;
       return r;
     }).catch(function () { backendStatus = 'offline'; backendProbeDone = true; return null; });
+  }
+
+  /* v251 真实部署接入：意图 → 服务端泛化护栏决策（在线优先，离线回退本地护栏，零退化）。
+     同步路径 CognitionBase.math.route 保持本地护栏不变；本函数供需要后端权威结果的
+     真实调用方（ROOT 分发 / 智驾 / 命令面板）异步使用。 */
+  function deployedRoute(intent, points) {
+    var local = null;
+    try {
+      local = (typeof CognitionBase !== 'undefined' && CognitionBase.math.route)
+        ? CognitionBase.math.route(intent, points) : null;
+    } catch (e) {}
+    var fallback = function (reason) {
+      return Promise.resolve({ ok: true, decision: local || { action: 'fit_model', source: 'fallback' },
+        source: 'local-guard', deployed: false, reason: reason });
+    };
+    var b = ensureBackend();
+    if (!b) return fallback('no-bridge');
+    return b.route(String(intent || '')).then(function (r) {
+      if (r && r.ok && r.decision) {
+        return { ok: true, decision: r.decision, source: 'backend-route', deployed: true,
+                 engine: r.engine, localDecision: local };
+      }
+      return fallback(r && r.error || 'backend-error');
+    }).catch(function (e) { return fallback('error:' + String(e && e.message || e)); });
+  }
+  // 真实部署自测：优先服务端实时复跑，离线回退模块本地 selfTest
+  function deployedSelftest() {
+    var b = ensureBackend();
+    if (!b) return Promise.resolve({ ok: false, source: 'local', local: true });
+    return b.routeSelftest().then(function (r) {
+      if (r && r.ok && r.selftest) return { ok: true, selftest: r.selftest, source: 'backend-route', engine: r.engine };
+      return { ok: false, source: 'local', local: true, reason: r && r.error || 'backend-error' };
+    }).catch(function (e) { return { ok: false, source: 'local', local: true, reason: String(e && e.message || e) }; });
   }
 
   var ap = null;
@@ -37749,6 +37811,8 @@ function ampPolicyAudit() {
   window.openCmdPalette = openCmdPalette;
   window.closeCmdPalette = closeCmdPalette;
   window.probeBackend = probeBackend;
+  window.deployedRoute = deployedRoute;
+  window.deployedSelftest = deployedSelftest;
   window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
 })();
 
