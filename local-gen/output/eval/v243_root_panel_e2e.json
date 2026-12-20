@@ -1,0 +1,74 @@
+{
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "name": "标题◈ROOT单行不竖排",
+      "pass": true,
+      "detail": "w=66.0 h=19 ws=nowrap"
+    },
+    {
+      "name": "描述单行省略",
+      "pass": true,
+      "detail": "w=295.0 h=16"
+    },
+    {
+      "name": "按钮[演示四类任务]横排单行且等宽",
+      "pass": true,
+      "detail": "w=117.7 h=44"
+    },
+    {
+      "name": "按钮[安全自审]横排单行且等宽",
+      "pass": true,
+      "detail": "w=117.7 h=44"
+    },
+    {
+      "name": "按钮[✕收起]横排单行且等宽",
+      "pass": true,
+      "detail": "w=117.7 h=44"
+    },
+    {
+      "name": "三按钮同一行(y一致,等宽)",
+      "pass": true,
+      "detail": "y=47/47/47 w=117.7/117.7/117.7"
+    },
+    {
+      "name": "主体上下堆叠(左在上右在下,同宽全屏)",
+      "pass": true,
+      "detail": "left y=104 w=393 / right y=219.4 w=393"
+    },
+    {
+      "name": "右侧不再被挤压(≥380px)",
+      "pass": true,
+      "detail": "right w=393"
+    },
+    {
+      "name": "无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "演示四类任务按钮功能正常",
+      "pass": true,
+      "detail": "• 示例·工作Agent [granted] work/learn • 示例·交流Agent [granted] cha"
+    },
+    {
+      "name": "桌面仍保持左右双栏(零变化)",
+      "pass": true,
+      "detail": "left w=260 / right x=260 w=1020"
+    },
+    {
+      "name": "桌面无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    }
+  ],
+  "fix": "v243:ROOT面板移动端响应式——顶栏flex-wrap+nowrap(标题66x19/按钮117.7x44横排),主体桌面双栏→窄屏上下堆叠(右栏393px全宽),桌面零变化。仅max-width:640px生效,纯CSS!important覆盖内联样式零JS。",
+  "honesty": [
+    "无头单视口(393px)测量非真机",
+    "底部JSON为结果展示区非缺陷",
+    "截图外层为手机浏览器顶栏(返回/分享/⋯)与本面板无关,本CSS仅作用于#borderless-root-panel",
+    "桌面1280px双栏零变化已验证",
+    "纯CSS零JS零新增公理不新增宪法章节不碰生产逻辑"
+  ]
+}
