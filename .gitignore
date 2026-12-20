@@ -10,6 +10,9 @@ node_modules/
 .DS_Store
 *.log
 
+# 权重/索引回滚备份（本机回滚点，不入库）
+*.bak_v*
+
 # 构建与开发中间文件，不纳入交付
 internal/
 
