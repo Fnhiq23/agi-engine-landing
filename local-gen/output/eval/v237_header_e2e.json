@@ -1,0 +1,53 @@
+{
+  "module": "v237_header_e2e",
+  "passed": 6,
+  "total": 6,
+  "results": [
+    {
+      "name": "移动端隐藏平铺工具+显示⋯",
+      "pass": true,
+      "detail": "{\"tools\":\"none\",\"more\":\"flex\"}"
+    },
+    {
+      "name": "顶栏无横向溢出",
+      "pass": true,
+      "detail": "{\"right\":373,\"vw\":393,\"overflow\":false}"
+    },
+    {
+      "name": "抽屉可展开",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "name": "抽屉可关闭",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "name": "抽屉项打开邮箱面板",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "name": "桌面端恢复平铺工具+隐藏⋯",
+      "pass": true,
+      "detail": "{\"tools\":\"flex\",\"more\":\"none\"}"
+    }
+  ],
+  "version": "v237",
+  "honesty": [
+    "无头浏览器393px移动端视口验证，非真机；真机字体渲染/安全区可能有差异。",
+    "工具抽屉收纳是响应式布局适配，不新增功能能力；抽屉项复用现有全局函数。",
+    "仅验证顶栏布局与抽屉交互，未覆盖全站在所有断点下的适配。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "修复前顶栏9元素在窄屏被flex压缩，中文逐字竖排且溢出屏幕被裁切",
+      "handling": "v237给header元素加white-space:nowrap+flex-shrink:0根治竖排；5功能按钮+语言收进⋯抽屉(≤768px)，桌面保持平铺。截图+E2E 6/6验证。"
+    },
+    {
+      "defect": "抽屉展开时遮挡下方横幅一部分",
+      "handling": "弹出层正常覆盖行为，点击外部或再次点⋯即关闭，不遮挡持久内容；如实标注。"
+    }
+  ]
+}
