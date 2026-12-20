@@ -30,12 +30,12 @@ SCHEMA = "easy_core/1"
 
 # 预设示例：覆盖常见意图，用户点一下即可，实现"不知道说什么也能用"
 EXAMPLES = [
-    {"text": "一只赛博朋克风格的猫，做成视频", "tag": "🎮 赛博猫"},
-    {"text": "水墨风格的山水，做成视频", "tag": "🏔 水墨山水"},
-    {"text": "星空下的城市，做成视频", "tag": "🌌 星空城市"},
-    {"text": "生成一张皮卡丘的图片", "tag": "⚡ 皮卡丘"},
-    {"text": "一只在太空漫游的狗", "tag": "🐕 太空狗"},
-    {"text": "生成一张抽象艺术风格的图片", "tag": "🎨 抽象艺术"},
+    {"text": "一只赛博朋克风格的猫，做成视频", "tag": "赛博猫"},
+    {"text": "水墨风格的山水，做成视频", "tag": "水墨山水"},
+    {"text": "星空下的城市，做成视频", "tag": "星空城市"},
+    {"text": "生成一张皮卡丘的图片", "tag": "皮卡丘"},
+    {"text": "一只在太空漫游的狗", "tag": "太空狗"},
+    {"text": "生成一张抽象艺术风格的图片", "tag": "抽象艺术"},
 ]
 
 # 意图中文名（把内部 intent 翻成人话）
@@ -87,7 +87,7 @@ def friendly_summary(cog, tier, stages, has_video=True):
     head = "，".join(parts)
     # 是否有降级（适配器回退）——如实但不吓人
     degraded = [s for s in stages if isinstance(s, dict) and s.get("fallback_reason")]
-    tail = "画好了，还做成了视频 ✅" if has_video else "画好了 ✅"
+    tail = "画好了，还做成了视频" if has_video else "画好了"
     if degraded:
         tail += "（本机自动完成，无需你做任何设置）"
     return head + "，" + tail
