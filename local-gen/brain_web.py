@@ -49,8 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v255",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v256",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -59,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 import genguard_kit_demo as kd
                 r = kd.guard.self_test(kd.MAIN, kd.HOLDOUT, kd.OOD)
-                self._send(200, {"ok": True, "engine": "genguard_kit/v255",
+                self._send(200, {"ok": True, "engine": "genguard_kit/v256",
                                  "model": "sentiment-3class (demo new model)",
                                  "selftest": r,
                                  "note": "新模型零改框架套用；服务端实时跑；非公网；零外部模型。"})
@@ -70,9 +70,41 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/api/prototype"):
             try:
                 import generalization_guard as gg
-                self._send(200, {"ok": True, "engine": "char-prototype/v255",
+                self._send(200, {"ok": True, "engine": "char-prototype/v256",
                                  "paraphrase": gg.self_test()["paraphrase"],
                                  "note": "严格词表外(全零锚点)；服务端实时跑；自造集非开放域保证。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        # v256 模型可观测端点：返回当前加载模型的版本/指纹/样本数/来源（非内存现算的证据）
+        if self.path.startswith("/api/model/info"):
+            try:
+                import generalization_guard as gg
+                import prototype_model as pm
+                self._send(200, {"ok": True, "engine": "prototype-model/v256",
+                                 "loaded_source": gg.MODEL_SOURCE,
+                                 "model": gg.MODEL_INFO,
+                                 "file_exists": pm.exists(),
+                                 "note": "服务端从持久化模型文件加载; 指纹校验; 非运行时现算。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        # v256 模型训练/热更新端点：GET data=JSON文件路径 可选注入真实标注数据重训并热更新
+        # 无 data 参数则用内置主集重训。零外部模型/零网络/零积分。
+        if self.path.startswith("/api/model/train"):
+            try:
+                from urllib.parse import urlparse, parse_qs
+                import generalization_guard as gg
+                import train_prototype as tp
+                q = parse_qs(urlparse(self.path).query)
+                data_path = (q.get("data") or [None])[0]
+                source = (q.get("source") or [None])[0]
+                mf, _ = tp.train(data_path=data_path, source=source)
+                reloaded = gg.reload_model()
+                self._send(200, {"ok": True, "engine": "prototype-model/v256",
+                                 "trained": mf, "reloaded": reloaded,
+                                 "loaded_source": gg.MODEL_SOURCE,
+                                 "note": "落盘+回读校验+热更新; 旧模型备份.bak可回滚; 非公网。"})
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
@@ -80,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/api/route/selftest"):
             try:
                 import generalization_guard as gg
-                self._send(200, {"ok": True, "engine": "generalization_guard/v255",
+                self._send(200, {"ok": True, "engine": "generalization_guard/v256",
                                  "selftest": gg.self_test(),
                                  "note": "服务端实时复跑；非预置数字；零外部模型。"})
             except Exception as e:
@@ -96,9 +128,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 import generalization_guard as gg
-                d = gg.reliability(intent)  # v255：决策 + 可靠性分层 + 词表外原型救援
-                self._send(200, {"ok": True, "engine": "generalization_guard/v255",
+                d = gg.reliability(intent)  # v256：决策 + 可靠性分层 + 词表外原型救援（从模型文件加载）
+                self._send(200, {"ok": True, "engine": "generalization_guard/v256",
                                  "intent": intent, "decision": d,
+                                 "model": {"source": gg.MODEL_SOURCE,
+                                           "version": (gg.MODEL_INFO or {}).get("version"),
+                                           "fingerprint": (gg.MODEL_INFO or {}).get("fingerprint")},
                                  "reliability": {"tier": d.get('tier'), "reliable": d.get('reliable'),
                                                  "evidence": d.get('evidence'),
                                                  "anchorStrong": d.get('anchorStrong'),

@@ -1,0 +1,72 @@
+{
+  "version": "v256",
+  "at": "2026-12-20T21:13:59",
+  "theme": "模型文件化部署：演示态→生产态（从代码现算到版本化模型文件）",
+  "deployment": {
+    "model_source": "model-file",
+    "manifest": {
+      "ok": true,
+      "version": "v256",
+      "schema": "char_prototype/1",
+      "created_at": "2026-12-20T21:12:39",
+      "source": "builtin:MAIN_SET",
+      "train_samples": 74,
+      "actions": [
+        "fit_model",
+        "predict",
+        "inverse",
+        "verify",
+        "retrieve",
+        "describe",
+        "compose",
+        "reject"
+      ],
+      "sim_threshold": 0.14,
+      "gap_threshold": 0.03,
+      "fingerprint": "fdc979f87a6744f11821c4477297ee2d59d2fae74ca42dae5816f7d8cad22315",
+      "path": "output/model/char_prototype.json"
+    },
+    "model_file": "output/model/char_prototype.json",
+    "model_file_exists": true,
+    "rollback_file": "output/model/char_prototype.json.bak"
+  },
+  "capabilities": {
+    "persist_manifest": [
+      "version",
+      "schema",
+      "fingerprint(sha256)",
+      "created_at",
+      "source",
+      "train_samples",
+      "actions",
+      "sim/gap阈值"
+    ],
+    "endpoints": [
+      "/api/model/info",
+      "/api/model/train?data=&source=",
+      "/api/route(model字段)",
+      "/api/route/selftest"
+    ],
+    "train_inject": "支持 --data 注入真实标注JSON {action:[表达]} 重训；落盘回读校验；热更新不停服；.bak可回滚",
+    "bad_model_reject": "篡改原型→指纹校验失败→拒绝加载"
+  },
+  "verified": {
+    "model_file_load": "通过（新进程loaded_source=model-file，非runtime-fallback）",
+    "behavior_parity": {
+      "main": 100.0,
+      "holdout": 95.0,
+      "paraphrase": 52.5,
+      "ood_detection": 100.0
+    },
+    "hot_update": "注入8条真实表达→指纹56494425…→新表达'这事绝对行不通'救援sim0.537；恢复后指纹fdc979f8…",
+    "backend_selftest": "29/29",
+    "frontend_e2e": "9/9 在线 + 3/3 离线",
+    "six_gates": "全绿（eval-honesty 45/45）"
+  },
+  "boundary": [
+    "模型文件化是部署形态升级，不改变能力上限：字符n-gram原型仍是字符共享，非语义理解/非AGI",
+    "注入的训练数据仍为自造测试，非真实用户分布；/api/model/train 仅本机回环，非公网服务",
+    "指纹校验保证文件完整性，不保证训练数据质量；坏数据训练出坏模型仍会通过指纹（诚实标注source）",
+    "服务需手动启动非常驻；权重未重训；零新增公理不新增宪法章节；零外部模型/零网络/零积分"
+  ]
+}

@@ -31,3 +31,7 @@ output/sentence-brain/sentence_index.json
 
 # 统一语义地图数据含图片data URI与馆藏派生投影（约23MB，内部资产；脚本已入库，可运行 unified_map.py 本机重建）
 output/unified-map/unified_map_data.json
+
+# 字符原型模型回滚备份（运行时重训生成的可回滚点，不入库；正式模型 char_prototype.json 入库）
+output/model/*.bak
+output/model/*.bak.json

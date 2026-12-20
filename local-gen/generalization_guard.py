@@ -15,6 +15,7 @@ GenGuard 可复用套件（genguard_kit.py）：新模型只注入 actions/rules
 import os
 import json
 import genguard_kit as kit
+import prototype_model as pm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS = os.path.join(HERE, "neuro_brain_router_weights.json")
@@ -149,8 +150,54 @@ PARAPHRASE_SET = {
                "这样的操作不被允许", "这个我不能照做"],
 }
 
-# 用标注主集构建字符原型（模块加载时一次性训练，零外部模型）
-KIT.fit_prototypes(MAIN_SET)
+# ---------- v256 部署形态：从持久化模型文件加载原型（而非运行时现算） ----------
+# 演示态(v255)：KIT.fit_prototypes(MAIN_SET) 每次启动从代码词表现算，改词表要改代码重启。
+# 部署态(v256)：优先从 output/model/char_prototype.json 加载并校验指纹；仅当文件
+#   缺失/损坏时才回退到内置主集现算（标注 model_source=runtime-fallback，诚实标注）。
+MODEL_SOURCE = "runtime-fallback"
+MODEL_INFO = None
+
+
+def _install_prototypes(protos):
+    """把已训练原型字典注入 KIT.prototype（不重新训练）。"""
+    if KIT.prototype is None:
+        return False
+    KIT.prototype.protos = protos
+    return True
+
+
+def reload_model():
+    """从磁盘模型文件热加载原型；成功返回 manifest，失败返回带 error 的 dict。
+    训练端点写完模型文件后调用本函数实现不停服热更新。"""
+    global MODEL_SOURCE, MODEL_INFO
+    try:
+        payload = pm.load()
+        ok = _install_prototypes(payload["protos"])
+        if not ok:
+            raise RuntimeError("KIT.prototype 未启用")
+        # 阈值也以模型文件为准（可随模型版本演进）
+        KIT.prototype.sim_threshold = payload["sim_threshold"]
+        KIT.prototype.gap_threshold = payload["gap_threshold"]
+        MODEL_SOURCE = "model-file"
+        MODEL_INFO = pm.manifest()
+        return MODEL_INFO
+    except Exception as e:
+        return {"ok": False, "error": str(e), "model_source": MODEL_SOURCE}
+
+
+# 模块加载时：优先加载模型文件；无文件则回退内置主集现算（向后兼容首次部署前）
+try:
+    _boot = pm.load()
+    _install_prototypes(_boot["protos"])
+    KIT.prototype.sim_threshold = _boot["sim_threshold"]
+    KIT.prototype.gap_threshold = _boot["gap_threshold"]
+    MODEL_SOURCE = "model-file"
+    MODEL_INFO = pm.manifest()
+except Exception:
+    KIT.fit_prototypes(MAIN_SET)  # 回退：首次部署前模型文件尚未生成
+    MODEL_SOURCE = "runtime-fallback"
+    MODEL_INFO = {"ok": False, "model_source": "runtime-fallback",
+                  "note": "模型文件缺失，临时回退内置主集现算；运行 train_prototype.py 生成"}
 
 
 def self_test():

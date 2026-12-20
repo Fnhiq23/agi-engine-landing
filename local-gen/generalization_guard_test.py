@@ -59,6 +59,30 @@ def main():
     ok &= check("救援不碰弱锚点", gg.reliability("算一下明天的数值").get("prototypeRescue") is not True, "弱锚点走weak-confirmed")
     ok &= check("主集准确率100%(零损伤)", st["main"]["acc"] == 100, f"{st['main']['acc']}%")
 
+    # ---- v256 部署形态：模型文件加载 / 指纹校验 / 热更新 / 回滚 ----
+    import prototype_model as pm
+    import json as _json, tempfile as _tf
+    ok &= check("模型文件已落盘", pm.exists(), pm.MODEL_PATH)
+    mi = pm.manifest()
+    ok &= check("manifest版本v256", mi["version"] == "v256", mi["version"])
+    ok &= check("manifest含指纹/样本/来源", all(k in mi for k in ("fingerprint","train_samples","source")), mi["source"])
+    ok &= check("适配器从模型文件加载", gg.MODEL_SOURCE == "model-file", gg.MODEL_SOURCE)
+    # 指纹校验：篡改后拒绝加载
+    _d = _json.load(open(pm.MODEL_PATH, encoding="utf-8"))
+    _d["protos"]["reject"]["断"] = 999
+    _bad = os.path.join(_tf.gettempdir(), "bad_proto.json")
+    _json.dump(_d, open(_bad, "w", encoding="utf-8"), ensure_ascii=False)
+    _rejected = False
+    try:
+        pm.load(_bad)
+    except ValueError:
+        _rejected = True
+    ok &= check("坏模型指纹校验拒绝", _rejected, "篡改原型→ValueError")
+    os.remove(_bad)
+    # 热更新：reload_model 返回 ok 且 source=model-file
+    _r = gg.reload_model()
+    ok &= check("热更新reload_model", _r.get("ok") is True and gg.MODEL_SOURCE == "model-file", gg.MODEL_SOURCE)
+
     # ---- 可复用套件：新模型零改框架直接套 ----
     r = demo.guard.self_test(demo.MAIN, demo.HOLDOUT, demo.OOD)
     ok &= check("新模型主集=100%", r["main"]["acc"] == 100, f"{r['main']['acc']}%")
