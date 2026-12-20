@@ -775,23 +775,32 @@ body {
 /* 抽屉面板：窄屏弹出网格，收纳原顶栏功能按钮 */
 .hdr-drawer {
   display: none; position: absolute; top: calc(100% + 6px); right: 12px;
-  z-index: 200; width: 210px;
+  z-index: 200; width: 224px;
   background: var(--surface, #0f141b);
   border: 1px solid var(--border, #222e3b);
-  border-radius: 12px; padding: 10px;
+  border-radius: 12px; padding: 12px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
 }
-.hdr-drawer.open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hdr-drawer.open { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .hdr-drawer button {
-  white-space: nowrap; padding: 9px 6px !important;
-  border-radius: 8px; cursor: pointer; font-size: 12px !important;
+  white-space: nowrap; padding: 12px 6px !important;
+  border-radius: 9px; cursor: pointer; font-size: 12.5px !important;
   text-align: center;
 }
+/* v238 抽屉展开时首访横幅平滑让位，避免浮层压住提示文字（关闭即恢复） */
+.gov-inline-notice { transition: opacity .18s ease, transform .18s ease; }
+body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px); pointer-events: none; }
 @media (max-width: 768px) {
   .hdr-tools { display: none; }
   .hdr-more { display: inline-flex; }
   .token-pill { font-size: 10px; padding: 4px 7px; }
   .level-badge { font-size: 10px; padding: 3px 7px; }
+}
+/* v238 临界区(769–900px)：按钮自动并排但收紧间距，避免刚过断点显拥挤 */
+@media (min-width: 769px) and (max-width: 900px) {
+  .hdr-tools { gap: 5px; }
+  .hdr-tools > button { padding: 4px 7px !important; font-size: 11px !important; }
+  .header-right { gap: 6px; }
 }
 @media (max-width: 380px) {
   .token-pill { font-size: 9px; padding: 3px 6px; }
@@ -28450,27 +28459,33 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.lang-btn') && !e.target.closest('.lang-menu')) {
     document.querySelectorAll('.lang-menu').forEach(m => m.classList.remove('open'));
   }
-  // v237 移动端工具抽屉：点外部关闭
+  // v237/v238 移动端工具抽屉：点外部关闭（统一入口同步横幅让位状态）
   if (!e.target.closest('#hdrMore') && !e.target.closest('#hdrDrawer')) {
-    var d = document.getElementById('hdrDrawer');
-    if (d) d.classList.remove('open');
+    setHdrDrawer(false);
   }
 });
 
-/* v237 移动端顶栏工具抽屉：收纳 ROOT/邮箱/治理/智驾/授权/语言，避免窄屏按钮竖排 */
+/* v237/v238 移动端顶栏工具抽屉：收纳 ROOT/邮箱/治理/智驾/授权/语言，避免窄屏按钮竖排
+ * v238：统一开关 setHdrDrawer —— 抽屉展开时给 body 加 hdr-drawer-open 类，
+ *       让首访横幅平滑淡出让位（关抽屉恢复），彻底消除浮层压字；单一入口避免多处遗漏。 */
+function setHdrDrawer(open) {
+  var d = document.getElementById('hdrDrawer');
+  if (d) d.classList.toggle('open', !!open);
+  if (document.body) document.body.classList.toggle('hdr-drawer-open', !!open);
+}
 function toggleHdrDrawer() {
   var d = document.getElementById('hdrDrawer');
-  if (d) d.classList.toggle('open');
+  setHdrDrawer(!(d && d.classList.contains('open')));
 }
 function drawerGo(which) {
-  var d = document.getElementById('hdrDrawer');
-  if (d) d.classList.remove('open');
+  setHdrDrawer(false);
   var act = {
     root: 'toggleRootBrowser', mail: 'toggleMailPanel', gov: 'toggleGovPanel',
     auto: 'toggleAutoPilotPanel', auth: 'toggleAuthPanel', lang: 'toggleLangMenu'
   }[which];
   if (act && typeof window[act] === 'function') window[act]();
 }
+window.setHdrDrawer = setHdrDrawer;
 window.toggleHdrDrawer = toggleHdrDrawer;
 window.drawerGo = drawerGo;
 
