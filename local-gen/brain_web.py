@@ -49,10 +49,37 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v235",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v251",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
+            return
+        # v251 泛化护栏真实部署端点：神经主决策 + 词形护栏（非演示，服务端实跑）
+        if self.path.startswith("/api/route/selftest"):
+            try:
+                import generalization_guard as gg
+                self._send(200, {"ok": True, "engine": "generalization_guard/v251",
+                                 "selftest": gg.self_test(),
+                                 "note": "服务端实时复跑；非预置数字；零外部模型。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
+            return
+        if self.path.startswith("/api/route"):
+            # intent 必填；points 可选（当前服务端纯文本意图路由，形状特征置零）
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            intent = (q.get("intent") or [""])[0]
+            if not intent:
+                self._send(400, {"ok": False, "error": "intent required"})
+                return
+            try:
+                import generalization_guard as gg
+                d = gg.route(intent)
+                self._send(200, {"ok": True, "engine": "generalization_guard/v251",
+                                 "intent": intent, "decision": d,
+                                 "note": "本机神经路由+词形护栏；非公网；零外部模型。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
             return
         if self.path.startswith("/api/brain/status"):
             # 大脑状态汇总（import 重模块，失败降级为 available=false，不 500）

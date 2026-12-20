@@ -1,0 +1,39 @@
+{
+  "version": "v251",
+  "date": "2026-12-20",
+  "title": "泛化护栏真实部署——从浏览器内联演示到服务端 API",
+  "trigger": "创始人'深度推进与泛化能力，并实际部署这个模块，而不是演示'",
+  "audit_finding": {
+    "problem": "v249/v250 护栏只活在浏览器内联 GeneralizationGuard，ROOT 面板'泛化自测/演示'是前端自证；后端 brain_web.py:8710 完全没有神经路由/护栏，前端 BrainBridge 连的后端是另一套 RAG/LLM 路由。用户看到的是'演示'不是'部署'。",
+    "backend_state": "部署前 brain_web.py 未运行、无 /api/route、无神经路由；权重 neuro_brain_router_weights.json 在位但从未部署成服务"
+  },
+  "deployment": {
+    "module": "local-gen/generalization_guard.py（服务端部署版，与前端 GeneralizationGuard 严格等价）",
+    "parity": "神经前向纯 numpy 与前端 NeuroRouter 数学等价，最大概率差 4.4e-16；T2S/RULES 从前端提取保证一致",
+    "api": [
+      "GET /api/route?intent=... → 神经路由+护栏决策（action/source/conf/审计字段）",
+      "GET /api/route/selftest → 服务端实时复跑主集74+留出集40",
+      "/api/health capabilities 增加 route/route-selftest，version v235→v251"
+    ],
+    "frontend": [
+      "BackendBridge 新增 route()/routeSelftest() 方法",
+      "deployedRoute() 异步接入：在线走服务端 /api/route，离线回退本地护栏（零退化）",
+      "ROOT 泛化自测按钮优先调服务端 selfTest，展示'服务端实跑/本地回退'徽标",
+      "ROOT 演示四类任务展示本地安全链路 + 服务端真实决策对比"
+    ],
+    "runtime": "python3.11 brain_web.py --port 8710 实测启动，端点真实响应"
+  },
+  "result": {
+    "backend_selftest": "主集 73/74=98.6%，留出集 38/40=95.0%（与前端一致）",
+    "server_route": "中文同义改写/日文汉字词/韩文锚点全部正确路由，护栏覆盖保留 neuralAction 审计",
+    "online_e2e": "7/7（deployedRoute 返回 deployed:true/source:backend-route/engine:generalization_guard/v251，决策与本地一致）",
+    "offline_e2e": "4/4（停服务后回退 local-guard，决策仍正确，零退化）",
+    "module_unit_test": "8/8"
+  },
+  "gates": {
+    "constitution-check": "PASS", "ai-safety-gate": "PASS 零新增公理",
+    "eval-honesty-gate": "PASS 45/45", "training-autonomy-gate": "PASS",
+    "compile-leak-to-gate": "PASS validate", "publish-gate": "PASS"
+  },
+  "boundary": "词形规则+归一化非语义理解/非AGI；韩文靠锚点查表；服务端仅纯文本意图路由（形状特征置零，未传点集）；权重未重训；自测集自造非真实分布；无头视口非真机；未实测公网部署（仅本机回环8710）；服务需手动启动非常驻守护进程"
+}
