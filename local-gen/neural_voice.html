@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神经网络大脑 · 语音生图生视频</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--fg:#e6edf3;--mut:#8b949e;--acc:#58a6ff;--ok:#3fb950;--purple:#bc8cff;--red:#f85149}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 20px 70px}
+  h1{font-size:25px;margin:0 0 4px;background:linear-gradient(90deg,#58a6ff,#bc8cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:20px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:16px;font-size:11px;font-weight:600;margin-right:6px}
+  .t-b{background:#122234;color:#8cc4f5;border:1px solid #27527a}
+  .t-r{background:#2a1618;color:#f2a8ac;border:1px solid #6b2530}
+  .bar{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:220px;background:#0d1117;border:1px solid var(--border);border-radius:9px;padding:13px 16px;color:var(--fg);font-size:15px;outline:none}
+  input[type=text]:focus{border-color:var(--acc)}
+  button{background:linear-gradient(90deg,#1f6feb,#8957e5);color:#fff;border:none;border-radius:9px;padding:0 20px;font-size:15px;font-weight:600;cursor:pointer;min-height:46px}
+  button:disabled{opacity:.5;cursor:wait}
+  button.mic{background:linear-gradient(90deg,#238636,#2ea043)}
+  button.mic.rec{background:linear-gradient(90deg,#da3633,#f85149);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.65}}
+  .examples{color:var(--mut);font-size:12px;margin-bottom:20px}
+  .examples span{display:inline-block;background:#21262d;border:1px solid var(--border);border-radius:16px;padding:3px 11px;margin:3px 5px 3px 0;cursor:pointer}
+  .examples span:hover{border-color:var(--acc);color:var(--acc)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .card h2{font-size:16px;margin:0 0 12px;color:var(--acc)}
+  grid{display:block}
+  .cog{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+  .cog .kv{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:6px 11px}
+  .cog .kv b{color:var(--ok)}
+  .media{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:680px){.media{grid-template-columns:1fr}}
+  .panel{background:#0d1117;border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center}
+  .panel img{width:100%;max-width:320px;image-rendering:pixelated;border-radius:6px;background:#21262d}
+  .panel video{width:100%;max-width:480px;border-radius:6px;background:#000}
+  .panel .cap{font-size:12px;color:var(--mut);margin-top:8px}
+  pre{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:10px;overflow-x:auto;color:#cfe3f7;font-size:11.5px;text-align:left;margin:0}
+  .status{color:var(--mut);font-size:12px;margin-top:10px;min-height:18px}
+  .note{color:var(--mut);font-size:11px;margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+  .warn{background:#1a1408;border:1px solid #5c451c;border-radius:9px;padding:10px 13px;color:#f0d9a8;font-size:12px;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>神经网络大脑 · 语音生图生视频</h1>
+  <div class="sub">
+    <span class="tag t-b">v259</span><span class="tag t-r">共现/程序化非真AGI</span>
+    本机 CPU · 零外部付费模型 · 零积分 · 语音转文字走浏览器 Web Speech API
+  </div>
+
+  <div class="card">
+    <h2>① 说出或输入你的指令</h2>
+    <div class="bar">
+      <button class="mic" id="mic">🎤 按住说话 / 点击开始</button>
+      <input type="text" id="text" placeholder="例如：生成一张赛博朋克风格的猫，做成视频">
+      <button id="go">生成</button>
+    </div>
+    <div class="examples">
+      试试：
+      <span>生成一张赛博朋克风格的猫，做成视频</span>
+      <span>生成水墨风格的山水</span>
+      <span>画一幅科幻城市</span>
+      <span>生成极简风格的树</span>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="warn">
+    <b>诚实说明：</b>这里的"语义理解"是本项目自造语料训练的小型认知网络（意图+风格分类），不是人类级语义、不是 AGI；
+    "图片"是条件生成器程序化合成（32×32 放大），不是照片级文生图；"视频"是生成图 + 语义动画经 ffmpeg 编码，不是世界模型。
+    语音识别由浏览器引擎完成，本项目不训练 ASR。
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h2>② 大脑认知结果</h2>
+    <div class="cog" id="cog"></div>
+  </div>
+
+  <div class="card" id="mediaCard" style="display:none">
+    <h2>③ 生成的图片与视频</h2>
+    <div class="media">
+      <div class="panel" id="imgPanel">
+        <img id="img" alt="生成的图片">
+        <div class="cap" id="imgCap"></div>
+      </div>
+      <div class="panel" id="vidPanel">
+        <video id="vid" controls></video>
+        <div class="cap" id="vidCap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="rawCard" style="display:none">
+    <h2>原始输出（可审计）</h2>
+    <pre id="raw"></pre>
+  </div>
+
+  <div class="note">神经网络大脑编排 neural_core/v259 · 语义 nn_brain.CognitiveNet · 图像 local_pixel_gen.CondDecoder · 视频 ffmpeg 管道 · 全部本机推理 · 未生成 PDF</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const status=t=>{$('status').textContent=t};
+let rec=null, finalTranscript='';
+
+// Web Speech API：浏览器原生语音识别，零外部付费模型
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SR){
+  const r=new SR();
+  r.lang='zh-CN'; r.interimResults=true; r.continuous=false;
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal) finalTranscript+=t; else interim+=t;
+    }
+    $('text').value=finalTranscript+interim;
+  };
+  r.onerror=e=>{status('语音识别失败：'+e.error+'（可直接输入文字）'); $('mic').classList.remove('rec')};
+  r.onend=()=>{$('mic').classList.remove('rec'); status('语音已转写，点"生成"执行')};
+  rec=r;
+  $('mic').onclick=()=>{
+    if($('mic').classList.contains('rec')){rec.stop();return}
+    finalTranscript=''; $('text').value='';
+    try{rec.start(); $('mic').classList.add('rec'); status('正在听…请说指令')}
+    catch(e){status('无法启动麦克风：'+e.message)}
+  };
+}else{
+  $('mic').disabled=true; $('mic').textContent='🎤 浏览器不支持语音识别';
+  status('当前浏览器不支持 Web Speech API，请直接输入文字');
+}
+document.querySelectorAll('.examples span').forEach(s=>s.onclick=()=>{$('text').value=s.textContent; status('已填入示例，点"生成"执行')});
+$('text').addEventListener('keydown',e=>{if(e.key==='Enter')doGenerate()});
+$('go').onclick=doGenerate;
+
+async function doGenerate(){
+  const text=$('text').value.trim();
+  if(!text){status('请先说话或输入文字');return}
+  $('go').disabled=true; status('神经网络大脑推理中（语义→图片→视频）…');
+  ['resultCard','mediaCard','rawCard'].forEach(id=>$(id).style.display='none');
+  try{
+    const r=await fetch('/api/brain/multimodal?text='+encodeURIComponent(text)+'&image=1&video=1&seconds=4').then(x=>x.json());
+    if(!r.ok) throw new Error(r.error||'生成失败');
+    const res=r.result, cog=res.cog||{};
+    // 认知向量展示
+    const kv=[['意图',cog.intent],['风格',cog.style_zh||cog.style||'无'],['主体',cog.subject],
+              ['意图置信',cog.intent_conf],['来源',cog.source],['耗时',res.elapsed_sec+'s']];
+    $('cog').innerHTML=kv.map(([k,v])=>`<div class="kv">${k}: <b>${v??'-'}</b></div>`).join('');
+    $('resultCard').style.display='block';
+    // 图片
+    if(res.image&&res.image.data_uri){
+      $('img').src=res.image.data_uri;
+      $('imgCap').textContent=`生成图 ${res.image.size[0]}×${res.image.size[1]}（程序化合成）`;
+      $('imgPanel').style.display='block';
+    }else $('imgPanel').style.display='none';
+    // 视频
+    if(res.video){
+      $('vid').src=res.video.url || ('/'+res.video.path.replace(/^\/?local-gen\//,'local-gen/'));
+      $('vidCap').textContent=`${res.video.frames} 帧 / ${res.video.seconds}s（ffmpeg 编码）`;
+      $('vidPanel').style.display='block';
+    }else $('vidPanel').style.display='none';
+    $('mediaCard').style.display='block';
+    // 原始输出
+    const view={...res}; if(view.image) delete view.image.ascii;
+    $('raw').textContent=JSON.stringify(view,null,2);
+    $('rawCard').style.display='block';
+    status('完成 · '+res.elapsed_sec+'s');
+  }catch(e){status('失败：'+e.message)}
+  finally{$('go').disabled=false}
+}
+</script>
+</body>
+</html>
