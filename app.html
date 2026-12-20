@@ -4827,6 +4827,7 @@ var qrcode = function() {
     <button class="tab-btn active" data-tab="home" data-i18n="nav_home">Home</button>
     <button class="tab-btn" data-tab="chat" data-i18n="nav_chat">Chat</button>
     <button class="tab-btn" data-tab="memory" data-i18n="nav_memory">Memory</button>
+    <button class="tab-btn" data-tab="theater" data-bi="◈ 剧场|◈ Theater">◈ 剧场</button>
     <button class="tab-btn" data-tab="identity" data-i18n="nav_identity">◈ 身份层</button>
     <button class="tab-btn" data-tab="knowledge" data-i18n="nav_knowledge">▤ 知识库</button>
     <button class="tab-btn" data-tab="vault" data-i18n="nav_vault">◈ 保险库</button>
@@ -6172,6 +6173,14 @@ var qrcode = function() {
       </details>
     </section>
 
+    <!-- build · TAB: THEATER 记忆剧场（对话/图片视频→书/剧场，连载追更，版权存证，积分分润） -->
+    <section class="tab-panel" id="tab-theater">
+      <div class="card">
+        <div class="card-title" data-bi="◈ 记忆剧场 · 留下你的故事|◈ Memory Theater · Leave your story">◈ 记忆剧场 · 留下你的故事</div>
+        <div id="theaterBox"></div>
+      </div>
+    </section>
+
     <!-- TAB: EARN (Daily Rewards + Referral) -->
     <section class="tab-panel" id="tab-earn">
       <!-- Daily Reward -->
@@ -6991,6 +7000,7 @@ var qrcode = function() {
     <button class="bottom-btn active" data-tab="home">⬡<span data-i18n="nav_home">Home</span></button>
     <button class="bottom-btn" data-tab="chat">○<span data-i18n="nav_chat">Chat</span></button>
     <button class="bottom-btn" data-tab="memory">◆<span data-i18n="nav_memory">Memory</span></button>
+    <button class="bottom-btn" data-tab="theater">◈<span data-bi="剧场|Theater">剧场</span></button>
     <button class="bottom-btn" data-tab="identity">◈<span data-i18n="nav_identity">身份层</span></button>
     <button class="bottom-btn" data-tab="knowledge">▤<span data-i18n="nav_knowledge">知识库</span></button>
     <button class="bottom-btn" data-tab="vault">◈<span data-i18n="nav_vault">保险库</span></button>
@@ -7548,6 +7558,7 @@ const GAME = {
   zeropoint: null,      // 零度智链合规技术内核 {v,created,runs,stats,account,evolve}（由 ZeroPointKernel.ensure 惰性创建；纯本机演示，无代币/无确权/零网络）
   compEco: null,        // 组件经济体系统一内核 {v,created,updated,events,stats}（由 CompEconomy.ensure 惰性创建；聚合本机真实产出为可审计价值总账，非代币/非上链/零网络）
   pointsMall: null,     // 积分商城内核 {v,created,ledger,inventory,listings,stats}（由 PointsMall.ensure 惰性创建；本机演示记账，非代币/不可兑现/零网络）
+  memoryTheater: null,  // 记忆剧场内核 {v,created,works,ledger,stats}（由 MemoryTheater.ensure 惰性创建；对话/媒体→书/剧场连载，版权存证非法律确权，积分分润本机演示记账，零网络）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -8305,6 +8316,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
+  if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产 + 积分商城
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
   if (tab === 'settings' && typeof gatewayRender === 'function') gatewayRender(); // v162 多活网关端点池
@@ -27269,6 +27281,9 @@ function exportMemories(encrypted) {
       contributionPoints: Number(GAME.contributionPoints) || 0,
       // 积分商城内核：白名单抽取（流水/凭证/上架/统计，全部本机演示记账，非代币/非兑现/零敏感明文）。
       pointsMall: (typeof PointsMall !== 'undefined' && PointsMall.snapshot) ? PointsMall.snapshot() : (GAME.pointsMall ? JSON.parse(JSON.stringify(GAME.pointsMall)) : null),
+      // 记忆剧场内核：白名单抽取（作品/章节文本/版权存证/分润流水）。封面/媒体 dataUrl 很大，搬运时剔除二进制只留元数据，避免备份膨胀——
+      // 完整作品正文仍在本机存档(IndexedDB)；跨设备携带的是可审阅文本与账本，不是图片视频本体。
+      memoryTheater: (typeof MemoryTheater !== 'undefined' && MemoryTheater.snapshot) ? MemoryTheater.snapshot() : (GAME.memoryTheater ? JSON.parse(JSON.stringify(GAME.memoryTheater)) : null),
       // 组件经济体系统一内核：只搬白名单事件元数据，不含正文（非代币/非上链/零网络）。
       compEco: (typeof CompEconomy !== 'undefined' && CompEconomy.ensure) ? CompEconomy.ensure() : (GAME.compEco || null),
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
@@ -27661,6 +27676,52 @@ async function importMemories(event) {
             boxOpens:Math.max(0,Number(pmStats0.boxOpens)||0), boxPity:Math.max(0,Number(pmStats0.boxPity)||0) }
         };
         extrasRestored += pmLedger.length + pmInv.length + pmList.length;
+      } catch (e) {}
+    }
+    // 记忆剧场内核——白名单清洗，只接收确定结构（版权存证非法律确权/分润本机记账/非代币/零敏感二进制）。
+    if (ex.memoryTheater && typeof ex.memoryTheater === 'object' && typeof MemoryTheater !== 'undefined' && !_ballHasData('memoryTheater')) {
+      try {
+        var mx = ex.memoryTheater;
+        var mtWorks = (Array.isArray(mx.works) ? mx.works : []).slice(0, 30).filter(function (w) {
+          return w && typeof w === 'object' && typeof w.id === 'string';
+        }).map(function (w) {
+          var eps = (Array.isArray(w.eps) ? w.eps : []).slice(0, 60).filter(function (e) {
+            return e && typeof e === 'object' && typeof e.id === 'string';
+          }).map(function (e) {
+            return { id:String(e.id).slice(0,48), no:Math.max(0,Number(e.no)||0), title:String(e.title||'').slice(0,80),
+              text:String(e.text||'').slice(0,8000), created:Math.max(0,Number(e.created)||0),
+              source:String(e.source||'manual').slice(0,20),
+              media:(Array.isArray(e.media)?e.media:[]).slice(0,20).map(function (x) {
+                return { type:(x&&x.type==='video')?'video':'image', name:String((x&&x.name)||'').slice(0,80),
+                  size:Math.max(0,Number(x&&x.size)||0), hasData:!!(x&&x.hasData) };
+              }) };
+          });
+          var cs = (w.stats && typeof w.stats === 'object') ? w.stats : {};
+          var cp = (w.copyright && typeof w.copyright === 'object') ? w.copyright : null;
+          return { id:String(w.id).slice(0,48), kind:['book','video','series'].indexOf(w.kind)>=0?w.kind:'book',
+            title:String(w.title||'').slice(0,80), desc:String(w.desc||'').slice(0,400), author:String(w.author||'').slice(0,40),
+            created:Math.max(0,Number(w.created)||0), updated:Math.max(0,Number(w.updated)||0), cover:'',
+            price:Math.max(0,Number(w.price)||0), free:!!w.free, unlocked:!!w.unlocked, eps:eps,
+            copyright:cp ? { statement:String(cp.statement||'').slice(0,60), owner:String(cp.owner||'').slice(0,40),
+              hash:String(cp.hash||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32), ts:Math.max(0,Number(cp.ts)||0), note:String(cp.note||'').slice(0,120) } : null,
+            stats: { views:Math.max(0,Number(cs.views)||0), unlocks:Math.max(0,Number(cs.unlocks)||0),
+              tips:Math.max(0,Number(cs.tips)||0), likes:Math.max(0,Number(cs.likes)||0), earned:Math.max(0,Number(cs.earned)||0) } };
+        });
+        var mtLedger = (Array.isArray(mx.ledger) ? mx.ledger : []).slice(0,160).filter(function (e) {
+          return e && typeof e === 'object' && typeof e.sig === 'string';
+        }).map(function (e) {
+          return { id:String(e.id||'').slice(0,48), sig:String(e.sig).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32),
+            kind:String(e.kind||'').replace(/[^a-zA-Z_-]/g,'').slice(0,16), amount:Math.max(0,Number(e.amount)||0),
+            ref:String(e.ref||'').slice(0,48), note:String(e.note||'').slice(0,140), ts:Math.max(0,Number(e.ts)||0) };
+        });
+        var mtStats0 = (mx.stats && typeof mx.stats === 'object') ? mx.stats : {};
+        GAME.memoryTheater = {
+          v:1, created:Math.max(0,Number(mx.created)||0), updated:0, works:mtWorks, ledger:mtLedger,
+          stats: { created:Math.max(0,Number(mtStats0.created)||0), episodes:Math.max(0,Number(mtStats0.episodes)||0),
+            unlocks:Math.max(0,Number(mtStats0.unlocks)||0), tips:Math.max(0,Number(mtStats0.tips)||0),
+            earned:Math.max(0,Number(mtStats0.earned)||0), burned:Math.max(0,Number(mtStats0.burned)||0), views:Math.max(0,Number(mtStats0.views)||0) }
+        };
+        extrasRestored += mtWorks.length + mtLedger.length;
       } catch (e) {}
     }
     // 恢复产出因子层（产物因子动态关系网络 + 永久分润账本）。白名单清洗，只接收确定结构。
@@ -29630,6 +29691,7 @@ function setLang(code) {
   const peerBox = document.getElementById('peerResult'); if (peerBox) peerBox.innerHTML = '';
   // change: 切语言后重绘记忆页/赚积分页的动态文案（team P2 泄漏修复）
   if (typeof renderMemories === 'function') renderMemories();
+  if (typeof MemoryTheater !== 'undefined' && typeof MemoryTheater.render === 'function') { try { MemoryTheater.render(); } catch (e) {} }
   if (typeof renderEarn === 'function') renderEarn();
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
@@ -32296,6 +32358,505 @@ const PointsMall = {
     try {
       if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
         return HyperPool.download(this.exportJSON(), 'points-mall-ledger.json', 'application/json');
+    } catch (e) {}
+    return null;
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// ── MemoryTheater 记忆剧场：把对话与上传的图片视频，生成书/剧场，连载追更 ──
+// 宪法 EI5/I4/A4：本机演示记账 · 版权声明非法律确权 · 用户可设免费/积分解锁 ·
+// 平台抽成销毁（通胀回收）· 创作者永久分润（本机积分）· 零网络/无服务端账本/无跨用户结算。
+// 情感内核：每个人都想留下自己的记忆，让人记得 —— 这是产品最真的诉求。
+// ═══════════════════════════════════════════════════════════════════════
+const MemoryTheater = {
+  VERSION: 1,
+  DISCLAIMER: '本机演示记账 · 版权声明为本机存证非法律确权 · 积分非代币 · 不可提现/转让 · 不承诺收益 · 无服务端账本 · 无跨用户结算 · 零网络',
+  TRADE_FEE: 0.10,        // 平台抽成（销毁，通胀回收阀）：解锁/打赏成交抽成
+  MAX_EPISODES: 60,       // 单部作品最多章节
+  MAX_WORKS: 30,          // 最多作品数（防爆本地存储）
+  MAX_MEDIA: 40,          // 单作品媒体总数上限
+
+  _bi: function (zh, en) { try { return (typeof bi === 'function') ? bi(zh, en) : zh; } catch (e) { return zh; } },
+  _esc: function (s) {
+    try { if (typeof esc === 'function') return esc(s); } catch (e) {}
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c];
+    });
+  },
+  _sig: function (s) {
+    try { if (typeof CompEconomy !== 'undefined' && CompEconomy._sig) return CompEconomy._sig(s); } catch (e) {}
+    var h = 2166136261; s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+  _nowId: function (p) { return (p || 'w') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); },
+
+  // 惰性创建 GAME.memoryTheater（白名单结构）
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.memoryTheater || typeof GAME.memoryTheater !== 'object' || !Array.isArray(GAME.memoryTheater.works)) {
+      GAME.memoryTheater = {
+        v: this.VERSION, created: Date.now(), updated: 0,
+        works: [],          // 作品 {id,kind,title,desc,author,created,updated,cover,eps:[],price,free,copyright,stats,unlocked}
+        ledger: [],         // 分润/解锁/打赏流水 {id,sig,kind,amount,ref,note,ts}
+        stats: { created:0, episodes:0, unlocks:0, tips:0, earned:0, burned:0, views:0 }
+      };
+    }
+    return GAME.memoryTheater;
+  },
+  balance: function () { return Math.max(0, Number((typeof GAME !== 'undefined' && GAME.contributionPoints) || 0) | 0); },
+  _grant: function (n) { if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + (Number(n) || 0); },
+  _spend: function (n) { if (typeof GAME !== 'undefined') GAME.contributionPoints = Math.max(0, this.balance() - (Number(n) || 0)); },
+  _save: function () { try { if (typeof saveGame === 'function') saveGame(); } catch (e) {} },
+
+  // 幂等流水：kind = create/unlock/tip/burn/like/episode/copyright
+  record: function (kind, amount, ref, note) {
+    var m = this.ensure(); if (!m) return null;
+    var sig = this._sig(String(kind) + '|' + String(amount) + '|' + String(ref || '') + '|' + String(note || '') + '|' + m.ledger.length);
+    var ev = { id:'mt_' + Date.now().toString(36) + '_' + sig.slice(0,6), sig:sig, kind:String(kind),
+      amount:Number(amount) || 0, ref:String(ref || '').slice(0,48), note:String(note || '').slice(0,140), ts:Date.now() };
+    m.ledger.unshift(ev);
+    if (m.ledger.length > 160) m.ledger = m.ledger.slice(0, 160);
+    m.updated = Date.now();
+    var st = m.stats;
+    if (kind === 'unlock') st.unlocks++;
+    else if (kind === 'tip') st.tips++;
+    else if (kind === 'earn') st.earned += ev.amount;
+    else if (kind === 'burn') st.burned += ev.amount;
+    try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('spend', 'theater', sig, { kind:kind, amt:ev.amount }); } catch (e) {}
+    return ev;
+  },
+
+  // 创建作品（书/剧场）。kind: 'book'=书, 'video'=影像剧场, 'series'=连载剧集
+  createWork: function (opts) {
+    var m = this.ensure(); if (!m) return { ok:false, error:'no-state' };
+    if (m.works.length >= this.MAX_WORKS) return { ok:false, error:'max-works' };
+    var o = opts || {};
+    var title = String(o.title || '').trim().slice(0, 80) || this._bi('未命名作品', 'Untitled');
+    var price = Math.max(0, Math.min(100000, Math.round(Number(o.price) || 0)));
+    var w = {
+      id: this._nowId('w'), kind: ['book','video','series'].indexOf(o.kind) >= 0 ? o.kind : 'book',
+      title: title, desc: String(o.desc || '').trim().slice(0, 400),
+      author: String(o.author || '').trim().slice(0, 40) || this._bi('我', 'Me'),
+      created: Date.now(), updated: Date.now(), cover: '',
+      eps: [], price: price, free: o.free !== false,
+      copyright: null, unlocked: o.free !== false,
+      stats: { views:0, unlocks:0, tips:0, likes:0, earned:0 }
+    };
+    m.works.unshift(w);
+    m.stats.created++;
+    this.record('create', 0, w.id, 'create:' + w.kind + ':' + title);
+    this._save();
+    return { ok:true, work:w };
+  },
+
+  // 版权存证：本机时间戳 + 内容哈希（非法律著作权登记，绝不宣称"已确权"）
+  sealCopyright: function (id) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return { ok:false, error:'no-work' };
+    var payload = w.id + '|' + w.title + '|' + w.author + '|' + w.eps.length + '|' + w.created;
+    var h = this._sig(payload);
+    w.copyright = { statement:this._bi('本机版权存证', 'On-device authorship record'), owner:w.author,
+      hash:h, ts:Date.now(), note:this._bi('时间戳+内容哈希，非法律著作权登记', 'Timestamp + content hash, not legal registration') };
+    this.record('copyright', 0, w.id, 'seal:' + h);
+    this._save();
+    return { ok:true, copyright:w.copyright };
+  },
+
+  // 添加章节：从文本/对话/媒体生成。media: [{type:'image'|'video', name, dataUrl?, size?, mime?}]
+  addEpisode: function (id, opts) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return { ok:false, error:'no-work' };
+    if (w.eps.length >= this.MAX_EPISODES) return { ok:false, error:'max-episodes' };
+    var o = opts || {};
+    var media = Array.isArray(o.media) ? o.media.slice(0, 20) : [];
+    if ((w.eps.reduce(function (a, e) { return a + ((e.media||[]).length); }, 0) + media.length) > this.MAX_MEDIA)
+      return { ok:false, error:'max-media' };
+    var ep = {
+      id: this._nowId('ep'), no: w.eps.length + 1,
+      title: String(o.title || '').trim().slice(0, 80) || (this._bi('第') + (w.eps.length + 1) + this._bi('幕')),
+      text: String(o.text || '').slice(0, 8000),
+      media: media.map(function (x) { return { type:(x.type==='video'?'video':'image'), name:String(x.name||'').slice(0,80),
+        dataUrl: typeof x.dataUrl === 'string' ? x.dataUrl.slice(0, 900000) : '',
+        size:Math.max(0,Number(x.size)||0), mime:String(x.mime||'').slice(0,40) }; }),
+      created: Date.now(), source: String(o.source || 'manual').slice(0, 20)
+    };
+    w.eps.push(ep); w.updated = Date.now();
+    if (!w.cover && ep.media.length && ep.media[0].dataUrl) w.cover = ep.media[0].dataUrl.slice(0, 200000);
+    m.stats.episodes++;
+    this.record('episode', 0, w.id, 'ep' + ep.no + ':' + ep.title);
+    this._save();
+    return { ok:true, episode:ep };
+  },
+
+  // 从本机对话生成章节：把 chatHistory 的问答配对成"故事幕"，零 LLM、零上传
+  fromChat: function (id, limit) {
+    var w = this.ensure(); var self = this;
+    var work = w && w.works.find(function (x) { return x.id === id; });
+    if (!work) return { ok:false, error:'no-work' };
+    var hist = (typeof GAME !== 'undefined' && Array.isArray(GAME.chatHistory)) ? GAME.chatHistory : [];
+    var n = Math.max(1, Math.min(12, Number(limit) || 5));
+    var pairs = [], pending = null;
+    for (var i = 0; i < hist.length && pairs.length < n; i++) {
+      var msg = hist[i]; if (!msg || typeof msg.content !== 'string') continue;
+      if (msg.role === 'user') pending = msg.content;
+      else if (msg.role === 'assistant' && pending) { pairs.push({ q:pending, a:msg.content }); pending = null; }
+    }
+    if (!pairs.length) return { ok:false, error:'no-chat' };
+    var added = 0;
+    pairs.forEach(function (p, idx) {
+      var text = '「' + p.q.slice(0, 300) + '」\n\n' + p.a.slice(0, 1200);
+      var r = self.addEpisode(id, { title:self._bi('回忆') + ' ' + (work.eps.length + 1), text:text, source:'chat' });
+      if (r.ok) added++;
+    });
+    return { ok:added > 0, added:added };
+  },
+
+  setPrice: function (id, price, free) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return { ok:false, error:'no-work' };
+    w.price = Math.max(0, Math.min(100000, Math.round(Number(price) || 0)));
+    w.free = free !== false;
+    w.unlocked = w.free; // 免费即解锁；改为收费则重新锁定（本机演示：每次切换访问设定重置观看态）
+    w.updated = Date.now(); this._save();
+    return { ok:true, price:w.price, free:w.free };
+  },
+
+  view: function (id) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return null;
+    w.stats.views++; m.stats.views++;
+    return w;
+  },
+
+  // 解锁（观众用挣得的积分解锁查看）——本机演示：买家=作者=同一本机身份
+  // 结算：扣 P → 作者得 P×(1-fee) 回同一钱包 → 平台抽 P×fee 销毁 → 净回收 = P×fee
+  unlockWork: function (id) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return { ok:false, error:'no-work' };
+    if (w.free || w.unlocked) return { ok:true, already:true };
+    if (w.price <= 0) { w.unlocked = true; this._save(); return { ok:true, free:true }; }
+    if (this.balance() < w.price) return { ok:false, error:'insufficient' };
+    var fee = Math.round(w.price * this.TRADE_FEE), toAuthor = w.price - fee;
+    this._spend(w.price); this._grant(toAuthor);
+    w.unlocked = true; w.stats.unlocks++; w.stats.earned += toAuthor;
+    m.stats.earned += toAuthor;
+    this.record('unlock', w.price, w.id, 'unlock:' + w.title);
+    this.record('earn', toAuthor, w.id, 'creator-share');
+    this.record('burn', fee, w.id, 'platform-fee-burn');
+    this._save();
+    return { ok:true, price:w.price, fee:fee, netBurn:fee, share:toAuthor };
+  },
+
+  // 打赏（本机积分，非现金）：同样抽成销毁，作者得 90%
+  tip: function (id, amount) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return { ok:false, error:'no-work' };
+    var n = Math.max(1, Math.min(10000, Math.round(Number(amount) || 0)));
+    if (this.balance() < n) return { ok:false, error:'insufficient' };
+    var fee = Math.round(n * this.TRADE_FEE), toAuthor = n - fee;
+    this._spend(n); this._grant(toAuthor);
+    w.stats.tips++; w.stats.earned += toAuthor;
+    m.stats.earned += toAuthor;
+    this.record('tip', n, w.id, 'tip:' + w.title);
+    this.record('earn', toAuthor, w.id, 'creator-tip-share');
+    this.record('burn', fee, w.id, 'tip-fee-burn');
+    this._save();
+    return { ok:true, amount:n, fee:fee, share:toAuthor };
+  },
+
+  like: function (id) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return false; w.stats.likes++; this._save(); return true;
+  },
+
+  removeWork: function (id) {
+    var m = this.ensure(); if (!m) return false;
+    var before = m.works.length;
+    m.works = m.works.filter(function (x) { return x.id !== id; });
+    this._save(); return m.works.length < before;
+  },
+
+  snapshot: function () {
+    var m = this.ensure(); if (!m) return null;
+    var self = this;
+    return {
+      v:this.VERSION, generated:Date.now(), disclaimer:this.DISCLAIMER, tradeFee:this.TRADE_FEE,
+      balance:this.balance(), stats:JSON.parse(JSON.stringify(m.stats)),
+      works: m.works.map(function (w) {
+        return { id:w.id, kind:w.kind, title:w.title, desc:w.desc, author:w.author, created:w.created, updated:w.updated,
+          cover:w.cover ? '[image:' + w.cover.length + 'b]' : '', price:w.price, free:w.free, unlocked:w.unlocked,
+          copyright:w.copyright, stats:w.stats,
+          eps: w.eps.map(function (e) { return { id:e.id, no:e.no, title:e.title, text:e.text, created:e.created, source:e.source,
+            media:(e.media||[]).map(function (x) { return { type:x.type, name:x.name, size:x.size, hasData:!!x.dataUrl }; }) }; }) };
+      }),
+      ledger: m.ledger.slice(0, 120)
+    };
+  },
+  exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
+
+  // 导出作品为独立 HTML「书/剧场」：可另存/打印成册，媒体内嵌（本机，零网络）
+  exportBook: function (id) {
+    var m = this.ensure(); var w = m && m.works.find(function (x) { return x.id === id; });
+    if (!w) return null;
+    var esc = this._esc;
+    var coverImg = w.cover ? '<img src="' + esc(w.cover) + '" alt="cover" style="max-width:100%;max-height:320px;border-radius:10px;">' : '';
+    var epsHtml = w.eps.map(function (e) {
+      var media = (e.media||[]).map(function (x) {
+        if (x.type === 'video') return '<div style="padding:10px;border:1px solid #ddd;border-radius:8px;font-size:12px;">🎞 ' + esc(x.name) + '（影像附件，本机保存 · ' + (x.size ? Math.round(x.size/1024) + ' KB' : '本地引用') + '）</div>';
+        return x.dataUrl ? '<img src="' + esc(x.dataUrl) + '" alt="' + esc(x.name) + '" style="max-width:100%;border-radius:8px;margin:6px 0;">' :
+          '<div style="padding:10px;border:1px solid #ddd;border-radius:8px;font-size:12px;">🖼 ' + esc(x.name) + '</div>';
+      }).join('');
+      return '<section style="margin:26px 0;padding-top:18px;border-top:1px solid #eee;">' +
+        '<h3 style="color:#7c5cff;">' + esc(e.no + '. ' + e.title) + '</h3>' +
+        '<div style="white-space:pre-wrap;line-height:1.9;font-size:15px;">' + esc(e.text) + '</div>' + media + '</section>';
+    }).join('');
+    var cr = w.copyright ? '<div style="font-size:11px;color:#888;">版权存证：' + esc(w.copyright.owner) + ' · ' + esc(w.copyright.hash) + ' · ' + new Date(w.copyright.ts).toLocaleString() + '（本机时间戳+内容哈希，非法律著作权登记）</div>' : '';
+    return '<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + esc(w.title) + '</title><style>body{font-family:system-ui,-apple-system,"PingFang SC",sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#222;}</style></head><body>' +
+      '<header style="text-align:center;padding:30px 0;">' + coverImg + '<h1>' + esc(w.title) + '</h1>' +
+      '<p style="color:#666;">' + esc(w.desc) + '</p><p style="font-size:13px;">作者：' + esc(w.author) + ' · ' + esc(w.kind==='book'?'书':w.kind==='video'?'影像剧场':'连载剧集') + ' · ' + w.eps.length + ' 幕</p>' + cr + '</header>' +
+      epsHtml + '<footer style="margin-top:40px;padding-top:16px;border-top:1px solid #eee;font-size:11px;color:#999;">' +
+      esc(this.DISCLAIMER) + ' · 由 AGI Engine 本机生成，可用浏览器"打印/另存为 PDF"成书。</footer></body></html>';
+  },
+
+  reset: function () {
+    if (!window.confirm(this._bi('清空记忆剧场视图？作品、版权存证、分润账本将重置；积分余额与其它数据不受影响。','Clear the theater view? Works, authorship records and ledger reset; point balance and other data are untouched.'))) return false;
+    GAME.memoryTheater = null; this.ensure(); this._save(); this.render(); return true;
+  },
+
+  // ── 渲染（注入剧场 tab 的 #theaterBox）──
+  render: function () {
+    var box = document.getElementById('theaterBox'); if (!box || typeof GAME === 'undefined') return;
+    var m = this.ensure(); var self = this;
+    var B = function (z, e) { return self._esc(self._bi(z, e)); };
+    var cur = window.__theaterCur && m.works.some(function (w) { return w.id === window.__theaterCur; }) ? window.__theaterCur : (m.works[0] && m.works[0].id);
+    window.__theaterCur = cur;
+    var h = '';
+
+    // 头部：理念 + 统计
+    h += '<div class="privacy-note" data-bi="每个人都想留下自己的记忆，让人记得。把对话与上传的图片视频，写成书、拍成剧场，像追剧一样一幕幕看下去。作品版权归你，可设免费或积分解锁，平台抽成销毁、你获得永久分润记账。|Everyone wants to leave a memory and be remembered. Turn chats and uploaded photos/videos into a book or theater, watched episode by episode. You own the work; set it free or point-unlockable; platform fee is burned and you earn a lasting share.">' +
+      B('每个人都想留下自己的记忆，让人记得。把对话与上传的图片视频，写成书、拍成剧场，像追剧一样一幕幕看下去。作品版权归你，可设免费或积分解锁。', 'Everyone wants to leave a memory and be remembered. Turn chats and photos/videos into a book or theater, watched episode by episode. You own the work.') + '</div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b>' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('作品','Works') + ' ' + m.works.length + '</span>' +
+      '<span class="value-pill">' + B('章节','Episodes') + ' ' + (m.stats.episodes||0) + '</span>' +
+      '<span class="value-pill">' + B('累计分润','Creator share') + ' ' + (m.stats.earned||0) + '</span>' +
+      '<span class="value-pill">' + B('已销毁','Burned') + ' ' + (m.stats.burned||0) + '</span>' +
+      '</div>';
+
+    // 创作台
+    h += '<details class="soc-advanced" style="margin-bottom:10px;"' + (m.works.length ? '' : ' open') + '><summary style="min-height:40px;display:flex;align-items:center;">' + B('✎ 创作一部作品（书 / 影像剧场 / 连载）','✎ Create a work (book / theater / series)') + '</summary>' +
+      '<div style="padding-top:10px;">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+      '<input id="mtTitle" class="demo-memory-input" style="flex:2;min-width:150px;" data-bi-ph="作品标题，如「外婆的菜谱」|Work title, e.g. Grandma\'s Recipes" placeholder="' + B('作品标题','Work title') + '">' +
+      '<input id="mtAuthor" class="demo-memory-input" style="flex:1;min-width:90px;" placeholder="' + B('作者（默认我）','Author (default me)') + '">' +
+      '</div>' +
+      '<input id="mtDesc" class="demo-memory-input" style="width:100%;margin-bottom:8px;" placeholder="' + B('一句话简介（可不填）','One-line description (optional)') + '">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
+      '<select id="mtKind" class="demo-memory-input" style="font-size:12px;padding:4px;">' +
+      '<option value="book">' + B('书','Book') + '</option><option value="series">' + B('连载剧集','Series') + '</option><option value="video">' + B('影像剧场','Theater') + '</option></select>' +
+      '<label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="mtFree" checked> ' + B('免费观看','Free to watch') + '</label>' +
+      '<input id="mtPrice" type="number" min="0" max="100000" value="50" class="demo-memory-input" style="width:80px;font-size:12px;padding:4px;" title="' + B('积分解锁价（非真实货币）','Point-unlock price (not real money)') + '">' +
+      '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiCreate()">' + B('＋ 创建','+ Create') + '</button>' +
+      '</div></div></details>';
+
+    // 作品书架（追剧式列表）
+    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('▤ 我的书架（点开像追剧一样看）','▤ My shelf (open to watch episode by episode)') + '</div>';
+    if (!m.works.length) {
+      h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有作品。在上面创建第一部，或从对话生成章节。','No works yet. Create your first above, or generate episodes from a chat.') + '</div>';
+    } else {
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' + m.works.map(function (w) {
+        var on = w.id === cur;
+        var badge = w.free ? B('免费','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分解锁','pts')));
+        return '<button class="value-pill" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;' + (on ? 'border-color:var(--pri);' : '') + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
+          '<span>' + (w.kind==='book'?'📖':w.kind==='video'?'🎞':'📺') + '</span>' +
+          '<span>' + self._esc(w.title.slice(0,18)) + '</span>' +
+          '<span style="font-size:10px;color:var(--muted);">' + w.eps.length + B('幕','ep') + ' · ' + badge + '</span>' +
+          (w.copyright ? '<span title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+
+    // 当前作品详情
+    var w = m.works.find(function (x) { return x.id === cur; });
+    if (w) {
+      var cr = w.copyright ? B('已存证','Recorded') + ' · ' + self._esc(w.copyright.hash) : B('未存证','Not recorded');
+      h += '<div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
+        '<div><div style="font-size:15px;font-weight:700;">' + self._esc(w.title) + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);">' + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('⬇ 导出成书','⬇ Export book') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiRemove(\'' + w.id + '\')">' + B('删除','Delete') + '</button>' +
+        '</div></div>';
+      // 价格设定（用户自定免费/收费）
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:var(--card-bg);border-radius:8px;">' +
+        '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
+        '<label style="font-size:11px;display:inline-flex;align-items:center;gap:3px;"><input type="checkbox" id="mtwFree" ' + (w.free?'checked':'') + ' onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')"> ' + B('免费','Free') + '</label>' +
+        '<input id="mtwPrice" type="number" min="0" max="100000" value="' + w.price + '" class="demo-memory-input" style="width:76px;font-size:11px;padding:3px;" onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')">' +
+        '<span style="font-size:10px;color:var(--muted);">' + B('分 · 积分解锁（非真实货币）','pts · point-unlock (not real money)') + '</span></div>';
+      // 解锁/打赏
+      if (!w.free && !w.unlocked) {
+        h += '<div style="margin:8px 0;padding:10px;border:1px dashed var(--pri);border-radius:8px;text-align:center;">' +
+          '<div style="font-size:12px;margin-bottom:6px;">' + B('此作品设为积分解锁 · ','Point-unlocked · ') + w.price + B(' 分',' pts') + '</div>' +
+          '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiUnlock(\'' + w.id + '\')">' + B('用积分解锁观看','Unlock with points') + '</button></div>';
+      }
+      // 章节列表（追剧）
+      h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + B('剧集 / 篇章','Episodes') + ' (' + w.eps.length + ')</div>';
+      if (!w.eps.length) {
+        h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有章节。从对话生成，或上传图片视频写成一幕。','No episodes yet. Generate from a chat, or upload media to write one.') + '</div>';
+      } else {
+        h += w.eps.map(function (e) {
+          var canShow = w.free || w.unlocked;
+          var body = canShow ? '<div style="white-space:pre-wrap;font-size:12.5px;line-height:1.85;margin-top:6px;">' + self._esc(e.text) + '</div>' :
+            '<div style="font-size:11px;color:var(--muted);margin-top:6px;">🔒 ' + B('解锁后可见','Unlock to read') + '</div>';
+          var mediaHtml = canShow ? (e.media||[]).map(function (x) {
+            if (x.type === 'video') return '<span class="value-pill" style="font-size:10px;margin:3px 3px 0 0;">🎞 ' + self._esc(x.name) + '</span>';
+            return x.dataUrl ? '<img src="' + self._esc(x.dataUrl) + '" alt="' + self._esc(x.name) + '" style="max-width:120px;max-height:90px;border-radius:6px;margin:4px 4px 0 0;">' : '';
+          }).join('') : '';
+          return '<details style="margin-bottom:6px;border:1px solid var(--border);border-radius:8px;padding:8px;">' +
+            '<summary style="cursor:pointer;min-height:28px;font-size:12.5px;font-weight:600;">' + e.no + '. ' + self._esc(e.title) + ' <span style="color:var(--muted);font-weight:400;">· ' + (e.source==='chat'?B('来自对话','from chat'):B('原创','original')) + '</span></summary>' +
+            body + '<div>' + mediaHtml + '</div></details>';
+        }).join('');
+      }
+      // 追加创作工具
+      h += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">' +
+        '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">' + B('＋ 续写一幕','+ Add an episode') + '</div>' +
+        '<input id="mtEpTitle" class="demo-memory-input" style="width:100%;margin-bottom:6px;" placeholder="' + B('这一幕的标题（可不填）','Episode title (optional)') + '">' +
+        '<textarea id="mtEpText" class="demo-memory-input" style="width:100%;min-height:56px;resize:vertical;" placeholder="' + B('写下这段文字 / 故事……','Write this chapter / story...') + '"></textarea>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">' +
+        '<label class="btn btn-secondary btn-sm" style="cursor:pointer;">🖼/🎞 ' + B('＋图片/视频','+ Photo/Video') +
+        '<input type="file" id="mtMediaFile" accept="image/*,video/*" multiple style="display:none;" onchange="MemoryTheater.uiAddMedia(\'' + w.id + '\',event)"></label>' +
+        '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiAddTextEp(\'' + w.id + '\')">' + B('保存这一幕','Save episode') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiFromChat(\'' + w.id + '\')" title="' + B('把最近对话问答配成故事幕，零 LLM、零上传','Pair recent chat Q&A into story episodes, no LLM, no upload') + '">' + B('从对话生成','From chat') + '</button>' +
+        '</div>' +
+        '<div id="mtMediaTray" style="font-size:11px;color:var(--muted);"></div>' +
+        '</div>';
+      // 打赏
+      h += '<div style="display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;">' +
+        '<span style="font-size:11px;color:var(--muted);">' + B('喜欢就打赏（本机积分，作者得90%，平台抽成销毁）：','Tip with points (author 90%, fee burned): ') + '</span>' +
+        '<input id="mtTipAmt" type="number" min="1" max="10000" value="10" class="demo-memory-input" style="width:70px;font-size:11px;padding:3px;">' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiTip(\'' + w.id + '\')">' + B('打赏','Tip') + '</button>' +
+        '<span style="font-size:10px;color:var(--muted);">' + B('被看','Views') + ' ' + (w.stats.views||0) + ' · ' + B('点赞','Likes') + ' ' + (w.stats.likes||0) + ' · ' + B('分润','Share') + ' ' + (w.stats.earned||0) + '</span>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiLike(\'' + w.id + '\')">♡ ' + B('赞','Like') + '</button>' +
+        '</div></div>';
+    }
+
+    // 分润流水 + 合规声明
+    h += '<div style="margin-top:12px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近分润 / 解锁流水','Recent share / unlock ledger') + '</div>' +
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
+      (m.ledger.length ? m.ledger.slice(0,6).map(function (e) {
+        return '· ' + self._esc(e.kind) + ' ' + (e.amount ? (e.amount>0?'+':'') + e.amount : '') + ' — ' + self._esc(e.note||e.ref);
+      }).join('<br>') : B('（暂无流水）','(no ledger yet)')) + '</div>';
+    h += '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' +
+      self._esc(this.DISCLAIMER) + '<br>' +
+      B('"收费"仅指用已挣得的积分解锁阅读，绝非法币购买或真实支付；"分润"是本机积分记账，非现金收益、不承诺回报；版权为作者身份存证，不是法律著作权登记。所有数据只在本机，不上传、不跨用户结算。', '"Access" only means unlocking with earned points — never a real payment; "share" is on-device point bookkeeping, not cash income or a yield promise; authorship record is not legal copyright registration. All data stays on this device.') +
+      '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExport()">' + B('⬇ 导出剧场账本','⬇ Export ledger') + '</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.reset()">' + B('清零视图','Reset view') + '</button></div>';
+
+    box.innerHTML = h;
+  },
+
+  _toast: function (r, okMsg, errMap) {
+    var msg = r.ok ? okMsg(r) : ('! ' + ((errMap && errMap[r.error]) || r.error || 'error'));
+    try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
+  },
+  _current: function () { return window.__theaterCur; },
+  uiSelect: function (id) { window.__theaterCur = id; this.render(); },
+  uiCreate: function () {
+    var t = document.getElementById('mtTitle'), a = document.getElementById('mtAuthor'), d = document.getElementById('mtDesc'),
+      k = document.getElementById('mtKind'), f = document.getElementById('mtFree'), p = document.getElementById('mtPrice');
+    var r = this.createWork({ title:(t&&t.value)||'', author:(a&&a.value)||'', desc:(d&&d.value)||'',
+      kind:(k&&k.value)||'book', free:!!(f&&f.checked), price:(p&&p.value)||0 });
+    if (r.ok) window.__theaterCur = r.work.id;
+    this._toast(r, function () { return MemoryTheater._bi('已创建作品：','Created: ') + r.work.title; },
+      { 'max-works':this._bi('作品数量已达上限','Work limit reached') });
+    this.render();
+  },
+  uiSeal: function (id) {
+    var r = this.sealCopyright(id);
+    this._toast(r, function () { return MemoryTheater._bi('已存证（本机时间戳+哈希，非法律确权）','Recorded (local timestamp + hash, not legal registration)') + ' · ' + r.copyright.hash; });
+    this.render();
+  },
+  uiSetPrice: function (id) {
+    var f = document.getElementById('mtwFree'), p = document.getElementById('mtwPrice');
+    this.setPrice(id, (p&&p.value)||0, !!(f&&f.checked)); this.render();
+  },
+  uiAddTextEp: function (id) {
+    var t = document.getElementById('mtEpTitle'), x = document.getElementById('mtEpText');
+    var r = this.addEpisode(id, { title:(t&&t.value)||'', text:(x&&x.value)||'', source:'manual' });
+    this._toast(r, function () { return MemoryTheater._bi('已保存一幕','Episode saved'); },
+      { 'max-episodes':this._bi('章节已达上限','Episode limit reached'), 'max-media':this._bi('媒体数量已达上限','Media limit reached') });
+    this.render();
+  },
+  uiFromChat: function (id) {
+    var r = this.fromChat(id, 5);
+    this._toast(r, function () { return MemoryTheater._bi('从对话生成 ','Generated ') + r.added + MemoryTheater._bi(' 幕',' episodes'); },
+      { 'no-chat':this._bi('还没有可生成的对话','No chat to generate from') });
+    this.render();
+  },
+  uiAddMedia: function (id, ev) {
+    var files = Array.prototype.slice.call((ev && ev.target && ev.target.files) || []);
+    if (!files.length) return;
+    var self = this, tray = document.getElementById('mtMediaTray');
+    if (tray) tray.textContent = self._bi('正在读取本机媒体……','Reading local media...');
+    var pending = [], done = 0;
+    files.slice(0, 8).forEach(function (f) {
+      var isVideo = /^video\//.test(f.type || '');
+      var rec = { type:isVideo?'video':'image', name:f.name || 'media', size:f.size || 0, mime:f.type || '', dataUrl:'' };
+      if (!isVideo && f.size <= 1500000) {
+        try {
+          var reader = new FileReader();
+          reader.onload = function (e) { rec.dataUrl = String(e.target.result || ''); finish(); };
+          reader.onerror = function () { finish(); };
+          reader.readAsDataURL(f);
+        } catch (e) { finish(); }
+      } else finish(); // 视频/大图只记元数据与文件名，不内嵌本体（防爆本机存储）
+      function finish() { pending.push(rec); if (++done >= Math.min(files.length,8)) commit(); }
+    });
+    function commit() {
+      var r = self.addEpisode(id, { title:self._bi('影像幕','Media episode'), text:'', media:pending, source:'upload' });
+      self._toast(r, function () { return self._bi('已加入 ','Added ') + pending.length + self._bi(' 个媒体附件',' media items'); },
+        { 'max-media':self._bi('媒体数量已达上限','Media limit reached') });
+      self.render();
+    }
+  },
+  uiUnlock: function (id) {
+    var r = this.unlockWork(id);
+    this._toast(r, function () { return MemoryTheater._bi('已解锁 · 平台销毁','Unlocked · burned: ') + r.fee + MemoryTheater._bi(' 分',' pts'); },
+      { insufficient:MemoryTheater._bi('积分不足，先去挣分','Not enough points — earn some first') });
+    this.render();
+  },
+  uiTip: function (id) {
+    var el = document.getElementById('mtTipAmt');
+    var r = this.tip(id, (el&&el.value)||1);
+    this._toast(r, function () { return MemoryTheater._bi('已打赏 ','Tipped ') + r.amount + MemoryTheater._bi(' 分 · 作者得 ',' pts · author share ') + r.share; },
+      { insufficient:MemoryTheater._bi('积分不足','Not enough points') });
+    this.render();
+  },
+  uiLike: function (id) { this.like(id); this.render(); },
+  uiRemove: function (id) {
+    if (!window.confirm(this._bi('删除这部作品及其全部章节？此操作不可撤销。','Delete this work and all its episodes? This cannot be undone.'))) return;
+    this.removeWork(id); window.__theaterCur = null; this.render();
+  },
+  uiExportBook: function (id) {
+    var html = this.exportBook(id); if (!html) return;
+    var blob = new Blob([html], { type:'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob); var a = document.createElement('a');
+    var m = this.ensure(); var w = m.works.find(function (x) { return x.id === id; });
+    a.href = url; a.download = ((w&&w.title)||'memory-book').replace(/[^\w\u4e00-\u9fa5-]/g,'_') + '.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    try { if (typeof vStatus === 'function') vStatus(this._bi('已导出成书（HTML，可打印成 PDF）','Exported as book (HTML, printable to PDF)')); } catch (e) {}
+  },
+  uiExport: function () {
+    try {
+      if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
+        return HyperPool.download(this.exportJSON(), 'memory-theater-ledger.json', 'application/json');
     } catch (e) {}
     return null;
   }
