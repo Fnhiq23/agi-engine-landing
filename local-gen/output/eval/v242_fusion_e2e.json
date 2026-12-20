@@ -1,0 +1,63 @@
+{
+  "module": "v242_fusion_e2e",
+  "version": "v242",
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "name": "★工具条整行隐藏",
+      "pass": true,
+      "detail": "{\"w\": null, \"h\": null, \"top\": null, \"disp\": \"none\"}"
+    },
+    {
+      "name": "★会话按钮进顶栏可见",
+      "pass": true,
+      "detail": "{\"w\": 65, \"h\": 30, \"top\": 12, \"disp\": \"flex\"}"
+    },
+    {
+      "name": "对话页streak徽章精简",
+      "pass": true,
+      "detail": "{\"w\": null, \"h\": null, \"top\": null, \"disp\": \"none\"}"
+    },
+    {
+      "name": "顶栏单行高度≤60",
+      "pass": true,
+      "detail": "{\"w\": 393, \"h\": 55, \"top\": 0, \"disp\": \"flex\"}"
+    },
+    {
+      "name": "抽屉状态行存在",
+      "pass": true,
+      "detail": "{\"w\": null, \"h\": null, \"top\": null, \"disp\": \"flex\"}"
+    },
+    {
+      "name": "＋新对话按钮可点击",
+      "pass": true,
+      "detail": "clicked"
+    },
+    {
+      "name": "无横向溢出",
+      "pass": true,
+      "detail": "{\"d\": 393, \"w\": 393}"
+    },
+    {
+      "name": "桌面工具条保留(融合仅窄屏)",
+      "pass": true,
+      "detail": "{\"w\": 986, \"h\": 53, \"top\": 127, \"disp\": \"flex\"}"
+    },
+    {
+      "name": "桌面会话按钮隐藏",
+      "pass": true,
+      "detail": "{\"w\": null, \"h\": null, \"top\": null, \"disp\": \"none\"}"
+    }
+  ],
+  "highlights": [
+    "两行(顶栏55+工具条53+间距15≈120px)融合为顶栏单行，省约68px垂直空间。",
+    "会话操作☰/＋进顶栏复用sessToggleList/sessNew；READY/BUILD状态移入⋯抽屉，信息不丢。",
+    "仅chat-view窄屏(≤520px)生效，桌面仍保留原工具条，零功能回归。"
+  ],
+  "honesty": [
+    "无头浏览器393/1280视口测量，非真机；emoji在无头字体下显示方框属渲染限制。",
+    "streak徽章在对话页精简(首页/成就页仍可见)，属信息位置调整非删除。",
+    "会话按钮复用既有全局函数、状态由chatRefreshMode同步，纯展示层改动，未新增公理不新增宪法章节不碰生产逻辑。"
+  ]
+}
