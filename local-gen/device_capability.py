@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""device_capability.py —— 设备能力自适应探测与分级（v260）。
+"""device_capability.py —— 设备能力探测与分级（v261，权力归用户）。
 
-核心思路（创始人指令）："以用户的设备性能决定"能力上限。
+核心思路（创始人指令）："以用户的设备性能决定"能力上限；"权力应给到用户"。
 本机 CPU 只能跑项目内置小模型；用户设备若有 GPU/MPS 并自备开源模型权重，
-则可本地加载真实大模型，达成真正的语义理解 / 语音识别 / 文生图 / 图生视频。
-本模块负责：探测设备 → 分级 → 声明每级可用能力 → 给出可落地方案。
+则可本地加载真实大模型。**是否下载/加载/覆盖档位/用哪个模型，决定权归用户**
+（见 user_sovereignty.py），项目默认安全(default-deny)、只提供机制与透明审计。
+
+v261 关键修正：v260 把"绝不下载/必须自备"写成项目硬规则=替用户做主；
+本版改为读取用户主权策略——档位以用户覆盖优先，加载/下载以用户授权为准，
+撤销前向失效。项目不再替用户预置任何选择。
 
 宪法合规（关键）：
   - 探测零网络、零外部调用；只读本机硬件与已装库。
-  - 项目【不下载任何模型权重】。L1/L2 模型权重由用户设备【自备】，
-    在用户本机、用户账号、用户授权下本地推理，零数据外发、零外部付费模型、零积分。
+  - 项目默认不下载/不加载外部权重；仅当用户显式授权时，才在其自有设备上、
+    由用户自己的网络与资源执行；零数据外发、零外部付费模型、零积分。
   - 宪法 TI2 禁的是"第三方付费/闭源 API/外部商用数据集/需外部下载的权重"；
-    用户自有设备上本地运行的开源模型属用户自身算力资产，不违反宪法。
+    用户自有设备、用户授权、用户自担资源下本地运行的开源模型属用户自身算力资产。
 
 诚实边界（A4）：档位是"设备能否承载"的工程判断，不是能力承诺；
 实际模型加载/推理是否成功以适配器现场检测为准；本机实测档位由 scan() 给出，不预设。
@@ -25,8 +29,10 @@ import os, sys, json, argparse, importlib.util, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TZ = datetime.timezone(datetime.timedelta(hours=8))
-VERSION = "v260"
+VERSION = "v261"
 SCHEMA = "device_capability/1"
+SOVEREIGNTY_NOTE = ("权力归用户：下载/加载/档位/模型选择由用户显式授权，默认安全(default-deny)，"
+                    "项目只提供机制与审计，不替用户预置选择；撤销前向失效。")
 
 
 def _now():
@@ -85,9 +91,20 @@ def scan():
     for lib in ("torch", "transformers", "diffusers", "accelerate", "safetensors",
                 "whisper", "faster_whisper", "torchaudio", "soundfile", "cv2", "PIL"):
         info["libs"][lib] = _has(lib)
-    # 能力分级
-    info["tier"] = _tier(info)
+    # 能力分级：自动探测档位 + 用户覆盖优先（权力归用户）
+    info["auto_tier"] = _tier(info)
+    import user_sovereignty as us
+    info["tier"] = us.effective_tier(info["auto_tier"])
+    info["user_override_tier"] = info["tier"] != info["auto_tier"]
     info["capabilities"] = _capabilities(info["tier"], info)
+    # 用户主权状态（决定权在用户）
+    info["sovereignty"] = {
+        "owner": "user", "note": SOVEREIGNTY_NOTE,
+        "guards": {a: us.guard(a)["decision"] for a in us.ACTIONABLE},
+        "can_download": us.can_download(),
+        "can_local_load": us.can_local_load(),
+        "consent_informed": bool(us.load().get("consent", {}).get("informed")),
+    }
     return info
 
 
@@ -159,18 +176,21 @@ def plan(info=None):
         },
         "capabilities": info["capabilities"],
         "prerequisites": {},
-        "honesty": ("档位是设备承载力的工程判断,非能力承诺;L1/L2模型权重由用户设备自备,"
-                    "项目不下载任何权重;本地推理零数据外发/零外部付费模型/零积分;"
-                    "实际加载成功与否以适配器现场检测为准。"),
+        "sovereignty": info.get("sovereignty"),
+        "honesty": ("档位是设备承载力的工程判断,非能力承诺;是否下载/加载/覆盖档位/选模型"
+                    "决定权归用户,默认安全(default-deny),用户显式授权后在其自有设备执行;"
+                    "项目只提供机制与审计、不替用户预置选择、不下载/不联网/不消耗积分;"
+                    "本地推理零数据外发/零外部付费模型;实际加载成功与否以适配器现场检测为准。"),
     }
+    sov = info.get("sovereignty", {})
     for cap, c in info["capabilities"].items():
         if c["primary"] != c["effective"]:
             out["prerequisites"][cap] = (
-                "当前设备未就绪 %s（缺库或缺用户自备权重），已用 %s 兜底；"
-                "若设备装好依赖并自备权重即可切换到 %s" % (
+                "当前设备未就绪 %s（缺库/缺权重/用户未授权），已用 %s 兜底；"
+                "设备就绪且用户显式授权后可切换到 %s（决定权在你）" % (
                     c["primary"], c["effective"], c["primary"]))
         else:
-            out["prerequisites"][cap] = "已就绪 %s（权重须由用户设备自备并现场检测）" % c["primary"]
+            out["prerequisites"][cap] = "已就绪 %s（外部权重加载须用户授权，默认关闭）" % c["primary"]
     return out
 
 

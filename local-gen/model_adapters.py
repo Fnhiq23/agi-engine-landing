@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""model_adapters.py —— 四类能力的本地模型适配器层（v260）。
+"""model_adapters.py —— 四类能力的本地模型适配器层（v261，权力归用户）。
 
 四个能力接口：
   SemanticAdapter  语义理解（文本→认知向量 cog）
@@ -8,26 +8,54 @@
   T2IAdapter       文生图（cog→图片 ndarray）
   T2VAdapter       图生视频（图片+cog→mp4）
 
-每个能力有多个适配器实现，按设备档位自动择优：
-  - builtin/browser 适配器：项目内置/浏览器能力，随项目可用（L0）。
-  - local 适配器：用户设备【自备】开源模型权重（transformers/diffusers/whisper），
-    在本机本地加载推理。项目【不下载任何权重】——无权重则诚实降级到 builtin。
+v261 关键修正：v260 把"项目绝不下载/必须自备"写成硬规则=替用户做主。
+本版改为读 user_sovereignty 用户主权策略：
+  - builtin/browser 适配器：项目内置/浏览器能力，随项目可用（L0，始终允许）。
+  - local 适配器：是否加载用户设备开源权重、是否下载、用哪个模型，
+    **由用户显式授权决定**（默认安全 default-deny）；用户未授权则诚实降级 builtin。
+  - 项目不替用户下载、不预置选择、不消耗积分；撤销后前向失效。
 
 设计要点：
-  - 统一 resolve(capability) 返回当前最优"可用"适配器（现场检测库+权重）。
-  - local 适配器加载失败（缺库/缺权重/推理异常）一律回退 builtin，并标注降级原因。
+  - resolve(capability) 返回当前最优"可用"适配器（现场检测库+权重+用户授权）。
+  - local 适配器加载失败（缺库/缺权重/未授权/推理异常）一律回退 builtin，标注降级原因。
   - 零外部模型调用、零数据外发、零积分。用户设备上的开源模型是用户自身资产。
 
-诚实边界：local 适配器只是"标准加载接口 + 现场检测"，不是项目自带大模型；
-是否真的能跑取决于用户设备是否安装了对应库并自备了权重文件。
+诚实边界：local 适配器只是"标准加载接口 + 现场检测 + 用户授权闸"，不是项目自带大模型；
+是否真的能跑取决于用户设备是否装库、有无权重、以及用户是否显式授权。
 """
 import os, sys, json, glob, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 TZ = datetime.timezone(datetime.timedelta(hours=8))
-VERSION = "v260"
+VERSION = "v261"
 SCHEMA = "model_adapters/1"
+
+
+def _sovereignty():
+    """读用户主权（实时，撤销前向失效）。"""
+    import user_sovereignty as us
+    return us
+
+
+def _local_gate(capability, need_libs):
+    """统一本地适配器授权闸：用户显式授权 + 知情同意 + 库齐备 + 有权重，才放行。"""
+    us = _sovereignty()
+    g = us.guard("model.local_load")
+    if not g["ok"]:
+        return {"ok": False, "reason": "用户未授权加载外部权重（权力归用户，默认拒绝）"}
+    missing = [m for m in need_libs if not _lib(m)]
+    if missing:
+        return {"ok": False, "reason": "缺库: " + ",".join(missing)}
+    weights = _find_weights()
+    if not weights:
+        return {"ok": False, "reason": "用户设备未检测到权重（可授权下载或自备）"}
+    # 用户为该能力选定的模型（若有）
+    sel = us.load()["decisions"]["model_selection"].get(capability)
+    return {"ok": False,
+            "reason": "已授权且检测到权重，等待显式 model_dir 加载（避免误加载）",
+            "weights_found": [os.path.basename(w) for w in weights[:5]],
+            "user_model_selection": sel}
 # 用户自备权重的本机搜索目录（只读检测，不下载、不联网）
 USER_MODEL_DIRS = [
     os.environ.get("LOCAL_LLM_DIR"),
@@ -78,16 +106,8 @@ class SemanticAdapter:
         return {"ok": True, "adapter": "builtin:nn_brain", "cog": nc.understand(text)}
 
     def local(self, text, model_dir=None):
-        """用户设备自备 transformers 因果语言模型时的本地语义推理接口。"""
-        if not (_lib("transformers") and _lib("torch")):
-            return {"ok": False, "reason": "缺 transformers/torch"}
-        weights = _find_weights()
-        if not weights:
-            return {"ok": False, "reason": "用户设备未检测到自备权重（不下载）"}
-        # 有库有权重：给出可执行加载方案（真正加载需 model_dir 指向具体 HF 目录）
-        # 这里不擅自加载未知权重（避免误加载/越权），返回就绪信号让调用方显式指定。
-        return {"ok": False, "reason": "检测到权重但需显式 model_dir 指定（避免误加载）",
-                "weights_found": [os.path.basename(w) for w in weights[:5]]}
+        """用户设备 transformers 因果语言模型本地语义推理（须用户授权）。"""
+        return _local_gate("semantic", ["transformers", "torch"])
 
     def resolve(self, text):
         loc = self.local(text)
@@ -107,15 +127,8 @@ class ASRAdapter:
         return {"ok": True, "adapter": "browser:web-speech", "text": audio_text}
 
     def local(self, audio_path):
-        """用户设备自备 whisper 权重时的本地语音识别接口。"""
-        if not (_lib("whisper") and _lib("torch")):
-            return {"ok": False, "reason": "缺 whisper/torch"}
-        weights = _find_weights()
-        if not weights:
-            return {"ok": False, "reason": "用户设备未检测到自备 whisper 权重（不下载）"}
-        # 真正加载：whisper.load_model(name, device=...) 由调用方在明确授权下执行
-        return {"ok": False, "reason": "检测到权重；本地 whisper 推理需调用方显式 load_model（避免误加载）",
-                "weights_found": [os.path.basename(w) for w in weights[:5]]}
+        """用户设备 whisper 本地语音识别（须用户授权）。"""
+        return _local_gate("asr", ["whisper", "torch"])
 
     def resolve(self, audio_text):
         # 本项目链路里语音转文字走浏览器，后端收到的是文本
@@ -132,13 +145,8 @@ class T2IAdapter:
         return {"ok": True, "adapter": "builtin:cond_decoder", "path": path, "arr": arr}
 
     def local(self, cog, model_dir=None):
-        if not (_lib("diffusers") and _lib("torch") and _lib("safetensors")):
-            return {"ok": False, "reason": "缺 diffusers/torch/safetensors"}
-        weights = _find_weights()
-        if not weights:
-            return {"ok": False, "reason": "用户设备未检测到自备文生图权重（不下载）"}
-        return {"ok": False, "reason": "检测到权重；本地 Stable Diffusion 推理需显式 model_dir（避免误加载）",
-                "weights_found": [os.path.basename(w) for w in weights[:5]]}
+        """用户设备 Stable Diffusion 本地文生图（须用户授权）。"""
+        return _local_gate("t2i", ["diffusers", "torch", "safetensors"])
 
     def resolve(self, cog, seed=None):
         loc = self.local(cog)
@@ -159,13 +167,8 @@ class T2VAdapter:
         return {"ok": True, "adapter": "builtin:ffmpeg-anim", "path": path, "frames": frames}
 
     def local(self, cog, img_arr):
-        if not (_lib("diffusers") and _lib("torch")):
-            return {"ok": False, "reason": "缺 diffusers/torch"}
-        weights = _find_weights()
-        if not weights:
-            return {"ok": False, "reason": "用户设备未检测到自备视频模型权重（不下载）"}
-        return {"ok": False, "reason": "检测到权重；本地视频扩散推理需显式 model_dir（避免误加载）",
-                "weights_found": [os.path.basename(w) for w in weights[:5]]}
+        """用户设备视频扩散模型本地图生视频（须用户授权）。"""
+        return _local_gate("t2v", ["diffusers", "torch"])
 
     def resolve(self, cog, img_arr, seconds=4):
         loc = self.local(cog, img_arr)
@@ -183,6 +186,35 @@ ADAPTERS = {
     "t2v": T2VAdapter(),
 }
 
+# 各能力可选的开源权重方案（仅陈述选项，项目不下载、不代执行；用户授权后自行在其设备下载）
+DOWNLOAD_OPTIONS = {
+    "semantic": ["Qwen2.5-0.5B-Instruct (GGUF/safetensors)", "Llama-3.2-1B-Instruct"],
+    "asr": ["openai-whisper-tiny", "faster-whisper-base"],
+    "t2i": ["Stable-Diffusion-1.5", "SDXL-Lightning"],
+    "t2v": ["AnimateDiff-Lightning", "CogVideoX-2B"],
+}
+
+
+def download_plan(capability=None):
+    """用户在授权下载后，给出可选开源权重方案（决定权归用户）。
+
+    注意：本函数**只陈述选项、不下载、不联网、不消耗积分**；真正的下载与加载
+    由用户在其自有设备、自有网络、显式授权下执行。未授权时返回默认拒绝提示。
+    """
+    us = _sovereignty()
+    g = us.guard("model.download")
+    caps = [capability] if capability in DOWNLOAD_OPTIONS else list(DOWNLOAD_OPTIONS)
+    return {
+        "schema": SCHEMA, "version": VERSION,
+        "authorized": g["ok"],
+        "guard": g,
+        "options": {c: DOWNLOAD_OPTIONS[c] for c in caps},
+        "note": ("权力归用户：默认不下载；仅在用户显式授权下载并知情同意后，"
+                 "由用户在自有设备/网络自行获取开源权重；项目不代下载、不联网、不消耗积分。"
+                 if g["ok"] else
+                 "用户未授权下载（默认安全）。可先授权 model.download 并知情同意后查看方案。"),
+    }
+
 
 def detect(capability):
     """检测某能力当前可用的最优适配器（不执行推理）。"""
@@ -191,12 +223,18 @@ def detect(capability):
     info = {"capability": capability, "user_weight_dirs": USER_MODEL_DIRS,
             "weights_found": [os.path.basename(w) for w in _find_weights()[:10]]}
     if local_method:
-        # 用空输入探测依赖/权重（local 方法不依赖具体输入）
-        probe_args = {"semantic": (""), "t2i": ({}), "t2v": ({}, None)}.get(capability, ())
-        try:
-            info["local"] = local_method(*probe_args) if isinstance(probe_args, tuple) else local_method(probe_args)
-        except Exception as e:
-            info["local"] = {"ok": False, "reason": f"探测异常: {e}"}
+        # local 适配器先过用户授权闸：未授权直接给默认拒绝，不探测依赖（权力归用户）
+        us = _sovereignty()
+        g = us.guard("model.local_load")
+        if not g["ok"]:
+            info["local"] = {"ok": False, "reason": "用户未授权加载外部权重（默认安全）",
+                             "guard": g["decision"]}
+        else:
+            try:
+                # 已授权才探测库/权重；local 方法内部不依赖具体输入
+                info["local"] = local_method(None)
+            except Exception as e:
+                info["local"] = {"ok": False, "reason": f"探测异常: {e}"}
     else:
         info["local"] = {"ok": False, "reason": "该能力走浏览器/内置，无 local 适配器"}
     info["builtin_adapter"] = {
