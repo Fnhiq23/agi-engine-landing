@@ -132,6 +132,7 @@ body { padding-top: env(safe-area-inset-top, 0px); }
   --muted: #8b9bab;
   --pri: #38bdf8;
   --acc: #ff6b6b;
+  --red: #ff6b6b; /* 兼容别名：录音/错误态 var(--red) 此前未定义导致失效，统一指向 --acc */
   --grn: #00e5a0;
   --amb: #ffb84d;
   --pur: #38bdf8;
@@ -600,6 +601,32 @@ body {
 .chat-voice-btn.recording { border-color: var(--red); color: var(--red); animation: chatPulse 1.2s ease-in-out infinite; }
 @keyframes chatPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,92,122,.35); } 50% { box-shadow: 0 0 0 6px rgba(255,92,122,0); } }
 @media (prefers-reduced-motion: reduce) { .chat-voice-btn.recording { animation: none; } }
+/* 输入区三按钮统一线性图标：隐藏原彩色 emoji，用同色系 SVG mask 呈现，风格一致、不再杂乱。
+   图标只靠 ::before 绘制，JS 改写文字(如录音时⏹)不影响外观；recording 单独换停止图标。 */
+.chat-ico-btn { font-size: 0 !important; line-height: 0; }
+.chat-ico-btn::before {
+  content: ''; display: block; width: 18px; height: 18px;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.chat-ico-btn[data-ico="clip"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48'/%3E%3C/svg%3E");
+}
+.chat-ico-btn[data-ico="mic"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8'/%3E%3C/svg%3E");
+}
+.chat-ico-btn[data-ico="tools"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
+}
+.chat-ico-btn.recording::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2' fill='black'/%3E%3C/svg%3E");
+}
 /* 分享海报弹层 */
 .chat-poster-mask { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .chat-poster-mask[hidden] { display: none; }
@@ -2265,6 +2292,45 @@ html.chat-view:not(.kb-open) #tab-chat .local-goals-panel > summary {
 }
 /* gatewayRender 内联生成的 span 带 opacity:.7，需 !important 覆盖 */
 #gatewayList > span { opacity: 1 !important; color: var(--muted) !important; }
+
+/* ==================== v262 输入区三按钮视觉统一（创始人"太乱难看"） ====================
+ * 回形针/麦克风/工具原为彩色emoji + 三种不同样式(带框方块/裸图标)，风格杂乱。
+ * 上段已把emoji换成统一线性SVG图标；这里把三个按钮统一成同款微填充胶囊，
+ * 与操作条胶囊同语言。工具按钮原高特异性规则(border:none/transparent)须同等覆盖。 */
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn {
+  min-width: 40px !important; min-height: 40px !important; width: 40px !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  background: rgba(125,145,170,.10) !important;
+  color: var(--muted) !important;
+  opacity: 1 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn:hover,
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn:focus-visible {
+  background: rgba(125,145,170,.20) !important;
+  border-color: rgba(125,145,170,.30) !important;
+  color: var(--pri) !important;
+}
+html.chat-view.tools-shown:not(.kb-open) #tab-chat .demo-chat-input-row #chatToolsFab {
+  background: rgba(56,189,248,.16) !important; color: var(--pri) !important;
+  border-color: rgba(56,189,248,.30) !important;
+}
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row #chatVoiceBtn.recording {
+  background: rgba(255,92,122,.16) !important; color: var(--red) !important;
+  border-color: var(--red) !important;
+  font-size: 0 !important;
+}
+/* 录音时 JS 写入 ⏹ 文本节点：font-size:0 令其不显示，仅留 ::before 停止方块(红色)。
+   须用同等 html 前缀特异性 + !important 覆盖上面的 .chat-ico-btn 浅色，否则图标发白。 */
+html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row #chatVoiceBtn.recording::before {
+  color: var(--red) !important;
+}
+/* 兜底：不依赖 chat-view 状态类，直接给 ::before 的 background 上红色，
+   绕开 currentColor 继承链（录音图标必须为红色停止方块） */
+#chatVoiceBtn.chat-ico-btn.recording::before { background-color: var(--red) !important; }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -4895,10 +4961,10 @@ var qrcode = function() {
               onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
               onblur="if(typeof chatScroll==='function')chatScroll()"
               placeholder="问我任何问题…" data-bi-ph="问我任何问题…|Ask me anything…"></textarea>
-            <button type="button" id="mmAttachBtn" class="chat-voice-btn" onclick="document.getElementById('mmFileInput').click()" aria-label="附加文档/图片/视频" title="附加文档 / 图片 / 视频（本机处理，原件不上传）" data-bi-title="附加文档 / 图片 / 视频（本机处理，原件不上传）|Attach document / image / video (on-device, originals not uploaded)">📎</button>
+            <button type="button" id="mmAttachBtn" class="chat-voice-btn chat-ico-btn" data-ico="clip" onclick="document.getElementById('mmFileInput').click()" aria-label="附加文档/图片/视频" title="附加文档 / 图片 / 视频（本机处理，原件不上传）" data-bi-title="附加文档 / 图片 / 视频（本机处理，原件不上传）|Attach document / image / video (on-device, originals not uploaded)"></button>
             <input type="file" id="mmFileInput" accept=".txt,.md,.markdown,.csv,.json,.log,.js,.py,.html,.css,.xml,.yaml,.yml,.tsv,.ini,.conf,.sql,.sh,text/*,application/pdf,image/*,video/*" style="display:none;" multiple onchange="mmAttachInput(event)">
-            <button type="button" id="chatVoiceBtn" class="chat-voice-btn" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network">🎤</button>
-            <button type="button" id="chatToolsFab" class="chat-tools-fab" onclick="chatToolsShowToggle()" aria-label="工具" aria-expanded="false" title="工具箱 / 分享 / 技能" data-bi-title="工具箱 / 分享 / 技能|Tools / Share / Skill">⚙</button>
+            <button type="button" id="chatVoiceBtn" class="chat-voice-btn chat-ico-btn" data-ico="mic" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network"></button>
+            <button type="button" id="chatToolsFab" class="chat-tools-fab chat-ico-btn" data-ico="tools" onclick="chatToolsShowToggle()" aria-label="工具" aria-expanded="false" title="工具箱 / 分享 / 技能" data-bi-title="工具箱 / 分享 / 技能|Tools / Share / Skill"></button>
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="chatSendAsync()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
           </div>
