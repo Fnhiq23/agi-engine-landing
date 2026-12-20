@@ -489,14 +489,27 @@ body {
 .chat-dots i:nth-child(3){ animation-delay:.32s; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @keyframes chatDotPulse { 0%,60%,100%{ opacity:.25; transform:translateY(0); } 30%{ opacity:1; transform:translateY(-3px); } }
-@media (prefers-reduced-motion: reduce){ .chat-dots i{ animation:none; opacity:.6; } }
+/* 减少动态偏好：不做位移（避免眩晕），仅极缓慢的亮度呼吸，保留"仍在工作"的可感知信号；
+   比正常 .16s 错峰更慢更弱，且 !important 覆盖全局 animation-duration:.01ms 压制规则。 */
+@keyframes chatDotFade { 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+@media (prefers-reduced-motion: reduce){
+  .chat-dots i{ animation:chatDotFade 2.4s ease-in-out infinite !important; }
+  .chat-dots i:nth-child(2){ animation-delay:.4s !important; }
+  .chat-dots i:nth-child(3){ animation-delay:.8s !important; }
+}
 /* 深度思考加载态：类 DeepSeek 的呼吸式文案，不暴露任何通道/供应商信息 */
 .chat-thinking-live { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
 .chat-thinking-text { background:linear-gradient(90deg,var(--muted),var(--pri),var(--muted)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:thinkShine 2s linear infinite; }
 .chat-think-spinner { width:13px; height:13px; border:2px solid var(--border); border-top-color:var(--pri); border-radius:50%; display:inline-block; animation:thinkSpin .9s linear infinite; }
 @keyframes thinkSpin { to { transform:rotate(360deg); } }
 @keyframes thinkShine { 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
-@media (prefers-reduced-motion: reduce){ .chat-thinking-text{ animation:none; } .chat-think-spinner{ animation:none; } }
+/* 减少动态偏好：文案渐变停掉（纯文字不影响感知），但加载圈保留慢速旋转——
+   完全静止会被误认为卡死。用 2.8s 慢转 + !important 覆盖全局 .01ms 压制，
+   既尊重无障碍偏好又保留"正在思考"的可感知反馈。 */
+@media (prefers-reduced-motion: reduce){
+  .chat-thinking-text{ animation:none !important; }
+  .chat-think-spinner{ animation:thinkSpin 2.8s linear infinite !important; }
+}
 /* 流式打字光标——仅真实 delta 到达期间显示，流结束即移除 */
 .chat-cursor { display: inline-block; color: var(--pri); animation: chatBlink 1s steps(1, end) infinite; }
 @keyframes chatBlink { 50% { opacity: 0; } }
