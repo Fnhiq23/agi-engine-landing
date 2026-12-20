@@ -12582,10 +12582,14 @@ const HyperPool = {
     for (let i = 0; i + 1 < hs.length; i++) {
       if (hs[i].role !== 'user' || hs[i + 1].role !== 'assistant') continue;
       if (hs[i].demo || hs[i + 1].demo) continue; // 本地演示不是真实训练语料
+      const a = hs[i + 1];
+      // 来源可追溯：联网/本地算力 vs 本机大脑保底，训练时可按需加权或过滤（诚实边界）。
+      const src = (a && a.source) || ((a && a.relay && a.relay.fallback) ? 'on-device-fallback' : 'compute');
       rows.push(JSON.stringify({
         prompt: String(hs[i].content || '').slice(0, 20000),
-        completion: String(hs[i + 1].content || '').slice(0, 20000),
-        time: hs[i].time || ''
+        completion: String(a.content || '').slice(0, 20000),
+        time: hs[i].time || '',
+        source: src
       }));
     }
     return rows.join('\n');
@@ -23743,15 +23747,72 @@ const LocalBrainFallback = (function () {
 })();
 try { window.LocalBrainFallback = LocalBrainFallback; } catch (e) {}
 
-// 失败终态统一入口：先由本项目大脑保底；任何异常都不退回到空白死胡同。
-function localBrainFallbackHtml(text, lastErr, tries) {
+// ═══════════════════════════════════════════════════════════════
+// 统一语料沉淀入口（与算力路径解耦）：任何一条算力路径（本地引擎 / BYOK /
+// 免费总池 / 本机大脑保底）产出的一轮问答，都可经此写进 chatHistory 与
+// HyperPool 训练语料总池。此前三条主路径各自落盘正常，唯独本机大脑保底
+// 只渲染气泡、不落盘不喂语料——断网时恰好漏掉训练语料。这里补齐并保证幂等。
+//   ① 配对落 user+assistant（exportCorpusJSONL 依赖相邻对才成语料）
+//   ② hpIngest 沉淀哈希/函数集群/超边（本项目大脑的骨架与前训练语料）
+//   ③ 诚实标注 source：保底回答标 on-device-fallback，导出可追溯，不冒充联网大模型
+//   ④ 幂等：同一气泡只沉淀一次，watchdog 超时与 catch 双触发也不重复计数
+// ═══════════════════════════════════════════════════════════════
+function hpSettleTurn(question, answer, wrap, meta) {
   try {
-    return LocalBrainFallback.answer(text, lastErr).html;
+    question = String(question || '').trim();
+    answer = String(answer || '').trim();
+    if (!question || !answer) return false;
+    meta = meta || {};
+    // 幂等锚点：优先用消息 wrap（跨 watchdog/catch 同一气泡），退化用末尾内容比对
+    if (wrap && wrap.dataset) {
+      if (wrap.dataset.corpusSettled === '1') return false;
+      wrap.dataset.corpusSettled = '1';
+    } else {
+      const hist = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
+      const last = hist.length ? hist[hist.length - 1] : null;
+      if (last && last.role === 'assistant' && String(last.content || '').trim() === answer) return false;
+    }
+    const iso = new Date().toISOString();
+    if (!Array.isArray(GAME.chatHistory)) GAME.chatHistory = [];
+    GAME.chatHistory.push(Object.assign({ role: 'user', content: question, time: iso }, meta.attachField || {}));
+    GAME.chatHistory.push({
+      role: 'assistant', content: answer, time: iso,
+      source: meta.source || 'compute',
+      relay: { fallback: meta.source === 'on-device-fallback' }
+    });
+    if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
+    hpIngest(question, answer, {
+      mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null,
+      source: meta.source || 'compute'
+    });
+    try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
+    try { if (typeof longArchiveSession === 'function') longArchiveSession(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+
+// 失败终态统一入口：先由本项目大脑保底；任何异常都不退回到空白死胡同。
+// 第 4 参 bubble 可选：传入时同步把保底问答沉淀为训练语料（见 hpSettleTurn）。
+function localBrainFallbackHtml(text, lastErr, tries, bubble) {
+  let plain = '';
+  let htmlOut = '';
+  try {
+    const a = LocalBrainFallback.answer(text, lastErr);
+    plain = a.text || '';
+    htmlOut = a.html;
   } catch (e) {
-    return '<div>' + esc(bi('联网算力暂时连不上，本机大脑保底也未能生成回答。你的问题已保留，可稍后联网重试。',
-      'Network compute is unreachable and the on-device fallback could not produce an answer. Your question is kept — retry online later.')) + '</div>' +
+    plain = String(bi('联网算力暂时连不上，本机大脑保底也未能生成回答。你的问题已保留，可稍后联网重试。',
+      'Network compute is unreachable and the on-device fallback could not produce an answer. Your question is kept — retry online later.'));
+    htmlOut = '<div>' + esc(plain) + '</div>' +
       "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)'>" + esc(bi('重试', 'Retry')) + '</button>';
   }
+  if (bubble) {
+    try { bubble.dataset.raw = plain || bubble.textContent || ''; } catch (e) {}
+    hpSettleTurn(text, plain || bubble.textContent || '',
+      (bubble.closest ? bubble.closest('.chat-msg') : null),
+      { source: 'on-device-fallback' });
+  }
+  return htmlOut;
 }
 
 function relayErrorHtml(msg, autoTried) {
@@ -24710,7 +24771,7 @@ function sendChat(preset, opts) {
           return;
         }
         // v262 本项目大脑保底：BYOK 返回错误也由本机大脑先作答，联网重试保留。
-        bubble.innerHTML = localBrainFallbackHtml(text, msg, 0);
+        bubble.innerHTML = localBrainFallbackHtml(text, msg, 0, bubble);
         chatRestoreText(text);
         if (/429|频繁|额度不足|rate limit/i.test(msg)) chatMaybeGuide(text, 'ratelimit');
         return;
@@ -24755,7 +24816,7 @@ function sendChat(preset, opts) {
       if (chatStopped) settleStoppedChat(pending, null);
       else {
         // v262 本项目大脑保底：自带 Key 通道失败也由本机大脑先作答，联网重试保留。
-        bubble.innerHTML = localBrainFallbackHtml(text, errRaw, 0);
+        bubble.innerHTML = localBrainFallbackHtml(text, errRaw, 0, bubble);
         chatRestoreText(text);
         if (/429|频繁|额度不足|rate limit/i.test(errRaw)) chatMaybeGuide(text, 'ratelimit');
       }
@@ -24821,7 +24882,7 @@ function sendChat(preset, opts) {
         pending.classList.remove('chat-pending');
         const wb = bubble();
         // v262 本项目大脑保底：超时不再只弹"重试"死胡同，先由本机大脑用真实本机数据作答。
-        if (wb) wb.innerHTML = localBrainFallbackHtml(text, 'timeout', tries);
+        if (wb) wb.innerHTML = localBrainFallbackHtml(text, 'timeout', tries, wb);
         try { chatRestoreText(text); } catch (e) {}
         chatScroll();
       }, 1500);
@@ -24968,7 +25029,7 @@ function sendChat(preset, opts) {
         } else {
           finish(); const b = bubble();
           // v262 本项目大脑保底：换线耗尽后由本机大脑用真实本机数据作答，联网重试仍保留。
-          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries);
+          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
           chatRestoreText(text);
           chatScroll();
         }
@@ -24987,7 +25048,7 @@ function sendChat(preset, opts) {
         } else {
           finish(); const b = bubble();
           // v262 本项目大脑保底：网络/异常路径同样由本机大脑作答，绝不留"重试"死胡同。
-          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries);
+          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
           chatRestoreText(text); // 网络/异常路径同样保留用户问题，避免输入丢失
           chatStopped = false; chatScroll();
         }
