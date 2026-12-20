@@ -33097,21 +33097,44 @@ const CreatorSettlement = {
       if (!cap.payoutRailEnabled) return { ok:false, error:'not-configured' };
       return fetch(self._backendBase() + '/api/settlement/topup/order', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ amountCNY: amountCNY })
+        body: JSON.stringify({ amountCNY: amountCNY,
+          successUrl: (typeof location !== 'undefined' ? location.href.split('#')[0] : '') })
       }).then(function (r) { return r.json(); });
     }).catch(function () { return { ok:false, error:'network' }; });
   },
-  // 支付回调确认由持牌机构服务端用 webhook secret 验签后打到 Worker，前端不参与、也无法伪造。
-  // 提现申请：走服务端权威申请单（劳务报酬个税服务端复核）。
-  realWithdraw: function (grossCNY, months) {
-    var self = this;
+  // 支付回调确认由持牌机构服务端用原生 webhook 验签后打到 Worker，前端不参与、也无法伪造。
+  // 提现申请：走服务端权威申请单（KYC+AML+代扣个税+涉税报送+真实代发）。
+  // 证件号只传哈希，绝不传明文；收款账户按渠道为 openid / 支付宝账号。
+  realWithdraw: function (grossCNY, months, opts) {
+    var self = this; opts = opts || {};
     return this.probeCapability().then(function (cap) {
       if (!cap.payoutRailEnabled) return { ok:false, error:'not-licensed' };
       return fetch(self._backendBase() + '/api/settlement/withdraw/request', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ grossCNY: grossCNY, months: months })
+        body: JSON.stringify({ grossCNY: grossCNY, months: months,
+          name: opts.name || '', payeeIdHash: opts.payeeIdHash || '', payeeAccount: opts.payeeAccount || '' })
       }).then(function (r) { return r.json(); });
     }).catch(function () { return { ok:false, error:'network' }; });
+  },
+  // 订单/提现状态查询（支付后轮询，直到 paid 或超时）
+  queryStatus: function (id) {
+    var self = this;
+    return fetch(this._backendBase() + '/api/settlement/status', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ id: id })
+    }).then(function (r) { return r.json(); }).catch(function () { return { ok:false, error:'network' }; });
+  },
+  // 轮询支付状态：每 2.5s 查一次，最多 40 次（100s），paid 时回调
+  pollTopUp: function (orderId, onPaid, onDone) {
+    var self = this, tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      self.queryStatus(orderId).then(function (r) {
+        if (r.ok && r.status === 'paid') { clearInterval(timer); try { onPaid && onPaid(r); } catch (e) {} return; }
+        if (tries >= 40) { clearInterval(timer); try { onDone && onDone(r); } catch (e) {} }
+      });
+    }, 2500);
+    return timer;
   },
 
   // 充值：法币→积分权益凭证（合规占位）。真实收单需持牌通道，当前仅生成本机订单骨架。
@@ -33242,13 +33265,19 @@ const CreatorSettlement = {
       '<input id="csTaxMonths" type="number" min="1" max="120" value="1" class="demo-memory-input" style="width:64px;font-size:12px;padding:4px;" title="' + B('连续月份','Months') + '">' +
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiPreviewTax()">' + B('预估','Estimate') + '</button></div>' +
       '<div id="csTaxResult" style="margin-top:8px;line-height:1.7;"></div></div></details>';
-    // 提现申请（默认关闭）
+    // 提现申请（真实通道就绪 → 收款信息；否则仅预览）
+    var railOn = !!c.payoutRailEnabled;
     h += '<div style="margin:10px 0;padding:10px;border:1px dashed var(--border);border-radius:8px;">' +
-      '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">' + B('创作者提现分成','Creator withdrawal') + ' <span class="tag">' + B('资质达标后启用','Enabled after qualification') + '</span></div>' +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.7;">' + B('真实提现须 8 项前提全满足（当前 ' + c.met + '/' + c.total + '）。按劳务报酬代扣个税后打款，实名+持牌通道+报送涉税信息。当前仅可预览，不入账不打款。', 'Real withdrawal requires all 8 prerequisites (now ' + c.met + '/' + c.total + '). Tax withheld as income, KYC + licensed rail + tax reporting. Preview only now, no booking/transfer.') + '</div>' +
+      '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">' + B('创作者提现分成','Creator withdrawal') + ' <span class="tag">' + (railOn ? B('真实通道已启用','Real rail enabled') : B('资质达标后启用','Enabled after qualification')) + '</span></div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.7;">' + (railOn
+        ? B('真实通道已启用：按劳务报酬代扣个税、实名核验、AML 筛查、涉税报送后，经持牌渠道代发。证件号仅传哈希，不传明文。', 'Real rail enabled: income tax withheld, KYC + AML + tax reporting, then licensed payout. ID number sent as hash only.')
+        : B('真实提现须 8 项前提全满足（当前 ' + c.met + '/' + c.total + '）。当前仅可预览，不入账不打款。', 'Real withdrawal requires all 8 prerequisites (now ' + c.met + '/' + c.total + '). Preview only, no booking/transfer.')) + '</div>' +
       '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
-      '<input id="csWdAmt" type="number" min="0" value="1000" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;">' +
-      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiWithdraw()">' + B('申请提现（校验资质）','Request withdrawal (check)') + '</button></div></div>';
+      '<input id="csWdAmt" type="number" min="0" value="1000" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;" title="' + B('税前金额(元)','Gross (CNY)') + '">' +
+      (railOn ? '<input id="csWdName" type="text" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;" placeholder="' + B('实名','Real name') + '">' +
+        '<input id="csWdId" type="password" class="demo-memory-input" style="width:130px;font-size:12px;padding:4px;" placeholder="' + B('证件号(仅传哈希)','ID no. (hash only)') + '">' +
+        '<input id="csWdAccount" type="text" class="demo-memory-input" style="width:140px;font-size:12px;padding:4px;" placeholder="' + B('收款账户(openid/支付宝)','Payee account') + '">' : '') +
+      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiWithdraw()">' + (railOn ? B('申请真实提现','Request real withdrawal') : B('申请提现（校验资质）','Request withdrawal (check)')) + '</button></div></div>';
     // 账本
     h += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近结算流水','Recent settlement ledger') + '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
@@ -33275,16 +33304,16 @@ const CreatorSettlement = {
     var self = this;
     var el = document.getElementById('csTopAmt');
     var amt = (el && el.value) || 1;
-    // 通道 ready → 服务端权威下单（真实收单）；否则演示入账。
+    // 通道 ready → 服务端真实下单 + 拉起支付 + 轮询到账；否则演示入账。
     this.probeCapability().then(function (cap) {
       if (cap.payoutRailEnabled) {
         self.realTopUpOrder(amt).then(function (r) {
-          if (r.ok && r.order) {
-            try { if (typeof vStatus === 'function') vStatus(self._bi('服务端订单已创建 · 待持牌机构收单确认','Server order created · awaiting licensed acquiring confirmation') + ' · ' + r.order.id); } catch (e) {}
-            var s = self.ensure(); if (s) { s.topups.unshift({ id:r.order.id, amountCNY:r.order.amountCNY, points:r.order.points, status:'pending_payment', channel:'licensed_acquiring', ts:Date.now() }); self._save(); }
-          } else {
-            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || 'order_failed')); } catch (e) {}
+          if (!r.ok || !r.order) {
+            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || r.detail || 'order_failed')); } catch (e) {}
+            return;
           }
+          var s = self.ensure(); if (s) { s.topups.unshift({ id:r.order.id, amountCNY:r.order.amountCNY, points:r.order.points, status:'pending_payment', channel:cap.provider || 'licensed_acquiring', ts:Date.now() }); self._save(); }
+          self._showPayDialog(r.order, r.payment || {});
           self.render();
         });
         return;
@@ -33292,6 +33321,50 @@ const CreatorSettlement = {
       var r = self.createTopUp(amt);
       self._toast(r, function () { return CreatorSettlement._bi('已模拟充值 ','Simulated top-up ') + r.order.points + CreatorSettlement._bi(' 积分（非真实支付）',' points (not real payment)'); });
       self.render();
+    });
+  },
+  // 轻量弹层（不依赖全局组件，纯内联样式）
+  _dialog: function (title, html) {
+    if (typeof document === 'undefined') return null;
+    var mask = document.createElement('div');
+    mask.setAttribute('role', 'dialog'); mask.setAttribute('aria-modal', 'true');
+    mask.style.cssText = 'position:fixed;inset:0;z-index:12050;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:420px;background:var(--bg,#11151c);color:var(--text,#e8e8e8);border:1px solid var(--border,#2a2f3a);border-radius:12px;padding:18px;font-size:13px;line-height:1.7;';
+    var h = '<div style="font-weight:700;font-size:14px;margin-bottom:10px;">' + this._esc(title) + '</div>' +
+      '<div id="csPayStatus" style="font-size:11px;color:var(--muted,#889);">' + html + '</div>' +
+      '<div style="margin-top:14px;text-align:right;"><button class="btn btn-secondary btn-sm" onclick="this.closest(\'[role=dialog]\').remove()">' + this._bi('关闭','Close') + '</button></div>';
+    card.innerHTML = h; mask.appendChild(card); document.body.appendChild(mask);
+    mask.addEventListener('click', function (e) { if (e.target === mask) mask.remove(); });
+    return mask;
+  },
+  // 真实支付弹层：展示持牌渠道支付链接/二维码，轮询到账后自动入账
+  _showPayDialog: function (order, payment) {
+    var self = this;
+    var payUrl = payment.payUrl || payment.qrCode || '';
+    var body = self._bi('订单 ','Order ') + self._esc(order.id) + ' · ¥' + Number(order.amountCNY).toFixed(2) + '<br>' +
+      self._bi('请在持牌支付渠道完成付款，到账后自动入账 ' + order.points + ' 积分。',
+        'Complete payment at the licensed provider; points are credited automatically on confirmation.') +
+      '<div style="margin-top:10px;">' + (payUrl
+        ? '<a class="btn btn-primary btn-sm" href="' + self._esc(payUrl) + '" target="_blank" rel="noopener">' + self._bi('打开支付页 ↗','Open payment page ↗') + '</a>'
+        : self._bi('支付链接生成中…','Payment link pending…')) + '</div>' +
+      '<div style="margin-top:10px;">' + self._bi('等待支付确认…','Awaiting payment confirmation…') + '</div>';
+    this._dialog(self._bi('真实支付 · ' + (payment.provider || 'licensed'), 'Real payment · ' + (payment.provider || 'licensed')), body);
+    // 轮询到账
+    this.pollTopUp(order.id, function (r) {
+      var s = self.ensure();
+      if (s) {
+        s.topups.forEach(function (t) { if (t.id === order.id) t.status = 'paid'; });
+        if (typeof GAME !== 'undefined') GAME.contributionPoints = (Number(GAME.contributionPoints) || 0) + order.points;
+        self._save();
+      }
+      var box = document.getElementById('csPayStatus');
+      if (box && box.firstChild) box.innerHTML = '<span style="color:#2ecc71;">' + self._bi('✓ 支付已确认，积分已入账','✓ Payment confirmed, points credited') + '</span>';
+      try { if (typeof vStatus === 'function') vStatus(self._bi('充值到账 +','Top-up credited +') + order.points); } catch (e) {}
+      self.render();
+    }, function () {
+      var box = document.getElementById('csPayStatus');
+      if (box) box.innerHTML += '<br>' + self._bi('支付尚未确认，可稍后点「重新检测」刷新状态。','Payment not confirmed yet; use Re-check to refresh.');
     });
   },
   uiPreviewTax: function () {
@@ -33309,14 +33382,36 @@ const CreatorSettlement = {
     var amt = (el && el.value) || 0;
     this.probeCapability().then(function (cap) {
       if (cap.payoutRailEnabled) {
-        self.realWithdraw(amt, 1).then(function (r) {
+        var nameEl = document.getElementById('csWdName');
+        var idEl = document.getElementById('csWdId');
+        var acctEl = document.getElementById('csWdAccount');
+        var name = (nameEl && nameEl.value || '').trim();
+        var acct = (acctEl && acctEl.value || '').trim();
+        var idRaw = (idEl && idEl.value || '').trim();
+        if (!name || !acct || !idRaw) {
+          try { if (typeof vStatus === 'function') vStatus('! ' + self._bi('请填写实名、证件号与收款账户','Fill in real name, ID and payee account')); } catch (e) {}
+          return;
+        }
+        // 证件号只在本机哈希后传输，绝不传明文、不写入 GAME
+        var hashId = function (s) {
+          if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+            return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+              return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+            });
+          }
+          return Promise.resolve('');
+        };
+        hashId(idRaw).then(function (idHash) {
+          if (idEl) idEl.value = ''; // 立即清空明文
+          return self.realWithdraw(amt, 1, { name: name, payeeIdHash: idHash, payeeAccount: acct });
+        }).then(function (r) {
           if (r.ok && r.request) {
-            try { if (typeof vStatus === 'function') vStatus(self._bi('服务端提现申请已生成 · 税后 ','Server withdrawal submitted · net ') + '¥' + Number(r.request.netCNY).toFixed(2)); } catch (e) {}
+            try { if (typeof vStatus === 'function') vStatus(self._bi('真实提现已代发 · 税后 ','Real withdrawal paid · net ') + '¥' + Number(r.request.netCNY).toFixed(2) + ' · ' + (r.request.providerTxnId || '')); } catch (e) {}
           } else {
-            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || 'request_failed')); } catch (e) {}
+            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || r.detail || 'request_failed')); } catch (e) {}
           }
           self.render();
-        });
+        }).catch(function () { try { if (typeof vStatus === 'function') vStatus('! network'); } catch (e) {} });
         return;
       }
       var r = self.requestWithdrawal(amt, 1);
