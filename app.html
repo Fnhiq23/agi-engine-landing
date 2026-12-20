@@ -36264,6 +36264,11 @@ function ampPolicyAudit() {
     try { if (typeof window.deployedSelftest === 'function') dep = await window.deployedSelftest(); } catch (e) {}
     var deployed = !!(dep && dep.ok && dep.selftest);
     var r = deployed ? dep.selftest : null;
+    // v256 模型可观测：查询服务端加载来源（文件 vs 现算），区分"真部署"与"演示"
+    var modelInfo = null;
+    if (deployed && typeof window.deployedModelInfo === 'function') {
+      try { var mi = await window.deployedModelInfo(); if (mi && mi.ok) modelInfo = mi; } catch (e) {}
+    }
     if (!r) {
       var G = (typeof GeneralizationGuard !== 'undefined') ? GeneralizationGuard : null;
       if (!G || !G.selfTest) { out('◈ 泛化护栏模块未加载'); return; }
@@ -36272,6 +36277,15 @@ function ampPolicyAudit() {
     var lines = [];
     lines.push('◈ 泛化自测（' + (deployed ? '服务端实跑 ' + (dep.engine || 'generalization_guard') : '本地回退') + '，非预置数字）');
     lines.push('执行位置   : ' + (deployed ? '本机 brain_web.py:8710 /api/route/selftest' : '浏览器内联 GeneralizationGuard（后台未接通）'));
+    if (modelInfo) {
+      var M = modelInfo.model || {};
+      lines.push('模型来源   : ' + (modelInfo.loaded_source || '-') +
+        ' / model file ' + (modelInfo.file_exists ? '已落盘' : '缺失') +
+        ' / ' + (M.version || '-'));
+      lines.push('模型指纹   : ' + String(M.fingerprint || '-').slice(0, 16) +
+        '… / 样本 ' + (M.train_samples != null ? M.train_samples : '-') +
+        ' / 来源 ' + (M.source || '-') + ' ← 从文件加载，非运行时现算');
+    }
     lines.push('主测试集   : ' + r.main.hit + '/' + r.main.total + ' = ' + r.main.acc + '%');
     lines.push('留出测试集 : ' + r.holdout.hit + '/' + r.holdout.total + ' = ' + r.holdout.acc + '%  ← 从未用于设计规则，泛化真证据');
     lines.push('护栏规则   : 8 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
@@ -36279,7 +36293,7 @@ function ampPolicyAudit() {
     if (r.reliability) {
       var R = r.reliability, ood = R.outOfDomain || R.out_of_domain;
       lines.push('');
-      lines.push('【可靠性分层 v255 —— 弱锚点同规则 + 原型救援 + 知道自己不知道】');
+      lines.push('【可靠性分层 v256 —— 弱锚点同规则 + 原型救援 + 知道自己不知道】');
       lines.push('域内分层   : reliable ' + ((R.main.tiers && R.main.tiers.reliable) || 0) +
         ' / weak-confirmed ' + ((R.main.tiers && R.main.tiers['weak-confirmed']) || 0) +
         ' / 原型救援 ' + ((R.main.tiers && R.main.tiers['prototype-rescued']) || 0) +
@@ -37639,7 +37653,15 @@ function ampPolicyAudit() {
       return call("/api/route", { intent: intent }, function (d) {
         if (!d || d.error || !d.decision) return { ok: false, error: d && d.error || "bad-response", source: "backend-route" };
         return { ok: true, decision: d.decision, engine: d.engine || "generalization_guard",
-                 source: "backend-route" };
+                 model: d.model || null, source: "backend-route" };
+      });
+    }
+    // v256 模型可观测：服务端从持久化模型文件加载的证据（版本/指纹/样本/来源）
+    function modelInfo() {
+      return call("/api/model/info", {}, function (d) {
+        if (!d || d.error) return { ok: false, error: d && d.error || "bad-response" };
+        return { ok: true, loaded_source: d.loaded_source, model: d.model || null,
+                 file_exists: d.file_exists, engine: d.engine };
       });
     }
     function routeSelftest() {
@@ -37666,7 +37688,7 @@ function ampPolicyAudit() {
       safeEndpoint: safeEndpoint,
       state: function () { return Object.assign({}, state); },
       probe: probe, call: call, ask: ask, understand: understand, mapQuery: mapQuery,
-      route: route, routeSelftest: routeSelftest,
+      route: route, routeSelftest: routeSelftest, modelInfo: modelInfo,
       bases: function () { return bases.slice(); },
       audit: function () {
         return { status: state.status, base: state.base, capabilities: state.capabilities.slice(),
@@ -37745,7 +37767,7 @@ function ampPolicyAudit() {
     return b.route(String(intent || '')).then(function (r) {
       if (r && r.ok && r.decision) {
         return { ok: true, decision: r.decision, source: 'backend-route', deployed: true,
-                 engine: r.engine, localDecision: local };
+                 engine: r.engine, model: r.model || null, localDecision: local };
       }
       return fallback(r && r.error || 'backend-error');
     }).catch(function (e) { return fallback('error:' + String(e && e.message || e)); });
@@ -37758,6 +37780,15 @@ function ampPolicyAudit() {
       if (r && r.ok && r.selftest) return { ok: true, selftest: r.selftest, source: 'backend-route', engine: r.engine };
       return { ok: false, source: 'local', local: true, reason: r && r.error || 'backend-error' };
     }).catch(function (e) { return { ok: false, source: 'local', local: true, reason: String(e && e.message || e) }; });
+  }
+  // v256 模型可观测：服务端加载的原型模型文件元数据（离线时标注 unavailable）
+  function deployedModelInfo() {
+    var b = ensureBackend();
+    if (!b) return Promise.resolve({ ok: false, deployed: false, reason: 'no-bridge' });
+    return b.modelInfo().then(function (r) {
+      if (r && r.ok) return { ok: true, deployed: true, model: r.model, loaded_source: r.loaded_source, file_exists: r.file_exists };
+      return { ok: false, deployed: false, reason: r && r.error || 'backend-error' };
+    }).catch(function (e) { return { ok: false, deployed: false, reason: String(e && e.message || e) }; });
   }
 
   var ap = null;
@@ -38010,6 +38041,7 @@ function ampPolicyAudit() {
   window.probeBackend = probeBackend;
   window.deployedRoute = deployedRoute;
   window.deployedSelftest = deployedSelftest;
+  window.deployedModelInfo = deployedModelInfo;
   window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
 })();
 
