@@ -8007,8 +8007,24 @@ function checkAchievements() {
   saveGame();
 }
 
+/* ---- v246 通用全屏弹层提升工具（泛化 v245 的 authGate P0 修复）----
+   问题：全屏 fixed 弹层若嵌在 .tab-panel / .screen 内，当宿主 tab/screen 被
+   display:none 时，弹层自身即使 display:flex 也会被祖先隐藏，实测 0×0 不可见。
+   泛化方案：任何全屏弹层显示前调用 promoteOverlay(el)，一次性提升到 body 直接
+   子节点，脱离所有祖先显隐。用 WeakSet 记忆，重复调用幂等。CSS 用类选择器
+   （不依赖祖先），getElementById 与 DOM 位置无关，故提升零副作用；安全逻辑不动。 */
+const __promotedOverlays = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
+function promoteOverlay(el) {
+  if (!el || !el.parentNode) return el;
+  if (__promotedOverlays && __promotedOverlays.has(el)) return el;
+  if (el.parentNode !== document.body) document.body.appendChild(el);
+  if (__promotedOverlays) __promotedOverlays.add(el);
+  return el;
+}
+
 function showAchievement(icon, title, desc) {
   const toast = document.getElementById('achievementToast');
+  promoteOverlay(toast);
   // FIX(change): 不把 emoji 写进 DOM（无字体环境显示方框），图标由 CSS 几何星章呈现。
   // icon 参数保留兼容调用方，仅用于可选 aria-label。
   const iconEl = document.getElementById('achievementIcon');
@@ -9998,6 +10014,7 @@ function chatDrawPoster() {
 function chatOpenPoster() {
   const mask = document.getElementById('chatPosterMask');
   if (!mask) return;
+  promoteOverlay(mask); // v246: 全屏弹层提升，脱离 tab 显隐（泛化 v245 P0 修复）
   mask.hidden = false;
   chatDrawPoster();
 }
@@ -34615,11 +34632,11 @@ function ampVerifyIndex() {
         var rk = document.getElementById('authRisk'); if (rk) rk.textContent = String((req && req.risk) || 'low');
         var pre = document.getElementById('authPre'); if (pre) pre.textContent = ev.inPreAuth ? 'YES' : 'NO';
         var evl = document.getElementById('authEval'); if (evl) evl.textContent = String(ev.decision || 'prompt') + ' / ' + String(ev.reason || '');
-        // P0 修复(v245)：授权闸原嵌在 #tab-memory 内，非 memory tab 时祖先 display:none
-        // 会让 fixed 弹窗 measured 0×0 不可见——全局路径(网关/技能下载)在任意 tab 触发
-        // 的授权请求用户看不到，只能等 60s 超时拒绝，实质破坏"人=授权判定主体"。
-        // 展示前把 gate 提升到 body 直接子节点，脱离 tab 显隐；安全逻辑零改动。
-        if (gate.parentNode !== document.body) document.body.appendChild(gate);
+        // P0 修复(v245, v246 泛化)：授权闸原嵌在 #tab-memory 内，非 memory tab 时祖先
+        // display:none 会让 fixed 弹窗 measured 0×0 不可见——全局路径(网关/技能下载)在
+        // 任意 tab 触发的授权请求用户看不到，只能等 60s 超时拒绝，破坏"人=授权判定主体"。
+        // 用通用 promoteOverlay 提升到 body 脱离 tab 显隐；安全逻辑零改动。
+        promoteOverlay(gate);
         gate.hidden = false;
         gate.style.display = 'flex';
         gate.setAttribute('aria-hidden', 'false');
