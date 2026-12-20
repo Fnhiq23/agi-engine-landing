@@ -45,11 +45,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        """跨域预检：本机端点被浏览器以 CORS 方式调用时先发 OPTIONS，返回 204 与允许的头。"""
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "brain/status", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
             self._send(200, {"ok": True, "status": "ok", "version": "v262",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
@@ -229,7 +239,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
             return
-        if self.path.startswith("/api/brain/stat"):
+        # 精确匹配，避免 startswith 吞掉 /api/brain/status（status 以 stat 开头）
+        if self.path.split("?", 1)[0] == "/api/brain/stat":
             try:
                 import neural_core as nc
                 self._send(200, {"ok": True, "engine": "neural_core/v259", "stat": nc.stat()})
@@ -302,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(500, {"ok": False, "error": str(e)})
             return
         # v251 泛化护栏真实部署端点：神经主决策 + 词形护栏（非演示，服务端实跑）
-        if self.path.startswith("/api/route/selftest"):
+        if self.path.split("?", 1)[0] == "/api/route/selftest":
             try:
                 import generalization_guard as gg
                 self._send(200, {"ok": True, "engine": "generalization_guard/v257",
@@ -311,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
-        if self.path.startswith("/api/route"):
+        if self.path.split("?", 1)[0] == "/api/route":
             # intent 必填；points 可选（当前服务端纯文本意图路由，形状特征置零）
             from urllib.parse import urlparse, parse_qs
             q = parse_qs(urlparse(self.path).query)
@@ -337,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, {"ok": False, "error": str(e)})
             return
-        if self.path.startswith("/api/brain/status"):
+        if self.path.split("?", 1)[0] == "/api/brain/status":
             # 大脑状态汇总（import 重模块，失败降级为 available=false，不 500）
             try:
                 import brain_api as ba
@@ -440,7 +451,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         # v259 生成本地媒体文件（图片/视频）静态访问，限定 output 目录内
         if self.path.startswith("/media/"):
-            rel = self.path[len("/media/"):].split("?")[0]
+            from urllib.parse import unquote
+            rel = unquote(self.path[len("/media/"):].split("?")[0])
             safe = os.path.normpath(rel).lstrip("/")
             full = os.path.join(HERE, "output", safe)
             if not os.path.abspath(full).startswith(os.path.abspath(os.path.join(HERE, "output"))):
