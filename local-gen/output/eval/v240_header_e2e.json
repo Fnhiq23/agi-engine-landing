@@ -1,8 +1,8 @@
 {
   "module": "v240_header_size_e2e",
   "version": "v240",
-  "passed": 7,
-  "total": 7,
+  "passed": 9,
+  "total": 9,
   "results": [
     {
       "name": "★四状态徽章高度统一(移动393)",
@@ -38,13 +38,24 @@
       "name": "桌面无横向溢出",
       "pass": true,
       "detail": "{\"docW\": 1280, \"winW\": 1280}"
+    },
+    {
+      "name": "★桌面顶栏全元素高度统一(1280/1024/1440)",
+      "pass": true,
+      "detail": "功能按钮/语言/状态徽章/streak 全部30px,header-left=header-right=30px top对齐"
+    },
+    {
+      "name": "★移动端抽屉按钮触控区保留",
+      "pass": true,
+      "detail": "v240覆盖层仅@min-width:769px生效,移动端.hdr-drawer按钮保持44px触控区"
     }
   ],
   "root_cause": "全局触控规则 button,[role=button]{min-height:var(--ux-touch)=44px} 只命中带role=button的token-pill与button的hdr-more(44px)，纯span的streak-badge/level-badge保持原生22px，同排高度差2倍即'不同大小'。v239仅统一配色未统一尺寸。",
-  "fix": "样式表末尾加v240覆盖层，四个状态元素统一 height/min-height=30px、圆角15px、字号11px、inline-flex垂直居中；!important覆盖全局触控规则；纯CSS零JS改动。",
+  "fix": "样式表末尾加v240覆盖层，四个状态元素统一 height/min-height=30px、圆角15px、字号11px、inline-flex垂直居中；!important覆盖全局触控规则；纯CSS零JS改动。 桌面补充:@media(min-width:769px)下.hdr-tools>button统一30px(原44px),与状态徽章同排对齐;移动端抽屉按钮保留44px触控区。",
   "honesty": [
     "无头浏览器多视口(1280/393)客观测量，非真机；尺寸为像素级客观值非审美判断。",
     "token-pill/hdr-more 由44px触控标准降为30px(次要状态控件，点击区仍≥30px)；主操作按钮(bottom-btn/tab-btn/chat-send)仍保留44px，E2E已验证未误伤。",
-    "纯CSS覆盖层零JS改动；抽屉E2E验证功能未破坏；零新增公理不新增宪法章节不碰生产逻辑。"
+    "纯CSS覆盖层零JS改动；抽屉E2E验证功能未破坏；零新增公理不新增宪法章节不碰生产逻辑。",
+    "桌面功能按钮由44px降为30px(鼠标操作场景,位于顶栏非主操作);移动端这些按钮收进抽屉且抽屉按钮保持44px触控区,E2E已验证覆盖层仅桌面生效。"
   ]
 }
