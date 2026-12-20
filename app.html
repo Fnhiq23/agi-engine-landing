@@ -4592,7 +4592,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v170
+    AGI Engine · build v171
   </div>
 </div>
 
@@ -4671,7 +4671,7 @@ var qrcode = function() {
         <!-- v242 状态行：工具条并入顶栏后，模式状态与版本移入抽屉保留可见 -->
         <div class="hdr-drawer-status" id="hdrDrawerStatus">
           <span class="hdr-drawer-mode" id="chatModeBadgeDup">本地模式</span>
-          <span class="hdr-drawer-build" data-build-version>v170</span>
+          <span class="hdr-drawer-build" data-build-version>v171</span>
         </div>
         <button onclick="drawerGo('root')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);">◈ ROOT</button>
         <button onclick="drawerGo('mail')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
@@ -4789,7 +4789,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v170</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v171</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6465,7 +6465,7 @@ var qrcode = function() {
             Or send via <a href="https://paypal.me/fnhiq23" target="_blank" rel="noopener" style="color:var(--acc);font-weight:600;">PayPal.Me ↗</a> ($100/yr or $15/mo)
           </div>
           <div style="margin-top:14px;text-align:center;font-size:12px;color:var(--muted);">
-            <span data-i18n="pw_claim">✓ Already paid? Claim Pro</span> <a id="claim-link" href="https://acb7adbd80f066c9d.app.workbuddy.host/claim" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-weight:600;">→</a>
+            <span data-i18n="pw_claim">✓ Already paid? Claim Pro</span> <a id="claim-link" href="https://api.gewu-quote.workers.dev/claim" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-weight:600;">→</a>
           </div>
         </div>
       </div>
@@ -6899,7 +6899,7 @@ var qrcode = function() {
 // backend separately (e.g. Render/Railway), set this to the backend URL, e.g.:
 //   const BACKEND_BASE = 'https://agi-engine-backend.onrender.com';
 // 生产默认注入后端地址；为空会使埋点/订阅/认领事件无法上报。
-const DEFAULT_BACKEND = 'https://acb7adbd80f066c9d.app.workbuddy.host';
+const DEFAULT_BACKEND = 'https://api.gewu-quote.workers.dev'; // v171 修复：旧 acb7adbd...app.workbuddy.host(腾讯CloudStudio实例)已403失效；切至官方Cloudflare后端(绑定PAY_TO/CONTACT/QUOTA_DO，健康在线)。window.AGI_BACKEND_BASE 仍可运行时覆盖
 const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replace(/\/$/, '');
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -22437,7 +22437,7 @@ const CapabilityAdapt = {
 
 
 // ═══════════════════════════════════════════════════════════
-// 零度智链合规技术内核 ZeroPointKernel（2026-12-17 · build v170）
+// 零度智链合规技术内核 ZeroPointKernel（2026-12-17 · build v171）
 // ───────────────────────────────────────────────────────────
 // 来源：创始人《正加速·零度智链 / ZeroPoint Nexus》蓝图。
 // 处置：剥掉代币/金融外壳（ZPN/TGE/NFT/衍生品/质押分润/估值，全部拒绝，
@@ -26617,7 +26617,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v170 initialized');
+  log('info', 'AGI Engine build v171 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -31260,7 +31260,7 @@ function econRender() {
    守红线：默认关闭、显式勾选、最小 PII（只发枚举标签）、短 TTL、随时删除。
    诚实边界：只证明"存在另一个令牌与你有共同标签"，不能证明是真人、看不到对方身份。
    ═══════════════════════════════════════════════════════════════ */
-const LIVE_BACKEND = (typeof BACKEND_BASE !== 'undefined' ? BACKEND_BASE : 'https://acb7adbd80f066c9d.app.workbuddy.host').replace(/\/$/, '');
+const LIVE_BACKEND = (typeof BACKEND_BASE !== 'undefined' ? BACKEND_BASE : 'https://api.gewu-quote.workers.dev').replace(/\/$/, '');
 const liveState = { token: '', expiresAt: 0, tags: [], agreed: false, pollTimer: 0, polling: false };
 
 function liveTogglePanel() {
