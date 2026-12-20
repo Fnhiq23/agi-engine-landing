@@ -1,0 +1,169 @@
+{
+  "passed": 31,
+  "total": 31,
+  "results": [
+    {
+      "name": "[m393]tab[home]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[chat]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[earn]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[govern]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[identity]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[knowledge]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[memory]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[pro]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[settings]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[social]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[m393]tab[vault]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[desk1280]tab[home]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[chat]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[earn]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[govern]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[identity]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[knowledge]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[memory]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[pro]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[settings]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[social]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[desk1280]tab[vault]无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[授权P0][home]触发即可见",
+      "pass": true,
+      "detail": "393x852 parent=BODY"
+    },
+    {
+      "name": "[授权P0][home]拒绝关闭",
+      "pass": true,
+      "detail": "disp=none"
+    },
+    {
+      "name": "[授权P0][chat]触发即可见",
+      "pass": true,
+      "detail": "393x852 parent=BODY"
+    },
+    {
+      "name": "[授权P0][chat]拒绝关闭",
+      "pass": true,
+      "detail": "disp=none"
+    },
+    {
+      "name": "[授权P0][settings]触发即可见",
+      "pass": true,
+      "detail": "393x852 parent=BODY"
+    },
+    {
+      "name": "[授权P0][settings]拒绝关闭",
+      "pass": true,
+      "detail": "disp=none"
+    },
+    {
+      "name": "[授权P0][memory]触发即可见",
+      "pass": true,
+      "detail": "393x852 parent=BODY"
+    },
+    {
+      "name": "[授权P0][memory]拒绝关闭",
+      "pass": true,
+      "detail": "disp=none"
+    },
+    {
+      "name": "[授权P0]单飞并发均deny",
+      "pass": true,
+      "detail": "result=['deny', 'deny']"
+    }
+  ],
+  "fix": "v245:整体推进=全站全视口响应式体检+授权闸P0修复。体检11tab×2视口+其他可见面(onboard/landing/命令面板/海报/工具)全绿(基线健康);发现授权弹窗authGate嵌在#tab-memory内,非memory tab时祖先display:none使fixed弹窗0x0不可见,而openAuthGate被网关/技能下载等全局路径在任意tab调用→用户看不到授权请求只能等60s超时拒绝,实质破坏人=授权判定主体宪法原则。修复:openAuthGate展示前把gate提升到document.body直接子节点脱离tab显隐,安全逻辑(单飞/超时/回调)零改动。",
+  "honesty": [
+    "无头多视口测量非真机",
+    "Save按钮假阳性(英文短词换行)已排除非真竖排",
+    "授权弹窗提升body后DOM位置变化但getElementById调用与位置无关,memory演示按钮仍可用已验证",
+    "拒绝闭环/单飞并发均验证未破坏",
+    "纯展示+1行DOM提升,零新增公理不新增宪法章节不碰安全判定逻辑"
+  ]
+}
