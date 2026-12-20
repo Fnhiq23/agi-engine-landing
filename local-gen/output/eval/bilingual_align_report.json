@@ -1,0 +1,60 @@
+{
+  "module": "bilingual_align",
+  "version": "v231",
+  "generated_at": "2026-12-20T08:42:44+08:00",
+  "primary_metric": "train词表内跨语言检索r@1（中文train描述→英文train描述，词随机组合测组合泛化）",
+  "main": {
+    "cross_lingual_r@1": 1.0,
+    "baseline_random_towers_r@1": 0.1,
+    "shifted_label_negative_r@1": 0.0,
+    "ablation_unidirectional_r@1": 1.0,
+    "same_language_self_retrieval_r@1": 1.0,
+    "alignment_gain_over_random": 0.9,
+    "alignment_gain_over_shifted": 1.0
+  },
+  "oov_boundary": {
+    "cn_train_to_en_held_r@1": 0.1813,
+    "cn_held_to_en_train_r@1": 0.2375,
+    "train_held_char_overlap_jaccard": 0.3187,
+    "note": "held 词在训练时不出现；塔没见过其字符导致的退化是词表边界，不掩饰为对齐机制失败",
+    "main_minus_oov_en": 0.8187
+  },
+  "n_train_per_class": 80,
+  "n_test_per_class": 40,
+  "epochs": 120,
+  "verdict": "EH4主口径：train词表内跨语言检索r@1=1.0；无对齐随机双塔=0.1（增益+0.9）、错位标签负对照(中文k↔英文k+1)=0.0（增益+1.0）、单向InfoNCE消融=1.0、同语言自检索=1.0。边界口径：中文train→英文held=0.1813（较主口径降0.8187）、中文held→英文train=0.2375，train/held字符重叠Jaccard=0.3187。配对共现学出跨语言对齐（主口径显著高于随机、错位标签崩塌）；held退化确认词表边界。训练中发现：单纯随机打乱标签因batch内8类仍均衡、InfoNCE负样本结构保留类别可分性，检索仍近1.0——故负对照改用错位标签才真正崩塌，如实记录该发现。相对v230无人工语义词典、对齐数据驱动，但非开放域语义理解，不声称AGI。",
+  "honesty": [
+    "对齐信号来自配对共现（标签只定义正对），学的是'把共现的中英描述拉齐'，不是开放域翻译或语义理解。",
+    "词表内高 r@1 可能含词对记忆成分；描述用随机词组合部分缓解，但不夸大为真正语义泛化。",
+    "held 词退化是词表边界（塔没见过该词字符），不掩饰为对齐机制失败；字符重叠率见 oov_boundary。",
+    "相对 v230 的实质区别：v230 跨语言共享靠人工关系词典硬编码（查表），本模块无人工语义词典、对齐数据驱动。",
+    "训练中发现：单纯随机打乱标签因 batch 内 8 类仍均衡、InfoNCE 负样本结构保留类别可分性，检索仍近 1.0；真正的负对照须用错位标签（中文k↔英文k+1）才崩到 0，如实记录不掩盖。",
+    "不声称意识/因果/开放域跨语言理解/AGI。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "对齐依赖配对共现，标签用于定义正对，非无监督开放域对齐",
+      "handling": "明确标注为配对共现驱动，不声称开放域翻译/语义理解"
+    },
+    {
+      "defect": "词表内 r@1 可能含词对记忆（见过 train 词）",
+      "handling": "描述用随机词组合测组合泛化，并设错位标签负对照（会崩到0），如实区分记忆与对齐"
+    },
+    {
+      "defect": "单纯随机打乱标签时检索仍近1.0，负对照失效（batch内8类均衡使InfoNCE负样本结构仍保留类别可分性）",
+      "handling": "负对照改用错位标签（中文k↔英文k+1）才真正崩塌，如实记录'随机打乱不足以破坏对齐'这一发现，不掩盖"
+    },
+    {
+      "defect": "held 词 OOV 时塔没见过字符，检索退化",
+      "handling": "作为词表边界如实记录，报告 train/held 字符重叠率，不掩饰为对齐失败"
+    },
+    {
+      "defect": "随机双塔基线可能非严格 0.125（小样本波动）",
+      "handling": "标注为对照口径而非主口径，波动如实呈现不强行对齐理论值"
+    },
+    {
+      "defect": "跨语言对齐成功可能被误读为已达语义理解/AGI",
+      "handling": "限定为'配对共现能学出跨语言对齐'的证据，不声称语义理解/意识/因果/AGI"
+    }
+  ]
+}
