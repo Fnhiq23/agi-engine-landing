@@ -1,0 +1,59 @@
+{
+  "passed": 9,
+  "total": 9,
+  "results": [
+    {
+      "name": "静态DOM交互入口函数全部已定义",
+      "pass": true,
+      "detail": "入口221个,缺失[]"
+    },
+    {
+      "name": "遍历全部tab后交互入口仍闭环",
+      "pass": true,
+      "detail": "缺失[]"
+    },
+    {
+      "name": "5个动态面板交互入口闭环",
+      "pass": true,
+      "detail": "toggleRootBrowser:0,toggleMailPanel:0,toggleGovPanel:0,toggleAutoPilotPanel:0,toggleAuthPanel:0"
+    },
+    {
+      "name": "遍历全程无未捕获JS异常",
+      "pass": true,
+      "detail": "pageerror=[] unhandled=[]"
+    },
+    {
+      "name": "首屏内容绘制FCP<1000ms",
+      "pass": true,
+      "detail": "FCP=220ms"
+    },
+    {
+      "name": "DOM规模合理(<4000节点)",
+      "pass": true,
+      "detail": "DOM=2608"
+    },
+    {
+      "name": "加载耗时<3000ms",
+      "pass": true,
+      "detail": "load=290ms"
+    },
+    {
+      "name": "外部API失败后UI仍正常渲染",
+      "pass": true,
+      "detail": "uiOk=True 可见错误=0"
+    },
+    {
+      "name": "后端桥对象存在(失败回退机制在位)",
+      "pass": true,
+      "detail": "BackendBridge=object"
+    }
+  ],
+  "fix": "v248:整体推进=运行时健壮性与性能体检(新维度)。4.2MB单文件/368内联onclick为高风险面。先写静态提取误报92个(把getElementById/if/preventDefault/方法调用当全局函数),改用运行时读取真实DOM事件属性精准检测:221入口函数/305调用/未定义0;5动态面板入口同样闭环。运行时遍历11tab+5面板零JS异常。性能FCP220ms/DOM2608/加载290ms。4条console.error定位:127.0.0.1:8710 health连接拒绝(本机服务未启动,预期降级)+3个workbuddy.host 403(外部支付/模型端点,file环境预期);确认均一次性有回退(非背景轮询)、失败后UI正常/无可见错误/无未捕获rejection/后端桥在位。结论:基线健康无需冒险改动,固化健壮性巡检为回归护栏。",
+  "honesty": [
+    "静态提取92个未定义系误报(内建/关键字/方法调用),运行时精准检测后为0,以此为准",
+    "console.error为浏览器对HTTP403/连接拒绝的默认网络日志非JS抛错,代码无法消除除非不请求,而不请求会破坏接后端自动可用设计故不改",
+    "FCP/加载为无头本地file环境值,真机/网络环境可能不同",
+    "后端服务未启动属预期降级已验证优雅,未实测服务在线时的完整链路",
+    "零新增公理不新增宪法章节,本轮为体检+护栏固化无功能改动"
+  ]
+}
