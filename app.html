@@ -1984,6 +1984,41 @@ body { overflow-wrap: anywhere; }
 }
 /* ==================== /v240 顶栏尺寸统一层 ==================== */
 
+/* ==================== v241 移动端对话页去噪与输入框修复（创始人"再调整一下"） ====================
+ * 动机：创始人截图反馈对话页观感待调整。无头浏览器393px客观测量+截图确认三处：
+ *   ①输入行 textarea 仅111px，被📎46+🎤46+⚙34+Send64+4×8gap 挤占，placeholder换行溢出重叠；
+ *   ②"＋"新对话按钮红色描边+红字(sess-new 命中 --acc 红)，与全局冷蓝主题冲突；
+ *   ③工具条 READY绿胶囊 + BUILD灰字虚线框 风格不一、视觉噪音。
+ * 修复：纯CSS、仅竖屏(max-width:520px)、限定 #tab-chat 内，零JS改动。 */
+@media (max-width: 520px) {
+  /* ① 输入行：压缩右侧按钮让出输入空间，placeholder 单行省略不溢出 */
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { gap: 6px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row textarea {
+    padding: 10px 12px !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    overflow: hidden !important;
+  }
+  html.chat-view:not(.kb-open) #tab-chat .chat-voice-btn { min-width: 36px !important; width: 36px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-tools-fab { min-width: 30px !important; width: 30px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-send-btn { min-width: 56px !important; padding-left: 8px !important; padding-right: 8px !important; }
+  /* ② "＋"新对话：红色 → 冷蓝描边，与顶栏/主题一致 */
+  html.chat-view:not(.kb-open) #tab-chat .sess-btn.sess-new {
+    border-color: rgba(56,189,248,.45) !important;
+    color: var(--pri) !important;
+  }
+  /* ③ 工具条徽章：READY绿 + BUILD灰虚线 → 统一冷蓝低饱和胶囊 */
+  html.chat-view:not(.kb-open) #tab-chat .chat-mode-badge.online {
+    color: var(--pri) !important; border-color: rgba(56,189,248,.35) !important;
+  }
+  html.chat-view:not(.kb-open) #tab-chat .chat-build-badge {
+    border-style: solid !important;
+    border-color: rgba(56,189,248,.22) !important;
+    color: var(--muted) !important;
+  }
+}
+/* ==================== /v241 对话页调整层 ==================== */
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
