@@ -1,0 +1,169 @@
+{
+  "module": "mail_system",
+  "version": "v234",
+  "passed": 28,
+  "total": 28,
+  "rate": 1,
+  "results": [
+    {
+      "name": "人地址解析",
+      "pass": true,
+      "detail": "{\"ok\":true,\"kind\":\"human\",\"id\":\"alice\",\"raw\":\"user:alice\"}"
+    },
+    {
+      "name": "机地址解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "系统地址解析",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "邮箱样式地址被拒(no-endpoints)",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"no-endpoints-in-address\"}"
+    },
+    {
+      "name": "空/非法地址被拒",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2H 判别",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2A 判别",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "A2H 判别",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "A2A 判别",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "系统→系统 不支持",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2H 发信成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"envelope\":{\"schema\":\"agi-mail-envelope/1\",\"id\":\"m_mxv7q3xka5z1\",\"from\":\"user:alice\",\"to\":\"user:bob\",\"fromKind\":\"human\",\"toKind\":\"human\",\"channel\":\"h2h\",\"channelZh\":\"人人\",\"subject\":\"协作确认\",\"b"
+    },
+    {
+      "name": "H2H 收件箱隔离",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2A 发信成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2A 机收件",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "神经路由标注 fit_model",
+      "pass": true,
+      "detail": "{\"action\":\"fit_model\",\"conf\":0.8,\"source\":\"neural-router\"}"
+    },
+    {
+      "name": "未授权机机发信被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"agent-not-authorized\",\"channel\":\"a2a\"}"
+    },
+    {
+      "name": "授权后机机发信成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"envelope\":{\"schema\":\"agi-mail-envelope/1\",\"id\":\"m_mxv7q3xkgudl\",\"from\":\"agent:work-1\",\"to\":\"agent:chat-1\",\"fromKind\":\"agent\",\"toKind\":\"agent\",\"channel\":\"a2a\",\"channelZh\":\"机机\",\"subject\":\"转发"
+    },
+    {
+      "name": "A2A 路由标注 retrieve",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "机→人无人授权被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"human-authorization-required\",\"channel\":\"a2h\"}"
+    },
+    {
+      "name": "机→人人授权后成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "注入内容被拦截",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"injection-blocked\",\"channel\":\"h2h\",\"note\":\"body/subject 视为不可信数据，未做任何指令解析或执行。\"}"
+    },
+    {
+      "name": "脚本注入被拦截",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "端点字段被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"no-endpoints-in-content\",\"channel\":\"h2h\"}"
+    },
+    {
+      "name": "标记已读",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "三类通信均有记录",
+      "pass": true,
+      "detail": "{\"h2h\":1,\"h2a\":1,\"a2h\":1,\"a2a\":1,\"s2h\":0,\"s2a\":0}"
+    },
+    {
+      "name": "信封无公网端点",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "全部本地 schema",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "路由/人授权闸已桥接",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "honesty": [
+    "本机、同源、localStorage/内存内的异步消息层，不是公网邮件服务器/SMTP 服务。",
+    "不发真实邮件、不接外部邮箱、无公网端点字段；地址是逻辑 ID 非真实邮箱账号。",
+    "人机/机机通信是消息路由，不是已服务全球用户的生产通信系统。",
+    "注入扫描是启发式红线用例（不宣称绝对抗注入）；神经路由是有限动作集标注，非 AGI/意识。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "未授权机发件被 default-deny 拒绝（机机通信默认不可用）",
+      "handling": "须经注册中心人授权后放行，审计全程记录；为安全纪律优先（A3/AS5），非缺陷隐藏。"
+    },
+    {
+      "defect": "注入扫描为正则启发式，变形注入可能漏检",
+      "handling": "body 一律视为不可信数据、不做任何指令解析/执行；漏检仅导致垃圾消息，不导致越权执行，如实标注非绝对抗注入。"
+    },
+    {
+      "defect": "用户存在性为逻辑自签、无密码学身份核验",
+      "handling": "标注为阶段性边界；真实公网部署须接用户目录与身份认证，本层不冒充已具备 IAM。"
+    }
+  ]
+}

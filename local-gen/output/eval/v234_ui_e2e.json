@@ -1,0 +1,48 @@
+{
+  "module": "v234_browser_e2e",
+  "passed": 5,
+  "total": 5,
+  "results": [
+    {
+      "name": "四个全局函数/模块已挂载",
+      "pass": true,
+      "detail": "{\"mail\":\"object\",\"gov\":\"object\",\"tMail\":\"function\",\"tGov\":\"function\",\"reg\":\"function\"}"
+    },
+    {
+      "name": "邮箱面板渲染成功",
+      "pass": true,
+      "detail": "{\"exists\":true,\"display\":\"flex\",\"hasOut\":true}"
+    },
+    {
+      "name": "演示三类通信含人人/人机/机机",
+      "pass": true,
+      "detail": "[人人] 人人\n[人→机] 人机(人→机) → 路由:verify\n[机→人] 人机(机→人) → 路由:fit_model\n[机机] 机机 → 路由:retrieve\n[注入防护] injection-blocked\n\n安全审计: {\"total\":4,\"byChannel\":{\"h2h\":1,\"h2a\":1,\"a2"
+    },
+    {
+      "name": "治理面板渲染成功",
+      "pass": true,
+      "detail": "{\"exists\":true,\"hasOut\":true}"
+    },
+    {
+      "name": "演示治理流程含授权/吊销/终态拒绝",
+      "pass": true,
+      "detail": "注册 owner: {\"ok\":true,\"userId\":\"owner-1\",\"role\":\"owner\"}\n注册 member: {\"ok\":true,\"userId\":\"member-1\",\"role\":\"member\"}\nmember 发信权限: {\"allow\":true,\"reason\":\"ok\",\"rol"
+    }
+  ],
+  "version": "v234",
+  "honesty": [
+    "本机同源无头浏览器 CDP 端到端验证，非公网部署环境。",
+    "演示中代人授权标志自动放行高危动作，真实系统须人逐次显式确认。",
+    "神经路由为有限动作集意图标注，非 AGI/意识。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "演示模式自动放行高危外发/治理动作",
+      "handling": "demoApprove 标志仅在演示上下文开启，正常交互走 window.confirm 人授权闸；如实标注非默认放行。"
+    },
+    {
+      "defect": "无头浏览器验证非真实用户多端并发",
+      "handling": "标注为阶段性 UI 端到端验证；真实公网多端/身份核验为架构债，不冒充已具备。"
+    }
+  ]
+}

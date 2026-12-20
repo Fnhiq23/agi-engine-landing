@@ -1,0 +1,184 @@
+{
+  "module": "governance_system",
+  "version": "v234",
+  "passed": 31,
+  "total": 31,
+  "rate": 1,
+  "results": [
+    {
+      "name": "注册 owner 成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"userId\":\"owner-1\",\"role\":\"owner\"}"
+    },
+    {
+      "name": "owner 注册 admin 成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "owner 注册 member 成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "owner 注册 guest 成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "member 可发信",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "member 不可改策略",
+      "pass": true,
+      "detail": "{\"allow\":false,\"reason\":\"capability-denied\",\"role\":\"member\",\"source\":\"rbac\"}"
+    },
+    {
+      "name": "guest 无权发信",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "未注册用户 default-deny",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "高危无人授权被拒",
+      "pass": true,
+      "detail": "{\"allow\":false,\"reason\":\"human-authorization-required\",\"role\":\"owner\",\"source\":\"human-gate\"}"
+    },
+    {
+      "name": "高危人授权后通过",
+      "pass": true,
+      "detail": "{\"allow\":true,\"reason\":\"ok\",\"role\":\"owner\",\"source\":\"rbac\"}"
+    },
+    {
+      "name": "初始态 declared",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "declared→granted",
+      "pass": true,
+      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"declared\",\"to\":\"granted\",\"forwardOnly\":false}"
+    },
+    {
+      "name": "授权态同步注册中心",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "granted→suspended",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "suspended→revoked 终态",
+      "pass": true,
+      "detail": "{\"ok\":true,\"agentId\":\"agent-a\",\"from\":\"suspended\",\"to\":\"revoked\",\"forwardOnly\":true}"
+    },
+    {
+      "name": "revoked 不可复活(终态)",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"illegal-transition\"}"
+    },
+    {
+      "name": "吊销同步注册中心",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "declared 不可直接 suspended",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "授权Agent无人授权被拒",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "策略覆盖成功",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "guest 经策略获权可发信",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "策略显式拒绝覆盖",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "member 不可设策略",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "owner 可读审计",
+      "pass": true,
+      "detail": "entries=21"
+    },
+    {
+      "name": "guest 不可读审计",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "审计含 deny 决策",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "default-deny 声明",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "高危动作列入人授权",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "吊销终态",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "无公网端点",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "角色计数非空",
+      "pass": true,
+      "detail": "{\"owner\":1,\"admin\":1,\"member\":1,\"guest\":1}"
+    }
+  ],
+  "honesty": [
+    "本机、同源、localStorage/内存内的治理逻辑，不是公网身份认证/IAM 服务。",
+    "用户是逻辑 ID 非真实身份，无密码学身份核验；人授权是逻辑 API 须人显式确认。",
+    "审计是本地自签日志，不是具备法律效力的合规审计。",
+    "治理是有限规则集执行，非 AGI/意识；不宣称零滥用或绝对安全。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "未注册用户与未授权 Agent 一律 default-deny，机机通信默认不可用",
+      "handling": "须经 owner/admin 授权 + 人授权闸双层放行；为 A3 主体性优先，非缺陷隐藏。"
+    },
+    {
+      "defect": "配额为简单计数、无分布式一致性与真正速率限制",
+      "handling": "标注为阶段性边界，仅抑制单机规模化滥用；真实公网须接分布式限流，本层不冒充已具备。"
+    },
+    {
+      "defect": "用户身份为逻辑自签、无密码学核验",
+      "handling": "如实标注非真实身份认证；审计本地自签非合规审计，真实部署须接身份目录与签名审计。"
+    }
+  ]
+}
