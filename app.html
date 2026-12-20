@@ -2119,6 +2119,97 @@ body { overflow-wrap: anywhere; }
   /* 消息区：给足高度、弱化等宽字，JSON 不再挤成一条 */
   #rootMsg { max-height: 34vh !important; font-size: 11px !important; word-break: break-word !important; }
 }
+/* ==================== v244 功能面板移动端统一响应式层 ====================
+   创始人'再推进'→系统性巡检发现:邮箱/治理/智驾/授权4个面板与ROOT同一模板,
+   全内联style无响应式,窄屏顶栏子项竖排(标题放大3~6.75倍)、主体固定双栏右栏
+   被挤碎(53px)。统一覆盖,仅@max-width:640px生效,桌面零变化,纯CSS零JS。
+   模板:顶栏=panel>div:first-child(flex row,含空span占位flex:1),主体=div:nth-child(2)。 */
+@media (max-width: 640px) {
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) {
+    font-size: 13px;
+  }
+  /* ---- 顶栏：标题+描述一行(省略)，按钮另起一行平分，全部 nowrap 杜绝竖排 ---- */
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) > div:first-child {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    align-content: flex-start !important;
+  }
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) > div:first-child > span {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  /* 描述 span(第2个)：单行省略占余宽 */
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) > div:first-child > span:nth-child(2) {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    font-size: 11px !important;
+  }
+  /* 空占位 span(flex:1) 强制换行，把按钮推到第二行 */
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) > div:first-child > span:empty {
+    flex-basis: 100% !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  :is(#mail-panel, #gov-panel, #autopilot-panel, #auth-panel) > div:first-child > button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 9px 4px !important;
+    font-size: 12px !important;
+    text-align: center !important;
+    border-radius: 8px !important;
+  }
+  /* 智驾后台状态文字较长，独占一行避免与按钮挤成竖条 */
+  #autopilot-panel > div:first-child > span#apBackend {
+    white-space: nowrap !important;
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: left !important;
+  }
+  /* ---- 主体：桌面固定双栏 → 窄屏上下堆叠，右栏占满全宽 ---- */
+  :is(#mail-panel, #gov-panel) > div:nth-child(2),
+  #autopilot-panel > div:nth-child(3) {
+    flex-direction: column !important;
+  }
+  :is(#mail-panel, #gov-panel) > div:nth-child(2) > div:first-child {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    max-height: 34vh !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border,#222e3b) !important;
+  }
+  :is(#mail-panel, #gov-panel) > div:nth-child(2) > div:nth-child(2) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+  /* 智驾结果区：pre + 建议双栏 → 上下堆叠 */
+  #autopilot-panel > div:nth-child(3) > pre {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-height: 40vh !important;
+  }
+  #autopilot-panel > div:nth-child(3) > div:last-child {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    border-left: none !important;
+    border-top: 1px solid var(--border,#222e3b) !important;
+  }
+  /* 授权主体本就是单列(flex column)，仅确保占满 */
+  #auth-panel > div:nth-child(2) > div:first-child { width: 100% !important; }
+  /* 消息区统一：限高、可换行 */
+  :is(#mail-panel, #gov-panel) pre, #autopilot-panel pre {
+    word-break: break-word !important;
+    font-size: 11px !important;
+  }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
