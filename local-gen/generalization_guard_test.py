@@ -47,6 +47,18 @@ def main():
     ood = rel["out_of_domain"]
     ok &= check("域外检出21/21", ood["detection_rate"] == 100, f"{ood['low_confidence']}/{ood['total']}")
 
+    # ---- v255 词表外 paraphrase：暴露查表天花板 + 原型救援增益 ----
+    para = st["paraphrase"]
+    ok &= check("词表外集全部零锚点", all(gg.anchor_strength(s) == (0, 0)
+                     for arr in gg.PARAPHRASE_SET.values() for s in arr), gg.normalize("校验"))
+    ok &= check("词表外基线≤25%(查表天花板)", para["baseline"]["acc"] <= 25, f"{para['baseline']['acc']}%")
+    ok &= check("原型救援词表外≥50%", para["with_prototype"]["acc"] >= 50,
+                f"{para['with_prototype']['acc']}% (救援{para['with_prototype']['rescued']}条)")
+    ok &= check("原型救援增益≥30点", para["with_prototype"]["acc"] - para["baseline"]["acc"] >= 30,
+                f"+{para['with_prototype']['acc']-para['baseline']['acc']:.1f}")
+    ok &= check("救援不碰弱锚点", gg.reliability("算一下明天的数值").get("prototypeRescue") is not True, "弱锚点走weak-confirmed")
+    ok &= check("主集准确率100%(零损伤)", st["main"]["acc"] == 100, f"{st['main']['acc']}%")
+
     # ---- 可复用套件：新模型零改框架直接套 ----
     r = demo.guard.self_test(demo.MAIN, demo.HOLDOUT, demo.OOD)
     ok &= check("新模型主集=100%", r["main"]["acc"] == 100, f"{r['main']['acc']}%")

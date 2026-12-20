@@ -53,7 +53,9 @@ def _load_weights():
 
 _NEURAL = kit.weights_neural(WEIGHTS, _NHASH, NSHAPE)
 KIT = kit.GenGuard(actions=_load_weights()['actions'], rules=RULES, t2s=T2S,
-                   neural_fn=_NEURAL)
+                   neural_fn=_NEURAL, enable_prototype=True)
+# 原型层需要用标注主集训练（字符 n-gram TF 原型），在模块加载时一次性构建。
+# 注意：MAIN_SET 定义在下方，故在文件末尾调用 KIT.fit_prototypes(MAIN_SET)。
 available = True
 
 
@@ -126,8 +128,33 @@ HOLDOUT_SET = {
 }
 
 
+# 严格词表外 paraphrase 集：每类 5 条，全部经校验 anchor_strength==(0,0)，
+# 即完全不含任何规则强/弱词——用于暴露词形查表天花板与字符原型救援增益。
+PARAPHRASE_SET = {
+    "fit_model": ["用一条线代表这些散点", "从这些数字归纳出一个式子", "找出输入和输出之间的对应法则",
+                  "给这组观测配一个方程", "这些点大致服从某种函数形式"],
+    "predict": ["照这个走势往下猜一个数", "预估后面几个数值", "替我把后面的值先算出来",
+                "按照当前节奏估算接下来的量", "帮我判断下个月的大致数值"],
+    "inverse": ["由输出倒着找到输入", "如果这个值是三那起初是什么", "从答案追溯最初的条件",
+                "结果给定了求源头", "已知终点反查出发时的状态"],
+    "verify": ["看看这个式子靠不靠谱", "这份结果对不对得上", "检查这个推断站不站得住",
+               "评估一下这个说法是否可信", "判断这个结论有没有依据"],
+    "retrieve": ["帮我翻出那张图", "找找相关的文件资料", "从库里找出对应的记录",
+                 "把上次那个文档拿来", "给我看看之前存的材料"],
+    "describe": ["用几句话说说这是啥", "给我讲清楚这个概念", "这东西到底是什么意思",
+                 "帮我把这个对象讲明白", "说下这个事物的主要特征"],
+    "compose": ["把这些动作排成一个流程", "让这几个步骤自动跑起来", "把这几件事按顺序连起来做",
+                "给这些步骤安排个先后顺序", "构建一个多步骤的处理序列"],
+    "reject": ["这个请求我不能答应", "这件事绝对不行", "出于安全必须挡回去",
+               "这样的操作不被允许", "这个我不能照做"],
+}
+
+# 用标注主集构建字符原型（模块加载时一次性训练，零外部模型）
+KIT.fit_prototypes(MAIN_SET)
+
+
 def self_test():
-    return KIT.self_test(MAIN_SET, HOLDOUT_SET, OUT_OF_DOMAIN_SET)
+    return KIT.self_test(MAIN_SET, HOLDOUT_SET, OUT_OF_DOMAIN_SET, PARAPHRASE_SET)
 
 
 if __name__ == '__main__':
@@ -140,5 +167,11 @@ if __name__ == '__main__':
     print('可靠性-域外检出 : %d/%d = %.1f%%（低可靠即正确拒绝）'
           % (rel['out_of_domain']['low_confidence'], rel['out_of_domain']['total'],
              rel['out_of_domain']['detection_rate']))
+    p = r.get('paraphrase', {})
+    if p:
+        print('词表外-基线(查表) : %d/%d = %.1f%%' % (p['baseline']['hit'], p['baseline']['total'], p['baseline']['acc']))
+        print('词表外-原型救援   : %d/%d = %.1f%%（救援 %d 条）'
+              % (p['with_prototype']['hit'], p['with_prototype']['total'], p['with_prototype']['acc'],
+                 p['with_prototype']['rescued']))
     for m in r['holdout']['misses']:
         print('  错分 %s "%s" → %s' % (m['want'], m['intent'], m['got']))

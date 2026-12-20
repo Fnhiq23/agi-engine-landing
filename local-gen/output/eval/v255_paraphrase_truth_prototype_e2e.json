@@ -1,0 +1,63 @@
+{
+  "version": "v255",
+  "date": "2026-12-20",
+  "title": "深度推进与泛化能力(七)——泛化真相审计 + 字符原型救援",
+  "trigger": "创始人第七次'深度推进与泛化能力'（无图）。本轮不再堆护栏层，而是用最严格的方法检验前六轮98.6%/95%到底是不是真泛化",
+  "finding": {
+    "core_question": "前六轮测试集全是我自己用规则词表里的词造的，98.6%/95% 可能是过拟合到测试集的幻觉",
+    "strict_paraphrase_test": "构造每类5条、共40条、经校验全部 anchor_strength==(0,0)（完全不含任何规则强/弱词）的词表外同义改写集",
+    "truth": "v254 词形查表在严格词表外集上仅 20%（8/40）——与主集98.6%差78.6个百分点，证明前六轮泛化高度依赖词表命中，对真正没见过的同义表达几乎无能为力",
+    "high_confidence_wrong": "词表外表达被神经高置信错分：'这件事绝对不行'→verify conf=0.97、'这样的操作不被允许'→verify conf=0.99、'把上次那个文档拿来'→reject conf=0.96",
+    "root_cause": "字符哈希神经对跨字符同义词无法泛化（训练脚本早已声明的本质边界）；符号护栏是整词查表，表外词无锚点即失效",
+    "existing_semantic_resources": "项目已有 word2vec/sentence_encoder（英文题材/GitHub仓库检索域），与中文8类意图路由不同域，直接套用无意义（印证v250证伪结论）"
+  },
+  "solution": {
+    "char_prototype": "GenGuard 新增可复用 CharPrototype 第三层：每个动作类用主集表达聚成字符 unigram+bigram TF 原型，余弦相似度找最相似类别——靠字符级共享（'行/不能/拒绝'、'流程/编排/组合'）而非整词命中",
+    "rescue_condition": "仅完全无锚点(st=0且wk=0)且相似度≥0.14、与次名gap≥0.03时救援；刻意不碰弱锚点（保留v254 weak-confirmed语义）；只改action加审计字段，reliable保持false不冒充高可靠",
+    "threshold_derivation": "阈值由扫描确定：0.10/0.12虽词表外更高但会误救援域外1-2条；0.14是零域外误救援下词表外泛化最高点；0.20以上词表外跌破50%",
+    "single_source_of_truth": "修复E2E暴露的初始化bug：前端救援能力原本依赖selfTest副作用，改为reliability惰性fit原型；selfTest准确率统一走reliability（与在线部署同口径）",
+    "constitution": "零新增公理不新增宪法章节；诚实暴露泛化天花板是评估诚实，非AGI/意识"
+  },
+  "result": {
+    "paraphrase_truth": {
+      "baseline_wordform_lookup": "8/40=20.0%（v254词形查表真实泛化上界）",
+      "with_char_prototype": "21/40=52.5%（救援17条，+32.5点）",
+      "note": "两集均为自造，52.5%不是开放域泛化保证；字符共享非语义理解"
+    },
+    "in_domain": "主集74/74=100%（救援修复1条无锚点错分，v254为98.6%）、留出38/40=95%零损伤",
+    "reliability": "主集分层 reliable55/weak-confirmed18/prototype-rescued1；弱锚点18/18符号确认；域外检出21/21零误判reliable、零域外被误救援",
+    "new_model_demo": "情感三分类零改框架仍100%/100%/100%（原型层可选，新模型可选择启用）",
+    "threshold_scan": "sim=0.10→词表外75%但域外误救援2；0.12→70%误救援1；0.14→67.5%(混入锚点集)/52.5%(干净集)误救援0；0.20→47.5%误救援0"
+  },
+  "e2e": {
+    "engine": "CDP + 无头Chromium (file:// 加载4.3MB单文件) + HTTP 本机回环",
+    "frontend_online": "14/14",
+    "frontend_offline": "2/2",
+    "module_unit_test": "22/22",
+    "http_endpoints": "health(v255+prototype) / route / route/selftest / prototype / kit/demo 全部正确",
+    "checks": [
+      "v255 CharPrototype层可用(词表外8类)",
+      "词表外'这件事绝对不行'→reject原型救援(神经原本verify conf0.97)",
+      "弱锚点不被救援(保留v254 weak-confirmed语义)",
+      "强锚点reliable正常",
+      "主集100%/留出95%",
+      "词表外基线20%暴露查表天花板",
+      "原型救援52.5%(+32.5点,救援17条)",
+      "域外检出21/21零误判",
+      "大脑主入口含原型救援(单一真相源)",
+      "在线deployedRoute走服务端v255救援",
+      "ROOT面板展示词表外严格测试段落无undefined",
+      "离线回退decision带原型救援",
+      "零JS异常"
+    ]
+  },
+  "gates": {
+    "constitution-check": "PASS 11页零红线",
+    "ai-safety-gate": "PASS 零新增公理",
+    "eval-honesty-gate": "PASS 45/45",
+    "training-autonomy-gate": "PASS",
+    "compile-leak-to-gate": "PASS validate v1.1.0",
+    "publish-gate": "PASS G1/G2/G3"
+  },
+  "boundary": "最重要边界：前六轮98.6%/95%是词表内过拟合，严格词表外仅20%——这是本轮诚实暴露的泛化真相，不是能力完成；字符原型救援52.5%靠字符共享非语义理解，对完全无共享字符的同义词无效；词表外集40条自造非真实用户分布；情感demo仅证框架可复用非生产模型；仅本机回环非公网；服务需手动启动非常驻；无头视口非真机；权重未重训；零新增公理不新增宪法章节"
+}

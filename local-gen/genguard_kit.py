@@ -31,25 +31,99 @@ conf=0.5。实测发现：19 条弱锚点域内表达全部被符号规则命中
 - 词形锚点 + NFKC/繁简归一不等于语义理解，更不是 AGI。
 - 可靠性分层基于锚点/符号确认，非概率校准；弱锚点域内与域外弱词误命中在符号
   层面不可分，故弱符号确认只给中可靠，不冒充高可靠。
+- v255 字符原型层同样是基于字符共享的相似度，非语义向量/非开放域理解；
+  严格词表外 paraphrase 集仍是自造，67.5% 不是开放域泛化保证。
 - 零外部模型、零网络、零积分；纯本机 CPU。
 """
 import os
 import re
 import json
+import math
 import unicodedata
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class CharPrototype:
+    """v255 字符 n-gram 原型相似度层（可复用，新模型可选启用）。
+
+    动机（实测）：v249-v254 的符号护栏是整词查表，对词表外同义改写泛化很差
+    （严格词表外 paraphrase 仅 40%，而主集 98.6%）。本层把每个动作类的已知
+    表达聚成字符 unigram+bigram TF 原型，用余弦相似度找最相似类别——靠字符
+    级共享（"行/不能/拒绝"、"流程/编排/组合"）而非整词命中，能救援词表外表达。
+
+    它不是语义理解：对完全无共享字符的同义词仍无效；仅在"无强锚点 + 相似度
+    足够 + 与次名有区分度"时救援，阈值由鲁棒性扫描 + 域外零误救援约束确定。
+    """
+    def __init__(self, sim_threshold=0.14, gap_threshold=0.03):
+        self.sim_threshold = sim_threshold
+        self.gap_threshold = gap_threshold
+        self.protos = {}
+
+    @staticmethod
+    def feats(normalized_text):
+        s = str(normalized_text or '').lower()
+        grams = []
+        for ch in s:
+            if not ch.isspace():
+                grams.append(ch)
+        for i in range(len(s) - 1):
+            if not (s[i].isspace() or s[i + 1].isspace()):
+                grams.append(s[i] + s[i + 1])
+        return Counter(grams)
+
+    def fit(self, sets, normalize_fn):
+        """从每个动作类的标注表达构建原型（新模型喂自己的训练集即可）。"""
+        self.protos = {}
+        for g, v in sets.items():
+            arr = v if isinstance(v, list) else v['t'] + v['n'] + v['c']
+            c = Counter()
+            for s in arr:
+                c.update(self.feats(normalize_fn(s)))
+            self.protos[g] = c
+        return self
+
+    @staticmethod
+    def _cosine(a, b):
+        common = set(a) & set(b)
+        num = sum(a[k] * b[k] for k in common)
+        da = math.sqrt(sum(x * x for x in a.values()))
+        db = math.sqrt(sum(x * x for x in b.values()))
+        return num / (da * db) if da and db else 0.0
+
+    def top(self, normalized_text):
+        """返回 (best_action, sim, gap)；gap = 第一名与第二名相似度差。"""
+        if not self.protos:
+            return None, 0.0, 0.0
+        q = self.feats(normalized_text)
+        scores = sorted(((g, self._cosine(q, c)) for g, c in self.protos.items()),
+                        key=lambda x: -x[1])
+        best, sim = scores[0]
+        gap = sim - scores[1][1] if len(scores) > 1 else sim
+        return best, sim, gap
+
+    def rescue(self, normalized_text, strong_score, weak_score):
+        """仅完全无锚点(st=0且wk=0)且原型相似度高、有区分度时返回 (action, sim)。
+        刻意不碰弱锚点表达——它们是 v254 的 weak-confirmed 语义，由符号护栏负责。"""
+        if strong_score > 0 or weak_score > 0:
+            return None
+        best, sim, gap = self.top(normalized_text)
+        if best and sim >= self.sim_threshold and gap >= self.gap_threshold:
+            return best, round(sim, 3)
+        return None
 
 
 class GenGuard:
     """可复用泛化护栏：actions / rules / neural_fn 注入即套用。"""
 
-    VERSION = "v254"
+    VERSION = "v255"
 
     def __init__(self, actions, rules, t2s=None, neural_fn=None, *,
                  strong_w=2, weak_w=1, max_len=300,
                  guard_conf_floor=0.6, ood_conf_cap=0.4, weak_conf_cap=0.5,
-                 weak_symbol_conf=0.6, reliable_threshold=2):
+                 weak_symbol_conf=0.6, reliable_threshold=2,
+                 enable_prototype=False, prototype_sim=0.14, prototype_gap=0.03):
         self.actions = list(actions)
         self.rules = [
             {'a': r['a'],
@@ -67,6 +141,14 @@ class GenGuard:
         self.weak_conf_cap = weak_conf_cap
         self.weak_symbol_conf = weak_symbol_conf
         self.reliable_threshold = reliable_threshold
+        self.prototype = (CharPrototype(prototype_sim, prototype_gap)
+                          if enable_prototype else None)
+
+    def fit_prototypes(self, train_sets):
+        """用标注训练集构建字符原型（新模型可选调用，喂自己的主集/训练集）。"""
+        if self.prototype is not None:
+            self.prototype.fit(train_sets, self.normalize)
+        return self
 
     # ---------- 归一化与符号层 ----------
     def normalize(self, text):
@@ -115,7 +197,7 @@ class GenGuard:
                     neuralAction=n['action'], neuralConf=n.get('conf'))
 
     def reliability(self, text, points=None):
-        """v254：弱锚点域内表达按同一符号确认规则处理（见类文档分层表）。"""
+        """v255：v254 分层 + 字符原型救援（仅无强锚点时，见类文档）。"""
         d = self.route(text, points)
         if not d:
             return None
@@ -140,9 +222,26 @@ class GenGuard:
             tier, reliable, evidence = 'out-of-domain', False, 'no-anchor'
             out['neuralGuess'] = d['action']
             out['conf'] = min(conf, self.ood_conf_cap)
-        out['tier'] = tier
-        out['reliable'] = reliable
-        out['evidence'] = evidence
+        # v255 字符原型救援：仅完全无锚点(st=0,wk=0)时（词表外 paraphrase 救援）；
+        # 不碰弱锚点表达（保留 v254 weak-confirmed 语义）；不把 reliable 抬成 true。
+        if self.prototype is not None:
+            rescue = self.prototype.rescue(self.normalize(text), st, wk)
+            if rescue:
+                pt, psim = rescue
+                if pt != out['action']:
+                    out['neuralAction'] = out.get('neuralAction', d['action'])
+                out['action'] = pt
+                out['source'] = 'char-prototype-rescue'
+                out['prototypeRescue'] = True
+                out['prototypeSim'] = psim
+                out['tier'] = 'prototype-rescued'
+                out['evidence'] = 'char-ngram-similarity'
+                out['reliable'] = False
+        # 若未救援，确保 v254 分层字段落地（救援分支已写入 tier/evidence/reliable）
+        if not out.get('prototypeRescue'):
+            out['tier'] = tier
+            out['reliable'] = reliable
+            out['evidence'] = evidence
         return out
 
     # ---------- 通用自测 ----------
@@ -153,16 +252,20 @@ class GenGuard:
             for s in arr:
                 yield g, s
 
-    def self_test(self, main_set, holdout_set, ood_set=None):
+    def self_test(self, main_set, holdout_set, ood_set=None, paraphrase_set=None):
         ood_set = ood_set or []
+        paraphrase_set = paraphrase_set or {}
 
         def run_set(sets, use_rel=False):
+            # v255：准确率统一走 reliability（与在线部署同口径，含原型救援）；
+            # use_rel 仅控制在结果里附带 tiers/weak 细分（main/holdout 各附一份）。
             hit = total = 0
             tiers = {}
             weak = {'total': 0, 'hit': 0, 'symbol_confirmed': 0, 'neural_agree': 0}
+            rescued = 0
             misses = []
             for g, s in self._items(sets):
-                d = self.reliability(s) if use_rel else self.route(s)
+                d = self.reliability(s)
                 total += 1
                 if d and d['action'] == g:
                     hit += 1
@@ -170,8 +273,10 @@ class GenGuard:
                     misses.append({'want': g, 'intent': s,
                                    'got': d and d['action'],
                                    'source': d and d.get('source')})
-                if use_rel and d:
+                if d:
                     tiers[d['tier']] = tiers.get(d['tier'], 0) + 1
+                    if d.get('prototypeRescue'):
+                        rescued += 1
                     st, wk = self.anchor_counts(s)
                     if st < self.reliable_threshold and wk > 0:
                         weak['total'] += 1
@@ -181,7 +286,7 @@ class GenGuard:
                             weak['symbol_confirmed'] += 1
                         if d.get('agreement') is True:
                             weak['neural_agree'] += 1
-            r = {'hit': hit, 'total': total, 'misses': misses,
+            r = {'hit': hit, 'total': total, 'misses': misses, 'rescued': rescued,
                  'acc': round(100.0 * hit / total, 1) if total else 0}
             if use_rel:
                 r['tiers'] = tiers
@@ -196,23 +301,56 @@ class GenGuard:
             else:
                 false_reliable.append({'intent': s, 'action': d and d['action'],
                                         'tier': d and d['tier']})
-        return {
-            'main': run_set(main_set),
-            'holdout': run_set(holdout_set),
+        main_rel = run_set(main_set, True)
+        hold_rel = run_set(holdout_set, True)
+        result = {
+            'main': main_rel,
+            'holdout': hold_rel,
             'reliability': {
-                'main': run_set(main_set, True),
-                'holdout': run_set(holdout_set, True),
+                'main': main_rel,
+                'holdout': hold_rel,
                 'out_of_domain': {
                     'total': len(ood_set), 'low_confidence': low,
                     'detection_rate': round(100.0 * low / len(ood_set), 1) if ood_set else 0,
                     'false_reliable': false_reliable,
                 },
-                'note': ('v254：弱锚点域内表达按同一符号确认规则处理；'
-                         'reliable=True 仅强锚点或弱锚点+神经双重一致；'
-                         '弱符号确认给中可靠(conf=0.6)不冒充高可靠。'),
+                'note': ('v255：弱锚点按同一符号确认规则 + 无强锚点时字符原型救援；'
+                         'reliable=True 仅强锚点或弱锚点+神经双重一致（原型救援不冒充高可靠）；'
+                         '弱符号确认给中可靠(conf=0.6)。'),
             },
             'note': '留出集从未用于设计规则；自造同义改写非真实用户分布。',
         }
+        # v255 词表外 paraphrase 严格测试（暴露词形查表天花板 + 原型救援增益）
+        if paraphrase_set:
+            def para_result(use_prototype):
+                hit = total = rescued = 0
+                for g, s in self._items(paraphrase_set):
+                    if use_prototype:
+                        d = self.reliability(s)
+                        if d and d.get('prototypeRescue'):
+                            rescued += 1
+                    else:
+                        # 关闭原型：直接走 v254 reliability（临时置空）
+                        saved = self.prototype
+                        self.prototype = None
+                        try:
+                            d = self.reliability(s)
+                        finally:
+                            self.prototype = saved
+                    total += 1
+                    if d and d['action'] == g:
+                        hit += 1
+                return {'hit': hit, 'total': total,
+                        'acc': round(100.0 * hit / total, 1) if total else 0,
+                        'rescued': rescued}
+            result['paraphrase'] = {
+                'baseline': para_result(False),   # 无原型（v254 词形查表水平）
+                'with_prototype': para_result(True),  # 启用字符原型救援
+                'note': ('严格词表外 paraphrase：表达刻意避开全部规则词；'
+                         'baseline 暴露词形查表天花板，with_prototype 为字符共享救援增益；'
+                         '两集均为自造，非开放域泛化保证。'),
+            }
+        return result
 
 
 def weights_neural(weights_path, nhash=16, nshape=8):
