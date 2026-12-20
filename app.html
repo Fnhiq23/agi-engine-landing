@@ -5763,9 +5763,11 @@ var qrcode = function() {
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportCorpus()" data-bi="⬇ 前训练语料 .jsonl|⬇ Pretraining corpus .jsonl">⬇ 前训练语料 .jsonl</button>
+            <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportFallbackCorpus()" data-bi="⬇ 保底语料（单独）.jsonl|⬇ Fallback corpus (separate) .jsonl">⬇ 保底语料（单独）.jsonl</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportGraph()" data-bi="⬇ 导出关联网络 .json|⬇ Export knowledge network .json">⬇ 导出关联网络 .json</button>
             <button class="btn btn-secondary btn-sm" onclick="HyperPool.uiExportHashes()" data-bi="⬇ 哈希清单 .json|⬇ Hash manifest .json">⬇ 哈希清单 .json</button>
           </div>
+          <div style="margin-top:8px;font-size:11px;line-height:1.6;opacity:.72;" data-bi="说明：前训练语料/关联网络默认排除「本机大脑保底」对话——它是断网时的确定性模板答复，混入会让模型学到免责套话而非知识。保底语料已完整保留在本机，可点上方「保底语料（单独）」导出核对，确认后自行决定是否纳入训练。|Note: pretraining corpus / knowledge graph exclude on-device fallback replies by default — they are deterministic offline templates that would teach disclaimers, not knowledge. Fallback data stays on device; export it separately above to review before deciding." >说明：前训练语料/关联网络默认排除「本机大脑保底」对话——它是断网时的确定性模板答复，混入会让模型学到免责套话而非知识。保底语料已完整保留在本机，可点上方「保底语料（单独）」导出核对，确认后自行决定是否纳入训练。</div>
         </div>
       </div>
     </section>
@@ -12339,13 +12341,15 @@ const HyperPool = {
     const ph = (typeof contentHash === 'function') ? await contentHash(prompt) : HyperPool._sig(prompt);
     const ch = (typeof contentHash === 'function') ? await contentHash(completion) : HyperPool._sig(completion);
     const now = Date.now();
+    const fb = !!meta.fallback; // 本机大脑保底语料：仅作审计/召回，默认不进预训练骨架导出
     p.stats.turns++;
     // 内容哈希台账：只存哈希 + 元数据，不存正文
-    p.hashes[ph] = { role: 'prompt', t: now, len: String(prompt || '').length, demo: !!meta.demo };
-    p.hashes[ch] = { role: 'completion', t: now, len: String(completion || '').length, demo: !!meta.demo };
+    p.hashes[ph] = { role: 'prompt', t: now, len: String(prompt || '').length, demo: !!meta.demo, fallback: fb };
+    p.hashes[ch] = { role: 'completion', t: now, len: String(completion || '').length, demo: !!meta.demo, fallback: fb };
     // 抽取函数 → 写函数仓（复用升温）
     const fns = HyperPool.extract(prompt, completion, meta.mem || null);
     fns.forEach(function (f) {
+      f.fallback = fb;
       const exist = p.functions[f.id];
       if (exist) { exist.w += 1; exist.uses += 1; exist.t = now; }
       else p.functions[f.id] = f;
@@ -12362,7 +12366,7 @@ const HyperPool = {
       id: HyperPool._sig(ph + ch),
       nodes: [ph, ch].concat(fns.map(function (f) { return f.id; })),
       kinds: Array.from(new Set(fns.map(function (f) { return f.kind; }))),
-      t: now, w: 1, demo: !!meta.demo
+      t: now, w: 1, demo: !!meta.demo, fallback: fb
     });
     if (p.edges.length > HyperPool.MAX_EDGES) p.edges = p.edges.slice(-HyperPool.MAX_EDGES);
     p.stats.fns = Object.keys(p.functions).length;
@@ -12575,16 +12579,24 @@ const HyperPool = {
     } catch (e) { return []; }
   },
 
-  // 导出：① 前训练语料 JSONL（从本机聊天记录组装，用户主动触发）
-  exportCorpusJSONL: function () {
+  // 来源判定：联网/本地算力 vs 本机大脑保底（诚实边界，决定语料是否默认进预训练）。
+  _turnSource: function (a) {
+    return (a && a.source) || ((a && a.relay && a.relay.fallback) ? 'on-device-fallback' : 'compute');
+  },
+  // 导出：① 前训练语料 JSONL（从本机聊天记录组装，用户主动触发）。
+  // 默认排除本机大脑保底语料——它是模板化确定性输出，混入预训练会让模型学到免责套话而非知识。
+  // 仅当 opts.includeFallback===true（用户明确确认）才纳入；保底语料请用 exportFallbackCorpusJSONL 单独核对。
+  exportCorpusJSONL: function (opts) {
+    opts = opts || {};
+    const includeFallback = !!opts.includeFallback;
     const rows = [];
     const hs = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
     for (let i = 0; i + 1 < hs.length; i++) {
       if (hs[i].role !== 'user' || hs[i + 1].role !== 'assistant') continue;
       if (hs[i].demo || hs[i + 1].demo) continue; // 本地演示不是真实训练语料
       const a = hs[i + 1];
-      // 来源可追溯：联网/本地算力 vs 本机大脑保底，训练时可按需加权或过滤（诚实边界）。
-      const src = (a && a.source) || ((a && a.relay && a.relay.fallback) ? 'on-device-fallback' : 'compute');
+      const src = HyperPool._turnSource(a);
+      if (src === 'on-device-fallback' && !includeFallback) continue; // 默认排除保底
       rows.push(JSON.stringify({
         prompt: String(hs[i].content || '').slice(0, 20000),
         completion: String(a.content || '').slice(0, 20000),
@@ -12594,16 +12606,45 @@ const HyperPool = {
     }
     return rows.join('\n');
   },
-  // 导出：② 函数动态关系网络（节点/超边/权重/集群，不含正文）
-  exportGraphJSON: function () {
+  // 导出：①b 仅本机大脑保底语料（单独核对用，方便用户检查后再决定是否纳入训练）。
+  exportFallbackCorpusJSONL: function () {
+    const rows = [];
+    const hs = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
+    for (let i = 0; i + 1 < hs.length; i++) {
+      if (hs[i].role !== 'user' || hs[i + 1].role !== 'assistant') continue;
+      const a = hs[i + 1];
+      if (HyperPool._turnSource(a) !== 'on-device-fallback') continue;
+      rows.push(JSON.stringify({
+        prompt: String(hs[i].content || '').slice(0, 20000),
+        completion: String(a.content || '').slice(0, 20000),
+        time: hs[i].time || '',
+        source: 'on-device-fallback'
+      }));
+    }
+    return rows.join('\n');
+  },
+  // 导出：② 函数动态关系网络（节点/超边/权重/集群，不含正文）。
+  // 默认排除 fallback 节点/边（保底模板不进预训练骨架）；opts.includeFallback=true 可全量导出供审计。
+  exportGraphJSON: function (opts) {
+    opts = opts || {};
+    const includeFallback = !!opts.includeFallback;
     const p = HyperPool.load();
+    const keep = function (x) { return includeFallback || !x.fallback; };
+    const nodes = Object.keys(p.functions).filter(function (k) { return keep(p.functions[k]); })
+      .map(function (k) { const f = p.functions[k]; return { id: f.id, kind: f.kind, w: f.w, uses: f.uses, cluster: f.cluster || null }; });
+    const keptIds = {}; nodes.forEach(function (n) { keptIds[n.id] = 1; });
+    const clusters = Object.keys(p.clusters).map(function (k) {
+      const c = p.clusters[k];
+      const members = (c.members || []).filter(function (id) { return keptIds[id]; });
+      return { id: c.id, kind: c.kind, size: members.length, w: members.reduce(function (a2, id) { return a2 + ((p.functions[id] && p.functions[id].w) || 0); }, 0) };
+    }).filter(function (c) { return c.size > 0; });
+    const hyperedges = p.edges.filter(keep)
+      .map(function (e) { return { id: e.id, nodes: e.nodes, kinds: e.kinds, w: e.w, t: e.t }; });
     return JSON.stringify({
       version: 1, generated: Date.now(),
-      note: '函数动态超图：节点=内容哈希+函数签名，超边=对话轮次，权重=复用频次。不含正文。',
-      nodes: Object.keys(p.functions).map(function (k) { const f = p.functions[k]; return { id: f.id, kind: f.kind, w: f.w, uses: f.uses, cluster: f.cluster || null }; }),
-      clusters: Object.keys(p.clusters).map(function (k) { const c = p.clusters[k]; return { id: c.id, kind: c.kind, size: c.members.length, w: c.w }; }),
-      hyperedges: p.edges.map(function (e) { return { id: e.id, nodes: e.nodes, kinds: e.kinds, w: e.w, t: e.t }; }),
-      stats: p.stats
+      note: '函数动态超图：节点=内容哈希+函数签名，超边=对话轮次，权重=复用频次。不含正文。默认排除本机保底语料。',
+      nodes: nodes, clusters: clusters, hyperedges: hyperedges,
+      stats: { turns: p.stats.turns, fns: nodes.length, clusters: clusters.length, fallbackExcluded: !includeFallback }
     }, null, 2);
   },
   // 导出：③ 仅哈希清单（可公开验证，不可反推）
@@ -12625,6 +12666,7 @@ const HyperPool = {
     } catch (e) { return false; }
   },
   uiExportCorpus: function () { return HyperPool.download(HyperPool.exportCorpusJSONL(), 'hyperpool-corpus.jsonl', 'application/x-ndjson'); },
+  uiExportFallbackCorpus: function () { return HyperPool.download(HyperPool.exportFallbackCorpusJSONL(), 'hyperpool-fallback-corpus.jsonl', 'application/x-ndjson'); },
   uiExportGraph: function () { return HyperPool.download(HyperPool.exportGraphJSON(), 'hyperpool-graph.json', 'application/json'); },
   uiExportHashes: function () { return HyperPool.download(HyperPool.exportHashManifest(), 'hyperpool-hashes.json', 'application/json'); },
 
@@ -23783,7 +23825,8 @@ function hpSettleTurn(question, answer, wrap, meta) {
     if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
     hpIngest(question, answer, {
       mem: (typeof HyperMem !== 'undefined' && window.__lastHyperMem) ? window.__lastHyperMem : null,
-      source: meta.source || 'compute'
+      source: meta.source || 'compute',
+      fallback: meta.source === 'on-device-fallback'
     });
     try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
     try { if (typeof longArchiveSession === 'function') longArchiveSession(); } catch (e) {}
