@@ -2331,6 +2331,32 @@ html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row #chatVoiceBtn.record
 /* 兜底：不依赖 chat-view 状态类，直接给 ::before 的 background 上红色，
    绕开 currentColor 继承链（录音图标必须为红色停止方块） */
 #chatVoiceBtn.chat-ico-btn.recording::before { background-color: var(--red) !important; }
+
+/* ==================== v262 输入区 busy 态重构（创始人"难看"第三轮） ====================
+ * 根因：生成中"发送中…"+"停止"两个大按钮并排，把输入框挤到只剩一个字(placeholder 首字)。
+ * 方案：主流聊天应用做法——生成中隐藏发送按钮，"停止"原地替换为主色实心胶囊，
+ *       输入框 flex:1 保持完整宽度。停止按钮用方形停止图标 + 中性描边，语义清晰又不喧宾夺主。 */
+html.chat-view #tab-chat .demo-chat-input-row.is-busy .chat-send-btn { display: none !important; }
+html.chat-view #tab-chat .demo-chat-input-row.is-busy #chatStopBtn {
+  display: inline-flex !important;
+  align-items: center !important; justify-content: center !important;
+  min-width: 76px !important; min-height: 46px !important;
+  gap: 7px;
+  background: rgba(255,107,107,.14) !important;
+  border: 1px solid rgba(255,107,107,.55) !important;
+  color: var(--red) !important;
+  border-radius: 14px !important;
+  font-size: 14px !important; font-weight: 600;
+}
+/* 停止按钮内的方形停止图标：用 ::before 绘制，不依赖 JS 写入的 emoji 文本 */
+html.chat-view #tab-chat .demo-chat-input-row.is-busy #chatStopBtn::before {
+  content: ''; display: inline-block; width: 11px; height: 11px;
+  border-radius: 2px; background: var(--red);
+}
+/* 输入框在 busy 态保持伸展：确保 placeholder 完整可见，不被按钮挤压 */
+html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
+  flex: 1 1 auto !important; min-width: 0 !important;
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -9533,6 +9559,10 @@ function chatSetBusy(busy) {
   const stop = document.getElementById('chatStopBtn');
   if (send) setBi(send, busy ? '发送中…' : '发送', busy ? 'Sending…' : 'Send');
   if (stop) stop.style.display = busy ? 'inline-flex' : 'none';
+  // v262 输入区迭代：生成中给输入行打 is-busy，CSS 让"停止"按钮原地替换"发送"按钮，
+  // 输入框保持完整宽度（此前"发送中…"+"停止"两个大按钮并排把输入框挤成只剩一个字）。
+  const row = document.getElementById('chatInput') ? document.getElementById('chatInput').closest('.demo-chat-input-row') : null;
+  if (row) row.classList.toggle('is-busy', !!busy);
   // D18 读屏降噪：生成中标记 aria-busy，辅助技术暂缓逐 token 播报；
   // 生成完成（busy=false）后一次性播报完整回答，避免流式刷新把读屏刷爆。
   const hist = document.getElementById('chatHistory');
