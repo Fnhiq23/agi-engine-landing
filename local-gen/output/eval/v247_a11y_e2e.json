@@ -1,0 +1,55 @@
+{
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "name": "11个tab的WCAG2.1 AA违规总数为0",
+      "pass": true,
+      "detail": "violations=0"
+    },
+    {
+      "name": "治理6个表单控件均有aria-label",
+      "pass": true,
+      "detail": "缺失=[]"
+    },
+    {
+      "name": "L0模型select有aria-label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Vault操作select有aria-label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "全局:focus-visible轮廓存在",
+      "pass": true,
+      "detail": "outline=2px solid var(--pri)"
+    },
+    {
+      "name": "ip-credit去opacity且提亮",
+      "pass": true,
+      "detail": "{'opacity': '1', 'color': 'rgb(139, 155, 171)'}"
+    },
+    {
+      "name": "5个面板WCAG2.1 AA违规总数为0",
+      "pass": true,
+      "detail": "violations=0"
+    },
+    {
+      "name": "无横向溢出",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "fix": "v247:全站可访问性审计(axe-core WCAG2.1 AA权威扫描)。创始人\"再推进\"→新维度体检。先自造3种对比度算法(纯CSS/像素中位/渐变色标)各有系统偏差(漏判渐变/混入文字/误把边框当背景)→改用axe-core避免误报。权威扫描16个面(11tab+5面板)发现真问题:①color-contrast serious 11处(.ip-credit+链接#6b7885因opacity:.75降至4.3<4.5,/local-goals summary/#gatewayList span因opacity:.7降至3.81);②label/select-name critical 9处(治理6表单+设置L0模型+Vault操作+邮箱收件箱地址无可访问名);③label-content-name-mismatch(rootCloseBtn aria-label关闭≠可见文字✕收起);④scrollable-region-focusable(智驾apOut可滚动区无键盘焦点)。修复:纯CSS层去opacity用--muted原色#8b9bab(≈6.6:1)+9处aria-label+1处aria-label对齐+apOut加tabindex。复扫16面违规全0。",
+  "honesty": [
+    "axe-core为业界标准自动化a11y判定,覆盖WCAG2.1 AA规则集但非人工审计+真机读屏器全覆盖",
+    "自造3种对比度算法各有偏差已弃用,最终以axe-core为准",
+    "对比度修复为提亮次要文字(版权行/摘要),属可访问性达标非审美改动",
+    "aria-label/tabindex为属性补充,零JS逻辑改动、功能未触碰",
+    "无头视口非真机,真机读屏器体验未实测",
+    "零新增公理不新增宪法章节不碰生产逻辑"
+  ]
+}
