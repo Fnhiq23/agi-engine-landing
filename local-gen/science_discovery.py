@@ -258,7 +258,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     a = ap.parse_args()
     t0 = time.time()
-    os.makedirs(OUTDIR, exist_ok=True)
+    os.makedirs(os.path.dirname(REPORT), exist_ok=True)  # 只确保 eval 报告目录存在
 
     E = 20 if a.quick else 60
     # 迭代链 step1：修复前（legacy 数据采样器）——复现失败模式
