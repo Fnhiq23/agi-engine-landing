@@ -1,0 +1,62 @@
+{
+  "version": "v254",
+  "date": "2026-12-20",
+  "title": "深度推进与泛化能力(六)——可复用护栏套件 + 弱锚点按同一符号规则处理",
+  "trigger": "创始人第六次'深度推进与泛化能力'，图片三项：方案写成可复用代码新模型直接套 / 弱锚点域内表达按同样规则处理 / 实验与结论整理成一页汇报",
+  "finding": {
+    "weak_tier_was_buried": "v253 把 19 条弱锚点域内表达一律标 reliable=false、conf=0.5；实测 19/19 全部已被符号护栏命中且全部正确，却被埋没当作证据不足",
+    "indistinguishable_signal": "域外'给我讲讲量子力学'与域内'用话说明白这个东西'在所有可观测信号上同构：wk=1 / 符号命中 describe / 神经 verify / 符号覆盖 / agreement=False",
+    "root_cause": "v253 用 strong>=2 作唯一可靠信号，弱锚点只有降级一档，没有让弱锚点走'符号确认'这条同一规则；若一律升可靠会把域外弱词误命中也升为可靠=虚报",
+    "design_decision": "弱锚点域内表达按同一符号确认规则处理，但按证据强弱分层：agreement=True 升 reliable；仅符号确认给中可靠 conf=0.6（不冒充高可靠）"
+  },
+  "solution": {
+    "reusable_kit": "genguard_kit.py 的 GenGuard 类：新模型只注入 actions + rules + neural_fn 即可继承归一化/符号护栏/可靠性分层/自测，零改框架代码；generalization_guard.py 降为薄适配层，模块级 API 向后兼容",
+    "new_model_demo": "genguard_kit_demo.py：全新情感三分类模型（与本项目8类无关）零改框架套用，故意用弱哈希神经证明护栏层可纠正",
+    "weak_anchor_rule": {
+      "reliable": "strong>=2 或 弱锚点+神经双重一致(agreement=True)，conf 原值",
+      "weak-confirmed": "仅符号确认(reliable=False,conf=0.6) 或 符号未确认(conf<=0.5)",
+      "out-of-domain": "无锚点(reliable=False,conf<=0.4)"
+    },
+    "single_source_of_truth": "修复 CognitionBase.math.route 仍用 v253 老逻辑且与护栏口径分裂的真实 bug：主入口改为直接复用 GeneralizationGuard.reliability()",
+    "bugfix_root_panel": "修复 ROOT 自测服务端实跑时读驼峰字段(lowConfidence)而后端返回下划线(low_confidence)导致域外检出显示 undefined",
+    "constitution": "零新增公理不新增宪法章节；可复用与弱锚点同规则是工程抽象，非AGI/意识"
+  },
+  "result": {
+    "in_domain_action_acc_unchanged": "主集73/74=98.6%、留出38/40=95%（与v250/v253完全一致，action零损伤）",
+    "reliability_tiers_main": {"reliable": 55, "weak-confirmed": 18, "out-of-domain": 1},
+    "weak_anchor_stats": {"total": 18, "hit": 18, "symbol_confirmed": 18, "neural_agree": 4},
+    "out_of_domain_detection": "21/21=100%低可靠（含弱词误命中'讲讲量子力学'也不虚报reliable）",
+    "before_after": "弱锚点域内'算一下明天的数值' conf 0.5→0.6 且标 weak-confirmed；'找出这组数据的关系式' agreement=True 升 reliable；域外'讲讲量子力学'仍 reliable=False",
+    "new_model_demo": "情感三分类：主集100%/留出100%/域外检出100%，零改框架套用"
+  },
+  "e2e": {
+    "engine": "CDP + 无头Chromium (file:// 加载4.3MB单文件) + HTTP 本机回环",
+    "frontend_online": "15/15",
+    "frontend_offline": "3/3",
+    "module_unit_test": "18/18",
+    "http_endpoints": "health(v254+kit/demo) / route / route/selftest / kit/demo 全部正确",
+    "checks": [
+      "GeneralizationGuard v254 方法可用(OUT_OF_DOMAIN_SET=21)",
+      "弱锚点域内 → weak-confirmed, conf=0.6, reliable=False",
+      "弱锚点+神经一致 → weak-confirmed, reliable=True",
+      "域外弱词误命中 → reliable=False 不虚报",
+      "主集98.6%/留出95%零损伤",
+      "弱锚点18/18符号确认(其中4条神经一致升可靠)",
+      "域外检出21/21零误判reliable",
+      "大脑主入口直接返回v254顶层分层(单一真相源，无reliability子对象口径分裂)",
+      "在线deployedRoute走服务端v254(deployed=true,tier=weak-confirmed,conf=0.6)",
+      "ROOT面板展示v254弱锚点同规则分段且无undefined",
+      "离线回退decision带v254分层且域外弱词不虚报",
+      "零JS异常"
+    ]
+  },
+  "gates": {
+    "constitution-check": "PASS 11页零红线",
+    "ai-safety-gate": "PASS 零新增公理",
+    "eval-honesty-gate": "PASS 45/45",
+    "training-autonomy-gate": "PASS",
+    "compile-leak-to-gate": "PASS validate v1.1.0",
+    "publish-gate": "PASS G1/G2/G3"
+  },
+  "boundary": "词形锚点+归一化非语义理解/非AGI；弱锚点域内与域外弱词误命中在符号层面不可分，故弱确认只给中可靠0.6不冒充高可靠；域外21条为自造表达非真实用户分布；新模型demo用情感三分类仅证明框架可复用非生产模型；无头视口非真机；仅本机回环非公网；服务需手动启动非常驻；权重未重训"
+}

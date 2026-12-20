@@ -49,16 +49,28 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v253",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v254",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
+            return
+        # v254 可复用套件在线自测：全新模型只注入 actions/rules/neural_fn 即套用同一框架
+        if self.path.startswith("/api/kit/demo"):
+            try:
+                import genguard_kit_demo as kd
+                r = kd.guard.self_test(kd.MAIN, kd.HOLDOUT, kd.OOD)
+                self._send(200, {"ok": True, "engine": "genguard_kit/v254",
+                                 "model": "sentiment-3class (demo new model)",
+                                 "selftest": r,
+                                 "note": "新模型零改框架套用；服务端实时跑；非公网；零外部模型。"})
+            except Exception as e:
+                self._send(500, {"ok": False, "error": str(e)})
             return
         # v251 泛化护栏真实部署端点：神经主决策 + 词形护栏（非演示，服务端实跑）
         if self.path.startswith("/api/route/selftest"):
             try:
                 import generalization_guard as gg
-                self._send(200, {"ok": True, "engine": "generalization_guard/v253",
+                self._send(200, {"ok": True, "engine": "generalization_guard/v254",
                                  "selftest": gg.self_test(),
                                  "note": "服务端实时复跑；非预置数字；零外部模型。"})
             except Exception as e:
@@ -74,8 +86,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 import generalization_guard as gg
-                d = gg.reliability(intent)  # v253：决策 + 可靠性分层（不改action，暴露证据）
-                self._send(200, {"ok": True, "engine": "generalization_guard/v253",
+                d = gg.reliability(intent)  # v254：决策 + 可靠性分层（弱锚点同规则，不改action）
+                self._send(200, {"ok": True, "engine": "generalization_guard/v254",
                                  "intent": intent, "decision": d,
                                  "reliability": {"tier": d.get('tier'), "reliable": d.get('reliable'),
                                                  "evidence": d.get('evidence'),
