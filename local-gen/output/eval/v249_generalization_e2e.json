@@ -1,0 +1,45 @@
+{
+  "version": "v249",
+  "date": "2026-12-20",
+  "title": "深度推进与泛化能力——本体大脑神经路由泛化护栏",
+  "trigger": "创始人'深度推进与泛化能力'+ROOT面板截图(本体大脑神经路由+Agent集群底座)",
+  "finding": {
+    "baseline_neural_only": {"acc": "14/74 = 18.9%", "train": "6/17", "novel": "5/33", "cross": "3/24"},
+    "root_cause": "训练词表极窄(每类2个train词+2个同词根held词)，字符哈希对跨字符同义词无法泛化(训练脚本已声明本质边界)；且神经softmax置信度与正确性脱节——'往后推几个点会到哪'→reject conf=0.997、'验证模型'→reject conf=0.99",
+    "gap": "系统已有符号层INTENT_HINT覆盖广泛同义词却只在AutoPilot兜底；大脑主决策CognitionBase.math.route与ROOT的bus.dispatch用纯神经，未接符号护栏"
+  },
+  "solution": {
+    "module": "GeneralizationGuard (全局, app.html)",
+    "design": "神经主决策+确定性词形符号护栏；每动作强意图词(w=2)+弱背景词(w=1)加权计分取最高；符号命中且与神经不符则护栏覆盖并保留neuralAction/neuralConf审计字段；一致则标注agreement=true",
+    "constitution": "神经仍为本体核心(第一决策来源)，符号仅作有限动作集上的词形护栏；零新增公理不新增宪法章节",
+    "honesty": "词形规则非语义理解/非AGI；日韩语未覆盖走纯神经；开放域同义受词表限制；conf下限0.6是护栏覆盖阈值非概率校准值"
+  },
+  "result": {
+    "after_guard": {"acc": "60/74 = 81.1%", "train": "17/17", "novel": "32/33", "cross": "11/24"},
+    "delta": "+62.2个百分点 (18.9% → 81.1%)",
+    "remaining_errors": "14条全为日/韩语跨语言(符号正则未覆盖，走纯神经)，属声明边界"
+  },
+  "e2e": {
+    "engine": "CDP + 无头Chromium (file:// 加载4.3MB单文件)",
+    "total": 7,
+    "passed": 7,
+    "checks": [
+      "GeneralizationGuard全局可用",
+      "大脑路由护栏命中17/17(中英同义改写)",
+      "护栏覆盖保留神经审计字段(source=symbolic-guard, neuralAction在位)",
+      "神经+符号一致标注agreement=true",
+      "ROOT面板可打开(393px视口, display!==none)",
+      "ROOT演示四类任务闭环(含conf决策)",
+      "无未捕获JS异常"
+    ]
+  },
+  "gates": {
+    "constitution-check": "PASS 11页面零红线",
+    "ai-safety-gate": "PASS 结构完整零新增公理",
+    "eval-honesty-gate": "PASS 45/45",
+    "training-autonomy-gate": "PASS 23脚本零付费模型",
+    "compile-leak-to-gate": "PASS validate v1.1.0",
+    "publish-gate": "PASS 白名单默认拒绝"
+  },
+  "boundary": "离线仿真测试集(74条)为自造同义/跨语言改写，非真实用户分布；词形护栏是确定性规则非语义嵌入；无头单视口非真机；E2E为浏览器内实跑全局函数非人工交互；未实测后端在线完整链路"
+}
