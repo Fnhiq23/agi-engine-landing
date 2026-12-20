@@ -1966,6 +1966,22 @@ body { overflow-wrap: anywhere; }
   padding: 0 !important;
   font-size: 15px !important;
 }
+/* —— 桌面功能按钮对齐(v240 补充)：ROOT/邮箱/治理/智驾/授权/语言仍命中全局 min-height:44px，
+ *   与已统一的 30px 状态徽章同排高低不齐。桌面端(>768px)一并统一到 30px；
+ *   移动端这些按钮收进抽屉(.hdr-drawer)，抽屉按钮保留 44px 触控区不受影响。
+ *   主操作按钮(bottom-btn/tab-btn/chat)不在 .hdr-tools 内，仍保留 44px。 —— */
+@media (min-width: 769px) {
+  .app-header .hdr-tools > button {
+    box-sizing: border-box !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 11px !important;
+  }
+}
 /* ==================== /v240 顶栏尺寸统一层 ==================== */
 
 </style>
