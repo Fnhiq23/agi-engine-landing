@@ -1,0 +1,201 @@
+{
+  "at": "2026-12-20T08:25:11+08:00",
+  "elapsed_sec": 3.6,
+  "module": "semantic_discovery",
+  "version": "v227",
+  "vision": "深化语义理解×结构发现：从自然语言规律描述识别8类函数结构，并与视觉模块跨模态互检",
+  "question": "语义理解能否与结构发现结合——从一句规律描述识别函数结构，并与视觉通道共享同一结构标签空间？",
+  "method": "字符unigram+bigram+trigram稳定哈希(zlib.crc32确定性)→轻量MLP→8类结构；词级train/held留出测同义改写泛化；与visual_discovery做共享标签空间逐类一致性对照。",
+  "primary_metric": "struct_acc@held（字符n-gram语义读描述，主口径，词级留出）",
+  "structure_space": [
+    "const",
+    "linear",
+    "quadratic",
+    "reciprocal",
+    "sqrt",
+    "power",
+    "exp",
+    "log"
+  ],
+  "main": {
+    "config": {
+      "epochs": 80,
+      "lr": 0.005,
+      "seed": 7,
+      "encoding": "char uni+bi+tri-gram",
+      "n_train_per_class": 200,
+      "n_held_per_class": 60,
+      "split": "word-level-holdout"
+    },
+    "train": {
+      "struct_acc": 1.0,
+      "cls_loss": 0.0
+    },
+    "holdout": {
+      "struct_acc": 0.9875,
+      "cls_loss": 0.0436
+    },
+    "per_class_acc": {
+      "const": 1.0,
+      "linear": 0.9833,
+      "quadratic": 1.0,
+      "reciprocal": 0.9667,
+      "sqrt": 1.0,
+      "power": 0.95,
+      "exp": 1.0,
+      "log": 1.0
+    },
+    "loss_curve": [
+      1.7371,
+      0.2695,
+      0.0028,
+      0.0003,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "ablation_unigram": {
+    "struct_acc": 0.9937,
+    "cls_loss": 0.0103
+  },
+  "cross_modal_consistency": {
+    "available": true,
+    "basis": "共享8类原语标签空间的逐类对照（非共享嵌入联合对齐）",
+    "spearman_rho": -0.5476,
+    "both_strong_classes": [
+      "const",
+      "linear",
+      "quadratic",
+      "reciprocal",
+      "sqrt"
+    ],
+    "both_weak_classes": [],
+    "weakest3_overlap": [
+      "power"
+    ],
+    "semantic_per_class": {
+      "const": 1.0,
+      "linear": 0.9833,
+      "quadratic": 1.0,
+      "reciprocal": 0.9667,
+      "sqrt": 1.0,
+      "power": 0.95,
+      "exp": 1.0,
+      "log": 1.0
+    },
+    "vision_per_class": {
+      "const": 1.0,
+      "linear": 0.92,
+      "quadratic": 1.0,
+      "reciprocal": 1.0,
+      "sqrt": 0.76,
+      "power": 0.52,
+      "exp": 0.5,
+      "log": 0.46
+    },
+    "interpretation": "rho=-0.5476<0：两模态逐类难度排序呈负相关——视觉靠曲线形状、语义靠词根形态，形状易混的类（如幂律/指数/平方根）词根反而好分，反之亦然；这是通道差异的真实反映，不是跨模态对齐失败，也不应被解读为二者互斥。",
+    "note": "rho 为逐类准确率的秩相关；共享标签≠共享嵌入，不构成跨模态联合训练证据"
+  },
+  "honesty": "描述是程序化模板词池组合（已知真值），不是开放域自然语言理解；字符n-gram是形态/词根信号不是深层语义推理或世界知识；held词与train词共享字符词根，测的是同义改写泛化而非完全无关新词的零样本发现；跨模态一致性基于共享8类标签空间的逐类对照，不是共享嵌入空间的联合对齐，不是真正的跨模态联合训练；不声称新物理/因果/意识/AGI；输出经验候选非权威认证；本机自造零外部零积分。",
+  "boundary_and_handling": [
+    {
+      "defect": "现有 sentence_understanding 基于代码仓库描述域词向量，不含数学词汇，无法直接读规律描述",
+      "handling": "自举字符n-gram哈希语义编码（zlib.crc32确定性），不依赖外部词向量/预训练模型；复用 science_discovery 的8类标签空间，独立新增不触碰生产权重（零副作用）"
+    },
+    {
+      "defect": "无法先验断言 bigram/trigram 组合信号对同义改写泛化是否有贡献",
+      "handling": "ablation_unigram 只用单字作对照，如实报告 unigram vs n-gram 的留出 acc 差，不预设结论"
+    },
+    {
+      "defect": "词级 holdout 的 held 词与 train 词共享字符词根，泛化范围有限",
+      "handling": "明确标注测的是同义改写泛化，不是完全无关新词的零样本发现；完全新词 OOV（无共享词根）保留为已知边界不外推"
+    },
+    {
+      "defect": "跨模态一致性若不严格界定会被误读为共享嵌入联合对齐",
+      "handling": "明确标注为共享8类标签空间的逐类对照（Spearman秩相关+弱类重合），不是共享嵌入联合训练；如实呈现 rho 与弱类重合，不夸大"
+    },
+    {
+      "defect": "'语义结构发现'若虚报为开放域语义理解/AGI 会误导",
+      "handling": "明确标注为模板化描述的形态级结构识别，诚实边界写入报告，不声称新物理/AGI"
+    }
+  ],
+  "device": "cpu",
+  "paid_credits": 0,
+  "external_models": 0,
+  "external_data": 0,
+  "verdict": "语义模块从自然语言规律描述识别8类结构，主口径(held词留出)acc=0.9875；unigram消融=0.9937（n-gram组合贡献差=-0.0062）；与视觉模块跨模态逐类秩相关rho=-0.5476（共享标签空间对照，非共享嵌入联合对齐）。模板化描述的形态级结构识别≠开放域语义理解≠AGI，诚实标注。"
+}
