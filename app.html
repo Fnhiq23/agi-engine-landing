@@ -34615,6 +34615,11 @@ function ampVerifyIndex() {
         var rk = document.getElementById('authRisk'); if (rk) rk.textContent = String((req && req.risk) || 'low');
         var pre = document.getElementById('authPre'); if (pre) pre.textContent = ev.inPreAuth ? 'YES' : 'NO';
         var evl = document.getElementById('authEval'); if (evl) evl.textContent = String(ev.decision || 'prompt') + ' / ' + String(ev.reason || '');
+        // P0 修复(v245)：授权闸原嵌在 #tab-memory 内，非 memory tab 时祖先 display:none
+        // 会让 fixed 弹窗 measured 0×0 不可见——全局路径(网关/技能下载)在任意 tab 触发
+        // 的授权请求用户看不到，只能等 60s 超时拒绝，实质破坏"人=授权判定主体"。
+        // 展示前把 gate 提升到 body 直接子节点，脱离 tab 显隐；安全逻辑零改动。
+        if (gate.parentNode !== document.body) document.body.appendChild(gate);
         gate.hidden = false;
         gate.style.display = 'flex';
         gate.setAttribute('aria-hidden', 'false');
