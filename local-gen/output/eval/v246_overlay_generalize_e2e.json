@@ -1,0 +1,73 @@
+{
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "name": "promoteOverlay全局可用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "promoteOverlay幂等无副作用",
+      "pass": true,
+      "detail": "重复提升3次仍body直属"
+    },
+    {
+      "name": "[home]授权弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[home]海报弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[home]成就toast可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'show': True}"
+    },
+    {
+      "name": "[chat]授权弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[chat]海报弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[chat]成就toast可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'show': True}"
+    },
+    {
+      "name": "[settings]授权弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[settings]海报弹窗可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'vis': True}"
+    },
+    {
+      "name": "[settings]成就toast可见",
+      "pass": true,
+      "detail": "{'parent': 'BODY', 'show': True}"
+    },
+    {
+      "name": "授权单飞并发均deny(未破坏)",
+      "pass": true,
+      "detail": "['deny', 'deny']"
+    }
+  ],
+  "fix": "v246:泛化v245的authGate P0修复——从单点硬编码升级为通用机制。浏览器实测发现chatPosterMask同类隐患(嵌tab-chat,home触发0x0不可见)。定义全局promoteOverlay(el):fixed全屏弹层显示前提升到body脱离tab/screen的display:none,WeakSet记忆幂等。接入3个静态fixed弹层(authGate/chatOpenPoster/showAchievement toast);动态面板(ROOT/邮箱/治理/智驾/授权)本就body.appendChild无需改。CSS类选择器不依赖祖先+getElementById与位置无关→零副作用,安全逻辑(单飞/超时/回调)未动。",
+  "honesty": [
+    "无头单视口非真机",
+    "promoteOverlay对body直属元素幂等安全已验证",
+    "海报/授权/toast三弹层跨tab可见+授权拒绝闭环+单飞并发均验证",
+    "纯展示层DOM提升+1通用工具函数,零新增公理不新增宪法章节不碰安全判定逻辑"
+  ]
+}
