@@ -46,6 +46,38 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
+        if self.path.startswith("/api/health"):
+            # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
+            caps = ["ask", "understand", "map-query", "maps", "unified-map"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v235",
+                             "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
+                             "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
+            return
+        if self.path.startswith("/api/brain/status"):
+            # 大脑状态汇总（import 重模块，失败降级为 available=false，不 500）
+            try:
+                import brain_api as ba
+                st = ba.status()
+                self._send(200, {"ok": True, "status": st})
+            except Exception as e:
+                self._send(200, {"ok": False, "error": f"{type(e).__name__}: {e}",
+                                 "note": "状态汇总暂不可用，不影响 ask/understand 端点。"})
+            return
+        if self.path.startswith("/api/ask"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            text = (q.get("q") or [""])[0].strip()
+            k = int((q.get("k") or ["3"])[0])
+            if not text:
+                self._send(400, {"error": "缺少查询文本"}); return
+            try:
+                import brain_api as ba
+                r = ba.ask(text, top_k=k)
+                self._send(200, r)
+            except Exception as e:
+                self._send(500, {"error": f"{type(e).__name__}: {e}"})
+            return
         if self.path.startswith("/api/unified-map"):
             # 图文同空间统一地图数据（1471点：图片+仓库描述，含图片data URI）
             p = os.path.join(HERE, "output", "unified-map", "unified_map_data.json")

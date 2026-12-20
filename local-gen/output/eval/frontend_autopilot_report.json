@@ -1,0 +1,158 @@
+{
+  "module": "frontend_autopilot",
+  "version": "v235",
+  "passed": 26,
+  "total": 26,
+  "rate": 1,
+  "results": [
+    {
+      "name": "意图→fit_model",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "意图→predict",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "意图→retrieve",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "无数据自动生成点集",
+      "pass": true,
+      "detail": "{\"source\":\"auto-synth\",\"n\":12}"
+    },
+    {
+      "name": "合成数据确定性",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "显式点集优先",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "意图不 eval（安全）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "自动全流程成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"action\":\"fit_model\"}"
+    },
+    {
+      "name": "自动执行 discover",
+      "pass": true,
+      "detail": "[{\"step\":\"discover\",\"ok\":true,\"engine\":\"neural+symbolic\"},{\"step\":\"verify\",\"ok\":true,\"r2\":0.93}]"
+    },
+    {
+      "name": "自动执行 verify",
+      "pass": true,
+      "detail": "[{\"step\":\"discover\",\"ok\":true,\"engine\":\"neural+symbolic\"},{\"step\":\"verify\",\"ok\":true,\"r2\":0.93}]"
+    },
+    {
+      "name": "结论含规律+验证",
+      "pass": true,
+      "detail": "规律：y=-0.035x²+-0.923（r²=0.9300，引擎 neural+symbolic）\n验证：通过（r²=0.9300）\n注意：输入未含数据，以上基于自动合成数据，非真实观测。"
+    },
+    {
+      "name": "标注合成数据非真实",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "给出下一步建议",
+      "pass": true,
+      "detail": "[{\"label\":\"用规律做预测\",\"action\":\"predict\",\"hint\":\"给 x 值\"},{\"label\":\"反解一个目标值\",\"action\":\"inverse\",\"hint\":\"给 y 值\"},{\"label\":\"把规律写入知识库\",\"action\":\"compose\",\"highRisk\":true}]"
+    },
+    {
+      "name": "含诚实边界字段",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "predict 动作正确",
+      "pass": true,
+      "detail": "{\"action\":\"predict\"}"
+    },
+    {
+      "name": "predict 执行 forward",
+      "pass": true,
+      "detail": "[{\"step\":\"discover\",\"ok\":true,\"engine\":\"neural+symbolic\"},{\"step\":\"verify\",\"ok\":true,\"r2\":0.93},{\"step\":\"predict\",\"ok\":true}]"
+    },
+    {
+      "name": "predict 不做 brain-run",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "retrieve 动作正确",
+      "pass": true,
+      "detail": "{\"action\":\"retrieve\"}"
+    },
+    {
+      "name": "retrieve 调大脑编排",
+      "pass": true,
+      "detail": "[{\"step\":\"brain-run\",\"ok\":true,\"count\":3}]"
+    },
+    {
+      "name": "结论含大脑编排",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "compose 无人授权被拒",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"human-authorization-required\",\"action\":\"compose\",\"decision\":{\"action\":\"compose\",\"conf\":0.8,\"source\":\"neural-router\"},\"honesty\":[\"高危动作须人显式授权"
+    },
+    {
+      "name": "compose 人授权后通过",
+      "pass": true,
+      "detail": "{\"ok\":true,\"action\":\"compose\"}"
+    },
+    {
+      "name": "后台接通合并答案",
+      "pass": true,
+      "detail": "{\"available\":true,\"ok\":true,\"answer\":\"后台答：发现规律\",\"source\":\"backend\"}"
+    },
+    {
+      "name": "后台失败回退本体大脑",
+      "pass": true,
+      "detail": "{\"available\":false,\"reason\":\"error:offline\",\"note\":\"后台不可用，已回退本体大脑结果\"}"
+    },
+    {
+      "name": "审计含 allow/deny",
+      "pass": true,
+      "detail": "{\"total\":5}"
+    },
+    {
+      "name": "人授权闸/后台已标记",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "honesty": [
+    "本层是自动化编排，不新增认知能力；智能程度受注入的大脑/后台能力上限约束。",
+    "自动生成数据为确定性合成非真实观测；路由为有限动作集，非 AGI/意识。",
+    "少动手是减少手动步骤，不绕过人授权默认拒绝；不宣称全自动通用智能。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "无真实数据时只能确定性合成，结论不对真实世界负责",
+      "handling": "结果标注 data.source=auto-synth 并提示非真实观测；真实分析须用户提供数据或接真实数据源。"
+    },
+    {
+      "defect": "神经路由有限动作集，意图可能误判动作族",
+      "handling": "路由附 conf/source，误判时提供 suggest 一键纠正；不把路由当权威真理。"
+    },
+    {
+      "defect": "后台桥接失败时能力受限",
+      "handling": "runAsync 失败回退本体大脑本地结果并标 backend.available=false，不谎称后台已接通。"
+    }
+  ]
+}

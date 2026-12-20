@@ -1,0 +1,78 @@
+{
+  "module": "v235_browser_e2e",
+  "passed": 11,
+  "total": 11,
+  "results": [
+    {
+      "name": "模块与全局函数挂载",
+      "pass": true,
+      "detail": "{\"ap\":\"object\",\"be\":\"object\",\"tAP\":\"function\",\"cmd\":\"function\",\"state\":{\"backend\":\"online\",\"brain\":[\"route\",\"discover\",\"fit\",\"verify\",\"forward\",\"inverse\",\"run\"],\"hasAP\":false}}"
+    },
+    {
+      "name": "真实本体大脑已装配",
+      "pass": true,
+      "detail": "[\"route\",\"discover\",\"fit\",\"verify\",\"forward\",\"inverse\",\"run\"]"
+    },
+    {
+      "name": "本机后台探测在线",
+      "pass": true,
+      "detail": "{\"backend\":\"online\",\"brain\":[\"route\",\"discover\",\"fit\",\"verify\",\"forward\",\"inverse\",\"run\"],\"hasAP\":false}"
+    },
+    {
+      "name": "自动驾驶面板渲染",
+      "pass": true,
+      "detail": "{\"exists\":true,\"hasIntent\":true}"
+    },
+    {
+      "name": "自动全流程含决策/步骤/结论",
+      "pass": true,
+      "detail": "意图：帮我发现这组数据的规律并验证\n决策动作：描述（neural-router，conf=0.70）\n数据来源：auto-synth（合成族 log），12 点\n\n自动执行步骤：\n  · brain-run ✓\n\n自动生成结论：\n大脑编排：7 条认知节点（- [Skill router] 校验 the 数据 (数据与检索 · 离线)\n- [Skill router] 审查 the 数据 (代码与工"
+    },
+    {
+      "name": "结论标注合成数据",
+      "pass": true,
+      "detail": "意图：帮我发现这组数据的规律并验证\n决策动作：描述（neural-router，conf=0.70）\n数据来源：auto-synth（合成族 log），12 点\n\n自动执行步骤：\n  · brain-run ✓\n\n自动生成结论：\n大脑编排：7 条认知节点（- [Skill router] 校验 the 数据 (数据与检索 · 离线)\n- [Skill router] 审查 the 数据 (代码与工"
+    },
+    {
+      "name": "后台接通标记",
+      "pass": true,
+      "detail": "后台：available=true ✓"
+    },
+    {
+      "name": "自动生成下一步建议",
+      "pass": true,
+      "detail": "→ 换一种问法再试"
+    },
+    {
+      "name": "命令面板唤起+命令列表",
+      "pass": true,
+      "detail": "{\"vis\":true,\"items\":7}"
+    },
+    {
+      "name": "受控大脑discover→verify全流水线",
+      "pass": true,
+      "detail": "{\"ok\":true,\"steps\":[\"discover:ok\",\"verify:ok\"],\"conclusion\":\"规律：y=2x²+0.5（r²=0.9600，引擎 neural+symbolic）\\n验证：通过（r²=0.9600）\"}"
+    },
+    {
+      "name": "系统自审含本地回环声明",
+      "pass": true,
+      "detail": "⚡ 系统自审（本机自签，非第三方认证）\n{\n  \"autopilot\": {\n    \"total\": 2,\n    \"entries\": [\n      {\n        \"action\": \"describe\",\n        \"decision\": \"allow\",\n        \"detail\": \"自动"
+    }
+  ],
+  "version": "v235",
+  "honesty": [
+    "本机回环无头浏览器端到端验证，非公网部署环境。",
+    "神经路由真实输出可能偏离意图关键词（如发现规律被路由到描述），为有限动作集边界，如实保留。",
+    "后台为本机 Python 只读端点，探测在线不等于答案权威；答案自带溯源/honesty。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "神经路由对复合意图可能误判动作族",
+      "handling": "E2E 同时用受控大脑确定性验证 discover→verify 流水线，真实大脑集成仅验证全流程渲染；误判通过 suggest 一键纠正，不掩盖。"
+    },
+    {
+      "defect": "后台进程未启动则探测离线",
+      "handling": "前端回退本体大脑，__apState.backend=offline，不谎称后台已接通。"
+    }
+  ]
+}

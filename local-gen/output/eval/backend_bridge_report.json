@@ -1,0 +1,114 @@
+{
+  "module": "backend_bridge",
+  "version": "v235",
+  "passed": 18,
+  "total": 18,
+  "rate": 1,
+  "results": [
+    {
+      "name": "本机 http 通过",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "localhost 通过",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "外部域名拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "https 拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "userinfo 拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "空白拒绝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "探测在线",
+      "pass": true,
+      "detail": "{\"ok\":true,\"status\":\"online\",\"base\":\"http://127.0.0.1:8710\",\"capabilities\":[\"ask\",\"understand\"],\"version\":\"v235\",\"at\":null}"
+    },
+    {
+      "name": "能力列表读取",
+      "pass": true,
+      "detail": "[\"ask\",\"understand\"]"
+    },
+    {
+      "name": "last-good 缓存",
+      "pass": true,
+      "detail": "{\"base\":\"http://127.0.0.1:8710\",\"at\":\"2026-12-20T02:25:35.905Z\"}"
+    },
+    {
+      "name": "ask 成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"answer\":\"答案A\",\"route\":\"rag\",\"evidence\":null,\"honesty\":\"溯源\",\"source\":\"backend\"}"
+    },
+    {
+      "name": "ask 带溯源/honesty",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "understand 成功",
+      "pass": true,
+      "detail": "{\"ok\":true,\"data\":{\"query\":\"猫\",\"channels\":{}},\"source\":\"backend\"}"
+    },
+    {
+      "name": "探测离线",
+      "pass": true,
+      "detail": "{\"ok\":false,\"status\":\"offline\",\"tried\":1,\"note\":\"本机后台未启动或未接通；已保留本体大脑本地能力\"}"
+    },
+    {
+      "name": "后台不可用回退",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"ECONNREFUSED\",\"note\":\"后台不可用，已回退本地\"}"
+    },
+    {
+      "name": "超时触发",
+      "pass": true,
+      "detail": "{\"ok\":false,\"ms\":52}"
+    },
+    {
+      "name": "无 fetch 安全失败",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"no-fetch\",\"note\":\"后台不可用，已回退本地\"}"
+    },
+    {
+      "name": "本地回环断言",
+      "pass": true,
+      "detail": "{\"localOnly\":true}"
+    },
+    {
+      "name": "非公网诚实标注",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "honesty": [
+    "只连本机回环地址，绝不把用户私有数据发往外部；端点永不写导出包。",
+    "后台是本机 Python 进程里的只读理解能力，非公网服务、非外部模型。",
+    "探测在线不等于能力可用；失败回退本体大脑，不谎称后台已接通。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "后台进程未启动时探测离线、能力不可用",
+      "handling": "call/ask 失败返回 ok=false 并标\"已回退本地\"，前端回退本体大脑，不中断主流程。"
+    },
+    {
+      "defect": "单次请求可能挂起",
+      "handling": "带 AbortController 超时（默认3.5s），超时即视为不可用并尝试下一端点/回退。"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "module": "brain_web_integration",
+  "version": "v235",
+  "passed": 13,
+  "total": 13,
+  "rate": 1.0,
+  "results": [
+    {
+      "name": "服务启动",
+      "pass": true,
+      "detail": "http://127.0.0.1:8731"
+    },
+    {
+      "name": "health 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "health 能力列表",
+      "pass": true,
+      "detail": "['ask', 'understand', 'map-query', 'maps', 'unified-map']"
+    },
+    {
+      "name": "health 本机声明",
+      "pass": true,
+      "detail": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"
+    },
+    {
+      "name": "ask 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "ask 分流 rag",
+      "pass": true,
+      "detail": "rag"
+    },
+    {
+      "name": "ask 带诚实标注",
+      "pass": true,
+      "detail": "逐字复述=原文片段原样返回；事实正确=答案锚定语料可溯源；稀疏词法+LSA语义均线性代数非LLM；不做生成式编造与多跳推理"
+    },
+    {
+      "name": "ask 缺参 400",
+      "pass": true,
+      "detail": "st=400"
+    },
+    {
+      "name": "brain/status 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "understand 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "map-query 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "maps 200",
+      "pass": true,
+      "detail": "st=200"
+    },
+    {
+      "name": "未知端点 404",
+      "pass": true,
+      "detail": "st=404"
+    }
+  ],
+  "honesty": [
+    "本机回环 HTTP 集成测试，非公网服务、非外部模型。",
+    "ask 走本机 RAG/LLM 模块，答案来自本机语料，须以溯源为准。",
+    "brain/status 依赖重模块，失败降级为 ok=false 但不 500，如实标注。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "understand/map-query/maps 端点值依赖本机已落盘的索引/图片资产",
+      "handling": "缺资产时返回 500 带 error 字段；前端桥接失败回退本体大脑，不谎称后台能力可用。"
+    },
+    {
+      "defect": "ask 的答案来自本机语料检索/统计续写，非权威事实",
+      "handling": "响应自带 honesty 溯源声明；前端展示时保留溯源，不冒充权威答案。"
+    }
+  ]
+}

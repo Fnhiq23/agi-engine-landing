@@ -4217,6 +4217,7 @@ var qrcode = function() {
       <button class="root-btn" onclick="toggleRootBrowser()" title="无边框浏览器 · 类互联网根" aria-label="无边框浏览器" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">◈ ROOT</button>
       <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
       <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
+      <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
       <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
         <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
       </button>
@@ -36228,6 +36229,781 @@ function ampPolicyAudit() {
   window.toggleGovPanel = toggleGovPanel;
   window.openGovPanel = openGovPanel;
   window.closeGovPanel = closeGovPanel;
+})();
+
+
+
+/* ==================== v235 智能前端自动驾驶 + 本机后台桥接（宪法 v4.10 UI1-UI3） ====================
+   一次意图输入自动全流程 · 后台默认接通本体大脑 · 少动手但人授权不绕过。
+   纯逻辑层内联；真实大脑 API 与本机后台经注入装配，失败回退本地。 */
+/* v235-AUTOPILOT-BACKEND */
+
+/**
+ * 智能前端 · 自动驾驶层（v235 / 宪法 v4.10 第十二部分 UI1-UI3）
+ * ---------------------------------------------------------------------------
+ * 把 "#tab-knowledge 手动粘贴数据 + 逐个点按钮" 的摩擦，收敛为"一次意图输入 →
+ * 自动全流程"：
+ *   1) 意图路由：调本体大脑神经路由 brain.route(intent, points) 决策动作族
+ *   2) 无数据自生成：意图里没给数据时用确定性合成器造点集（"没工具就造" TI3），
+ *      按意图关键词猜一个目标函数族，避免用户手工准备输入
+ *   3) 全流水线自动跑：discover → fit → verify → forward/inverse → 结构化结论，
+ *      按路由动作裁剪步骤（少做无用功）
+ *   4) 后台默认接通：可选 backend.ask(text) 先问本机后台，失败/未连则回退本体大脑
+ *   5) 自动生成结果 + 下一步建议（suggest），用户只做"读+确认"，不做"填+点"
+ *   6) 高危动作（对外发送/改策略/执行任务）须人授权闸（A3/AS5），默认拒绝
+ *
+ * 纯逻辑、可在 Node 下测试（brain/backend 全部注入），也可内联进 app.html。
+ * 诚实边界（宪法 7.4 目标≠现状 / v4.10 UI1-UI3 / A4）：
+ *   - 这是"编排/自动化"层，不是新的认知能力；智能程度受注入的大脑/后台能力上限约束；
+ *   - 自动生成数据是确定性合成、非真实观测；路由是有限动作集、非 AGI/意识；
+ *   - "少动手"是减少手动步骤，不绕过人授权默认拒绝；不宣称已实现全自动通用智能。
+ */
+(function (root) {
+  "use strict";
+
+  var SCHEMA = "agi-autopilot-result/1";
+  var ACTIONS = ["fit_model", "predict", "inverse", "verify", "retrieve", "describe", "compose", "reject"];
+  var ACTION_ZH = {
+    fit_model: "拟合/发现规律", predict: "预测/外推", inverse: "反解", verify: "验证",
+    retrieve: "检索/理解", describe: "描述", compose: "编排/生成", reject: "拒绝"
+  };
+  // 意图关键词 → 动作族（神经路由不可用时的确定性回退；与 brain.route 的输出同空间）
+  var INTENT_HINT = [
+    { re: /(拟[合]|发现|规律|公式|拟合|回归|曲线|趋势|关系)/i, action: "fit_model" },
+    { re: /(预测|外推|未来|forecast|predict|估值)/i, action: "predict" },
+    { re: /(反解|反推|求解|多少|inverse|反函数)/i, action: "inverse" },
+    { re: /(验证|检验|核对|符合|verify|r2|r²)/i, action: "verify" },
+    { re: /(检索|搜索|查询|理解|图片|地图|图文|retrieve|find)/i, action: "retrieve" },
+    { re: /(描述|概括|介绍|说明|describe)/i, action: "describe" },
+    { re: /(编排|生成|组合|任务链|工作流|compose|workflow)/i, action: "compose" }
+  ];
+  // 高危动作：须人授权闸（A3/AS5），与邮箱/治理的高危集对齐
+  var HIGH_RISK = ["compose", "execute", "external_send", "policy_change"];
+  // 自动合成的目标函数族（确定性，纯本机）
+  var SYNTH_FAMILIES = ["linear", "quadratic", "reciprocal", "sqrt", "power", "exp", "log"];
+
+  function nowIso() { try { return new Date().toISOString(); } catch (e) { return ""; } }
+  function str(v, n) { return String(v == null ? "" : v).slice(0, n || 200); }
+  function isFiniteNum(v) { return typeof v === "number" && isFinite(v); }
+
+  /** 意图关键词猜测动作（确定性回退）。 */
+  function hintAction(intent) {
+    var s = str(intent, 200);
+    for (var i = 0; i < INTENT_HINT.length; i++) {
+      if (INTENT_HINT[i].re.test(s)) return INTENT_HINT[i].action;
+    }
+    return "fit_model"; // 无匹配默认发现规律
+  }
+
+  /**
+   * 从意图文本解析点集/标量；无则自动生成（确定性）。
+   * ctx.points 显式给点集优先；否则意图里 "y=..." 也不解析公式（避免 eval），
+   * 仅按意图 hash 选一个合成族造点，保证"少动手、零注入风险"。
+   */
+  function autoData(intent, ctx) {
+    ctx = ctx || {};
+    if (Array.isArray(ctx.points) && ctx.points.length >= 2) {
+      return { points: ctx.points, source: "user", note: "用户显式提供点集" };
+    }
+    // 确定性合成：由意图 hash 选族与参数，绝不 eval 意图文本
+    var s = str(intent, 200);
+    var h = 0;
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
+    var fam = SYNTH_FAMILIES[h % SYNTH_FAMILIES.length];
+    var a = 1 + ((h >>> 5) % 3) * 0.5;      // 1 / 1.5 / 2
+    var b = ((h >>> 9) % 5) * 0.2;          // 0 .. 0.8
+    var pts = [], n = 12;
+    for (var k = 0; k < n; k++) {
+      var x = 0.4 + k * 0.35;               // 0.4 .. 4.25，避开 0
+      var y;
+      if (fam === "linear") y = a * x + b;
+      else if (fam === "quadratic") y = a * x * x + b;
+      else if (fam === "reciprocal") y = a / (x + 0.5) + b;
+      else if (fam === "sqrt") y = a * Math.sqrt(x) + b;
+      else if (fam === "power") y = a * Math.pow(x, 1.4) + b;
+      else if (fam === "exp") y = a * Math.exp(x / 3) + b;
+      else y = a * Math.log(x) + b;
+      pts.push([+x.toFixed(4), +y.toFixed(4)]);
+    }
+    return { points: pts, source: "auto-synth", synthFamily: fam,
+             note: "意图未提供数据；按意图确定性合成点集（非真实观测），仅供演示自动化链路" };
+  }
+
+  /**
+   * 智能自动驾驶层。
+   * brain：{ route(intent,points)->{action,conf,source}, discover(points)->{best,candidates,neural},
+   *          fit(points,model), verify(formula,points)->{ok,r2,...}, forward(f,x), inverse(f,y),
+   *          run(query,opts)->{text,count,trace} }（可只实现部分）
+   * opts.backend：{ ask(text)->Promise<{ok,answer,source}>|{ok,...} } 本机后台（可选）
+   * opts.humanGate：fn(action,ctx)->bool 高危动作人授权闸，缺省视为拒绝
+   */
+  function AutoPilot(brain, opts) {
+    brain = brain || {};
+    opts = opts || {};
+    var backend = opts.backend || null;
+    var humanGate = typeof opts.humanGate === "function" ? opts.humanGate : null;
+    var auditLog = [];
+
+    function log(action, decision, detail) {
+      auditLog.push({ action: action, decision: decision, detail: str(detail, 160), ts: nowIso() });
+      if (auditLog.length > 200) auditLog = auditLog.slice(-200);
+    }
+    function route(intent, points) {
+      var d = null;
+      if (typeof brain.route === "function") {
+        try { d = brain.route(intent, points); } catch (e) { d = null; }
+      }
+      var action = d && ACTIONS.indexOf(d.action) >= 0 ? d.action : null;
+      return { action: action || hintAction(intent), conf: d && isFiniteNum(d.conf) ? d.conf : 0,
+               source: action ? (d.source || "brain-route") : "hint-fallback" };
+    }
+    function needHuman(action, ctx) {
+      if (HIGH_RISK.indexOf(action) < 0) return true;
+      if (!humanGate) return false; // 高危无闸 → default-deny
+      try { return !!humanGate(action, ctx || {}); } catch (e) { return false; }
+    }
+
+    /**
+     * 一次意图 → 自动全流程。返回结构化结果（含 honesty / boundary_and_handling）。
+     * 同步执行大脑流水线；若 backend.ask 返回 Promise，调用方可用 runAsync 等待后台。
+     */
+    function run(intent, ctx) {
+      ctx = ctx || {};
+      var s = str(intent, 300);
+      if (!s.trim()) return { ok: false, error: "empty-intent" };
+
+      var data = autoData(s, ctx);
+      var dec = route(s, data.points);
+      var action = dec.action;
+      var steps = [];
+      var facts = {};
+
+      // 高危动作先过人授权闸 default-deny
+      if (HIGH_RISK.indexOf(action) >= 0 && !needHuman(action, Object.assign({ intent: s }, ctx))) {
+        log(action, "deny", "human-authorization-required");
+        return { ok: false, error: "human-authorization-required", action: action,
+                 decision: dec, honesty: ["高危动作须人显式授权，默认拒绝（A3/AS5）。"] };
+      }
+
+      // 步骤1：发现/拟合（除纯检索/描述外都可能需要先得到模型）
+      if (typeof brain.discover === "function" && ["fit_model", "predict", "inverse", "verify"].indexOf(action) >= 0) {
+        try {
+          var disc = brain.discover(data.points);
+          facts.discover = disc;
+          steps.push({ step: "discover", ok: !!(disc && disc.best), engine: disc && disc.neural && disc.neural.family ? "neural+symbolic" : "symbolic" });
+        } catch (e) { steps.push({ step: "discover", ok: false, error: String(e && e.message || e) }); }
+      }
+      // 步骤2：验证
+      if (facts.discover && facts.discover.best && typeof brain.verify === "function") {
+        try {
+          var vf = brain.verify(facts.discover.best.expr, data.points);
+          facts.verify = vf;
+          steps.push({ step: "verify", ok: !!(vf && vf.ok), r2: vf && vf.r2 });
+        } catch (e) { steps.push({ step: "verify", ok: false, error: String(e && e.message || e) }); }
+      }
+      // 步骤3：预测/反解（按路由裁剪）
+      if ((action === "predict" || action === "inverse") && facts.discover && facts.discover.best) {
+        var f = facts.discover.best;
+        if (action === "predict" && typeof brain.forward === "function") {
+          var qx = isFiniteNum(ctx.x) ? ctx.x : (data.points[data.points.length - 1][0] + 1);
+          try { facts.predict = { x: qx, y: brain.forward(f, qx) }; steps.push({ step: "predict", ok: isFiniteNum(facts.predict.y) }); }
+          catch (e) { steps.push({ step: "predict", ok: false, error: String(e && e.message || e) }); }
+        }
+        if (action === "inverse" && typeof brain.inverse === "function") {
+          var qy = isFiniteNum(ctx.y) ? ctx.y : f.b != null ? f.b + 1 : 1;
+          try { facts.inverse = { y: qy, x: brain.inverse(f, qy) }; steps.push({ step: "inverse", ok: isFiniteNum(facts.inverse.x) }); }
+          catch (e) { steps.push({ step: "inverse", ok: false, error: String(e && e.message || e) }); }
+        }
+      }
+      // 步骤4：理解/检索/描述/编排 → 调本体大脑统一编排 CortexBrain.run
+      if (["retrieve", "describe", "compose"].indexOf(action) >= 0 && typeof brain.run === "function") {
+        try {
+          var o = brain.run(s, { channel: ctx.channel || "autopilot" });
+          facts.brain = { text: str(o && o.text, 1200), count: o && o.count, trace: o && o.trace };
+          steps.push({ step: "brain-run", ok: !!(o && typeof o.text === "string"), count: o && o.count });
+        } catch (e) { steps.push({ step: "brain-run", ok: false, error: String(e && e.message || e) }); }
+      }
+
+      var conclusion = buildConclusion(action, facts, data, dec);
+      var result = {
+        schema: SCHEMA, ok: true, intent: s, action: action,
+        actionZh: ACTION_ZH[action] || action,
+        decision: dec, data: { source: data.source, n: data.points.length,
+                               synthFamily: data.synthFamily || null, note: data.note },
+        steps: steps, facts: facts, conclusion: conclusion,
+        suggestions: suggest(action, facts),
+        ts: nowIso(),
+        honesty: [
+          "本层是自动化编排，不新增认知能力；智能程度受注入的大脑/后台能力上限约束。",
+          "自动生成数据为确定性合成、非真实观测；路由为有限动作集，非 AGI/意识。",
+          "少动手是减少手动步骤，不绕过人授权默认拒绝；不宣称全自动通用智能。",
+        ],
+        boundary_and_handling: [
+          { defect: "无用户提供数据时只能确定性合成数据，结论不对真实世界负责",
+            handling: "结果标注 data.source=auto-synth 并提示非真实观测；真实分析须用户提供数据或接真实数据源。" },
+          { defect: "神经路由为有限动作集，意图可能误判动作族",
+            handling: "路由附 conf/source，误判时提供 suggest 下一步让用户一键纠正；不把路由当权威真理。" },
+        ],
+      };
+      log(action, "allow", "自动全流程 " + steps.length + " 步");
+      return result;
+    }
+
+    /** 等后台异步答复并合并（可选；无后台或失败则原结果不变，标 backend=unavailable）。 */
+    function runAsync(intent, ctx) {
+      var r = run(intent, ctx);
+      if (!r.ok || !backend || typeof backend.ask !== "function") {
+        r.backend = { available: false, reason: !backend ? "no-backend" : "no-ask" };
+        return Promise.resolve(r);
+      }
+      var s = r.intent;
+      var p;
+      try { p = backend.ask(s); } catch (e) { p = null; }
+      if (!p || typeof p.then !== "function") {
+        r.backend = { available: true, answer: p && p.answer ? str(p.answer, 1200) : null,
+                      source: p && p.source || "backend-sync", ok: !!(p && p.ok) };
+        return Promise.resolve(r);
+      }
+      return p.then(function (b) {
+        r.backend = { available: true, ok: !!(b && b.ok),
+                      answer: b && b.answer ? str(b.answer, 1200) : null,
+                      source: b && b.source || "backend" };
+        log("backend.ask", b && b.ok ? "allow" : "fallback", r.backend.source);
+        return r;
+      }).catch(function (e) {
+        r.backend = { available: false, reason: "error:" + String(e && e.message || e),
+                      note: "后台不可用，已回退本体大脑结果" };
+        log("backend.ask", "fallback", r.backend.reason);
+        return r;
+      });
+    }
+
+    function buildConclusion(action, facts, data, dec) {
+      var out = [];
+      if (facts.discover && facts.discover.best) {
+        var b = facts.discover.best;
+        out.push("规律：" + (b.expr || b.model) + "（r²=" + (isFiniteNum(b.r2) ? b.r2.toFixed(4) : "n/a") +
+                 "，引擎 " + (b.engine || "symbolic") + "）");
+      }
+      if (facts.verify) out.push("验证：" + (facts.verify.ok ? "通过" : "未通过") +
+                                   "（r²=" + (isFiniteNum(facts.verify.r2) ? facts.verify.r2.toFixed(4) : "n/a") + "）");
+      if (facts.predict) out.push("预测：x=" + facts.predict.x + " → y=" + facts.predict.y);
+      if (facts.inverse) out.push("反解：y=" + facts.inverse.y + " → x=" + facts.inverse.x);
+      if (facts.brain) out.push("大脑编排：" + facts.brain.count + " 条认知节点（" + str(facts.brain.text, 160) + "）");
+      if (!out.length) out.push("本次动作：" + (ACTION_ZH[action] || action) + "，已按路由完成自动编排。");
+      if (data.source === "auto-synth") out.push("注意：输入未含数据，以上基于自动合成数据，非真实观测。");
+      return out.join("\n");
+    }
+
+    function suggest(action, facts) {
+      var s = [];
+      if (facts.discover && facts.discover.best && !facts.verify) s.push({ label: "验证这条规律", action: "verify" });
+      if (facts.discover && facts.discover.best && !facts.predict) s.push({ label: "用规律做预测", action: "predict", hint: "给 x 值" });
+      if (facts.discover && facts.discover.best && !facts.inverse) s.push({ label: "反解一个目标值", action: "inverse", hint: "给 y 值" });
+      if (facts.discover && facts.discover.best) s.push({ label: "把规律写入知识库", action: "compose", highRisk: true });
+      if (!s.length) s.push({ label: "换一种问法再试", action: action });
+      return s;
+    }
+
+    return {
+      SCHEMA: SCHEMA, ACTIONS: ACTIONS, ACTION_ZH: ACTION_ZH, HIGH_RISK: HIGH_RISK,
+      VERSION: "v235",
+      hintAction: hintAction, autoData: autoData, route: route, suggest: suggest,
+      run: run, runAsync: runAsync,
+      audit: function () {
+        return { total: auditLog.length, entries: auditLog.slice(),
+                 humanGateBacked: !!humanGate, backendBacked: !!backend,
+                 note: "本机编排审计；非合规审计；高危动作默认拒绝。" };
+      },
+    };
+  }
+
+  var API = {
+    SCHEMA: SCHEMA, ACTIONS: ACTIONS, ACTION_ZH: ACTION_ZH, HIGH_RISK: HIGH_RISK,
+    hintAction: hintAction, autoData: autoData, AutoPilot: AutoPilot, VERSION: "v235",
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  if (root) root.AutoPilot = API;
+})(typeof window !== "undefined" ? window : null);
+
+/**
+ * 本机后台桥接（v235 / 宪法 v4.10 第十二部分 UI2）
+ * ---------------------------------------------------------------------------
+ * 打通 app.html ↔ 本机 brain_web.py(8710) 的可注入桥：
+ *   1) 端点白名单：仅 http://localhost|127.0.0.1:<port>，禁 userinfo/外部域名（承 safeEndpoint）
+ *   2) 探测：probe() 拉 /api/health 判断后台是否在线、端点列表与能力
+ *   3) 调用：ask/understand/mapQuery 调本机只读端点，带超时与失败回退
+ *   4) 状态机：未探测/在线/离线，缓存 last-good 端点（localStorage 可注入，不进导出包）
+ *
+ * 纯逻辑、可在 Node 下测试（fetch 注入），也可内联进 app.html。
+ * 诚实边界（宪法 v4.10 UI2 / A6 / 第零铁律）：
+ *   - 只连本机回环地址，绝不把用户私有数据发往外部；端点永不写导出包；
+ *   - 后台是在本机 Python 进程里的只读理解/检索能力，非公网服务、非外部模型；
+ *   - 探测在线≠能力可用，逐端点调用结果如实返回，失败回退本体大脑不谎称后台已接通。
+ */
+(function (root) {
+  "use strict";
+
+  var VERSION = "v235";
+  var DEFAULT_BASE = "http://127.0.0.1:8710";
+  var LS_KEY = "agi_backend_bridge_v235";
+  var DEFAULT_TIMEOUT = 3500;
+
+  function nowIso() { try { return new Date().toISOString(); } catch (e) { return ""; } }
+
+  /** 端点安全守卫：仅本机回环 http，禁 userinfo/外部 host/非 http。 */
+  function safeEndpoint(u) {
+    var s = String(u || "").trim();
+    if (!s || /[\s@]/.test(s)) return null;
+    var parsed;
+    try { parsed = new URL(s); } catch (e) { return null; }
+    if (parsed.username || parsed.password) return null;
+    var p = (parsed.protocol || "").toLowerCase();
+    var host = (parsed.hostname || "").toLowerCase();
+    if (p !== "http:") return null; // 本机服务只走 http 回环
+    if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") return null;
+    return s.replace(/\/+$/, "");
+  }
+
+  /**
+   * 后台桥。
+   * opts.fetch：注入 fetch(url, {signal, ...})；缺省用 root.fetch。
+   * opts.bases：候选端点数组；缺省 [DEFAULT_BASE]。
+   * opts.storage：可注入 KV（存 last-good），可选。
+   * opts.timeout：单请求超时 ms。
+   */
+  function BackendBridge(opts) {
+    opts = opts || {};
+    var fetchFn = typeof opts.fetch === "function" ? opts.fetch
+      : (root && typeof root.fetch === "function" ? root.fetch.bind(root) : null);
+    var storage = opts.storage || null;
+    var timeout = isFinite(opts.timeout) && opts.timeout > 0 ? opts.timeout : DEFAULT_TIMEOUT;
+    var bases = (Array.isArray(opts.bases) && opts.bases.length ? opts.bases : [DEFAULT_BASE])
+      .map(safeEndpoint).filter(Boolean);
+    var lastGood = null;
+    try { lastGood = safeEndpoint(JSON.parse((storage && storage.getItem(LS_KEY)) || "null").base); } catch (e) {}
+    var state = { status: "unknown", probedAt: null, base: lastGood || null, lastError: null, capabilities: [] };
+
+    function order() {
+      var arr = bases.slice();
+      if (lastGood && arr.indexOf(lastGood) >= 0) {
+        arr = [lastGood].concat(arr.filter(function (b) { return b !== lastGood; }));
+      } else if (lastGood) arr = [lastGood].concat(arr);
+      return arr;
+    }
+    function remember(base) {
+      lastGood = base;
+      try { storage && storage.setItem(LS_KEY, JSON.stringify({ base: base, at: nowIso() })); } catch (e) {}
+    }
+
+    function timedFetch(url, signalOpts) {
+      if (!fetchFn) return Promise.reject(new Error("no-fetch"));
+      var ctrl = null, timer = null;
+      try { ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null; } catch (e) {}
+      var init = Object.assign({}, signalOpts || {});
+      if (ctrl) init.signal = ctrl.signal;
+      var p = fetchFn(url, init);
+      if (!p || typeof p.then !== "function") return Promise.resolve(p);
+      return new Promise(function (resolve, reject) {
+        timer = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} reject(new Error("timeout")); }, timeout);
+        p.then(function (r) { clearTimeout(timer); resolve(r); },
+               function (e) { clearTimeout(timer); reject(e); });
+      });
+    }
+    function jsonOf(resp) {
+      if (!resp || typeof resp.json !== "function") return Promise.resolve(resp);
+      return resp.json();
+    }
+
+    /** 探测各候选端点，返回首个在线的 /api/health 结果。 */
+    function probe() {
+      var tries = order();
+      function attempt(i) {
+        if (i >= tries.length) {
+          state.status = "offline"; state.probedAt = nowIso(); state.base = null;
+          return Promise.resolve({ ok: false, status: "offline", tried: tries.length,
+                                   note: "本机后台未启动或未接通；已保留本体大脑本地能力" });
+        }
+        var base = tries[i];
+        return timedFetch(base + "/api/health").then(function (r) {
+          return jsonOf(r).then(function (d) {
+            if (r && r.ok !== false && d && (d.ok === true || d.status === "ok")) {
+              state.status = "online"; state.probedAt = nowIso(); state.base = base;
+              state.lastError = null; state.capabilities = Array.isArray(d.capabilities) ? d.capabilities : [];
+              remember(base);
+              return { ok: true, status: "online", base: base, capabilities: state.capabilities,
+                       version: d.version || null, at: d.at || null };
+            }
+            state.lastError = "bad-health";
+            return attempt(i + 1);
+          });
+        }).catch(function (e) {
+          state.lastError = String(e && e.message || e);
+          return attempt(i + 1);
+        });
+      }
+      return attempt(0);
+    }
+
+    /** 通用调用某路径（带 query 对象），失败回退 null，不抛。 */
+    function call(path, params, parser) {
+      var base = state.base || order()[0];
+      if (!base) return Promise.resolve({ ok: false, error: "no-endpoint" });
+      var qs = "";
+      if (params && typeof params === "object") {
+        var parts = [];
+        Object.keys(params).forEach(function (k) {
+          if (params[k] == null) return;
+          parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+        });
+        if (parts.length) qs = "?" + parts.join("&");
+      }
+      return timedFetch(base + path + qs).then(function (r) {
+        return jsonOf(r).then(function (d) {
+          if (r && r.ok === false) return { ok: false, error: "http-" + (r.status || "?") };
+          var out = typeof parser === "function" ? parser(d) : { ok: true, data: d };
+          return out && typeof out === "object" ? out : { ok: true, data: out };
+        });
+      }).catch(function (e) {
+        state.lastError = String(e && e.message || e);
+        return { ok: false, error: state.lastError, note: "后台不可用，已回退本地" };
+      });
+    }
+
+    function ask(text, topK) {
+      return call("/api/ask", { q: text, k: topK || 3 }, function (d) {
+        if (!d || d.error) return { ok: false, error: d && d.error || "bad-response", source: "backend" };
+        return { ok: true, answer: String(d.answer || ""), route: d.route || null,
+                 evidence: d.evidence || null, honesty: d.honesty || null, source: "backend" };
+      });
+    }
+    function understand(text, topK) {
+      return call("/api/understand", { q: text, k: topK || 3 }, function (d) {
+        if (!d || d.error) return { ok: false, error: d && d.error || "bad-response", source: "backend" };
+        return { ok: true, data: d, source: "backend" };
+      });
+    }
+    function mapQuery(text, k) {
+      return call("/api/map-query", { q: text, k: k || 5 }, function (d) {
+        if (!d || d.error) return { ok: false, error: d && d.error || "bad-response", source: "backend" };
+        return { ok: true, data: d, source: "backend" };
+      });
+    }
+
+    return {
+      VERSION: VERSION, DEFAULT_BASE: DEFAULT_BASE, LS_KEY: LS_KEY,
+      safeEndpoint: safeEndpoint,
+      state: function () { return Object.assign({}, state); },
+      probe: probe, call: call, ask: ask, understand: understand, mapQuery: mapQuery,
+      bases: function () { return bases.slice(); },
+      audit: function () {
+        return { status: state.status, base: state.base, capabilities: state.capabilities.slice(),
+                 lastError: state.lastError, localOnly: bases.every(function (b) { return safeEndpoint(b) === b; }),
+                 note: "仅本机回环端点；非公网服务；探测在线≠能力可用；失败回退本体大脑。" };
+      },
+    };
+  }
+
+  var API = { VERSION: VERSION, DEFAULT_BASE: DEFAULT_BASE, LS_KEY: LS_KEY,
+              safeEndpoint: safeEndpoint, BackendBridge: BackendBridge };
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+  if (root) root.BackendBridge = API;
+})(typeof window !== "undefined" ? window : null);
+
+
+/* ---------- v235 UI：智能自动驾驶面板 + 命令面板 + 后台自动接通 ---------- */
+(function () {
+  "use strict";
+
+  /* 组装真实本体大脑 API（对齐 frontend_autopilot 的 brain 契约） */
+  function realBrain() {
+    var brain = {};
+    try {
+      if (typeof CognitionBase !== 'undefined' && CognitionBase.math) {
+        var M = CognitionBase.math;
+        brain.route = function (intent, points) { return M.route(intent, points); };
+        brain.discover = function (points) { return M.discover(points); };
+        brain.fit = function (points, model) { return M.fit(points, model); };
+        brain.verify = function (formula, points) { return M.verify(formula, points); };
+        brain.forward = function (f, x) { return M.forward(f, x); };
+        brain.inverse = function (f, y) { return M.inverse(f, y); };
+      }
+    } catch (e) {}
+    try {
+      if (typeof CortexBrain !== 'undefined') {
+        brain.run = function (q, opts) { return CortexBrain.run(q, opts); };
+      }
+    } catch (e) {}
+    return brain;
+  }
+
+  /* 组装本机后台桥（BackendBridge 契约） */
+  var backend = null, backendProbeDone = false, backendStatus = 'unknown';
+  function ensureBackend() {
+    if (backend || typeof window.BackendBridge === 'undefined') return backend;
+    var ls = null; try { ls = window.localStorage; } catch (e) {}
+    backend = window.BackendBridge.BackendBridge({ storage: ls, bases: ['http://127.0.0.1:8710'] });
+    return backend;
+  }
+  function probeBackend() {
+    var b = ensureBackend();
+    if (!b) { backendStatus = 'unavailable'; return Promise.resolve(null); }
+    return b.probe().then(function (r) {
+      backendStatus = r.ok ? 'online' : 'offline';
+      backendProbeDone = true;
+      return r;
+    }).catch(function () { backendStatus = 'offline'; backendProbeDone = true; return null; });
+  }
+
+  var ap = null;
+  function ensureAP() {
+    if (ap) return ap;
+    if (typeof window.AutoPilot === 'undefined') return null;
+    var b = ensureBackend();
+    ap = window.AutoPilot.AutoPilot(realBrain(), {
+      backend: b ? { ask: function (text) { return b.ask(text, 3); } } : null,
+      humanGate: function (action, ctx) {
+        if (ctx && ctx.approved) return true;
+        // 高危动作须人显式确认（不默认放行）
+        return window.confirm('高危动作需人授权：' + action + '\n（本机演示，非真实外发）');
+      }
+    });
+    return ap;
+  }
+
+  /* ---------- 自动驾驶面板 ---------- */
+  var AP_ID = 'autopilot-panel';
+  function buildPanel() {
+    var p = document.getElementById(AP_ID);
+    if (p) return p;
+    p = document.createElement('div');
+    p.id = AP_ID;
+    p.setAttribute('role', 'dialog');
+    p.style.cssText = 'position:fixed;inset:0;z-index:12002;background:var(--bg,#0a0d12);display:flex;flex-direction:column;font-family:inherit;';
+    var btn = function (act, label, color) {
+      return '<button data-act="' + act + '" style="padding:6px 12px;border:1px solid ' + (color || 'var(--border,#222e3b)') +
+        ';background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;font-size:12px;">' + label + '</button>';
+    };
+    p.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+        '<span style="font-weight:700;letter-spacing:.5px;color:var(--pri,#38bdf8);">⚡ 智能自动驾驶</span>' +
+        '<span style="color:var(--muted,#8b9bab);font-size:12px;">一次输入自动全流程 · 后台默认接通本体大脑 · 少动手</span>' +
+        '<span style="flex:1;"></span>' +
+        '<span id="apBackend" style="font-size:11px;color:var(--muted,#8b9bab);">后台：探测中…</span>' +
+        btn('run', '▶ 自动执行', 'var(--pri,#38bdf8)') +
+        btn('demo', '演示') + btn('audit', '自审') +
+        '<button data-act="close" style="padding:6px 14px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ 收起</button>' +
+      '</div>' +
+      '<div style="padding:14px 16px;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+        '<div style="font-size:12px;color:var(--muted,#8b9bab);margin-bottom:6px;">你想要什么？（自然语言即可，无需准备数据；可选给点集）</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<input id="apIntent" placeholder="例如：帮我发现这组数据的规律 / 预测走势 / 检索相关图片" style="flex:1;padding:9px 12px;border:1px solid var(--border,#222e3b);border-radius:8px;background:var(--bg,#0a0d12);color:var(--text,#e8eef4);font-size:13px;font-family:inherit;">' +
+          '<label style="font-size:12px;color:var(--muted,#8b9bab);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="apApprove" style="accent-color:var(--pri,#38bdf8);">高危允许</label>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--muted,#8b9bab);margin-top:6px;">Ctrl/Cmd+K 随时唤起；高危动作默认拒绝，勾选"高危允许"或弹窗确认后放行。无数据时自动合成（非真实观测）。</div>' +
+      '</div>' +
+      '<div style="display:flex;flex:1;min-height:0;">' +
+        '<pre id="apOut" style="margin:0;padding:16px;flex:1;overflow:auto;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all;"></pre>' +
+        '<div style="width:240px;padding:16px;border-left:1px solid var(--border,#222e3b);overflow:auto;background:var(--surface,#0f141b);">' +
+          '<div style="font-size:12px;color:var(--muted,#8b9bab);margin-bottom:8px;">下一步建议（自动生成）</div>' +
+          '<div id="apSuggest" style="font-size:12px;line-height:1.8;"></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(p);
+    p.querySelector('[data-act="close"]').onclick = closeAutoPilotPanel;
+    p.querySelector('[data-act="run"]').onclick = runAutoPilot;
+    p.querySelector('[data-act="demo"]').onclick = demoAutoPilot;
+    p.querySelector('[data-act="audit"]').onclick = auditAutoPilot;
+    return p;
+  }
+  function apOut(t) { var e = document.getElementById('apOut'); if (e) e.textContent = t; }
+  function renderBackendStatus() {
+    var e = document.getElementById('apBackend');
+    if (!e) return;
+    var label = backendStatus === 'online' ? '后台已接通 ✓' : (backendStatus === 'offline' ? '后台离线（回退本体大脑）' : (backendStatus === 'unavailable' ? '后台桥接不可用' : '探测中…'));
+    e.textContent = '后台：' + label;
+    e.style.color = backendStatus === 'online' ? 'var(--grn,#00e5a0)' : 'var(--muted,#8b9bab)';
+  }
+  function renderSuggestions(sugs) {
+    var e = document.getElementById('apSuggest');
+    if (!e) return;
+    e.innerHTML = (sugs || []).map(function (s, i) {
+      return '<div data-sug="' + i + '" style="padding:6px 8px;margin-bottom:6px;border:1px solid var(--border,#222e3b);' +
+        'border-radius:6px;cursor:pointer;">' + (s.highRisk ? '⚠ ' : '→ ') + s.label + (s.hint ? '<br><span style="color:var(--muted,#8b9bab);font-size:11px;">' + s.hint + '</span>' : '') + '</div>';
+    }).join('');
+    Array.prototype.forEach.call(e.querySelectorAll('[data-sug]'), function (node) {
+      node.onclick = function () {
+        var s = sugs[+node.getAttribute('data-sug')];
+        var inp = document.getElementById('apIntent');
+        if (inp && s) { inp.value = s.label + (s.hint ? ' ' + s.hint : ''); inp.focus(); }
+      };
+    });
+  }
+  function openAutoPilotPanel() {
+    buildPanel();
+    renderBackendStatus();
+    var brain = realBrain();
+    apOut('⚡ 智能自动驾驶就绪。\n' + JSON.stringify({
+      brain: Object.keys(brain), backend: backendStatus,
+      actions: window.AutoPilot ? window.AutoPilot.ACTIONS : [],
+      note: '一次输入→神经路由→自动全流程；后台优先、失败回退本体大脑；高危默认拒绝。'
+    }, null, 2));
+    if (!backendProbeDone) probeBackend().then(function () { renderBackendStatus(); });
+  }
+  function closeAutoPilotPanel() { var p = document.getElementById(AP_ID); if (p) p.style.display = 'none'; }
+  function toggleAutoPilotPanel() {
+    var p = document.getElementById(AP_ID);
+    if (p && p.style.display !== 'none') { closeAutoPilotPanel(); return; }
+    openAutoPilotPanel();
+  }
+  function runAutoPilot() {
+    var a = ensureAP();
+    if (!a) { apOut('自动驾驶模块未加载'); return; }
+    var intent = (document.getElementById('apIntent') || {}).value || '';
+    var approved = !!(document.getElementById('apApprove') || {}).checked;
+    apOut('⏳ 自动编排中…');
+    a.runAsync(intent, { approved: approved, channel: 'autopilot' }).then(function (r) {
+      if (!r.ok) {
+        apOut('✗ 拒绝：' + (r.error || 'unknown') + '\n' + (r.honesty || []).join('\n'));
+        renderSuggestions([]);
+        return;
+      }
+      var lines = [
+        '意图：' + r.intent,
+        '决策动作：' + r.actionZh + '（' + r.decision.source + '，conf=' + (+r.decision.conf).toFixed(2) + '）',
+        '数据来源：' + r.data.source + (r.data.synthFamily ? '（合成族 ' + r.data.synthFamily + '）' : '') + '，' + r.data.n + ' 点',
+        '',
+        '自动执行步骤：',
+        r.steps.map(function (s) { return '  · ' + s.step + ' ' + (s.ok ? '✓' : '✗') + (s.r2 != null ? ' r²=' + (+s.r2).toFixed(4) : ''); }).join('\n'),
+        '',
+        '自动生成结论：',
+        r.conclusion,
+        '',
+        '后台：' + (r.backend ? ('available=' + r.backend.available + (r.backend.ok ? ' ✓' : '') + (r.backend.answer ? '\n  ' + r.backend.answer.slice(0, 300) : '')) : '未探测'),
+        '',
+        '诚实边界：\n  ' + r.honesty.map(function (h) { return '· ' + h; }).join('\n  '),
+      ];
+      apOut(lines.join('\n'));
+      renderSuggestions(r.suggestions);
+    }).catch(function (e) { apOut('✗ 执行异常：' + (e && e.message || e)); });
+  }
+  function demoAutoPilot() {
+    var a = ensureAP();
+    if (!a) { apOut('自动驾驶模块未加载'); return; }
+    var inp = document.getElementById('apIntent');
+    if (inp) inp.value = '帮我发现这组数据的规律并验证';
+    var ap = document.getElementById('apApprove');
+    if (ap) ap.checked = true;
+    runAutoPilot();
+  }
+  function auditAutoPilot() {
+    var a = ensureAP();
+    if (!a) { apOut('自动驾驶模块未加载'); return; }
+    var b = ensureBackend();
+    apOut('⚡ 系统自审（本机自签，非第三方认证）\n' + JSON.stringify({
+      autopilot: a.audit(),
+      backend: b ? b.audit() : { status: 'unavailable' },
+      brain: Object.keys(realBrain()),
+      note: '后台仅本机回环；探测在线≠能力可用；失败回退本体大脑；高危默认拒绝。'
+    }, null, 2));
+  }
+
+  /* ---------- 命令面板（Ctrl/Cmd+K）：少动手的快捷入口 ---------- */
+  var CMD_ID = 'autopilot-cmdpalette';
+  function buildCmdPalette() {
+    var p = document.getElementById(CMD_ID);
+    if (p) return p;
+    p = document.createElement('div');
+    p.id = CMD_ID;
+    p.style.cssText = 'position:fixed;inset:0;z-index:12003;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;padding-top:14vh;';
+    p.innerHTML =
+      '<div style="width:min(620px,92vw);background:var(--surface,#0f141b);border:1px solid var(--border,#222e3b);' +
+      'border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);">' +
+        '<input id="cmdInput" placeholder="输入命令或意图，回车执行（Esc 关闭）" style="width:100%;padding:14px 16px;' +
+        'border:0;border-bottom:1px solid var(--border,#222e3b);background:var(--bg,#0a0d12);color:var(--text,#e8eef4);font-size:14px;font-family:inherit;outline:none;">' +
+        '<div id="cmdList" style="max-height:320px;overflow:auto;padding:8px;"></div>' +
+      '</div>';
+    p.onclick = function (e) { if (e.target === p) closeCmdPalette(); };
+    document.body.appendChild(p);
+    var inp = document.getElementById('cmdInput');
+    inp.addEventListener('input', renderCmdList);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); execCmd(); }
+      else if (e.key === 'Escape') { closeCmdPalette(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var items = Array.prototype.slice.call(document.querySelectorAll('#cmdList [data-cmd]'));
+        if (!items.length) return;
+        var cur = items.findIndex(function (x) { return x.getAttribute('data-sel') === '1'; });
+        if (cur < 0) cur = 0; else cur = (e.key === 'ArrowDown' ? cur + 1 : cur - 1 + items.length) % items.length;
+        items.forEach(function (x, i) { x.setAttribute('data-sel', i === cur ? '1' : '0'); x.style.background = i === cur ? 'var(--surface2,#141b24)' : 'transparent'; });
+      }
+    });
+    return p;
+  }
+  var CMDS = [
+    { label: '⚡ 自动发现规律', hint: 'fit_model', run: function () { doCmdIntent('帮我发现数据的规律'); } },
+    { label: '⚡ 预测走势', hint: 'predict', run: function () { doCmdIntent('预测未来走势'); } },
+    { label: '🔍 检索与理解', hint: 'retrieve', run: function () { doCmdIntent('检索相关资料并理解'); } },
+    { label: '✉ 打开邮箱通信', hint: 'mail', run: function () { closeCmdPalette(); if (window.openMailPanel) window.openMailPanel(); } },
+    { label: '⚖ 打开治理体系', hint: 'gov', run: function () { closeCmdPalette(); if (window.openGovPanel) window.openGovPanel(); } },
+    { label: '◈ 打开无边框浏览器', hint: 'root', run: function () { closeCmdPalette(); if (window.openRootBrowser) window.openRootBrowser(); } },
+    { label: '⚙ 打开设置', hint: 'settings', run: function () { closeCmdPalette(); if (typeof switchTab === 'function') switchTab('settings'); } },
+  ];
+  function renderCmdList() {
+    var q = ((document.getElementById('cmdInput') || {}).value || '').trim().toLowerCase();
+    var list = document.getElementById('cmdList');
+    if (!list) return;
+    var matched = CMDS.filter(function (c) { return !q || (c.label + c.hint).toLowerCase().indexOf(q) >= 0; });
+    list.innerHTML = matched.map(function (c, i) {
+      return '<div data-cmd="' + i + '" data-sel="' + (i === 0 ? 1 : 0) + '" style="padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;' +
+        (i === 0 ? 'background:var(--surface2,#141b24);' : '') + '"><span>' + c.label + '</span><span style="color:var(--muted,#8b9bab);font-size:11px;">' + c.hint + '</span></div>';
+    }).join('') || '<div style="padding:14px;color:var(--muted,#8b9bab);font-size:12px;">无匹配命令，回车将按自然语言意图自动执行</div>';
+    Array.prototype.forEach.call(list.querySelectorAll('[data-cmd]'), function (node) {
+      node.onclick = function () { CMDS[+node.getAttribute('data-cmd')].run(); };
+    });
+  }
+  function doCmdIntent(intent) {
+    closeCmdPalette();
+    openAutoPilotPanel();
+    var inp = document.getElementById('apIntent'); if (inp) inp.value = intent;
+    var ap = document.getElementById('apApprove'); if (ap) ap.checked = true;
+    runAutoPilot();
+  }
+  function execCmd() {
+    var q = ((document.getElementById('cmdInput') || {}).value || '').trim().toLowerCase();
+    var matched = CMDS.filter(function (c) { return q && (c.label + c.hint).toLowerCase().indexOf(q) >= 0; });
+    if (matched.length) { matched[0].run(); return; }
+    if (q) doCmdIntent(document.getElementById('cmdInput').value.trim());
+  }
+  function openCmdPalette() {
+    buildCmdPalette();
+    var p = document.getElementById(CMD_ID);
+    p.style.display = 'flex';
+    var inp = document.getElementById('cmdInput'); inp.value = ''; renderCmdList(); inp.focus();
+  }
+  function closeCmdPalette() { var p = document.getElementById(CMD_ID); if (p) p.style.display = 'none'; }
+
+  /* ---------- 全局键盘快捷键 + 后台自动探测（页面加载后默认接通） ---------- */
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openCmdPalette(); }
+  });
+  function autoConnectOnLoad() {
+    // 页面加载默认探测本机后台一次（非阻塞）；失败静默回退本体大脑，不打扰用户
+    probeBackend().then(function () { renderBackendStatus(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoConnectOnLoad);
+  else autoConnectOnLoad();
+
+  // 全局函数注册表（遵循现有模式）
+  window.toggleAutoPilotPanel = toggleAutoPilotPanel;
+  window.openAutoPilotPanel = openAutoPilotPanel;
+  window.closeAutoPilotPanel = closeAutoPilotPanel;
+  window.runAutoPilot = runAutoPilot;
+  window.openCmdPalette = openCmdPalette;
+  window.closeCmdPalette = closeCmdPalette;
+  window.probeBackend = probeBackend;
+  window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
 })();
 
 </script>
