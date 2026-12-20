@@ -1,0 +1,57 @@
+{
+  "module": "v241_chat_ui_e2e",
+  "version": "v241",
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "name": "★输入框宽度≥150px(原111)",
+      "pass": true,
+      "detail": "{\"w\": 157}"
+    },
+    {
+      "name": "★placeholder单行省略不溢出",
+      "pass": true,
+      "detail": "{\"white\": \"nowrap\", \"overflow\": \"hidden\", \"textOverflow\": \"ellipsis\"}"
+    },
+    {
+      "name": "★新对话按钮冷蓝非红",
+      "pass": true,
+      "detail": "rgb(56, 189, 248)"
+    },
+    {
+      "name": "READY徽章冷蓝",
+      "pass": true,
+      "detail": "rgb(56, 189, 248)"
+    },
+    {
+      "name": "BUILD徽章实线非虚线",
+      "pass": true,
+      "detail": "solid"
+    },
+    {
+      "name": "无横向溢出",
+      "pass": true,
+      "detail": "{\"docW\": 393, \"winW\": 393}"
+    },
+    {
+      "name": "发送按钮触控区≥44px",
+      "pass": true,
+      "detail": "{\"h\": 46}"
+    },
+    {
+      "name": "输入框可正常输入",
+      "pass": true,
+      "detail": "{\"val\": \"\\u6d4b\\u8bd5\"}"
+    }
+  ],
+  "highlights": [
+    "输入框 textarea 393px 视口下 111→157px，placeholder 单行省略不再裁切溢出重叠。",
+    "新对话按钮红色→冷蓝、READY绿→冷蓝、BUILD虚线灰→实线低饱和，工具条配色统一。"
+  ],
+  "honesty": [
+    "无头浏览器393px单视口测量+截图，非真机；emoji图标在headless字体下显示为方框属渲染环境限制，真机正常。",
+    "纯CSS，仅竖屏(max-width:520px)且限定#tab-chat内，零JS改动；键盘弹起(.kb-open)布局未触碰。",
+    "配色收敛为冷蓝属设计取向非客观正确；本地回退不影响，未新增公理不新增宪法章节。"
+  ]
+}
