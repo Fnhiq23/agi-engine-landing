@@ -923,6 +923,27 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .achievement-text { font-size: 13px; }
 .achievement-text strong { color: var(--amb); display: block; }
 
+/* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
+#levelBadge { cursor: pointer; }
+.level-info-mask { position:fixed; inset:0; z-index:1200; background:rgba(0,0,0,.62); display:none; align-items:center; justify-content:center; padding:20px; }
+.level-info-mask.show { display:flex; }
+.level-info-modal { position:relative; width:100%; max-width:470px; max-height:86vh; overflow:auto; background:var(--surface2,#141b24); border:1px solid var(--border,#263445); border-radius:16px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.level-info-close { position:absolute; top:10px; right:12px; background:none; border:0; color:var(--muted,#93a4b8); font-size:24px; line-height:1; cursor:pointer; }
+.level-info-modal h3 { margin:0 32px 4px 0; font-size:18px; color:var(--acc,var(--pri,#38bdf8)); }
+.level-info-body { font-size:13px; line-height:1.7; color:var(--text,#e8eef4); }
+.level-info-body .li-hero { display:flex; align-items:center; gap:14px; background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.2); border-radius:12px; padding:12px 14px; margin:12px 0; }
+.level-info-body .li-lv { font-size:26px; font-weight:800; color:var(--acc,var(--pri,#38bdf8)); white-space:nowrap; }
+.level-info-body .li-hint { font-size:12px; color:var(--muted,#93a4b8); }
+.level-info-body .li-hint b { color:var(--text,#e8eef4); }
+.level-info-body .li-sec { margin:16px 0 6px; font-weight:700; color:var(--acc,var(--pri,#38bdf8)); }
+.level-info-body .li-what { font-size:12.5px; color:var(--muted,#93a4b8); line-height:1.75; }
+.level-info-body .li-what b { color:var(--grn,#00e5a0); }
+.level-info-body table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:4px; }
+.level-info-body th, .level-info-body td { border:1px solid var(--border,#263445); padding:6px 9px; text-align:left; }
+.level-info-body th { background:rgba(56,189,248,.1); color:var(--acc,var(--pri,#38bdf8)); }
+.level-info-body td.li-xp { text-align:right; color:var(--grn,#00e5a0); font-weight:600; white-space:nowrap; }
+.level-info-foot { margin-top:16px; padding-top:10px; border-top:1px solid var(--border,#263445); font-size:11px; color:var(--muted,#93a4b8); text-align:right; }
+
 /* Subscription Card (Paywall) */
 .paywall-card {
   background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(168,85,247,0.08));
@@ -4664,7 +4685,7 @@ var qrcode = function() {
         </button>
       </div>
       <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
-      <span class="level-badge" id="levelBadge">Lv.1</span>
+      <span class="level-badge" id="levelBadge" role="button" tabindex="0" onclick="showLevelInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showLevelInfo();}" title="点击查看等级说明">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
       <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" title="更多工具">⋯</button>
       <div class="hdr-drawer" id="hdrDrawer">
@@ -6831,6 +6852,16 @@ var qrcode = function() {
     </div>
   </div>
 
+  <!-- Level Info Modal：点 Lv 徽章弹出，解析等级规则（v262 新增，傻瓜式说明） -->
+  <div class="level-info-mask" id="levelInfoMask" role="dialog" aria-modal="true" aria-labelledby="levelInfoTitle" onclick="if(event.target===this)closeLevelInfo();" onkeydown="if(event.key==='Escape')closeLevelInfo();">
+    <div class="level-info-modal">
+      <button class="level-info-close" onclick="closeLevelInfo()" aria-label="关闭">×</button>
+      <h3 id="levelInfoTitle">等级说明</h3>
+      <div class="level-info-body" id="levelInfoBody"></div>
+      <div class="level-info-foot">AGI Engine · v262</div>
+    </div>
+  </div>
+
   <!-- Bottom Nav Mobile -->
   <nav class="bottom-nav">
     <button class="bottom-btn active" data-tab="home">⬡<span data-i18n="nav_home">Home</span></button>
@@ -7588,10 +7619,64 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v90</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v262</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
+// 等级说明：点 Lv 徽章弹出。把"它是什么/不是版本号/不影响功能/数据存哪/怎么升级/各行为加多少XP"解析清楚。数据实时读取 GAME 与 XP，不写死。
+function showLevelInfo() {
+  try {
+    const mask = document.getElementById('levelInfoMask');
+    const body = document.getElementById('levelInfoBody');
+    const title = document.getElementById('levelInfoTitle');
+    if (!mask || !body || !title) return;
+    const lv = (typeof GAME !== 'undefined' && Number(GAME.level)) || 1;
+    const xp = (typeof GAME !== 'undefined' && Number(GAME.xp)) || 0;
+    const need = (typeof GAME !== 'undefined' && Number(GAME.xpToNext)) || 100;
+    const remain = Math.max(0, need - xp);
+    const xpSrc = (typeof XP !== 'undefined' && XP) ? XP : {};
+    const rows = [
+      ['firstChat',  '首次对话', 'First chat'],
+      ['sendChat',   '发一条消息', 'Send a message'],
+      ['firstMemory','首次记忆', 'First memory'],
+      ['addMemory',  '添加一条记忆', 'Add a memory'],
+      ['completeTask','完成一个任务', 'Complete a task'],
+      ['dailyLogin', '每日登录', 'Daily login'],
+      ['referral',   '推荐好友', 'Refer a friend'],
+      ['subscribe',  '订阅 Pro', 'Subscribe Pro']
+    ].map(function (r) {
+      return '<tr><td>' + bi(r[1], r[2]) + '</td><td class="li-xp">+' + (Number(xpSrc[r[0]]) || 0) + ' XP</td></tr>';
+    }).join('');
+    title.textContent = bi('等级说明 · Lv 是什么？', 'About your level · What is Lv?');
+    body.innerHTML =
+      '<div class="li-hero"><div class="li-lv">Lv.' + lv + '</div><div class="li-hint">' +
+        bi('当前经验 <b>' + xp + ' / ' + need + '</b><br>再得 <b>' + remain + ' XP</b> 升到 Lv.' + (lv + 1),
+           'Current XP <b>' + xp + ' / ' + need + '</b><br><b>' + remain + ' XP</b> more to Lv.' + (lv + 1)) +
+      '</div></div>' +
+      '<div class="li-sec">' + bi('① 这是什么', '① What it is') + '</div>' +
+      '<div class="li-what">' + bi('这是你在本机的<b>使用等级</b>——用得越多升得越高，纯激励展示。<b>它不是软件版本号</b>，和 build 号、后端版本完全无关，<b>不影响任何功能或能力</b>。',
+        'This is your <b>usage level</b> on this device — the more you use, the higher it goes, purely for encouragement. <b>It is not a software version</b>, unrelated to the build number or backend version, and <b>does not affect any feature or capability</b>.') + '</div>' +
+      '<div class="li-sec">' + bi('② 数据存在哪', '② Where data lives') + '</div>' +
+      '<div class="li-what">' + bi('等级和经验只存在<b>你自己的浏览器本机</b>（localStorage），<b>不联网、不上传</b>。清浏览器数据会重置，与账号/云端无关。',
+        'Your level and XP live only in <b>your own browser on this device</b> (localStorage); <b>no network, no upload</b>. Clearing browser data resets it — no account or cloud involved.') + '</div>' +
+      '<div class="li-sec">' + bi('③ 怎么升级', '③ How to level up') + '</div>' +
+      '<div class="li-what">' + bi('攒经验值（XP）即可升级；每升一级，下一级所需 XP 乘以 <b>1.5</b>。各行为奖励：',
+        'Earn experience points (XP) to level up; each level raises the next threshold by <b>1.5×</b>. Rewards per action:') + '</div>' +
+      '<table><tr><th>' + bi('行为', 'Action') + '</th><th>XP</th></tr>' + rows + '</table>' +
+      '<div class="li-foot-hint" style="font-size:11px;color:var(--muted,#93a4b8);margin-top:10px;">' +
+        bi('小提示：点右上角的 ◆ tokens 可看用量说明；版本与等级是两套独立编号，不必对齐。',
+           'Tip: tap the ◆ tokens badge up top for usage info; version and level are two independent numbering systems — no need to align.') +
+      '</div>';
+    mask.classList.add('show');
+  } catch (e) {}
+}
+function closeLevelInfo() {
+  try { var m = document.getElementById('levelInfoMask'); if (m) m.classList.remove('show'); } catch (e) {}
+}
+// 全局 ESC / 回车关闭等级说明层（弹层自身 onkeydown 之外的兜底）
+document.addEventListener('keydown', function (e) {
+  try { if (e && e.key === 'Escape') closeLevelInfo(); } catch (err) {}
+});
 // 额度里程碑：软引导，不拦截、不倒计时；每档只提示一次。
 function maybeTokenUpsell() {
   try {
