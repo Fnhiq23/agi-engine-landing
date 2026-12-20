@@ -1,0 +1,137 @@
+{
+  "module": "relational_semantics",
+  "version": "v230",
+  "generated_at": "2026-12-20T08:38:39+08:00",
+  "primary_metric": "跨语言结构识别准确率（中文关系描述训练 → 英文关系描述测试，语言无关关系空间）",
+  "main": {
+    "holdout": {
+      "cross_lingual_struct_acc": 1.0,
+      "face_same_language_cn": 1.0,
+      "char_baseline_cross_lingual": 0.1813,
+      "gain_over_char_baseline": 0.8187
+    },
+    "ablation_relation_shuffle": 0.25,
+    "ablation_oov_no_relation": 0.125,
+    "robustness_partial_relations": 0.9354
+  },
+  "n_train_per_class": 200,
+  "n_test_per_class": 60,
+  "epochs": 120,
+  "relation_dims": [
+    "trend",
+    "origin",
+    "domain",
+    "asymptote",
+    "symmetry",
+    "curvature",
+    "growth"
+  ],
+  "struct_relation_truth": {
+    "const": [
+      "constant",
+      "offset",
+      "all_real",
+      "no_asymptote",
+      "even",
+      "flat",
+      "bounded"
+    ],
+    "linear": [
+      "increasing",
+      "passes_origin",
+      "all_real",
+      "no_asymptote",
+      "asymmetric",
+      "straight",
+      "linear"
+    ],
+    "quadratic": [
+      "nonmonotonic",
+      "offset",
+      "all_real",
+      "no_asymptote",
+      "even",
+      "convex",
+      "superlinear"
+    ],
+    "reciprocal": [
+      "decreasing",
+      "offset",
+      "punctured",
+      "has_asymptote",
+      "asymmetric",
+      "changing",
+      "bounded"
+    ],
+    "sqrt": [
+      "increasing",
+      "passes_origin",
+      "positive_only",
+      "no_asymptote",
+      "asymmetric",
+      "concave",
+      "sublinear"
+    ],
+    "power": [
+      "increasing",
+      "passes_origin",
+      "positive_only",
+      "no_asymptote",
+      "asymmetric",
+      "convex",
+      "superlinear"
+    ],
+    "exp": [
+      "increasing",
+      "passes_origin",
+      "all_real",
+      "no_asymptote",
+      "asymmetric",
+      "convex",
+      "superlinear"
+    ],
+    "log": [
+      "increasing",
+      "passes_origin",
+      "positive_only",
+      "has_asymptote",
+      "asymmetric",
+      "concave",
+      "sublinear"
+    ]
+  },
+  "verdict": "EH4严格主口径：中文train词训练→英文held同义词测试（同义留出+跨语言双重）acc=1.0；同语言同词门面=1.0；字符n-gram基线跨语言=0.1813；关系表示相对字符基线增益=+0.8187;关系打乱消融=0.25、词典OOV消融=0.125（均显著低于strict，证明关系信号与词典覆盖是关键）；部分关系遮蔽鲁棒性=0.9354。跨语言同义改写不崩，关系表示显著优于字符形态；但主口径1.0存在符号闭环红利（描述由真值生成又反解回真值、关系真值唯一决定标签=查表），且关系词典是手工符号映射、非学习对齐、非开放域语义理解，不声称AGI。",
+  "honesty": [
+    "双语关系词典是人工定义的符号映射，不是从数据学到的跨语言对齐——跨语言泛化的前提是词典覆盖中英两种语言。",
+    "关系属性从预定义的 7 维集合抽取，不是开放域自由文本语义解析；未覆盖的措辞无法解析。",
+    "跨语言不崩证明的是'关系表示比字符形态更接近语义'，不等于真正的语义理解/意识/AGI。",
+    "结构关系真值由 PRIMS 函数的语义推导（const/linear/quadratic 等），是真值标注而非无监督发现。",
+    "口径红利自查：主口径1.0部分来自'描述由真值关系生成、解析器又反解回真值'的干净符号闭环——关系真值唯一决定结构标签，本质是查表；词典OOV消融=0.125证明一旦拿不到关系信号即崩塌，泛化依赖词典覆盖而非开放域语义理解。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "关系词典人工定义，换未覆盖语言仍需补词典",
+      "handling": "如实标注为符号映射而非学习到的对齐；主口径明确限定在词典覆盖的中英两语言内"
+    },
+    {
+      "defect": "关系真值由函数语义推导，依赖预定义8类结构",
+      "handling": "标注为真值标注而非无监督发现；不声称发现新结构/新物理"
+    },
+    {
+      "defect": "char_strict 字符基线复现 v229 崩塌，但该基线维度与关系向量可能不同",
+      "handling": "分别用各自适配模型评测，明确标注为对照口径而非主口径，避免维度错配误读"
+    },
+    {
+      "defect": "鲁棒性遮蔽关系维后准确率下降，说明关系不全时仍有退化",
+      "handling": "如实记录 partial 指标，不夸大为完备鲁棒；标注为信息不全下的边界"
+    },
+    {
+      "defect": "跨语言不崩可能被误读为已达语义理解/AGI",
+      "handling": "明确限定为'关系表示优于字符形态'的证据，不声称语义理解/意识/因果/AGI"
+    },
+    {
+      "defect": "主口径1.0存在符号闭环红利：描述由真值关系生成又反解回真值，关系真值唯一决定标签=查表",
+      "handling": "新增词典OOV消融（关系信号置零）量化该红利；诚实标注1.0是词典覆盖内的上界，非开放域语义理解"
+    }
+  ]
+}
