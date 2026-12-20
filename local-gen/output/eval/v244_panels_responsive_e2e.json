@@ -1,0 +1,180 @@
+{
+  "passed": 33,
+  "total": 33,
+  "results": [
+    {
+      "name": "[邮箱]标题单行不竖排",
+      "pass": true,
+      "detail": "✉ 邮箱通信 70x19 ws=nowrap"
+    },
+    {
+      "name": "[邮箱]顶栏文字项均nowrap",
+      "pass": true,
+      "detail": "非nowrap=[]"
+    },
+    {
+      "name": "[邮箱]按钮横排同一行",
+      "pass": true,
+      "detail": "btn y=[45, 45, 45]"
+    },
+    {
+      "name": "[邮箱]按钮等宽平分",
+      "pass": true,
+      "detail": "btn w=[118, 118, 118]"
+    },
+    {
+      "name": "[邮箱]主体占满全宽",
+      "pass": true,
+      "detail": "body w=393"
+    },
+    {
+      "name": "[邮箱]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[邮箱]桌面主体保持row双栏",
+      "pass": true,
+      "detail": "dir=row"
+    },
+    {
+      "name": "[邮箱]桌面无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[治理]标题单行不竖排",
+      "pass": true,
+      "detail": "⚖ 治理体系 70x19 ws=nowrap"
+    },
+    {
+      "name": "[治理]顶栏文字项均nowrap",
+      "pass": true,
+      "detail": "非nowrap=[]"
+    },
+    {
+      "name": "[治理]按钮横排同一行",
+      "pass": true,
+      "detail": "btn y=[45, 45, 45]"
+    },
+    {
+      "name": "[治理]按钮等宽平分",
+      "pass": true,
+      "detail": "btn w=[118, 118, 118]"
+    },
+    {
+      "name": "[治理]主体占满全宽",
+      "pass": true,
+      "detail": "body w=393"
+    },
+    {
+      "name": "[治理]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[治理]桌面主体保持row双栏",
+      "pass": true,
+      "detail": "dir=row"
+    },
+    {
+      "name": "[治理]桌面无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[智驾]标题单行不竖排",
+      "pass": true,
+      "detail": "⚡ 智能自动驾驶 94x23 ws=nowrap"
+    },
+    {
+      "name": "[智驾]顶栏文字项均nowrap",
+      "pass": true,
+      "detail": "非nowrap=[]"
+    },
+    {
+      "name": "[智驾]按钮横排同一行",
+      "pass": true,
+      "detail": "btn y=[73, 73, 73, 73]"
+    },
+    {
+      "name": "[智驾]按钮等宽平分",
+      "pass": true,
+      "detail": "btn w=[86, 86, 86, 86]"
+    },
+    {
+      "name": "[智驾]主体占满全宽",
+      "pass": true,
+      "detail": "body w=393"
+    },
+    {
+      "name": "[智驾]结果区pre+建议上下堆叠",
+      "pass": true,
+      "detail": "{'dir': 'column', 'preW': 393, 'sugY': 597, 'preY': 256}"
+    },
+    {
+      "name": "[智驾]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[智驾]桌面主体保持row双栏",
+      "pass": true,
+      "detail": "dir=row"
+    },
+    {
+      "name": "[智驾]桌面无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    },
+    {
+      "name": "[授权]标题单行不竖排",
+      "pass": true,
+      "detail": "🔐 统一授权中枢 95x19 ws=nowrap"
+    },
+    {
+      "name": "[授权]顶栏文字项均nowrap",
+      "pass": true,
+      "detail": "非nowrap=[]"
+    },
+    {
+      "name": "[授权]按钮横排同一行",
+      "pass": true,
+      "detail": "btn y=[45, 45, 45, 45]"
+    },
+    {
+      "name": "[授权]按钮等宽平分",
+      "pass": true,
+      "detail": "btn w=[86, 86, 86, 86]"
+    },
+    {
+      "name": "[授权]主体占满全宽",
+      "pass": true,
+      "detail": "body w=393"
+    },
+    {
+      "name": "[授权]无横向溢出",
+      "pass": true,
+      "detail": "doc=393 win=393"
+    },
+    {
+      "name": "[授权]桌面主体保持row双栏",
+      "pass": true,
+      "detail": "dir=row"
+    },
+    {
+      "name": "[授权]桌面无横向溢出",
+      "pass": true,
+      "detail": "doc=1280 win=1280"
+    }
+  ],
+  "fix": "v244:系统性巡检发现邮箱/治理/智驾/授权4面板与ROOT同模板、全内联style无响应式,窄屏顶栏竖排(标题放大3~6.75倍)+主体固定双栏右栏挤碎(53px)。统一CSS覆盖层仅<=640px生效:顶栏flex-wrap+nowrap+省略号+空span换行推按钮第二行平分;主体column堆叠占满;智驾结果区pre+建议堆叠;智驾后台状态独占一行。桌面零变化。",
+  "honesty": [
+    "无头单视口(393px)测量非真机",
+    "截图外层手机浏览器顶栏与本面板无关",
+    "长说明文字(如授权所有跨系统动作/ROOT宿主就绪)为正常换行非竖排",
+    "emoji在无头字体下显示方框属渲染限制真机正常",
+    "桌面1280px双栏零变化已验证",
+    "纯CSS零JS零新增公理不新增宪法章节不碰生产逻辑"
+  ]
+}
