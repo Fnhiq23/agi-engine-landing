@@ -32916,8 +32916,17 @@ const MemoryTheater = {
 //   资质达标前只做本机演示记账，不虚报"已可提现"、不承诺收益。
 // ═══════════════════════════════════════════════════════════════════════
 const CreatorSettlement = {
-  VERSION: 1,
-  DISCLAIMER: '本机合规就绪骨架 · 真实资金通道默认关闭 · 创作者分成为劳务报酬依法代扣个税 · 非虚拟货币/非套现/非无牌支付/非资金盘 · 不承诺收益',
+  VERSION: 2,
+  DISCLAIMER: '本机合规就绪骨架 · 真实资金通道由服务端证件驱动、默认 fail-closed · 创作者分成为劳务报酬依法代扣个税 · 非虚拟货币/非套现/非无牌支付/非资金盘 · 不承诺收益',
+  // 能力探测缓存：null=未探测/探测失败 → 一律 fail-closed（通道关闭）。
+  // 证件到位后由部署方在 Worker 配 secrets，探测成功才打开真实通道；前端无任何侧信道可绕过。
+  _capability: null,
+  _probeDone: false,
+  _probeTs: 0,
+  _backendBase: function () {
+    try { if (typeof BACKEND_BASE !== 'undefined' && BACKEND_BASE) return String(BACKEND_BASE).replace(/\/$/, ''); } catch (e) {}
+    return 'https://agi-gateway.gewu-quote.workers.dev';
+  },
   PLATFORM_FEE: 0.10,        // 平台分成比例（内容付费成交）
   CREATOR_SHARE: 0.90,       // 创作者分成比例（劳务报酬税前）
   REDEEM_RATE: (typeof CONTRIBUTION_REDEEM_RATE === 'number' ? CONTRIBUTION_REDEEM_RATE : 500), // 500分=1天Pro价值锚
@@ -32996,21 +33005,61 @@ const CreatorSettlement = {
     return ev;
   },
 
-  // 合规就绪自检：8 项前提当前满足情况 + 真实资金通道状态
+  // 能力探测（异步）：从服务端读取证件就绪状态。fail-closed —— 未探测/网络失败一律视为未就绪。
+  // 证件到位后只需在 Worker 配 secrets，前端探测即自动打开真实通道，零代码改动。
+  probeCapability: function (force) {
+    var self = this;
+    if (this._probeDone && !force && Date.now() - this._probeTs < 60000) {
+      return Promise.resolve(this._capability);
+    }
+    var url = this._backendBase() + '/api/settlement/capability?cb=' + Date.now();
+    return fetch(url, { method:'GET', cache:'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('http '+r.status); return r.json(); })
+      .then(function (d) {
+        // 只接受结构正确的响应；payoutRailEnabled 必须是布尔 true 才放行。
+        var ok = !!(d && d.ok && d.capabilities && d.payoutRailEnabled === true);
+        self._capability = {
+          payoutRailEnabled: ok,
+          realMoneyEnabled: ok,
+          status: ok ? 'ready' : 'not-ready',
+          capabilities: d.capabilities || {},
+          met: (d && d.met) || 0, total: (d && d.total) || 9,
+          probedAt: Date.now(),
+          live: true
+        };
+        self._probeDone = true; self._probeTs = Date.now();
+        return self._capability;
+      })
+      .catch(function () {
+        // 探测失败 → fail-closed：通道关闭，保留已配置布尔为空，绝不猜测为 ready。
+        self._capability = {
+          payoutRailEnabled:false, realMoneyEnabled:false, status:'not-ready',
+          capabilities:{}, met:0, total:9, probedAt:Date.now(), live:false
+        };
+        self._probeDone = true; self._probeTs = Date.now();
+        return self._capability;
+      });
+  },
+
+  // 合规就绪自检：8 项前提满足情况 + 真实资金通道状态（以后端能力探测为准）
   compliance: function () {
     var met = 0;
-    // 当前为纯前端演示：只有 real_work（若已有作品）与 user_control 两项可视为"设计上满足"，其余资质均未取得。
     var hasWorks = (typeof GAME !== 'undefined' && GAME.memoryTheater && Array.isArray(GAME.memoryTheater.works) && GAME.memoryTheater.works.length > 0);
+    // 服务端探测到的配置状态（未探测则全 false）
+    var cap = this._capability && this._capability.capabilities ? this._capability.capabilities : {};
     var statusMap = {
-      real_work: hasWorks, licensed_pay:false, kyc:false, withhold_tax:false,
-      vat_report:false, aml:false, copyright:false, user_control:true
+      real_work: hasWorks,
+      licensed_pay: !!cap.licensed_pay, kyc: !!cap.kyc, withhold_tax: !!cap.withhold_tax,
+      vat_report: !!cap.vat_report, aml: !!cap.aml, copyright: !!cap.copyright, user_control:true
     };
     var items = this.PREREQUISITES.map(function (p) { var ok = !!statusMap[p.id]; if (ok) met++; return { id:p.id, zh:p.zh, en:p.en, met:ok }; });
+    var railOn = !!(this._capability && this._capability.payoutRailEnabled === true); // fail-closed
     return {
       items: items, met: met, total: items.length,
-      payoutRailEnabled: false,   // 真实资金通道恒关闭直至资质达标
-      realMoneyEnabled: false,
-      status: 'not-ready',
+      payoutRailEnabled: railOn,
+      realMoneyEnabled: railOn,
+      status: railOn ? 'ready' : 'not-ready',
+      probed: !!(this._capability && this._capability.live),
       disclaimer: this.DISCLAIMER,
       legalBasis: '税总2025年第16号公告 / 国务院令810号（合法）；银发〔2021〕237号 / 银发〔2026〕42号（禁止虚拟货币/套现/无牌支付）'
     };
@@ -33038,6 +33087,31 @@ const CreatorSettlement = {
       taxable: taxable, rate: bracket.rate, quick: bracket.quick,
       cumulativeTax: cumulativeTax, thisTax: thisTax, netCNY: Math.max(0, gross - thisTax)
     };
+  },
+
+  // ── 真实资金通道（证件到位且后端探测 ready 才可用；默认 fail-closed）──
+  // 充值下单：走服务端权威订单（幂等、审计日志），前端不自行生成支付链接。
+  realTopUpOrder: function (amountCNY) {
+    var self = this;
+    return this.probeCapability().then(function (cap) {
+      if (!cap.payoutRailEnabled) return { ok:false, error:'not-configured' };
+      return fetch(self._backendBase() + '/api/settlement/topup/order', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ amountCNY: amountCNY })
+      }).then(function (r) { return r.json(); });
+    }).catch(function () { return { ok:false, error:'network' }; });
+  },
+  // 支付回调确认由持牌机构服务端用 webhook secret 验签后打到 Worker，前端不参与、也无法伪造。
+  // 提现申请：走服务端权威申请单（劳务报酬个税服务端复核）。
+  realWithdraw: function (grossCNY, months) {
+    var self = this;
+    return this.probeCapability().then(function (cap) {
+      if (!cap.payoutRailEnabled) return { ok:false, error:'not-licensed' };
+      return fetch(self._backendBase() + '/api/settlement/withdraw/request', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ grossCNY: grossCNY, months: months })
+      }).then(function (r) { return r.json(); });
+    }).catch(function () { return { ok:false, error:'network' }; });
   },
 
   // 充值：法币→积分权益凭证（合规占位）。真实收单需持牌通道，当前仅生成本机订单骨架。
@@ -33116,6 +33190,12 @@ const CreatorSettlement = {
     GAME.creatorSettlement = null; this.ensure(); this._save(); this.render(); return true;
   },
 
+  // 刷新：强制重新探测后端能力后重绘（供"重新检测"按钮调用）
+  refresh: function () {
+    var self = this;
+    this.probeCapability(true).then(function () { self.render(); });
+  },
+
   // ── 渲染（注入剧场 tab 的 #settlementBox）──
   render: function () {
     var box = document.getElementById('settlementBox'); if (!box || typeof GAME === 'undefined') return;
@@ -33138,6 +33218,14 @@ const CreatorSettlement = {
       '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">' + c.items.map(function (it) {
         return '<span class="value-pill" style="font-size:10px;' + (it.met?'border-color:var(--ok);':'') + '">' + (it.met?'✓':'○') + ' ' + self._esc(B(it.zh,it.en)) + '</span>';
       }).join('') + '</div>';
+    // 真实资金通道状态（服务端证件驱动；未探测=默认关闭 fail-closed）
+    var railTxt = c.payoutRailEnabled ? B('已启用（证件到位）','Enabled (qualifications configured)')
+      : (c.probed ? B('关闭（证件未到位）','Closed (qualifications not configured)') : B('检测中/关闭','Probing/closed'));
+    h += '<div style="margin:6px 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;line-height:1.7;">' +
+      '<b>' + B('真实资金通道','Real payout rail') + '</b>: ' + railTxt +
+      ' · ' + B('探测','Probe') + ': ' + (c.probed ? B('服务端已响应','server responded') : B('离线/未连接','offline/unreached')) +
+      ' <button class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="CreatorSettlement.refresh()">' + B('↻ 重新检测','↻ Re-check') + '</button>' +
+      '<div style="color:var(--muted);margin-top:4px;">' + B('证件由平台方在服务端配置；前端仅探测状态、无法自行开启。未配置时充值为演示、提现被拒绝（fail-closed）。', 'Qualifications are configured server-side; the client only probes status and cannot enable it. When unconfigured, top-up is demo and withdrawal is refused (fail-closed).') + '</div></div>';
     // 充值（合规占位）
     h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('＋ 充值积分（合规占位，演示）','+ Top up points (compliance placeholder, demo)') + '</summary>' +
       '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
@@ -33172,6 +33260,11 @@ const CreatorSettlement = {
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiExport()">' + B('⬇ 导出结算账本','⬇ Export ledger') + '</button>' +
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.reset()">' + B('清零视图','Reset view') + '</button></div>';
     box.innerHTML = h;
+    // 首次渲染自动探测一次后端能力（拿到结果重绘；探测失败也标记 done，避免死循环）
+    if (!this._probeDone) {
+      var self2 = this;
+      this.probeCapability().then(function () { if (document.getElementById('settlementBox')) self2.render(); });
+    }
   },
 
   _toast: function (r, okMsg, errMap) {
@@ -33179,10 +33272,27 @@ const CreatorSettlement = {
     try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
   },
   uiTopUp: function () {
+    var self = this;
     var el = document.getElementById('csTopAmt');
-    var r = this.createTopUp((el&&el.value)||1);
-    this._toast(r, function () { return CreatorSettlement._bi('已模拟充值 ','Simulated top-up ') + r.order.points + CreatorSettlement._bi(' 积分（非真实支付）',' points (not real payment)'); });
-    this.render();
+    var amt = (el && el.value) || 1;
+    // 通道 ready → 服务端权威下单（真实收单）；否则演示入账。
+    this.probeCapability().then(function (cap) {
+      if (cap.payoutRailEnabled) {
+        self.realTopUpOrder(amt).then(function (r) {
+          if (r.ok && r.order) {
+            try { if (typeof vStatus === 'function') vStatus(self._bi('服务端订单已创建 · 待持牌机构收单确认','Server order created · awaiting licensed acquiring confirmation') + ' · ' + r.order.id); } catch (e) {}
+            var s = self.ensure(); if (s) { s.topups.unshift({ id:r.order.id, amountCNY:r.order.amountCNY, points:r.order.points, status:'pending_payment', channel:'licensed_acquiring', ts:Date.now() }); self._save(); }
+          } else {
+            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || 'order_failed')); } catch (e) {}
+          }
+          self.render();
+        });
+        return;
+      }
+      var r = self.createTopUp(amt);
+      self._toast(r, function () { return CreatorSettlement._bi('已模拟充值 ','Simulated top-up ') + r.order.points + CreatorSettlement._bi(' 积分（非真实支付）',' points (not real payment)'); });
+      self.render();
+    });
   },
   uiPreviewTax: function () {
     var g = document.getElementById('csTaxGross'), mo = document.getElementById('csTaxMonths');
@@ -33194,14 +33304,29 @@ const CreatorSettlement = {
       ' · ' + this._bi('税后','Net') + ' ¥' + c.netCNY.toFixed(2) + '<br><span style="color:var(--warn);">' + this._esc(r.note) + '</span>';
   },
   uiWithdraw: function () {
+    var self = this;
     var el = document.getElementById('csWdAmt');
-    var r = this.requestWithdrawal((el&&el.value)||0, 1);
-    if (!r.ok && r.error === 'not-licensed') {
-      try { if (typeof vStatus === 'function') vStatus('! ' + r.message); } catch (e) { console.warn(r.message); }
-    } else {
-      this._toast(r, function () { return CreatorSettlement._bi('提现申请已生成 · 待审核 · 税后 ','Withdrawal submitted · pending · net ') + '¥' + r.request.netCNY.toFixed(2); });
-    }
-    this.render();
+    var amt = (el && el.value) || 0;
+    this.probeCapability().then(function (cap) {
+      if (cap.payoutRailEnabled) {
+        self.realWithdraw(amt, 1).then(function (r) {
+          if (r.ok && r.request) {
+            try { if (typeof vStatus === 'function') vStatus(self._bi('服务端提现申请已生成 · 税后 ','Server withdrawal submitted · net ') + '¥' + Number(r.request.netCNY).toFixed(2)); } catch (e) {}
+          } else {
+            try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || 'request_failed')); } catch (e) {}
+          }
+          self.render();
+        });
+        return;
+      }
+      var r = self.requestWithdrawal(amt, 1);
+      if (!r.ok && r.error === 'not-licensed') {
+        try { if (typeof vStatus === 'function') vStatus('! ' + r.message); } catch (e) { console.warn(r.message); }
+      } else {
+        self._toast(r, function () { return CreatorSettlement._bi('提现申请已生成 · 待审核 · 税后 ','Withdrawal submitted · pending · net ') + '¥' + r.request.netCNY.toFixed(2); });
+      }
+      self.render();
+    });
   },
   uiExport: function () {
     try {
