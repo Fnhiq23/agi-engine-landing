@@ -6150,6 +6150,13 @@ var qrcode = function() {
         <div id="econList"></div>
       </div>
 
+      <!-- 积分商城 PointsMall（第一性原理 · 本机演示记账，非代币/不可兑现/零网络） -->
+      <div class="card">
+        <div class="card-title" data-bi="◈ 积分商城 · 思想货架|◈ Points Mall · Idea Shelf">◈ 积分商城 · 思想货架</div>
+        <div class="privacy-note" data-bi="用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。|Spend earned contribution points on on-device virtual perks, or list minted idea assets and trade with points. On-device demo bookkeeping only: points are not tokens, cannot be cashed out or transferred, no yield promise, no cross-user settlement, zero network.">用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。</div>
+        <div id="pointsMallBox"></div>
+      </div>
+
       <!-- build: 外部平台连接器入口（元数据来自EXT_CONNECTORS，默认不可用） -->
       <div class="card">
         <div class="card-title" data-i18n="soc_conn_title">⊕ 外部平台连接器</div>
@@ -7540,6 +7547,7 @@ const GAME = {
   compile: null,        // 知识编译管线 {v,created,jobs,stats}（由 CompileKernel.ensure 惰性创建）
   zeropoint: null,      // 零度智链合规技术内核 {v,created,runs,stats,account,evolve}（由 ZeroPointKernel.ensure 惰性创建；纯本机演示，无代币/无确权/零网络）
   compEco: null,        // 组件经济体系统一内核 {v,created,updated,events,stats}（由 CompEconomy.ensure 惰性创建；聚合本机真实产出为可审计价值总账，非代币/非上链/零网络）
+  pointsMall: null,     // 积分商城内核 {v,created,ledger,inventory,listings,stats}（由 PointsMall.ensure 惰性创建；本机演示记账，非代币/不可兑现/零网络）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -8297,7 +8305,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
-  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产
+  if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产 + 积分商城
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
   if (tab === 'settings' && typeof gatewayRender === 'function') gatewayRender(); // v162 多活网关端点池
   if (tab === 'settings' && typeof biokeyRender === 'function') biokeyRender(); // v163 WebAuthn 密钥门禁
@@ -27259,6 +27267,8 @@ function exportMemories(encrypted) {
       vault: Array.isArray(GAME.vault) ? GAME.vault : [],
       assets: Array.isArray(GAME.assets) ? GAME.assets : [],
       contributionPoints: Number(GAME.contributionPoints) || 0,
+      // 积分商城内核：白名单抽取（流水/凭证/上架/统计，全部本机演示记账，非代币/非兑现/零敏感明文）。
+      pointsMall: (typeof PointsMall !== 'undefined' && PointsMall.snapshot) ? PointsMall.snapshot() : (GAME.pointsMall ? JSON.parse(JSON.stringify(GAME.pointsMall)) : null),
       // 组件经济体系统一内核：只搬白名单事件元数据，不含正文（非代币/非上链/零网络）。
       compEco: (typeof CompEconomy !== 'undefined' && CompEconomy.ensure) ? CompEconomy.ensure() : (GAME.compEco || null),
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
@@ -27617,6 +27627,40 @@ async function importMemories(event) {
             skills: Math.max(0, Number(ceStats0.skills) || 0) }
         };
         extrasRestored += ceEvents.length;
+      } catch (e) {}
+    }
+    // 积分商城内核——白名单清洗，只接收确定结构（非代币/非兑现/零敏感明文）。
+    if (ex.pointsMall && typeof ex.pointsMall === 'object' && typeof PointsMall !== 'undefined' && !_ballHasData('pointsMall')) {
+      try {
+        var pm = ex.pointsMall;
+        var pmLedger = (Array.isArray(pm.ledger) ? pm.ledger : []).slice(0, 120).filter(function (e) {
+          return e && typeof e === 'object' && typeof e.sig === 'string';
+        }).map(function (e) {
+          return { id:String(e.id||'').slice(0,40), sig:String(e.sig).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32),
+            kind:String(e.kind||'').replace(/[^a-zA-Z_-]/g,'').slice(0,16), amount:Math.max(0,Number(e.amount)||0),
+            ref:String(e.ref||'').slice(0,40), note:String(e.note||'').slice(0,120), ts:Math.max(0,Number(e.ts)||0) };
+        });
+        var pmInv = (Array.isArray(pm.inventory) ? pm.inventory : []).slice(0,60).filter(function (x) {
+          return x && typeof x.itemId === 'string';
+        }).map(function (x) {
+          return { itemId:String(x.itemId).slice(0,40), qty:Math.max(0,Number(x.qty)||0),
+            acquiredAt:Math.max(0,Number(x.acquiredAt)||0), tier:String(x.tier||'').slice(0,16) };
+        });
+        var pmList = (Array.isArray(pm.listings) ? pm.listings : []).slice(0,60).filter(function (x) {
+          return x && typeof x.id === 'string';
+        }).map(function (x) {
+          return { id:String(x.id).slice(0,40), assetId:String(x.assetId||'').slice(0,40), title:String(x.title||'').slice(0,80),
+            price:Math.max(0,Number(x.price)||0), listedAt:Math.max(0,Number(x.listedAt)||0), sold:!!x.sold, soldAt:Math.max(0,Number(x.soldAt)||0) };
+        });
+        var pmStats0 = (pm.stats && typeof pm.stats === 'object') ? pm.stats : {};
+        GAME.pointsMall = {
+          v:1, created:Math.max(0,Number(pm.created)||0), updated:0,
+          ledger:pmLedger, inventory:pmInv, listings:pmList,
+          stats: { earned:Math.max(0,Number(pmStats0.earned)||0), spent:Math.max(0,Number(pmStats0.spent)||0),
+            burned:Math.max(0,Number(pmStats0.burned)||0), orders:Math.max(0,Number(pmStats0.orders)||0),
+            boxOpens:Math.max(0,Number(pmStats0.boxOpens)||0), boxPity:Math.max(0,Number(pmStats0.boxPity)||0) }
+        };
+        extrasRestored += pmLedger.length + pmInv.length + pmList.length;
       } catch (e) {}
     }
     // 恢复产出因子层（产物因子动态关系网络 + 永久分润账本）。白名单清洗，只接收确定结构。
@@ -31914,6 +31958,349 @@ const CompEconomy = {
   }
 };
 
+/* ═══════════════════════════════════════════════════════════════════════
+   PointsMall · 游戏化积分商城（本机演示记账）
+   第一性原理：积分只有两条合法命门——不兑现、不跨用户结算。本模块把
+   「贡献分（GAME.contributionPoints，非代币/不可提现/不可转让）」升级为
+   完整的游戏内循环：挣分 → 买虚拟权益 → 用户上架思想资产 → 抽成销毁回收。
+   ── 宪法诚实铁律（EI5 / I4 / A4，不可越界）──
+   · 积分不是代币、不是证券、不可提现、不可转让、不承诺收益、无服务端账本。
+   · 商品只能是「本机虚拟权益凭证」，不兑现为法币/实物/礼品卡/贵金属。
+   · 用户上架出售仅用积分结算；本机演示中买家与作者为同一本机身份，
+     成交按「作者得 90% / 平台抽 10% 销毁」结算，净效果为积分回收（通胀阀）。
+     真实跨用户结算需服务端权威账本+身份+支付+争议解决，当前不具备，宪法 EI5 禁止。
+   · 盲盒概率与保底全公示；不开「开箱即兑现」通道；不承诺任何增值。
+   · 零网络：不上传、不拉取、无支付通道；一切只用本机真实数据。
+   · 「充值」在本模块仅指「用已挣得的积分兑换本机虚拟权益」，绝非法币买分。
+   ═══════════════════════════════════════════════════════════════════════ */
+const PointsMall = {
+  VERSION: 1,
+  DISCLAIMER: '本机演示记账 · 积分非代币 · 不可提现/转让 · 不承诺收益 · 无跨用户结算 · 零网络',
+  TRADE_FEE: 0.10,          // 用户上架成交抽成比例（销毁，通胀回收阀）
+  REDEEM_RATE: (typeof CONTRIBUTION_REDEEM_RATE === 'number' ? CONTRIBUTION_REDEEM_RATE : 500), // 500 分 = 1 天 Pro（价值锚）
+  BOX_PITY: 10,             // 盲盒保底：连续 N 次未出稀有则必出
+
+  // 商品目录：六类，全部为本机虚拟权益凭证（real=true 表示真实改本机状态，其余为凭证展示）
+  // kind: platform=平台发行赠送/兑换；user=用户从思想资产上架
+  CATALOG: [
+    // A 能力类（消耗/扩容，本机凭证）
+    { id:'cap_boost',   cat:'A', ico:'⚡', zh:'算力加速券',   en:'Compute Boost',    price:50,  kind:'platform', real:false, desc:'本机权益凭证：演示优先调度标识，不改变真实算力。' },
+    { id:'cap_memory',  cat:'A', ico:'◫', zh:'记忆扩容卡',   en:'Memory Expansion', price:120, kind:'platform', real:false, desc:'本机权益凭证：演示长期记忆容量标识。' },
+    { id:'cap_expert',  cat:'A', ico:'✦', zh:'专家解锁券',   en:'Expert Unlock',    price:200, kind:'platform', real:false, desc:'本机权益凭证：演示垂直专家模式标识。' },
+    { id:'cap_corpus',  cat:'A', ico:'◈', zh:'语料训练配额', en:'Corpus Quota',     price:80,  kind:'platform', real:false, desc:'本机权益凭证：演示语料优先训练标识。' },
+    { id:'cap_pro',     cat:'A', ico:'★', zh:'Pro 体验 1 天', en:'Pro Day ×1',      price:500, kind:'platform', real:true,  desc:'真实权益：兑换 1 天本机 Pro 体验（锚定价）。' },
+    // B 身份类（展示/收藏）
+    { id:'id_skin',     cat:'B', ico:'◐', zh:'大脑外观皮肤', en:'Brain Skin',      price:60,  kind:'platform', real:false, desc:'本机凭证：皮肤视觉标识（演示）。' },
+    { id:'id_title',    cat:'B', ico:'❖', zh:'称号徽章',     en:'Title Badge',     price:100, kind:'platform', real:false, desc:'本机凭证：基于等级/贡献的称号展示。' },
+    { id:'id_theme',    cat:'B', ico:'▦', zh:'铸造控件主题', en:'Foundry Theme',   price:80,  kind:'platform', real:false, desc:'本机凭证：资产工坊视觉主题（演示）。' },
+    { id:'id_milestone',cat:'B', ico:'◆', zh:'里程碑藏品',   en:'Milestone Relic', price:150, kind:'platform', real:false, desc:'本机凭证：里程碑限量纪念藏品（演示）。' },
+    // D 影响力类（社交）
+    { id:'inf_spot',    cat:'D', ico:'◎', zh:'思想曝光位',   en:'Idea Spotlight',  price:90,  kind:'platform', real:false, desc:'本机凭证：演示思想资产置顶标识。' },
+    { id:'inf_cite',    cat:'D', ico:'↗', zh:'引用凭证',     en:'Citation Proof',  price:40,  kind:'platform', real:false, desc:'本机凭证：思想被引用次数的可核验展示。' },
+    { id:'inf_badge',   cat:'D', ico:'✧', zh:'贡献徽章',     en:'Contribution Badge',price:70, kind:'platform', real:false, desc:'本机凭证：价值网络贡献证明。' },
+    // E 主权类（功能）
+    { id:'sov_export',  cat:'E', ico:'⬇', zh:'高级导出',     en:'Advanced Export', price:100, kind:'platform', real:false, desc:'本机凭证：更多格式/更完整备份标识。' },
+    { id:'sov_migrate', cat:'E', ico:'⇄', zh:'迁移通行证',   en:'Migration Pass',  price:60,  kind:'platform', real:false, desc:'本机凭证：跨设备迁移增强标识。' },
+    { id:'sov_privacy', cat:'E', ico:'◈', zh:'隐私增强',     en:'Privacy Boost',   price:120, kind:'platform', real:false, desc:'本机凭证：本地加密/匿名模式标识。' },
+    // F 体验类（概率，全部公示）
+    { id:'fx_box',      cat:'F', ico:'◉', zh:'思想盲盒',     en:'Idea Blind Box',  price:30,  kind:'platform', real:false, rarity:true, desc:'概率：普通60% / 稀有30% / 史诗9% / 传说1%；10 连保底史诗。' }
+  ],
+
+  BOX_TIERS: [
+    { id:'common',    zh:'普通', en:'Common',    p:0.60, reward:'思想碎片 ×1' },
+    { id:'rare',      zh:'稀有', en:'Rare',      p:0.30, reward:'稀有皮肤凭证' },
+    { id:'epic',      zh:'史诗', en:'Epic',      p:0.09, reward:'史诗称号凭证' },
+    { id:'legendary', zh:'传说', en:'Legendary', p:0.01, reward:'传说藏品凭证' }
+  ],
+
+  _bi: function (zh, en) {
+    try { return (typeof bi === 'function') ? bi(zh, en) : zh; } catch (e) { return zh; }
+  },
+  _esc: function (s) {
+    try { if (typeof esc === 'function') return esc(s); } catch (e) {}
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c];
+    });
+  },
+  _sig: function (s) {
+    try { if (typeof CompEconomy !== 'undefined' && CompEconomy._sig) return CompEconomy._sig(s); } catch (e) {}
+    var h = 2166136261; s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+
+  // 惰性创建 GAME.pointsMall（白名单结构）
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.pointsMall || typeof GAME.pointsMall !== 'object' || !Array.isArray(GAME.pointsMall.ledger)) {
+      GAME.pointsMall = {
+        v: this.VERSION, created: Date.now(), updated: 0,
+        ledger: [],        // 积分流水 {id,sig,kind,amount,ref,note,ts}
+        inventory: [],     // 已购权益凭证 {itemId,qty,acquiredAt,tier?}
+        listings: [],      // 用户上架的思想资产 {id,assetId,title,price,listedAt,sold}
+        stats: { earned:0, spent:0, burned:0, orders:0, boxOpens:0, boxPity:0 }
+      };
+    }
+    return GAME.pointsMall;
+  },
+
+  balance: function () { return Math.max(0, Number((typeof GAME !== 'undefined' && GAME.contributionPoints) || 0) | 0); },
+
+  // 写一条幂等流水。kind: earn/spend/burn/redeem/box/list
+  record: function (kind, amount, ref, note) {
+    var m = this.ensure(); if (!m) return null;
+    var sig = this._sig(String(kind) + '|' + String(amount) + '|' + String(ref || '') + '|' + String(note || '') + '|' + m.ledger.length);
+    var ev = { id:'pm_' + Date.now().toString(36) + '_' + sig.slice(0,6), sig:sig, kind:String(kind),
+      amount:Number(amount) || 0, ref:String(ref || '').slice(0,40), note:String(note || '').slice(0,120), ts:Date.now() };
+    m.ledger.unshift(ev);
+    if (m.ledger.length > 120) m.ledger = m.ledger.slice(0, 120);
+    m.updated = Date.now();
+    if (kind === 'earn') m.stats.earned += ev.amount;
+    else if (kind === 'spend') { m.stats.spent += ev.amount; m.stats.orders++; }
+    else if (kind === 'burn') m.stats.burned += ev.amount;
+    else if (kind === 'box') { m.stats.boxOpens++; }
+    try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('spend', 'mall', sig, { kind:kind, amt:ev.amount }); } catch (e) {}
+    return ev;
+  },
+
+  _grant: function (n) { if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + (Number(n) || 0); },
+  _spendFromWallet: function (n) { if (typeof GAME !== 'undefined') GAME.contributionPoints = Math.max(0, this.balance() - (Number(n) || 0)); },
+
+  itemById: function (id) { return this.CATALOG.find(function (x) { return x.id === id; }) || null; },
+
+  // 购买平台商品：扣积分 → 入场凭证 → 抽成销毁（仅用户上架商品产生销毁；平台商品全价入账）
+  buy: function (id) {
+    var it = this.itemById(id); var m = this.ensure();
+    if (!it || !m) return { ok:false, error:'unknown-item' };
+    if (this.balance() < it.price) return { ok:false, error:'insufficient' };
+    this._spendFromWallet(it.price);
+    this.record('spend', it.price, it.id, 'buy:' + it.id);
+    // 真实权益：Pro 体验天（唯一改本机状态的商品）
+    if (it.real && it.id === 'cap_pro') {
+      if (typeof GAME !== 'undefined') GAME.proDays = (Number(GAME.proDays) || 0) + 1;
+      try { if (typeof vaultRenderPoints === 'function') vaultRenderPoints(); } catch (e) {}
+    }
+    // 盲盒：走独立概率逻辑
+    if (it.rarity) return this._openBox(it);
+    this._addInventory(it.id);
+    this._save();
+    return { ok:true, item:it };
+  },
+
+  _addInventory: function (itemId, tier) {
+    var m = this.ensure(); if (!m) return;
+    var row = m.inventory.find(function (x) { return x.itemId === itemId && (!tier || x.tier === tier); });
+    if (row) row.qty++;
+    else { row = { itemId:itemId, qty:1, acquiredAt:Date.now() }; if (tier) row.tier = tier; m.inventory.push(row); }
+  },
+
+  // 盲盒：概率全公示 + 保底史诗。随机仅用本机 Math.random，不联网、不兑现。
+  _openBox: function (it) {
+    var m = this.ensure();
+    var pity = (Number(m.stats.boxPity) || 0) + 1;
+    var tier;
+    if (pity >= this.BOX_PITY) {
+      tier = this.BOX_TIERS.find(function (t) { return t.id === 'epic'; }) || this.BOX_TIERS[2];
+      m.stats.boxPity = 0;
+    } else {
+      var r = Math.random(), acc = 0;
+      tier = this.BOX_TIERS[this.BOX_TIERS.length - 1];
+      for (var i = 0; i < this.BOX_TIERS.length; i++) { acc += this.BOX_TIERS[i].p; if (r < acc) { tier = this.BOX_TIERS[i]; break; } }
+      m.stats.boxPity = (tier.id === 'epic' || tier.id === 'legendary') ? 0 : pity;
+    }
+    this._addInventory('box_' + tier.id, tier.id);
+    this.record('box', it.price, 'box:' + tier.id, tier.zh + ':' + tier.reward);
+    this._save();
+    return { ok:true, item:it, tier:tier, reward:tier.reward };
+  },
+
+  // 用户从思想资产（GAME.assets）上架：仅用积分定价，非真实货币
+  listAsset: function (assetId, price) {
+    var m = this.ensure(); if (!m) return { ok:false, error:'no-state' };
+    var a = (typeof GAME !== 'undefined' && Array.isArray(GAME.assets)) ? GAME.assets.find(function (x) { return x.id === assetId; }) : null;
+    if (!a) return { ok:false, error:'no-asset' };
+    if (m.listings.some(function (l) { return l.assetId === assetId && !l.sold; })) return { ok:false, error:'already-listed' };
+    var p = Math.max(1, Math.min(100000, Math.round(Number(price) || Number(a.price) || 1)));
+    var row = { id:'ls_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6),
+      assetId:assetId, title:String(a.title || '').slice(0,80), price:p, listedAt:Date.now(), sold:false };
+    m.listings.unshift(row);
+    this.record('list', 0, row.id, 'list:' + row.id);
+    try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('mint', 'mall-list', a.hashHex || assetId, { price:p }); } catch (e) {}
+    this._save();
+    return { ok:true, listing:row };
+  },
+
+  unlist: function (id) {
+    var m = this.ensure(); if (!m) return false;
+    var row = m.listings.find(function (x) { return x.id === id; });
+    if (!row || row.sold) return false;
+    m.listings = m.listings.filter(function (x) { return x.id !== id; });
+    this._save(); return true;
+  },
+
+  // 购买用户上架的思想资产（本机演示：买家=作者=同一本机身份）
+  // 结算：买家扣 P → 作者得 P×(1-fee)（回到同一钱包）→ 平台抽 P×fee 销毁 → 净回收 = P×fee
+  buyListing: function (id) {
+    var m = this.ensure(); if (!m) return { ok:false, error:'no-state' };
+    var row = m.listings.find(function (x) { return x.id === id && !x.sold; });
+    if (!row) return { ok:false, error:'unavailable' };
+    if (this.balance() < row.price) return { ok:false, error:'insufficient' };
+    var fee = Math.round(row.price * this.TRADE_FEE);
+    var toAuthor = row.price - fee;
+    this._spendFromWallet(row.price);
+    this._grant(toAuthor);                       // 作者（本机）收回 90%
+    this.record('spend', row.price, row.id, 'buy-listing:' + row.id);
+    this.record('burn', fee, row.id, 'platform-fee-burn'); // 平台抽成销毁 = 通胀回收
+    row.sold = true; row.soldAt = Date.now();
+    this._addInventory('asset:' + row.assetId);
+    this._save();
+    return { ok:true, listing:row, fee:fee, netBurn:fee };
+  },
+
+  // 积分兑换 Pro（锚定 500 分 = 1 天），复用现有 vaultRedeem 语义但独立记账
+  redeemPro: function () {
+    if (this.balance() < this.REDEEM_RATE) return { ok:false, error:'insufficient' };
+    this._spendFromWallet(this.REDEEM_RATE);
+    if (typeof GAME !== 'undefined') GAME.proDays = (Number(GAME.proDays) || 0) + 1;
+    this.record('redeem', this.REDEEM_RATE, 'pro:1d', 'redeem-pro');
+    try { if (typeof vaultRenderPoints === 'function') vaultRenderPoints(); } catch (e) {}
+    this._save();
+    return { ok:true };
+  },
+
+  _save: function () { try { if (typeof saveGame === 'function') saveGame(); } catch (e) {} },
+
+  snapshot: function () {
+    var m = this.ensure(); if (!m) return null;
+    return {
+      v:this.VERSION, generated:Date.now(), disclaimer:this.DISCLAIMER,
+      balance:this.balance(), redeemRate:this.REDEEM_RATE, tradeFee:this.TRADE_FEE,
+      stats:JSON.parse(JSON.stringify(m.stats)),
+      inventory:m.inventory.slice(0,60), listings:m.listings.slice(0,60), ledger:m.ledger.slice(0,60),
+      catalog:this.CATALOG.map(function (x) { return { id:x.id, price:x.price, kind:x.kind, real:x.real, rarity:!!x.rarity }; })
+    };
+  },
+
+  exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
+
+  reset: function () {
+    if (!window.confirm(this._bi('清空积分商城视图？积分余额/思想资产/记忆不受影响，仅重置商城流水与凭证。','Clear the points-mall view? Balance/assets/memories are untouched; only mall ledger & receipts reset.'))) return false;
+    GAME.pointsMall = null; this.ensure(); this._save(); this.render(); return true;
+  },
+
+  // ── 渲染（注入保险库 tab 的 #pointsMallBox）──
+  render: function () {
+    var box = document.getElementById('pointsMallBox'); if (!box || typeof GAME === 'undefined') return;
+    var m = this.ensure(); var self = this;
+    var B = function (z, e) { return self._esc(self._bi(z, e)); };
+    var cats = [
+      { k:'A', z:'能力 · 扩容', e:'Ability' }, { k:'B', z:'身份 · 收藏', e:'Identity' },
+      { k:'C', z:'思想 · 上架', e:'Ideas (user)' }, { k:'D', z:'影响力', e:'Influence' },
+      { k:'E', z:'主权 · 功能', e:'Sovereignty' }, { k:'F', z:'体验 · 概率', e:'Experience' }
+    ];
+    var h = '';
+    // 头部：余额 + 锚点 + 通胀回收数据
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b id="pmBalance">' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('锚定','Anchor') + ' ' + this.REDEEM_RATE + B('分=1天Pro','pts=1d Pro') + '</span>' +
+      '<span class="value-pill">' + B('已回收销毁','Burned') + ' ' + (m.stats.burned||0) + '</span>' +
+      '<button class="btn btn-primary btn-sm" onclick="PointsMall.redeemPro()">' + B('兑换1天Pro','Redeem 1d Pro') + '</button>' +
+      '</div>';
+    // 用户上架区（思想类 C）
+    var assets = (Array.isArray(GAME.assets) ? GAME.assets : []).slice(0, 30);
+    var liveList = (m.listings || []).filter(function (x) { return !x.sold; });
+    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('◈ 我的思想货架（上架后可用积分购买）','◈ Idea shelf (list to buy with points)') + '</div>';
+    if (!assets.length) {
+      h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有思想资产。请先在上方「产出资产工坊」铸造。','No idea assets yet. Mint one in Asset Foundry above.') + '</div>';
+    } else {
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:150px;font-size:11px;padding:4px;">' +
+        assets.map(function (a) { return '<option value="' + self._esc(a.id) + '">' + self._esc(String(a.title||'').slice(0,40)) + '</option>'; }).join('') +
+        '</select><input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="width:88px;font-size:11px;padding:4px;">' +
+        '<button class="btn btn-secondary btn-sm" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button></div>';
+    }
+    if (liveList.length) {
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + liveList.map(function (l) {
+        return '<span class="value-pill" style="display:inline-flex;align-items:center;gap:5px;">' +
+          self._esc(String(l.title||'').slice(0,26)) + ' · ' + l.price +
+          '<button class="btn btn-primary btn-sm" style="padding:1px 7px;font-size:10px;" onclick="PointsMall.uiBuyListing(\'' + self._esc(l.id) + '\')">' + B('买','Buy') + '</button>' +
+          '<button class="btn btn-secondary btn-sm" style="padding:1px 6px;font-size:10px;" onclick="PointsMall.uiUnlist(\'' + self._esc(l.id) + '\')">' + B('下架','Unlist') + '</button>' +
+          '</span>';
+      }).join('') + '</div>';
+    }
+    // 平台商品货架（按类分组）
+    cats.forEach(function (c) {
+      var items = self.CATALOG.filter(function (x) { return x.cat === c.k; });
+      if (!items.length) return;
+      h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + B(c.z, c.e) + '</div>';
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + items.map(function (it) {
+        return '<span class="value-pill" style="display:inline-flex;align-items:center;gap:5px;" title="' + self._esc(self._bi(it.desc, it.desc)) + '">' +
+          it.ico + ' ' + self._esc(self._bi(it.zh, it.en)) + ' · ' + it.price +
+          '<button class="btn btn-primary btn-sm" style="padding:1px 7px;font-size:10px;" onclick="PointsMall.uiBuy(\'' + it.id + '\')">' + B('换','Get') + '</button>' +
+          '</span>';
+      }).join('') + '</div>';
+    });
+    // 盲盒概率公示
+    h += '<div style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6;">' +
+      B('思想盲盒概率公示：','Blind box odds: ') +
+      self.BOX_TIERS.map(function (t) { return self._esc(self._bi(t.zh,t.en)) + ' ' + Math.round(t.p*100) + '%'; }).join(' / ') +
+      ' · ' + B('10 连保底史诗','Epic guaranteed in 10') + '</div>';
+    // 流水（最近 6 条）
+    h += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近流水','Recent ledger') + '</div>' +
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
+      (m.ledger.length ? m.ledger.slice(0,6).map(function (e) {
+        return '· ' + self._esc(e.kind) + ' ' + (e.amount>0?(e.amount>0?'+':'')+e.amount:'') + ' — ' + self._esc(e.note||e.ref);
+      }).join('<br>') : B('（暂无流水）','(no ledger yet)')) + '</div>';
+    // 合规声明 + 工具
+    h += '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' +
+      self._esc(self.DISCLAIMER) + '<br>' +
+      B('充值仅指用已挣得的积分兑换本机虚拟权益，绝非法币买分；用户上架仅用积分结算，无支付通道。','"Top-up" only means spending earned points on on-device virtual perks — never buying points with fiat. Listings settle in points only; no payment rail.') +
+      '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<button class="btn btn-secondary btn-sm" onclick="PointsMall.uiExport()">' + B('⬇ 导出商城账本','⬇ Export ledger') + '</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="PointsMall.reset()">' + B('清零视图','Reset view') + '</button></div>';
+    box.innerHTML = h;
+    var b = document.getElementById('pmBalance'); if (b) b.textContent = this.balance();
+  },
+
+  _toast: function (r, okMsg, errMap) {
+    var msg;
+    if (r.ok) msg = okMsg(r);
+    else msg = '! ' + ((errMap && errMap[r.error]) || r.error || 'error');
+    try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
+  },
+  uiBuy: function (id) {
+    var it = this.itemById(id);
+    var r = this.buy(id);
+    if (r.ok && r.tier) this._toast(r, function () { return PointsMall._bi('开出：','Got: ') + r.tier.zh + ' · ' + r.reward; });
+    else this._toast(r, function () { return PointsMall._bi('已兑换：','Redeemed: ') + (it ? PointsMall._bi(it.zh, it.en) : id); },
+      { insufficient:PointsMall._bi('积分不足，先去贡献技能/铸造思想资产挣分','Not enough points — earn by contributing skills / minting ideas') });
+    this.render();
+  },
+  uiList: function () {
+    var sel = document.getElementById('pmAssetSel'), pr = document.getElementById('pmListPrice');
+    if (!sel) return;
+    var r = this.listAsset(sel.value, (pr && pr.value) || 0);
+    this._toast(r, function () { return PointsMall._bi('已上架思想资产','Idea listed'); },
+      { 'already-listed':PointsMall._bi('该资产已在架','Already listed') });
+    this.render();
+  },
+  uiUnlist: function (id) { this.unlist(id); this.render(); },
+  uiBuyListing: function (id) {
+    var r = this.buyListing(id);
+    this._toast(r, function () { return PointsMall._bi('成交 · 平台销毁','Sold · burned: ') + r.fee + PointsMall._bi(' 分（通胀回收）',' pts (deflation)'); },
+      { insufficient:PointsMall._bi('积分不足','Not enough points') });
+    this.render();
+  },
+  uiExport: function () {
+    try {
+      if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
+        return HyperPool.download(this.exportJSON(), 'points-mall-ledger.json', 'application/json');
+    } catch (e) {}
+    return null;
+  }
+};
+
 // ── 经济体泛化：诚实聚合已存在的真实价值，不发币、不承诺收益 ──────────
 function econRender() {
   const box = document.getElementById('econList');
@@ -32573,6 +32960,7 @@ function vaultRenderAll() {
   vaultRenderPoints();
   vaultRenderGraph();
   vaultRenderComposePicker();
+  try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {}
 }
 function vaultRenderStatus() {
   const rem = vaultLockRemaining();
