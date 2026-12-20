@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""user_sovereignty_test.py —— v261 用户主权控制层端到端单测。"""
+"""user_sovereignty_test.py —— v262 用户主权控制层端到端单测（含撤回/重做）。"""
 import os, sys, json, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +13,7 @@ def check(name, cond, detail=""):
     print(("  OK  " if cond else " FAIL ") + name + (" | " + str(detail)[:120] if detail else ""))
 
 def main():
-    print("=== v261 用户主权控制层单测 ===")
+    print("=== v262 用户主权控制层单测（含撤回/重做）===")
     with tempfile.TemporaryDirectory() as td:
         fp = os.path.join(td, "policy.json")
         # 出厂策略
@@ -46,6 +46,27 @@ def main():
         check("撤销档位回自动", us.effective_tier("L0", fp) == "L0")
         us.revoke("allow_local_load", actor="user", path=fp)
         check("撤销加载后立即拒绝", not us.can_local_load(fp))
+        # 撤回/重做（v262）：最近一次撤销是 allow_local_load，撤回应恢复授权
+        st0 = us.status(fp)
+        check("状态暴露undo_count", st0["history"]["undo_count"] > 0, st0["history"])
+        check("next_undo指向撤销", st0["history"]["next_undo"]["action"] == "revoke", st0["history"]["next_undo"])
+        u = us.undo(human_confirmed=True, actor="user", path=fp)
+        check("撤回撤销成功", u["ok"], u.get("reason"))
+        check("撤回后加载恢复授权", us.can_local_load(fp))
+        rd = us.redo(human_confirmed=True, actor="user", path=fp)
+        check("重做成功", rd["ok"])
+        check("重做后加载回到拒绝", not us.can_local_load(fp))
+        # AI 自撤回/自重做被拒
+        check("AI自撤回被拒", us.undo(human_confirmed=False, actor="ai", path=fp)["decision"] == "deny")
+        check("AI自重做被拒", us.redo(human_confirmed=False, actor="ai", path=fp)["decision"] == "deny")
+        # 覆盖档位后撤回
+        us.set_decision("tier_override", "L1", human_confirmed=True, actor="user", path=fp)
+        check("覆盖L1生效", us.effective_tier("L0", fp) == "L1")
+        us.undo(human_confirmed=True, actor="user", path=fp)
+        check("撤回覆盖后档位回退", us.effective_tier("L0", fp) == "L0")
+        # 新操作使 redo 失效
+        us.set_decision("allow_model_download", True, human_confirmed=True, actor="user", path=fp)
+        check("新操作后redo失效", us.redo(human_confirmed=True, actor="user", path=fp)["reason"] == "nothing-to-redo")
         # 未知字段/动作
         check("未知字段拒绝", us.set_decision("hack", True, human_confirmed=True, path=fp)["decision"] == "deny")
         check("未知动作拒绝", us.guard("hack", fp)["decision"] == "deny")
@@ -56,6 +77,9 @@ def main():
         check("审计含拒绝", "decision-denied" in acts)
         check("审计含撤销", "revoke" in acts)
         check("审计含同意", "consent" in acts)
+        check("审计含撤回", "undo" in acts)
+        check("审计含重做", "redo" in acts)
+        check("审计含撤回拒绝", "undo-denied" in acts)
         check("审计倒序(最新在前)", al[0]["at"] >= al[-1]["at"])
         # 坏指纹 fail-closed
         bad = us.default_policy(); bad["decisions"]["allow_model_download"] = True; bad["fingerprint"] = "x"

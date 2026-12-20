@@ -37,6 +37,8 @@ def capability_report():
     return {
         "schema": SCHEMA, "version": VERSION, "at": _now(),
         "tier": scan["tier"],
+        "auto_tier": scan.get("auto_tier"),
+        "user_override_tier": scan.get("user_override_tier", False),
         "device": {k: scan.get(k) for k in ("cpu_count", "gpu_name", "vram_gb",
                                             "mps_available", "cuda_available", "mem_total_kb")},
         "libs": scan["libs"],

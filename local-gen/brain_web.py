@@ -49,8 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         # v235 智能前端后台桥接：本机只读端点（承 app.html ←→ brain_web.py 打通）
         if self.path.startswith("/api/health"):
             # 轻量健康检查：不 import 重模块，只探测本机文件/端点可用性
-            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan"]
-            self._send(200, {"ok": True, "status": "ok", "version": "v261",
+            caps = ["ask", "understand", "map-query", "maps", "unified-map", "route", "route/selftest", "kit/demo", "prototype", "model/info", "model/train", "generalization/audit", "charvec/info", "charvec/neighbors", "charvec/evaluate", "brain/multimodal", "brain/stat", "capability/scan", "adaptive/run", "sovereignty/get", "sovereignty/decide", "sovereignty/revoke", "sovereignty/consent", "sovereignty/audit", "sovereignty/guard", "sovereignty/download-plan", "sovereignty/undo", "sovereignty/redo"]
+            self._send(200, {"ok": True, "status": "ok", "version": "v262",
                              "capabilities": caps, "at": __import__("datetime").datetime.now().isoformat(),
                              "note": "本机 brain_web.py 只读端点；非公网服务；零外部模型。"})
             return
@@ -102,22 +102,22 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 import user_sovereignty as us
                 if sub == "get":
-                    self._send(200, {"ok": True, "engine": "user_sovereignty/v261",
+                    self._send(200, {"ok": True, "engine": "user_sovereignty/v262",
                                      "sovereignty": us.status(),
                                      "note": "权力归用户:决定权/授权权/撤销权在你;默认安全;项目只给机制与审计。"})
                 elif sub == "guard":
                     action = (q.get("action") or ["model.download"])[0]
-                    self._send(200, {"ok": True, "engine": "user_sovereignty/v261",
+                    self._send(200, {"ok": True, "engine": "user_sovereignty/v262",
                                      "guard": us.guard(action),
                                      "note": "授权闸实时读策略,撤销后立即生效(前向失效)。"})
                 elif sub == "audit":
                     limit = int((q.get("limit") or ["50"])[0])
-                    self._send(200, {"ok": True, "engine": "user_sovereignty/v261",
+                    self._send(200, {"ok": True, "engine": "user_sovereignty/v262",
                                      "audit": us.audit_log(limit=limit)})
                 elif sub == "download-plan":
                     import model_adapters as ma
                     cap = (q.get("cap") or [None])[0]
-                    self._send(200, {"ok": True, "engine": "user_sovereignty/v261",
+                    self._send(200, {"ok": True, "engine": "user_sovereignty/v262",
                                      "plan": ma.download_plan(cap)})
                 elif sub == "decide":
                     field = (q.get("field") or [""])[0]
@@ -132,19 +132,33 @@ class Handler(BaseHTTPRequestHandler):
                         except Exception: value = raw
                     note = (q.get("note") or [""])[0]
                     r = us.set_decision(field, value, human_confirmed=confirm, actor="user", note=note)
-                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v261", "result": r,
+                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v262", "result": r,
                                      "note": "须 confirm=1 表示真人明确确认;AI/后台自调用一律拒绝。"})
                 elif sub == "revoke":
                     field = (q.get("field") or [""])[0]
                     r = us.revoke(field, actor="user", note=(q.get("note") or [""])[0])
-                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v261", "result": r,
+                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v262", "result": r,
                                      "note": "撤销后立即恢复默认安全,前向失效。"})
                 elif sub == "consent":
                     text = (q.get("text") or [""])[0]
                     confirm = (q.get("confirm") or ["0"])[0] in ("1", "true", "yes")
                     r = us.give_consent(text, human_confirmed=confirm, actor="user")
-                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v261", "result": r,
+                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v262", "result": r,
                                      "note": "须 confirm=1 表示真人明确知情同意。"})
+                elif sub == "undo":
+                    # v262 撤回上一步（撤销/覆盖档位/授权/同意），须真人 confirm=1
+                    confirm = (q.get("confirm") or ["0"])[0] in ("1", "true", "yes")
+                    r = us.undo(human_confirmed=confirm, actor="user")
+                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v262", "result": r,
+                                     "sovereignty": us.status(),
+                                     "note": "撤回上一步决策变更;须 confirm=1;撤回后立即生效。"})
+                elif sub == "redo":
+                    # v262 重做被撤回的操作，须真人 confirm=1
+                    confirm = (q.get("confirm") or ["0"])[0] in ("1", "true", "yes")
+                    r = us.redo(human_confirmed=confirm, actor="user")
+                    self._send(200, {"ok": r["ok"], "engine": "user_sovereignty/v262", "result": r,
+                                     "sovereignty": us.status(),
+                                     "note": "重做上一步撤回;须 confirm=1;立即生效。"})
                 else:
                     self._send(404, {"ok": False, "error": "unknown sovereignty action"})
             except Exception as e:

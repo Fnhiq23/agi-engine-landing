@@ -47,8 +47,9 @@
 <div class="wrap">
   <h1>神经网络大脑 · 语音生图生视频</h1>
   <div class="sub">
-    <span class="tag t-b">v261</span><span class="tag t-r">共现/程序化非真AGI</span>
+    <span class="tag t-b">v262</span><span class="tag t-r">共现/程序化非真AGI</span>
     <span class="tag" style="background:#1a2e1c;color:#9be3a4;border:1px solid #2d5a34">权力归用户</span>
+    <span class="tag" style="background:#2a2410;color:#f0c85a;border:1px solid #6b5a1f">可撤回/重做</span>
     本机 CPU · 零外部付费模型 · 零积分 · 语音转文字走浏览器 Web Speech API
   </div>
 
@@ -62,7 +63,8 @@
     <h2>🔐 用户主权控制台（决定权在你）</h2>
     <div class="warn" style="margin:0 0 12px">
       <b>默认安全：</b>下载模型、加载外部权重、覆盖档位、选模型——这些决定权都在你手里。
-      项目默认什么都不做（default-deny），只提供机制与审计；你的每次授权/撤销都会留痕，撤销立即生效。
+      项目默认什么都不做（default-deny），只提供机制与审计；每次授权/撤销都会留痕、立即生效。
+      <b style="color:#f0c85a">误操作可撤回：</b>"↩ 撤回上一步"恢复变更前状态，"↪ 重做"回到变更后状态；撤回/重做同样须你确认并留审计。
     </div>
     <div id="sovStatus" class="cog"><span class="kv">读取中…</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -71,7 +73,10 @@
       <button id="btnLoad" style="min-height:38px;font-size:13px">③ 授权加载本地权重</button>
       <button id="btnTier" style="min-height:38px;font-size:13px">④ 覆盖档位 L2</button>
       <button id="btnRevoke" style="min-height:38px;font-size:13px;background:linear-gradient(90deg,#6e2b2b,#8b3a3a)">撤销全部</button>
+      <button id="btnUndo" style="min-height:38px;font-size:13px;background:linear-gradient(90deg,#8a6d1f,#b08920)" title="撤回上一步（撤销/覆盖/授权/同意）">↩ 撤回上一步</button>
+      <button id="btnRedo" style="min-height:38px;font-size:13px;background:linear-gradient(90deg,#4a3a7a,#6a52a8)" title="重做被撤回的操作">↪ 重做</button>
     </div>
+    <div id="sovHistory" style="font-size:12px;color:var(--mut);margin-top:8px"></div>
     <div id="sovPlan" style="font-size:12px;color:var(--mut);margin-top:10px"></div>
     <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--acc);font-size:13px">审计日志（可审计）</summary>
       <pre id="sovAudit" style="margin-top:8px;max-height:220px;overflow:auto">读取中…</pre>
@@ -125,7 +130,7 @@
     <pre id="raw"></pre>
   </div>
 
-  <div class="note">神经网络大脑编排 neural_core/v259 · 用户主权 user_sovereignty/v261 · 语义 nn_brain.CognitiveNet · 图像 local_pixel_gen.CondDecoder · 视频 ffmpeg 管道 · 全部本机推理 · 未生成 PDF</div>
+  <div class="note">神经网络大脑编排 neural_core/v259 · 用户主权 user_sovereignty/v262（含撤回/重做）· 语义 nn_brain.CognitiveNet · 图像 local_pixel_gen.CondDecoder · 视频 ffmpeg 管道 · 全部本机推理 · 未生成 PDF</div>
 </div>
 
 <script>
@@ -156,7 +161,7 @@ const SOV_TEXT='我已了解：本地开源模型推理将使用我设备的算�
 async function loadSov(){
   try{
     const g=await fetch('/api/sovereignty/get').then(x=>x.json());
-    const s=g.sovereignty||{}, d=s.decisions||{}, gv=s.guards||{}, cs=s.consent||{};
+    const s=g.sovereignty||{}, d=s.decisions||{}, gv=s.guards||{}, cs=s.consent||{}, h=s.history||{};
     const yn=v=>v?'<b style="color:var(--ok)">已授权</b>':'<b style="color:var(--mut)">未授权</b>';
     $('sovStatus').innerHTML=
       `<div class="kv">权力主体: <b>${s.owner||'user'}</b></div>`+
@@ -166,6 +171,11 @@ async function loadSov(){
       `<div class="kv">档位覆盖: <b>${d.tier_override||'自动探测'}</b></div>`+
       `<div class="kv">审计条数: <b>${s.audit_count||0}</b></div>`+
       `<div class="kv">默认行为: <b>全部拒绝(default-deny)</b></div>`;
+    const nx=h.next_undo;
+    $('sovHistory').innerHTML='↩ 可撤回 <b style="color:#f0c85a">'+(h.undo_count||0)+'</b> 步 · ↪ 可重做 <b style="color:#b69cf0">'+(h.redo_count||0)+'</b> 步'+
+      (nx?` · 下一步撤回：<b>${nx.action}</b> ${nx.field||''}`:' · 暂无可撤回操作');
+    $('btnUndo').disabled=!(h.undo_count>0);
+    $('btnRedo').disabled=!(h.redo_count>0);
     const au=await fetch('/api/sovereignty/audit?limit=12').then(x=>x.json());
     $('sovAudit').textContent=(au.audit||[]).length?JSON.stringify(au.audit,null,2):'（暂无操作记录）';
   }catch(e){$('sovStatus').innerHTML='<div class="kv">读取失败: '+e.message+'</div>'}
@@ -188,7 +198,15 @@ $('btnTier').onclick=()=>sovCall('/api/sovereignty/decide?field=tier_override&va
 $('btnRevoke').onclick=async()=>{
   for(const f of ['allow_model_download','allow_local_load','tier_override'])
     await fetch('/api/sovereignty/revoke?field='+f+'&note=用户撤销全部').then(x=>x.json()).catch(()=>null);
-  status('已撤销全部授权，立即恢复默认安全'); await loadSov();
+  status('已撤销全部授权，立即恢复默认安全（可点"撤回上一步"逐步恢复）'); await loadSov();
+};
+$('btnUndo').onclick=async()=>{
+  const r=await fetch('/api/sovereignty/undo?confirm=1').then(x=>x.json()).catch(()=>null);
+  if(r){status(r.ok?'已撤回上一步，恢复变更前状态':'无法撤回：'+(r.result&&r.result.reason||'无操作')); await loadSov();}
+};
+$('btnRedo').onclick=async()=>{
+  const r=await fetch('/api/sovereignty/redo?confirm=1').then(x=>x.json()).catch(()=>null);
+  if(r){status(r.ok?'已重做，恢复撤回前状态':'无法重做：'+(r.result&&r.result.reason||'无操作')); await loadSov();}
 };
 loadSov();
 

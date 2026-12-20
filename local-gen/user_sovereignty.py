@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""user_sovereignty.py —— 用户主权控制层（v261）。
+"""user_sovereignty.py —— 用户主权控制层（v262，新增撤回/重做机制）。
 
-创始人指令："这个要改，权力应给到用户，深度推进"。
+创始人指令："这个要改，权力应给到用户，深度推进"；追加："撤销和覆盖档位能不能加个撤回机制"。
+
+v262 撤回机制：撤销(revoke)与覆盖档位(tier_override)等操作都写入决策历史栈，
+用户可"撤回上一步"(undo)恢复到变更前状态，也可"重做"(redo)回到变更后状态。
+撤回/重做同样受人类授权闸约束（须真人确认）、同样审计留痕、同样撤销后立即生效。
+
+创始人指令背景（v261）：
 针对 v260 的问题：v260 把"项目绝不下载任何权重、L1/L2 权重由用户设备自备"
 写成项目单方面的硬规则——等于 AI 替用户做了决定。本模块纠正这一点：
 
@@ -34,9 +40,10 @@ import os, sys, json, hashlib, datetime, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 TZ = datetime.timezone(datetime.timedelta(hours=8))
-VERSION = "v261"
+VERSION = "v262"
 SCHEMA = "user_sovereignty/1"
 POLICY_PATH = os.path.join(HERE, "output", "model", "user_policy.json")
+HISTORY_LIMIT = 50  # 决策历史栈上限（undo/redo 各最多保留 50 步）
 
 # 用户可决定的决策点及其默认值（默认安全）
 DEFAULT_DECISIONS = {
@@ -73,6 +80,7 @@ def default_policy():
         "decisions": json.loads(json.dumps(DEFAULT_DECISIONS)),
         "consent": {"informed": False, "text": "", "at": None, "actor": None},
         "audit": [],
+        "history": {"undo": [], "redo": []},  # v262 决策历史栈：撤销/覆盖等变更可撤回
     }
     p["fingerprint"] = _fingerprint(p)
     return p
@@ -94,6 +102,11 @@ def load(path=None):
         for k, v in DEFAULT_DECISIONS.items():
             if k not in p.get("decisions", {}):
                 p.setdefault("decisions", {})[k] = json.loads(json.dumps(v))
+        # v262 向后兼容：v261 旧策略无 history 字段，补齐为空栈
+        if "history" not in p or not isinstance(p.get("history"), dict):
+            p["history"] = {"undo": [], "redo": []}
+        p["history"].setdefault("undo", [])
+        p["history"].setdefault("redo", [])
         return p
     except Exception:
         return default_policy()
@@ -123,6 +136,29 @@ def _audit(policy, actor, action, field, old, new, note=""):
     policy["audit"] = policy["audit"][-200:]
 
 
+def _snapshot(p):
+    """当前决策状态快照（decisions + consent 深拷贝），用于 undo/redo 恢复。"""
+    return {
+        "decisions": json.loads(json.dumps(p.get("decisions", {}))),
+        "consent": json.loads(json.dumps(p.get("consent", {}))),
+    }
+
+
+def _push_history(p, entry):
+    """把一次决策变更压入 undo 栈，并清空 redo 栈（新操作后旧重做链失效）。"""
+    h = p.setdefault("history", {"undo": [], "redo": []})
+    h.setdefault("undo", []).append(entry)
+    h["undo"] = h["undo"][-HISTORY_LIMIT:]
+    h["redo"] = []  # 产生新分支，原 redo 链作废
+    return entry
+
+
+def _restore(p, snap):
+    """把策略的 decisions/consent 恢复为给定快照（不触碰 audit/history）。"""
+    p["decisions"] = json.loads(json.dumps(snap.get("decisions", {})))
+    p["consent"] = json.loads(json.dumps(snap.get("consent", {})))
+
+
 def set_decision(field, value, human_confirmed=False, actor="user", note="", path=None):
     """用户授权写入一个决策点。必须 human_confirmed=True，否则 default-deny 拒绝。
 
@@ -138,6 +174,10 @@ def set_decision(field, value, human_confirmed=False, actor="user", note="", pat
                 "field": field, "note": "须真人明确确认；AI/后台不得自授权"}
     p = load(path)
     old = p["decisions"].get(field)
+    # v262：写入前压入变更前快照，供撤回
+    _push_history(p, {"at": _now(), "actor": str(actor)[:80], "action": "decision",
+                      "field": field, "old": old, "new": value,
+                      "note": str(note)[:160], "before": _snapshot(p)})
     p["decisions"][field] = value
     p["updated_at"] = _now()
     _audit(p, actor, "decision", field, old, value, note)
@@ -152,12 +192,17 @@ def revoke(field, actor="user", note="", path=None):
     p = load(path)
     old = p["decisions"].get(field)
     new = json.loads(json.dumps(DEFAULT_DECISIONS[field]))
+    # v262：撤销前压入变更前快照，用户可撤回这次撤销
+    _push_history(p, {"at": _now(), "actor": str(actor)[:80], "action": "revoke",
+                      "field": field, "old": old, "new": new,
+                      "note": str(note or "用户撤销")[:160], "before": _snapshot(p)})
     p["decisions"][field] = new
     p["updated_at"] = _now()
     _audit(p, actor, "revoke", field, old, new, note or "用户撤销")
     save(p, path)
     return {"ok": True, "decision": "allow", "action": "revoke", "field": field,
-            "old": old, "new": new, "note": "已恢复默认安全，立即生效"}
+            "old": old, "new": new,
+            "note": "已恢复默认安全，立即生效；如误操作可撤回"}
 
 
 def give_consent(text, human_confirmed=False, actor="user", path=None):
@@ -169,11 +214,79 @@ def give_consent(text, human_confirmed=False, actor="user", path=None):
         return {"ok": False, "decision": "deny", "reason": "human-confirmation-required"}
     p = load(path)
     old = dict(p.get("consent", {}))
+    _push_history(p, {"at": _now(), "actor": str(actor)[:80], "action": "consent",
+                      "field": "consent", "old": old.get("informed"), "new": True,
+                      "note": str(text)[:160], "before": _snapshot(p)})
     p["consent"] = {"informed": True, "text": str(text)[:600], "at": _now(), "actor": str(actor)[:80]}
     p["updated_at"] = _now()
     _audit(p, actor, "consent", "consent", old.get("informed"), True, text)
     save(p, path)
     return {"ok": True, "decision": "allow", "consent": p["consent"]}
+
+
+def undo(human_confirmed=False, actor="user", path=None):
+    """撤回上一步决策变更（撤销/覆盖档位/授权/同意），恢复到变更前状态。
+
+    须 human_confirmed=True（真人确认），AI/后台自调用拒绝。撤回后当前状态
+    压入 redo 栈；每次实时读策略→撤回后立即生效。全程审计留痕。
+    """
+    if not human_confirmed:
+        p = load(path)
+        _audit(p, actor, "undo-denied", "undo", None, None, "human_confirmation_required")
+        save(p, path)
+        return {"ok": False, "decision": "deny", "reason": "human-confirmation-required",
+                "note": "撤回须真人明确确认；AI/后台不得自撤回"}
+    p = load(path)
+    h = p.setdefault("history", {"undo": [], "redo": []})
+    stack = h.setdefault("undo", [])
+    if not stack:
+        return {"ok": False, "decision": "deny", "reason": "nothing-to-undo",
+                "note": "没有可撤回的操作"}
+    entry = stack.pop()
+    # 当前状态压入 redo 栈（供重做）， antes 快照恢复
+    current = _snapshot(p)
+    h.setdefault("redo", []).append({"at": _now(), "actor": str(actor)[:80],
+                                     "action": "redo-ready", "note": entry.get("note", ""),
+                                     "after": current})
+    h["redo"] = h["redo"][-HISTORY_LIMIT:]
+    _restore(p, entry.get("before", {}))
+    p["updated_at"] = _now()
+    _audit(p, actor, "undo", entry.get("field", "?"),
+           entry.get("new"), entry.get("old"),
+           "撤回 %s（%s）" % (entry.get("action", "变更"), entry.get("field", "?")))
+    save(p, path)
+    return {"ok": True, "decision": "allow", "action": "undo",
+            "undone": {k: entry.get(k) for k in ("at", "actor", "action", "field", "old", "new")},
+            "undo_left": len(stack), "redo_left": len(h["redo"]),
+            "note": "已撤回，恢复到变更前状态；如需反悔可重做"}
+
+
+def redo(human_confirmed=False, actor="user", path=None):
+    """重做：恢复被 undo 撤回的状态。须真人确认，审计留痕。"""
+    if not human_confirmed:
+        p = load(path)
+        _audit(p, actor, "redo-denied", "redo", None, None, "human_confirmation_required")
+        save(p, path)
+        return {"ok": False, "decision": "deny", "reason": "human-confirmation-required"}
+    p = load(path)
+    h = p.setdefault("history", {"undo": [], "redo": []})
+    stack = h.setdefault("redo", [])
+    if not stack:
+        return {"ok": False, "decision": "deny", "reason": "nothing-to-redo",
+                "note": "没有可重做的操作"}
+    entry = stack.pop()
+    current = _snapshot(p)
+    h.setdefault("undo", []).append({"at": _now(), "actor": str(actor)[:80],
+                                     "action": "undo-ready", "note": entry.get("note", ""),
+                                     "before": current})
+    h["undo"] = h["undo"][-HISTORY_LIMIT:]
+    _restore(p, entry.get("after", {}))
+    p["updated_at"] = _now()
+    _audit(p, actor, "redo", "redo", None, None, "重做上一步撤回")
+    save(p, path)
+    return {"ok": True, "decision": "allow", "action": "redo",
+            "redo_left": len(stack), "undo_left": len(h["undo"]),
+            "note": "已重做，恢复到撤回前状态"}
 
 
 def guard(action, path=None):
@@ -235,6 +348,13 @@ def status(path=None):
         "consent": p.get("consent"),
         "guards": {a: guard(a, path) for a in ACTIONABLE},
         "audit_count": len(p.get("audit", [])),
+        "history": {
+            "undo_count": len(p.get("history", {}).get("undo", [])),
+            "redo_count": len(p.get("history", {}).get("redo", [])),
+            "next_undo": ({k: p["history"]["undo"][-1].get(k)
+                           for k in ("action", "field", "old", "new", "at")}
+                          if p.get("history", {}).get("undo") else None),
+        },
         "fingerprint": p.get("fingerprint"),
     }
 
@@ -282,13 +402,39 @@ def selftest():
         ck("撤销后立即拒绝（前向失效）", guard("model.download", fp)["decision"] == "deny")
         revoke("tier_override", actor="user", path=fp)
         ck("撤销档位后回自动探测", effective_tier("L0", fp) == "L0")
-        # 7. 审计留痕
+        # 7. 撤回机制（v262）——撤销可撤回
+        u = undo(human_confirmed=True, actor="user", path=fp)
+        ck("撤回撤销成功", u["ok"], u.get("reason"))
+        ck("撤回后档位恢复L2", effective_tier("L0", fp) == "L2")
+        # 撤销顺序：先撤销download再撤销档位，undo只撤回最近一次(档位)，download仍保持撤销态
+        ck("撤回仅影响最近操作(download仍撤销)", guard("model.download", fp)["decision"] == "deny")
+        # 再撤回一次应恢复 download 授权（同意仍在）
+        undo(human_confirmed=True, actor="user", path=fp)
+        ck("再撤回恢复download授权", guard("model.download", fp)["decision"] == "allow")
+        # 为后续重做测试，重做两次回到双撤销态
+        redo(human_confirmed=True, actor="user", path=fp)
+        redo(human_confirmed=True, actor="user", path=fp)
+        ck("两次重做回到档位撤销态", effective_tier("L0", fp) == "L0")
+        # AI 自撤回被拒
+        ck("AI自撤回被拒", undo(human_confirmed=False, actor="ai", path=fp)["decision"] == "deny")
+        # 覆盖档位后撤回
+        set_decision("tier_override", "L1", human_confirmed=True, actor="user", path=fp)
+        ck("覆盖L1生效", effective_tier("L0", fp) == "L1")
+        undo(human_confirmed=True, actor="user", path=fp)
+        ck("撤回覆盖后档位回退", effective_tier("L0", fp) == "L0")
+        # 新操作使 redo 失效
+        set_decision("allow_local_load", True, human_confirmed=True, actor="user", path=fp)
+        ck("新操作后无redo", redo(human_confirmed=True, actor="user", path=fp)["reason"] == "nothing-to-redo")
+        # 8. 审计留痕
         al = audit_log(limit=100, path=fp)
         ck("审计含授权", any(a["action"] == "decision" for a in al), "n=%d" % len(al))
         ck("审计含拒绝", any(a["action"] == "decision-denied" for a in al))
         ck("审计含撤销", any(a["action"] == "revoke" for a in al))
         ck("审计含同意", any(a["action"] == "consent" for a in al))
-        # 8. 坏指纹 fail-closed
+        ck("审计含撤回", any(a["action"] == "undo" for a in al))
+        ck("审计含重做", any(a["action"] == "redo" for a in al))
+        ck("审计含撤回拒绝", any(a["action"] == "undo-denied" for a in al))
+        # 9. 坏指纹 fail-closed
         bad = default_policy(); bad["decisions"]["allow_local_load"] = True; bad["fingerprint"] = "deadbeef"
         with open(fp, "w", encoding="utf-8") as f:
             json.dump(bad, f, ensure_ascii=False)
