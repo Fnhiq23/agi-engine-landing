@@ -6179,6 +6179,11 @@ var qrcode = function() {
         <div class="card-title" data-bi="◈ 记忆剧场 · 留下你的故事|◈ Memory Theater · Leave your story">◈ 记忆剧场 · 留下你的故事</div>
         <div id="theaterBox"></div>
       </div>
+      <!-- build · v4.12 创作者合规结算（充值/分成/提现骨架，真实资金通道默认关闭） -->
+      <div class="card">
+        <div class="card-title" data-bi="◈ 创作者结算 · 合规就绪骨架|◈ Creator Settlement · Compliance-ready skeleton">◈ 创作者结算 · 合规就绪骨架</div>
+        <div id="settlementBox"></div>
+      </div>
     </section>
 
     <!-- TAB: EARN (Daily Rewards + Referral) -->
@@ -7559,6 +7564,7 @@ const GAME = {
   compEco: null,        // 组件经济体系统一内核 {v,created,updated,events,stats}（由 CompEconomy.ensure 惰性创建；聚合本机真实产出为可审计价值总账，非代币/非上链/零网络）
   pointsMall: null,     // 积分商城内核 {v,created,ledger,inventory,listings,stats}（由 PointsMall.ensure 惰性创建；本机演示记账，非代币/不可兑现/零网络）
   memoryTheater: null,  // 记忆剧场内核 {v,created,works,ledger,stats}（由 MemoryTheater.ensure 惰性创建；对话/媒体→书/剧场连载，版权存证非法律确权，积分分润本机演示记账，零网络）
+  creatorSettlement: null, // 创作者合规结算内核 {v,created,ledger,topups,withdrawals,taxProfile,stats}（CreatorSettlement.ensure 惰性创建；内容付费分成+劳务报酬个税累计预扣法+EI8八项资质自检；真实资金通道默认关闭、本机演示记账，非虚拟货币/套现/无牌支付）
   contributionPoints: 0, // 平台内权益分，非代币、不可提现、不可转让
   proDays: 0,            // 兑换得到的 Pro 体验天数（本地记录；官方权益以服务端核验为准）
   skillUsage: {},        // {skillId: count} 技能调用次数，兼容旧字段
@@ -8316,7 +8322,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
-  if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更
+  if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} try { if (typeof CreatorSettlement !== 'undefined') CreatorSettlement.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更 + 创作者合规结算
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产 + 积分商城
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
   if (tab === 'settings' && typeof gatewayRender === 'function') gatewayRender(); // v162 多活网关端点池
@@ -27284,6 +27290,8 @@ function exportMemories(encrypted) {
       // 记忆剧场内核：白名单抽取（作品/章节文本/版权存证/分润流水）。封面/媒体 dataUrl 很大，搬运时剔除二进制只留元数据，避免备份膨胀——
       // 完整作品正文仍在本机存档(IndexedDB)；跨设备携带的是可审阅文本与账本，不是图片视频本体。
       memoryTheater: (typeof MemoryTheater !== 'undefined' && MemoryTheater.snapshot) ? MemoryTheater.snapshot() : (GAME.memoryTheater ? JSON.parse(JSON.stringify(GAME.memoryTheater)) : null),
+      // 创作者合规结算内核：白名单抽取（结算流水/充值订单/提现申请/税务档案/统计）。真实资金通道默认关闭，仅本机演示记账，非代币/非套现/非真实支付。
+      creatorSettlement: (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.snapshot) ? CreatorSettlement.snapshot() : (GAME.creatorSettlement ? JSON.parse(JSON.stringify(GAME.creatorSettlement)) : null),
       // 组件经济体系统一内核：只搬白名单事件元数据，不含正文（非代币/非上链/零网络）。
       compEco: (typeof CompEconomy !== 'undefined' && CompEconomy.ensure) ? CompEconomy.ensure() : (GAME.compEco || null),
       soul: (typeof SoulWeave !== 'undefined' && SoulWeave.ensure) ? SoulWeave.ensure() : (GAME.soul || null),
@@ -27722,6 +27730,42 @@ async function importMemories(event) {
             earned:Math.max(0,Number(mtStats0.earned)||0), burned:Math.max(0,Number(mtStats0.burned)||0), views:Math.max(0,Number(mtStats0.views)||0) }
         };
         extrasRestored += mtWorks.length + mtLedger.length;
+      } catch (e) {}
+    }
+    // 创作者合规结算内核——白名单清洗，只接收确定结构（真实资金通道恒关闭/非代币/非套现/零敏感明文）。
+    if (ex.creatorSettlement && typeof ex.creatorSettlement === 'object' && typeof CreatorSettlement !== 'undefined' && !_ballHasData('creatorSettlement')) {
+      try {
+        var cx = ex.creatorSettlement;
+        var csLedger = (Array.isArray(cx.ledger) ? cx.ledger : []).slice(0,160).filter(function (e) {
+          return e && typeof e === 'object' && typeof e.sig === 'string';
+        }).map(function (e) {
+          return { id:String(e.id||'').slice(0,48), sig:String(e.sig).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32),
+            kind:String(e.kind||'').replace(/[^a-zA-Z_]/g,'').slice(0,16), amount:Math.max(0,Number(e.amount)||0),
+            ref:String(e.ref||'').slice(0,48), note:String(e.note||'').slice(0,140), ts:Math.max(0,Number(e.ts)||0) };
+        });
+        var csTop = (Array.isArray(cx.topups) ? cx.topups : []).slice(0,60).filter(function (x) {
+          return x && typeof x.id === 'string';
+        }).map(function (x) {
+          return { id:String(x.id).slice(0,48), amountCNY:Math.max(0,Number(x.amountCNY)||0), points:Math.max(0,Number(x.points)||0),
+            status:String(x.status||'').replace(/[^a-zA-Z_]/g,'').slice(0,24), channel:String(x.channel||'').replace(/[^a-zA-Z_]/g,'').slice(0,24), ts:Math.max(0,Number(x.ts)||0) };
+        });
+        var csWd = (Array.isArray(cx.withdrawals) ? cx.withdrawals : []).slice(0,60).filter(function (x) {
+          return x && typeof x.id === 'string';
+        }).map(function (x) {
+          return { id:String(x.id).slice(0,48), grossCNY:Math.max(0,Number(x.grossCNY)||0), taxCNY:Math.max(0,Number(x.taxCNY)||0),
+            netCNY:Math.max(0,Number(x.netCNY)||0), months:Math.max(1,Number(x.months)||1), status:String(x.status||'').replace(/[^a-zA-Z_]/g,'').slice(0,24), ts:Math.max(0,Number(x.ts)||0) };
+        });
+        var csStats0 = (cx.stats && typeof cx.stats === 'object') ? cx.stats : {};
+        var csTp = (cx.taxProfile && typeof cx.taxProfile === 'object') ? cx.taxProfile : {};
+        GAME.creatorSettlement = {
+          v:1, created:Math.max(0,Number(cx.created)||0), updated:0,
+          ledger:csLedger, topups:csTop, withdrawals:csWd,
+          taxProfile: { cumulativeIncome:Math.max(0,Number(csTp.cumulativeIncome)||0), cumulativeTax:Math.max(0,Number(csTp.cumulativeTax)||0), months:Math.max(0,Number(csTp.months)||0) },
+          stats: { topups:Math.max(0,Number(csStats0.topups)||0), spends:Math.max(0,Number(csStats0.spends)||0),
+            grossEarned:Math.max(0,Number(csStats0.grossEarned)||0), platformFee:Math.max(0,Number(csStats0.platformFee)||0),
+            taxWithheld:Math.max(0,Number(csStats0.taxWithheld)||0), withdrawals:Math.max(0,Number(csStats0.withdrawals)||0) }
+        };
+        extrasRestored += csLedger.length + csTop.length + csWd.length;
       } catch (e) {}
     }
     // 恢复产出因子层（产物因子动态关系网络 + 永久分润账本）。白名单清洗，只接收确定结构。
@@ -29692,6 +29736,7 @@ function setLang(code) {
   // change: 切语言后重绘记忆页/赚积分页的动态文案（team P2 泄漏修复）
   if (typeof renderMemories === 'function') renderMemories();
   if (typeof MemoryTheater !== 'undefined' && typeof MemoryTheater.render === 'function') { try { MemoryTheater.render(); } catch (e) {} }
+  if (typeof CreatorSettlement !== 'undefined' && typeof CreatorSettlement.render === 'function') { try { CreatorSettlement.render(); } catch (e) {} }
   if (typeof renderEarn === 'function') renderEarn();
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
@@ -32857,6 +32902,311 @@ const MemoryTheater = {
     try {
       if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
         return HyperPool.download(this.exportJSON(), 'memory-theater-ledger.json', 'application/json');
+    } catch (e) {}
+    return null;
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// ── CreatorSettlement 创作者合规结算内核（v4.12 / 经济宪法 EI8）──────────
+// 法理：国家经济法律法规为本宪法上位法之一。真实作品对价的创作者分成依法提现
+//   合法（税总 2025年第16号公告 + 国务院令810号：劳务报酬累计预扣法代扣个税、
+//   实名核验、报送涉税信息、持牌支付通道）；虚拟货币/无对价套现/无牌支付/资金盘违法。
+// 诚实边界：技术先行≠法律先行；真实资金通道默认关闭(payoutRailEnabled=false)，
+//   资质达标前只做本机演示记账，不虚报"已可提现"、不承诺收益。
+// ═══════════════════════════════════════════════════════════════════════
+const CreatorSettlement = {
+  VERSION: 1,
+  DISCLAIMER: '本机合规就绪骨架 · 真实资金通道默认关闭 · 创作者分成为劳务报酬依法代扣个税 · 非虚拟货币/非套现/非无牌支付/非资金盘 · 不承诺收益',
+  PLATFORM_FEE: 0.10,        // 平台分成比例（内容付费成交）
+  CREATOR_SHARE: 0.90,       // 创作者分成比例（劳务报酬税前）
+  REDEEM_RATE: (typeof CONTRIBUTION_REDEEM_RATE === 'number' ? CONTRIBUTION_REDEEM_RATE : 500), // 500分=1天Pro价值锚
+  WAGE_DEDUCT_RATE: 0.20,    // 劳务报酬费用扣除率 20%（16号公告：累计费用=累计收入×20%）
+  BASIC_DEDUCT_MONTHLY: 5000,// 累计减除费用 5000元/月（16号公告）
+  // 综合所得预扣率表（年度累计应纳税所得额，3%-45% 七级）——16号公告累计预扣法
+  TAX_BRACKETS: [
+    { cap:36000,    rate:0.03, quick:0 },
+    { cap:144000,   rate:0.10, quick:2520 },
+    { cap:300000,   rate:0.20, quick:16920 },
+    { cap:420000,   rate:0.25, quick:31920 },
+    { cap:660000,   rate:0.30, quick:52920 },
+    { cap:960000,   rate:0.35, quick:85920 },
+    { cap:Infinity, rate:0.45, quick:181920 }
+  ],
+  // EI8 合法分成八项资质前提（真实资金通道启用条件）
+  PREREQUISITES: [
+    { id:'real_work',    zh:'真实作品/服务对价（非无对价积分套现）', en:'Real work consideration (not point cash-out)' },
+    { id:'licensed_pay', zh:'持牌支付机构收单通道（不自建无牌资金池）', en:'Licensed payment acquiring (no unlicensed pool)' },
+    { id:'kyc',          zh:'实名核验 KYC', en:'Identity verification (KYC)' },
+    { id:'withhold_tax', zh:'劳务报酬个税代扣代缴（累计预扣法）', en:'Withhold income tax (cumulative method)' },
+    { id:'vat_report',   zh:'增值税代办/涉税信息报送（国务院令810号）', en:'VAT filing / tax reporting (Decree 810)' },
+    { id:'aml',          zh:'反洗钱 AML 监测', en:'Anti-money-laundering monitoring' },
+    { id:'copyright',    zh:'版权归属与授权凭证', en:'Copyright ownership & license proof' },
+    { id:'user_control', zh:'用户可见可授权可退出可审计（EI3）', en:'User visible/authorized/exitable/auditable (EI3)' }
+  ],
+
+  _bi: function (zh, en) { try { return (typeof bi === 'function') ? bi(zh, en) : zh; } catch (e) { return zh; } },
+  _esc: function (s) {
+    try { if (typeof esc === 'function') return esc(s); } catch (e) {}
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c];
+    });
+  },
+  _sig: function (s) {
+    try { if (typeof CompEconomy !== 'undefined' && CompEconomy._sig) return CompEconomy._sig(s); } catch (e) {}
+    var h = 2166136261; s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ('00000000' + h.toString(16)).slice(-8);
+  },
+
+  ensure: function () {
+    if (typeof GAME === 'undefined' || !GAME || typeof GAME !== 'object') return null;
+    if (!GAME.creatorSettlement || typeof GAME.creatorSettlement !== 'object' || !Array.isArray(GAME.creatorSettlement.ledger)) {
+      GAME.creatorSettlement = {
+        v: this.VERSION, created: Date.now(), updated: 0,
+        ledger: [],          // 结算流水 {id,sig,kind,amount,ref,note,ts}
+        topups: [],          // 充值订单（合规占位）{id,amountCNY,points,status,channel,ts}
+        withdrawals: [],     // 提现申请（劳务报酬+代扣个税）{id,grossCNY,taxCNY,netCNY,months,status,ts}
+        taxProfile: { cumulativeIncome:0, cumulativeTax:0, months:0 }, // 本机演示：累计收入/已预扣税/连续月份
+        stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 }
+      };
+    }
+    return GAME.creatorSettlement;
+  },
+  _save: function () { try { if (typeof saveGame === 'function') saveGame(); } catch (e) {} },
+  balance: function () { return Math.max(0, Number((typeof GAME !== 'undefined' && GAME.contributionPoints) || 0) | 0); },
+
+  // 幂等流水 kind: topup/spend/earn/platform_fee/withhold/withdraw
+  record: function (kind, amount, ref, note) {
+    var s = this.ensure(); if (!s) return null;
+    var sig = this._sig(String(kind)+'|'+String(amount)+'|'+String(ref||'')+'|'+String(note||'')+'|'+s.ledger.length);
+    var ev = { id:'cs_'+Date.now().toString(36)+'_'+sig.slice(0,6), sig:sig, kind:String(kind),
+      amount:Number(amount)||0, ref:String(ref||'').slice(0,48), note:String(note||'').slice(0,140), ts:Date.now() };
+    s.ledger.unshift(ev);
+    if (s.ledger.length > 160) s.ledger = s.ledger.slice(0, 160);
+    s.updated = Date.now();
+    var st = s.stats;
+    if (kind==='topup') st.topups++;
+    else if (kind==='spend') st.spends++;
+    else if (kind==='earn') st.grossEarned += ev.amount;
+    else if (kind==='platform_fee') st.platformFee += ev.amount;
+    else if (kind==='withhold') st.taxWithheld += ev.amount;
+    else if (kind==='withdraw') st.withdrawals++;
+    try { if (typeof CompEconomy !== 'undefined') CompEconomy.record('spend','settlement',sig,{kind:kind,amt:ev.amount}); } catch(e) {}
+    return ev;
+  },
+
+  // 合规就绪自检：8 项前提当前满足情况 + 真实资金通道状态
+  compliance: function () {
+    var met = 0;
+    // 当前为纯前端演示：只有 real_work（若已有作品）与 user_control 两项可视为"设计上满足"，其余资质均未取得。
+    var hasWorks = (typeof GAME !== 'undefined' && GAME.memoryTheater && Array.isArray(GAME.memoryTheater.works) && GAME.memoryTheater.works.length > 0);
+    var statusMap = {
+      real_work: hasWorks, licensed_pay:false, kyc:false, withhold_tax:false,
+      vat_report:false, aml:false, copyright:false, user_control:true
+    };
+    var items = this.PREREQUISITES.map(function (p) { var ok = !!statusMap[p.id]; if (ok) met++; return { id:p.id, zh:p.zh, en:p.en, met:ok }; });
+    return {
+      items: items, met: met, total: items.length,
+      payoutRailEnabled: false,   // 真实资金通道恒关闭直至资质达标
+      realMoneyEnabled: false,
+      status: 'not-ready',
+      disclaimer: this.DISCLAIMER,
+      legalBasis: '税总2025年第16号公告 / 国务院令810号（合法）；银发〔2021〕237号 / 银发〔2026〕42号（禁止虚拟货币/套现/无牌支付）'
+    };
+  },
+
+  // 劳务报酬个税累计预扣法（16号公告真实公式）
+  // 本期应预扣预缴税额=(累计收入-累计费用-累计免税收入-累计减除费用-累计已预扣预缴税额)×预扣率-速算扣除数-累计减免税额
+  // 累计费用=累计收入×20%；累计减除费用=5000元/月×连续取得劳务报酬月份数
+  withholdTax: function (opts) {
+    var o = opts || {};
+    var pf = this.ensure(); var tp = pf.taxProfile;
+    var gross = Math.max(0, Number(o.grossCNY) || 0);            // 本笔劳务报酬（元）
+    var months = Math.max(1, Math.round(Number(o.months || tp.months || 1))); // 连续月份
+    var cumulativeIncome = Math.max(0, Number(tp.cumulativeIncome) || 0) + gross;
+    var cumulativeExpense = cumulativeIncome * this.WAGE_DEDUCT_RATE;
+    var cumulativeBasic = this.BASIC_DEDUCT_MONTHLY * months;
+    var taxable = Math.max(0, cumulativeIncome - cumulativeExpense - cumulativeBasic);
+    var bracket = this.TAX_BRACKETS.find(function (b) { return taxable <= b.cap; }) || this.TAX_BRACKETS[this.TAX_BRACKETS.length-1];
+    var cumulativeTax = Math.max(0, taxable * bracket.rate - bracket.quick);
+    var alreadyWithheld = Math.max(0, Number(tp.cumulativeTax) || 0);
+    var thisTax = Math.max(0, cumulativeTax - alreadyWithheld);
+    return {
+      grossCNY: gross, months: months, cumulativeIncome: cumulativeIncome,
+      cumulativeExpense: cumulativeExpense, cumulativeBasic: cumulativeBasic,
+      taxable: taxable, rate: bracket.rate, quick: bracket.quick,
+      cumulativeTax: cumulativeTax, thisTax: thisTax, netCNY: Math.max(0, gross - thisTax)
+    };
+  },
+
+  // 充值：法币→积分权益凭证（合规占位）。真实收单需持牌通道，当前仅生成本机订单骨架。
+  // CNY→积分锚：与 REDEEM_RATE 对齐，500分=1天Pro；此处用 1元=10积分演示锚，可配置。
+  POINTS_PER_CNY: 10,
+  createTopUp: function (amountCNY) {
+    var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
+    var cny = Math.max(1, Math.min(100000, Math.round(Number(amountCNY) || 0)));
+    var c = this.compliance();
+    var points = cny * this.POINTS_PER_CNY;
+    var order = { id:'tu_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),
+      amountCNY:cny, points:points, status: c.realMoneyEnabled ? 'pending_payment' : 'simulation_only',
+      channel: c.realMoneyEnabled ? 'licensed_acquiring' : 'on-device_demo', ts:Date.now() };
+    s.topups.unshift(order); if (s.topups.length > 60) s.topups = s.topups.slice(0,60);
+    // 演示模式：仅本机记账加积分（非真实资金）。真实模式才应走持牌回调确认后发放。
+    if (!c.realMoneyEnabled) {
+      if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + points;
+      this.record('topup', points, order.id, 'sim-topup:'+cny+'CNY');
+    }
+    this._save();
+    return { ok:true, order:order, simulation:!c.realMoneyEnabled };
+  },
+
+  // 内容付费结算：观众用积分解锁 → 平台抽成 + 创作者分成（本机积分记账，非真实资金）
+  settleContent: function (workId, pricePoints) {
+    var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
+    var price = Math.max(0, Math.min(100000, Math.round(Number(pricePoints) || 0)));
+    if (this.balance() < price) return { ok:false, error:'insufficient' };
+    var fee = Math.round(price * this.PLATFORM_FEE), share = price - fee;
+    if (typeof GAME !== 'undefined') GAME.contributionPoints = Math.max(0, this.balance() - price + share); // 本机：观众=作者同一身份
+    this.record('spend', price, String(workId||''), 'content-unlock');
+    this.record('platform_fee', fee, String(workId||''), 'platform-share');
+    this.record('earn', share, String(workId||''), 'creator-share');
+    this._save();
+    return { ok:true, price:price, platformFee:fee, creatorShare:share, realMoney:false };
+  },
+
+  // 提现申请：真实提现需资质；当前仅生成本机申请单+个税计算，标注未打款。
+  requestWithdrawal: function (grossCNY, months) {
+    var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
+    var c = this.compliance();
+    if (!c.realMoneyEnabled) return { ok:false, error:'not-licensed', compliance:c,
+      message:this._bi('真实资金通道未启用：需先满足 8 项资质前提。当前仅可生成预览，不入账、不打款。','Payout rail disabled: 8 prerequisites unmet. Preview only, no booking, no transfer.') };
+    var calc = this.withholdTax({ grossCNY:grossCNY, months:months });
+    var req = { id:'wd_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),
+      grossCNY:calc.grossCNY, taxCNY:calc.thisTax, netCNY:calc.netCNY, months:calc.months,
+      status:'pending_review', ts:Date.now() };
+    s.withdrawals.unshift(req); if (s.withdrawals.length > 60) s.withdrawals = s.withdrawals.slice(0,60);
+    // 更新累计预扣档案（真实模式）
+    var tp = s.taxProfile;
+    tp.cumulativeIncome = calc.cumulativeIncome; tp.cumulativeTax = calc.cumulativeTax; tp.months = calc.months;
+    this.record('withhold', calc.thisTax, req.id, 'withhold-tax');
+    this.record('withdraw', calc.netCNY, req.id, 'withdraw-net');
+    this._save();
+    return { ok:true, request:req, calc:calc };
+  },
+
+  // 个税预览（不需要资质，纯计算，供用户看"依法应扣多少"）
+  previewWithholding: function (grossCNY, months) {
+    var r = this.withholdTax({ grossCNY:grossCNY, months:months });
+    return { ok:true, calc:r, note:this._bi('仅按16号公告公式预览，非税务申报、不构成纳税凭证。','Formula preview per Announcement 16 only; not a tax filing or proof.') };
+  },
+
+  snapshot: function () {
+    var s = this.ensure(); if (!s) return null;
+    var c = this.compliance();
+    return { v:this.VERSION, generated:Date.now(), disclaimer:this.DISCLAIMER,
+      platformFee:this.PLATFORM_FEE, creatorShare:this.CREATOR_SHARE, redeemRate:this.REDEEM_RATE,
+      pointsPerCNY:this.POINTS_PER_CNY, taxMethod:'税总2025年第16号公告·劳务报酬累计预扣法',
+      compliance:c, stats:JSON.parse(JSON.stringify(s.stats)),
+      topups:s.topups.slice(0,60), withdrawals:s.withdrawals.slice(0,60), ledger:s.ledger.slice(0,120) };
+  },
+  exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
+  reset: function () {
+    if (!window.confirm(this._bi('清空创作者结算视图？积分余额、作品、记忆不受影响，仅重置结算账本与订单。','Clear the settlement view? Balance/works/memories untouched; only ledger and orders reset.'))) return false;
+    GAME.creatorSettlement = null; this.ensure(); this._save(); this.render(); return true;
+  },
+
+  // ── 渲染（注入剧场 tab 的 #settlementBox）──
+  render: function () {
+    var box = document.getElementById('settlementBox'); if (!box || typeof GAME === 'undefined') return;
+    var s = this.ensure(); var self = this;
+    var B = function (z, e) { return self._esc(self._bi(z, e)); };
+    var c = this.compliance();
+    var h = '';
+    h += '<div class="privacy-note" data-bi="技术先行、合规为本：真实作品对价的创作者分成依法提现是国家法律允许的（劳务报酬代扣个税+实名+持牌通道）；虚拟货币、积分套现、无牌支付、资金盘一律禁止。当前真实资金通道默认关闭，仅本机演示记账，不虚报具备提现能力、不承诺收益。|Technology first, compliance always: creator share from real work is a lawful withdrawal (income tax withheld + KYC + licensed rail); virtual currency, point cash-out, unlicensed payment and Ponzi schemes are prohibited. Real payout rail is off by default; on-device demo bookkeeping only, no false claims, no yield promise.">' +
+      B('技术先行、合规为本：真实作品对价的创作者分成依法提现合法（劳务报酬代扣个税+实名+持牌通道）；虚拟货币/套现/无牌支付/资金盘禁止。当前真实资金通道默认关闭，仅本机演示记账。', 'Technology first, compliance always: lawful creator share withdrawal; virtual currency/cash-out/unlicensed payment prohibited. Payout rail off by default, on-device demo only.') + '</div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b>' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('平台分成','Platform') + ' ' + Math.round(this.PLATFORM_FEE*100) + '%</span>' +
+      '<span class="value-pill">' + B('创作者分成','Creator') + ' ' + Math.round(this.CREATOR_SHARE*100) + '%</span>' +
+      '<span class="value-pill">' + B('累计创作者收入','Gross earned') + ' ' + (s.stats.grossEarned||0) + '</span>' +
+      '<span class="value-pill">' + B('已代扣个税','Tax withheld') + ' ' + (s.stats.taxWithheld||0) + '</span>' +
+      '</div>';
+    // 合规就绪度
+    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('◈ 合规就绪度（真实资金通道启用前提）','◈ Compliance readiness (prerequisites for real payout rail)') + '</div>' +
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + B('已满足','Met') + ' ' + c.met + '/' + c.total + ' · ' + B('真实资金通道','Payout rail') + ': ' + (c.payoutRailEnabled ? B('已启用','Enabled') : B('默认关闭','Disabled')) + '</div>' +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">' + c.items.map(function (it) {
+        return '<span class="value-pill" style="font-size:10px;' + (it.met?'border-color:var(--ok);':'') + '">' + (it.met?'✓':'○') + ' ' + self._esc(B(it.zh,it.en)) + '</span>';
+      }).join('') + '</div>';
+    // 充值（合规占位）
+    h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('＋ 充值积分（合规占位，演示）','+ Top up points (compliance placeholder, demo)') + '</summary>' +
+      '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
+      B('1 元 = ', '1 CNY = ') + this.POINTS_PER_CNY + B(' 积分（演示锚）。真实充值须接持牌支付机构收单、实名核验、反洗钱；当前仅本机模拟入账，不产生真实支付。', ' points (demo anchor). Real top-up requires licensed acquiring, KYC, AML; currently on-device simulation only, no real payment.') +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+      '<input id="csTopAmt" type="number" min="1" max="100000" value="10" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;">' +
+      '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiTopUp()">' + B('模拟充值','Simulate top-up') + '</button></div></div></details>';
+    // 个税预览（真实公式，合法）
+    h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('◇ 劳务报酬个税预估（16号公告累计预扣法）','◇ Income tax estimate (Announcement 16 cumulative method)') + '</summary>' +
+      '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
+      B('累计费用=收入×20%，累计减除=5000元/月×连续月份，3%–45% 七级累进。仅公式预览，非纳税凭证。', 'Expense=income×20%, basic=CNY5000/month×months, 3%-45% progressive. Formula preview only, not tax proof.') +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+      '<input id="csTaxGross" type="number" min="0" value="1000" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;" title="' + B('本笔劳务报酬(元)','Gross (CNY)') + '">' +
+      '<input id="csTaxMonths" type="number" min="1" max="120" value="1" class="demo-memory-input" style="width:64px;font-size:12px;padding:4px;" title="' + B('连续月份','Months') + '">' +
+      '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiPreviewTax()">' + B('预估','Estimate') + '</button></div>' +
+      '<div id="csTaxResult" style="margin-top:8px;line-height:1.7;"></div></div></details>';
+    // 提现申请（默认关闭）
+    h += '<div style="margin:10px 0;padding:10px;border:1px dashed var(--border);border-radius:8px;">' +
+      '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">' + B('创作者提现分成','Creator withdrawal') + ' <span class="tag">' + B('资质达标后启用','Enabled after qualification') + '</span></div>' +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.7;">' + B('真实提现须 8 项前提全满足（当前 ' + c.met + '/' + c.total + '）。按劳务报酬代扣个税后打款，实名+持牌通道+报送涉税信息。当前仅可预览，不入账不打款。', 'Real withdrawal requires all 8 prerequisites (now ' + c.met + '/' + c.total + '). Tax withheld as income, KYC + licensed rail + tax reporting. Preview only now, no booking/transfer.') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+      '<input id="csWdAmt" type="number" min="0" value="1000" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;">' +
+      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiWithdraw()">' + B('申请提现（校验资质）','Request withdrawal (check)') + '</button></div></div>';
+    // 账本
+    h += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近结算流水','Recent settlement ledger') + '</div>' +
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
+      (s.ledger.length ? s.ledger.slice(0,6).map(function (e) {
+        return '· ' + self._esc(e.kind) + ' ' + (e.amount ? (e.amount>0?'+':'')+e.amount : '') + ' — ' + self._esc(e.note||e.ref);
+      }).join('<br>') : B('（暂无流水）','(no ledger yet)')) + '</div>';
+    h += '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' + self._esc(this.DISCLAIMER) + '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiExport()">' + B('⬇ 导出结算账本','⬇ Export ledger') + '</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.reset()">' + B('清零视图','Reset view') + '</button></div>';
+    box.innerHTML = h;
+  },
+
+  _toast: function (r, okMsg, errMap) {
+    var msg = r.ok ? okMsg(r) : ('! ' + ((errMap && errMap[r.error]) || (r.message||'') || r.error || 'error'));
+    try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
+  },
+  uiTopUp: function () {
+    var el = document.getElementById('csTopAmt');
+    var r = this.createTopUp((el&&el.value)||1);
+    this._toast(r, function () { return CreatorSettlement._bi('已模拟充值 ','Simulated top-up ') + r.order.points + CreatorSettlement._bi(' 积分（非真实支付）',' points (not real payment)'); });
+    this.render();
+  },
+  uiPreviewTax: function () {
+    var g = document.getElementById('csTaxGross'), mo = document.getElementById('csTaxMonths');
+    var r = this.previewWithholding((g&&g.value)||0, (mo&&mo.value)||1);
+    var box = document.getElementById('csTaxResult'); if (!box) return;
+    var c = r.calc;
+    box.innerHTML = this._bi('本笔收入','Gross') + ' ¥' + c.grossCNY.toFixed(2) + ' · ' + this._bi('累计应税','Cumulative taxable') + ' ¥' + c.taxable.toFixed(2) +
+      ' · ' + this._bi('预扣率','Rate') + ' ' + Math.round(c.rate*100) + '% · ' + this._bi('本笔个税','Tax') + ' ¥' + c.thisTax.toFixed(2) +
+      ' · ' + this._bi('税后','Net') + ' ¥' + c.netCNY.toFixed(2) + '<br><span style="color:var(--warn);">' + this._esc(r.note) + '</span>';
+  },
+  uiWithdraw: function () {
+    var el = document.getElementById('csWdAmt');
+    var r = this.requestWithdrawal((el&&el.value)||0, 1);
+    if (!r.ok && r.error === 'not-licensed') {
+      try { if (typeof vStatus === 'function') vStatus('! ' + r.message); } catch (e) { console.warn(r.message); }
+    } else {
+      this._toast(r, function () { return CreatorSettlement._bi('提现申请已生成 · 待审核 · 税后 ','Withdrawal submitted · pending · net ') + '¥' + r.request.netCNY.toFixed(2); });
+    }
+    this.render();
+  },
+  uiExport: function () {
+    try {
+      if (typeof HyperPool !== 'undefined' && typeof HyperPool.download === 'function')
+        return HyperPool.download(this.exportJSON(), 'creator-settlement-ledger.json', 'application/json');
     } catch (e) {}
     return null;
   }
