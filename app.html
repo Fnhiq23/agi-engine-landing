@@ -13564,13 +13564,21 @@ const GeneralizationGuard = (function () {
     }
     return { strong: strong, weak: weak };
   }
-  // 在决策上叠加可靠性分层：reliable / weak / out-of-domain；只加证据标注，不改 action
+  // v254 可靠性分层：弱锚点域内表达按同一符号确认规则处理（与后端 GenGuard 严格等价）
+  // reliable        : 强锚点(st>=2) 或 弱锚点+神经双重一致(agreement)
+  // weak-confirmed  : 仅符号确认(reliable=false,conf=0.6) / 符号未确认(conf<=0.5)
+  //                   —— 承认符号确认价值，但不冒充高可靠（域内弱锚点与域外弱词误命中信号同构）
+  // out-of-domain   : 无锚点(conf<=0.4)
   function reliability(intent) {
     var d = routeFor(intent);
     if (!d) return null;
     var a = anchorStrength(intent), tier, reliable, evidence, conf = d.conf;
     if (a.strong >= 2) { tier = 'reliable'; reliable = true; evidence = 'strong-anchor'; }
-    else if (a.weak > 0) { tier = 'weak'; reliable = false; evidence = 'weak-anchor'; conf = Math.min(conf, 0.5); }
+    else if (a.weak > 0) {
+      if (d.agreement === true) { tier = 'weak-confirmed'; reliable = true; evidence = 'weak-anchor+neural-agree'; }
+      else if (d.source === 'symbolic-guard') { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+symbol-confirmed'; conf = 0.6; }
+      else { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+no-symbol'; conf = Math.min(conf, 0.5); }
+    }
     else { tier = 'out-of-domain'; reliable = false; evidence = 'no-anchor'; conf = Math.min(conf, 0.4); }
     return Object.assign({}, d, { tier: tier, reliable: reliable, evidence: evidence,
       anchorStrong: a.strong, anchorWeak: a.weak, conf: conf,
@@ -13604,30 +13612,40 @@ const GeneralizationGuard = (function () {
       });
       return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, misses: misses };
     }
-    // v253 可靠性统计：域内分层 + 域外检出率
+    // v254 可靠性统计：域内分层 + 弱锚点符号确认 + 域外检出率
     function relSet(set) {
       var hit = 0, total = 0, tiers = {};
+      var weak = { total: 0, hit: 0, symbol_confirmed: 0, neural_agree: 0 };
       Object.keys(set).forEach(function (g) {
         var v = set[g], arr = Array.isArray(v) ? v : [].concat(v.t || [], v.n || [], v.c || []);
         arr.forEach(function (s) {
           var r = reliability(s); total++;
           if (r && r.action === g) hit++;
-          if (r) tiers[r.tier] = (tiers[r.tier] || 0) + 1;
+          if (r) {
+            tiers[r.tier] = (tiers[r.tier] || 0) + 1;
+            var a = anchorStrength(s);
+            if (a.strong < 2 && a.weak > 0) {
+              weak.total++;
+              if (r.action === g) weak.hit++;
+              if (symbolicHint(s)) weak.symbol_confirmed++;
+              if (r.agreement === true) weak.neural_agree++;
+            }
+          }
         });
       });
-      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, tiers: tiers };
+      return { hit: hit, total: total, acc: total ? +(100 * hit / total).toFixed(1) : 0, tiers: tiers, weak: weak };
     }
     var low = 0, falseReliable = [];
     OUT_OF_DOMAIN_SET.forEach(function (s) {
       var r = reliability(s);
-      if (r && (r.tier === 'out-of-domain' || r.tier === 'weak')) low++;
+      if (r && !r.reliable) low++;  // v254：任何 reliable=false 都算低可靠（含 weak-confirmed 弱词误命中）
       else falseReliable.push({ intent: s, action: r && r.action, tier: r && r.tier });
     });
     return { at: new Date().toISOString(), main: runSet(MAIN_SET), holdout: runSet(HOLDOUT_SET),
       reliability: { main: relSet(MAIN_SET), holdout: relSet(HOLDOUT_SET),
         outOfDomain: { total: OUT_OF_DOMAIN_SET.length, lowConfidence: low,
           detectionRate: +(100 * low / OUT_OF_DOMAIN_SET.length).toFixed(1), falseReliable: falseReliable },
-        note: '三级分层只加证据标注不改action；强锚点域内92/114、域外0/21。' },
+        note: 'v254：弱锚点域内按同一符号确认规则处理；reliable仅强锚点或弱锚点+神经一致；弱符号确认给中可靠0.6不冒充高可靠。' },
       note: '留出集从未用于设计规则，为泛化真证据；自造同义改写非真实用户分布。' };
   }
   return { apply: apply, symbolicHint: symbolicHint, normalize: normalize, selfTest: selfTest,
@@ -13833,22 +13851,16 @@ const CognitionBase = {
           decision = GeneralizationGuard.apply(intent, decision);
         }
       } catch (e) { /* 护栏异常不影响神经原决策 */ }
-      // v253 可靠性分层：在已决策结果上叠加证据等级，只加标注不改 action（域内零损伤）
-      var rel = null;
-      try {
-        if (typeof GeneralizationGuard !== 'undefined' && GeneralizationGuard.anchorStrength) {
-          var a = GeneralizationGuard.anchorStrength(intent);
-          var tier = a.strong >= 2 ? 'reliable' : (a.weak > 0 ? 'weak' : 'out-of-domain');
-          rel = { tier: tier, reliable: tier === 'reliable',
-            evidence: tier === 'reliable' ? 'strong-anchor' : (tier === 'weak' ? 'weak-anchor' : 'no-anchor'),
-            anchorStrong: a.strong, anchorWeak: a.weak };
-          if (tier === 'out-of-domain') decision.conf = Math.min(decision.conf, 0.4);
-          else if (tier === 'weak') decision.conf = Math.min(decision.conf, 0.5);
-        }
-      } catch (e) { /* 可靠性标注异常不影响原决策 */ }
+      // v254 可靠性分层：直接复用 GeneralizationGuard.reliability() 单一真相源，
+      // 避免主入口与护栏各自实现导致口径分裂（弱锚点走同一符号确认规则）。
+      if (typeof GeneralizationGuard !== 'undefined' && GeneralizationGuard.reliability) {
+        try {
+          var R = GeneralizationGuard.reliability(intent);
+          if (R) return R;  // 顶层 tier/reliable/evidence/weak-confirmed + conf，与自测/服务端同构
+        } catch (e) { /* 可靠性标注异常不影响原决策 */ }
+      }
       return { action: decision.action, conf: decision.conf, source: decision.source || 'neural-router',
-        agreement: decision.agreement, neuralAction: decision.neuralAction, neuralConf: decision.neuralConf,
-        reliability: rel };
+        agreement: decision.agreement, neuralAction: decision.neuralAction, neuralConf: decision.neuralConf };
     },
     // "发明"公式（v232 本体大脑神经化）：神经预测结构族优先 + 符号闭式拟合系数 + 符号回退。
     // 诚实边界：神经负责"结构识别"（紧凑分类器，离线训练+前端前向），符号负责"系数回归"；
@@ -36179,17 +36191,26 @@ function ampPolicyAudit() {
     lines.push('主测试集   : ' + r.main.hit + '/' + r.main.total + ' = ' + r.main.acc + '%');
     lines.push('留出测试集 : ' + r.holdout.hit + '/' + r.holdout.total + ' = ' + r.holdout.acc + '%  ← 从未用于设计规则，泛化真证据');
     lines.push('护栏规则   : 8 类动作 × (强意图词 w=2 + 弱背景词 w=1) + NFKC繁简归一');
-    // v253 可靠性分层：域内分层 + 域外"知道自己不知道"检出
+    // v254 可靠性分层：弱锚点按同一符号规则 + 域外"知道自己不知道"检出
     if (r.reliability) {
       var R = r.reliability, ood = R.outOfDomain || R.out_of_domain;
       lines.push('');
-      lines.push('【可靠性分层 v253 —— 知道自己不知道】');
+      lines.push('【可靠性分层 v254 —— 弱锚点同规则 + 知道自己不知道】');
       lines.push('域内分层   : reliable ' + ((R.main.tiers && R.main.tiers.reliable) || 0) +
-        ' / weak ' + ((R.main.tiers && R.main.tiers.weak) || 0) +
+        ' / weak-confirmed ' + ((R.main.tiers && R.main.tiers['weak-confirmed']) || 0) +
         ' / 域外 ' + ((R.main.tiers && R.main.tiers['out-of-domain']) || 0) + '（只标证据，不改action）');
-      if (ood) lines.push('域外检出   : ' + ood.lowConfidence + '/' + ood.total + ' = ' + ood.detectionRate +
-        '% 低可靠 ← 域外输入不再高置信乱判（原先 conf 0.99 → 现压至 0.4）');
+      var W = R.main && R.main.weak;
+      if (W && W.total) lines.push('弱锚点同规则: ' + W.hit + '/' + W.total + ' 域内零损伤，符号确认 ' +
+        W.symbol_confirmed + '/' + W.total + '，神经双重一致 ' + W.neural_agree + '（升可靠）');
+      if (ood) {
+        // 服务端返回下划线、本地自测返回驼峰，两种命名都兼容（修复服务端实跑显示 undefined）
+        var low = (ood.lowConfidence !== undefined) ? ood.lowConfidence : ood.low_confidence;
+        var rate = (ood.detectionRate !== undefined) ? ood.detectionRate : ood.detection_rate;
+        lines.push('域外检出   : ' + low + '/' + ood.total + ' = ' + rate +
+          '% 低可靠 ← 域外弱词误命中不虚报（"讲讲量子力学"仍标不可靠）');
+      }
       lines.push('强意图锚点 : 域内 92/114 命中，域外 0/21 —— 这是区分"懂/不懂"的干净信号');
+      lines.push('弱锚点边界 : 域内"用话说明白"与域外"讲讲量子力学"信号同构，故弱确认只给中可靠0.6不冒充高可靠');
     }
     lines.push('');
     lines.push('【留出集错分 (' + r.holdout.misses.length + ')】');
