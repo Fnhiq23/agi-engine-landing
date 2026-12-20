@@ -39,3 +39,7 @@ output/model/*.bak.json
 # v259 神经大脑多模态运行时演示产物（图片/视频由 neural_core.py 本机可重建，不入库；编排脚本/UI/单测入库）
 output/neural-core/
 output/local-pixel-gen/pixel-*.png
+
+# v261 用户主权策略是用户设备私有状态（记录该用户的授权/撤销/知情同意决定，含审计），
+# 每台设备应各自持有，不入库；服务首次运行时由 user_sovereignty.default_policy() 自动创建出厂安全策略。
+output/model/user_policy.json
