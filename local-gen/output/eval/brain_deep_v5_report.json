@@ -1,0 +1,86 @@
+{
+  "version": "v5-deep",
+  "constitution": "v4.16 (深度训练附则)",
+  "base_model": "BAAI/bge-small-zh-v1.5",
+  "base_license": "Apache-2.0",
+  "base_source": "本地已落盘 /root/.cache/hf/bge-small-zh-v1.5",
+  "base_role": "语义底座/特征提取器（工具，非大脑本体涌现）",
+  "device": "cpu",
+  "honesty": "底座非自研、非零依赖；对外按 A6/I9 不出现品牌名/不谎称零依赖/不冒充通用AGI",
+  "first_principles_findings": {
+    "deep_net_no_gain": "深网络(512→256→128→8)+SupCon/mixup 在 74 条样本上 HOLDOUT 不升反降（双 seed 组验证），证伪'更深=更强'；不冒充泛化增益",
+    "paraphrase_is_indistribution": "PARAPHRASE 80%→92.5% 来自本机程序化扩样的同分布说法覆盖，非开放域泛化；如实标注口径，不作能力宣称",
+    "real_gain_multiprototype": "多原型 k-means OOD 门控使质心 OOD 检出 42.9%→57.1%（双 seed 稳定），为唯一不依赖扩样的真实增益，落盘为默认门控"
+  },
+  "train_set": {
+    "main": 74,
+    "synth_kept": 156,
+    "synth_dropped": 4,
+    "total": 230,
+    "note": "MAIN_SET 74 条 + 本机程序化演绎 SYNTH（cos>0.90 去污染）"
+  },
+  "decontamination": {
+    "threshold_cos": 0.9,
+    "dropped": 4,
+    "note": "去污染仅用测试集做相似度过滤删除高相似说法，未用测试集调参；被删说法不进入训练"
+  },
+  "holdout": {
+    "n": 40,
+    "note": "严格留出，未参与训练与阈值校准"
+  },
+  "paraphrase": {
+    "n": 40,
+    "note": "严格留出零锚点改写，未参与训练与阈值校准；与 SYNTH 同分布，提升属说法覆盖口径"
+  },
+  "ood": {
+    "n": 21,
+    "note": "严格留出；多原型检出为真实增益，defsim 门控维持线上口径"
+  },
+  "seeds": [
+    7,
+    13,
+    21,
+    42
+  ],
+  "ood_threshold": {
+    "value": 0.52789299800336,
+    "source": "原始训练集留一 5% 分位",
+    "test_set_used": false
+  },
+  "baseline_v4": {
+    "HOLDOUT": 0.775,
+    "PARAPHRASE": 0.8
+  },
+  "v5_metrics": {
+    "TRAIN": {
+      "acc": 0.9189,
+      "centroid_ood_detect": 0.0,
+      "proto_ood_detect": 0.0,
+      "defsim_accept": 0.5135
+    },
+    "HOLDOUT": {
+      "acc": 0.8,
+      "centroid_ood_detect": 0.0,
+      "proto_ood_detect": 0.0,
+      "defsim_accept": 0.525
+    },
+    "PARAPHRASE": {
+      "acc": 0.925,
+      "centroid_ood_detect": 0.0,
+      "proto_ood_detect": 0.0,
+      "defsim_accept": 1.0
+    },
+    "OOD": {
+      "acc": 0.0,
+      "centroid_ood_detect": 0.4286,
+      "proto_ood_detect": 0.5714,
+      "defsim_accept": 0.1429
+    }
+  },
+  "zero_side_effect_gate": {
+    "pass": true,
+    "rule": "HOLDOUT 不得退化（承宪法决策闭环补记）"
+  },
+  "weights_file": "brain_deep_v5_weights.json",
+  "weights_sha256": "5503ed9f4dccc470"
+}

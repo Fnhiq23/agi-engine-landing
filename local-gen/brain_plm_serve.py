@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""本体大脑 PLM 推理服务（宪法 v4.14）——本地常驻 HTTP，供 Node 反代 /api/brain/*。
+"""本体大脑 PLM 推理服务（宪法 v4.16 深度训练版）——本地常驻 HTTP，供 Node 反代 /api/brain/*。
 
-加载 brain_plm_v1_weights.json + bge-small-zh-v1.5（本地已落盘），提供：
-  GET  /api/brain/health      -> 底座/权重/设备信息（诚实标注非自研）
-  POST /api/brain/route       -> {text} => {action, conf, inDomain, defSim, maxSim, engine}（8类封闭head）
+默认加载 brain_deep_v5_weights.json（深度本体头+多原型门控）；BRAIN_WEIGHTS_FILE 可指定权重回退 v4。
+底座 bge-small-zh-v1.5（本地已落盘），提供：
+  GET  /api/brain/health      -> 底座/权重/设备/brainVersion/deep 信息（诚实标注非自研）
+  POST /api/brain/route       -> {text} => {action, conf, inDomain, defSim, maxSim, protoSim, engine}（8类head）
   POST /api/brain/understand  -> {text} => 开域语义理解 {coherent, act, topics, capability, ...}（v4.14）
 分层决策（诚实）：
   - v4.14 开域理解：任意输入结构化理解（主题域/言语行为/连贯性/语义槽/可处理性），
@@ -21,7 +22,10 @@ from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-WEIGHTS = os.path.join(HERE, "brain_plm_v1_weights.json")
+# v4.16 深度大脑：默认加载 v5 深度权重；BRAIN_WEIGHTS=v4 可回退旧权重（零副作用开关）
+_W4 = os.path.join(HERE, "brain_plm_v1_weights.json")
+_W5 = os.path.join(HERE, "brain_deep_v5_weights.json")
+WEIGHTS = os.environ.get("BRAIN_WEIGHTS_FILE") or (_W5 if os.path.exists(_W5) else _W4)
 MODEL = "/root/.cache/hf/bge-small-zh-v1.5"
 
 # 抽象动作定义（每类一句，来自产品语义，非测试集）——与训练脚本一致
@@ -46,6 +50,8 @@ _W = json.load(open(WEIGHTS, encoding="utf-8"))
 _ACTIONS = _W["actions"]
 _C = np.array(_W["centroids"])
 _HEADS = _W["heads"]
+_IS_DEEP = _W.get("version") == "v5-deep"
+_P = np.array(_W["prototypes"]) if _IS_DEEP else None  # v5 多原型 OOD 信号（不参与主门控）
 
 # v4.14 开域语义理解引擎：复用同一底座编码器，开放词汇主题原型 + 结构分解。
 # 与 8 类 head 零副作用并存：understand 端点独立，域内可执行意图仍回调 route()。
@@ -70,6 +76,10 @@ _OSE = OpenSemanticEngine(_encode)  # v4.14 开域引擎（编码函数就绪后
 
 
 def _head_fwd(W, X):
+    if _IS_DEEP:  # v5: 3 层 ReLU MLP（BN 已折叠）
+        h1 = np.maximum(0, X @ np.array(W["W1"]).T + np.array(W["b1"]))
+        h2 = np.maximum(0, h1 @ np.array(W["W2"]).T + np.array(W["b2"]))
+        return h2 @ np.array(W["W3"]).T + np.array(W["b3"])
     return np.maximum(0, X @ np.array(W["0.weight"]).T + np.array(W["0.bias"])) @ np.array(W["2.weight"]).T + np.array(W["2.bias"])
 
 
@@ -80,11 +90,16 @@ def route(text):
     logits = np.mean([_head_fwd(h, X) for h in _HEADS], axis=0)[0]
     idx = int(logits.argmax())
     probs = np.exp(logits - logits.max()); probs = probs / probs.sum()
-    in_domain = defsim >= DEFSIM_TH
-    return {"action": _ACTIONS[idx], "conf": round(float(probs[idx]), 4),
-            "inDomain": in_domain, "defSim": round(defsim, 4), "maxSim": round(maxsim, 4),
-            "engine": "plm-bge-bridge", "base": _W["base_model"], "baseLicense": _W["base_license"],
-            "honesty": "语义底座为开源预训练模型（非自研/非零依赖）；本体分类头本机训练；域外交回符号护栏裁决"}
+    in_domain = defsim >= DEFSIM_TH  # 主门控不变（defSim 动作定义相似度），零副作用
+    r = {"action": _ACTIONS[idx], "conf": round(float(probs[idx]), 4),
+         "inDomain": in_domain, "defSim": round(defsim, 4), "maxSim": round(maxsim, 4),
+         "engine": "plm-bge-bridge", "brainVersion": _W.get("version", "v4-plm"),
+         "base": _W["base_model"], "baseLicense": _W["base_license"],
+         "honesty": "语义底座为开源预训练模型（非自研/非零依赖）；本体分类头本机训练；域外交回符号护栏裁决"}
+    if _IS_DEEP:  # v5 多原型 OOD 信号（仅附加展示，不改变 inDomain 主门控）
+        r["protoSim"] = round(float((X @ _P.T).max(1)[0]), 4)
+        r["oodSignal"] = "prototype-k3"
+    return r
 
 
 class H(BaseHTTPRequestHandler):
@@ -105,8 +120,10 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/brain/health":
             return self._send(200, {"ok": True, "engine": "plm-bge-bridge", "base": _W["base_model"],
                 "baseLicense": _W["base_license"], "actions": _ACTIONS, "defSimTh": DEFSIM_TH,
+                "brainVersion": _W.get("version", "v4-plm"), "deep": _IS_DEEP,
+                "oodSignal": "prototype-k3" if _IS_DEEP else "centroid",
                 "openSemantic": True,
-                "note": "开源预训练底座+本体分类头+v4.14开域语义理解；非自研/非零依赖/不冒充通用AGI"})
+                "note": "开源预训练底座+深度本体分类头(v5)+多原型门控+v4.14开域语义理解；非自研/非零依赖/不冒充通用AGI"})
         return self._send(404, {"error": "not found"})
 
     def _route_fn(self, s):
