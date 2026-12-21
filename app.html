@@ -1039,6 +1039,9 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .grid-rcpt .rcpt-ok { color:var(--grn); font-weight:600; white-space:nowrap; }
 .grid-mode-online { color:var(--grn); }
 .grid-mode-local { color:#f59e0b; }
+.grid-infer-result { margin-top:10px; padding:10px 12px; border:1px solid rgba(56,189,248,.22); border-radius:9px; background:rgba(56,189,248,.05); font-size:11px; line-height:1.7; color:var(--muted,#93a4b8); min-height:20px; }
+.grid-infer-result .inf-ok { color:var(--grn); font-weight:600; }
+.grid-infer-result .inf-label { color:var(--pri,#38bdf8); font-family:monospace; font-weight:600; }
 
 /* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
 #levelBadge { cursor: pointer; }
@@ -6322,8 +6325,10 @@ var qrcode = function() {
       <div class="card">
         <div class="card-title" data-bi="平台内积分 · 贡献账本|Platform points · contribution ledger">平台内积分 · 贡献账本</div>
         <div id="gridStats" class="grid-stats"></div>
-        <button type="button" id="gridRunBtn" class="btn btn-grn" onclick="ComputeGrid.runTask()" style="margin:12px 0;width:100%;" data-bi="⚡ 贡献一次算力|⚡ Contribute compute">⚡ 贡献一次算力</button>
-        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="算力贡献是本机真实可复算的校验运算（PoW 式哈希），结果可验证。|Compute contributions are real, locally reproducible verification tasks (PoW-style hashing) — results are verifiable.">算力贡献是本机真实可复算的校验运算（PoW 式哈希），结果可验证。</div>
+        <button type="button" id="gridRunBtn" class="btn btn-grn" onclick="ComputeGrid.runTask()" style="margin:12px 0 6px;width:100%;" data-bi="⚡ 贡献一次算力（PoW 校验）|⚡ Contribute compute (PoW)">⚡ 贡献一次算力（PoW 校验）</button>
+        <button type="button" id="gridInferBtn" class="btn btn-secondary" onclick="ComputeGrid.runInferUi()" style="margin:0 0 8px;width:100%;" data-bi="✦ 贡献一次推理（可验证神经网络）|✦ Contribute inference (verifiable neural net)">✦ 贡献一次推理（可验证神经网络）</button>
+        <div id="gridInferResult" class="grid-infer-result" data-bi="推理结果将显示在这里：服务端签发挑战 → 本机跑神经网络前向传播 → 服务端复算验证。|Inference result appears here: server issues challenge → on-device neural forward pass → server recomputes & verifies.">✦ 可验证推理：服务端下发 seed 与输入，本机执行微型神经网络前向传播，服务端独立复算验证。结果将显示在这里。</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;" data-bi="两种贡献都是本机真实可复算的运算：PoW 式哈希校验、或确定性神经网络推理（Proof-of-Inference），结果由服务端独立复算验证。|Both contributions are real reproducible computations: PoW-style hashing or deterministic neural inference (Proof-of-Inference), independently recomputed by the server.">两种贡献都是本机真实可复算的运算：PoW 式哈希校验，或确定性神经网络推理（Proof-of-Inference），结果由服务端独立复算验证。</div>
         <div class="grid-subtitle" data-bi="最近贡献|Recent contributions">最近贡献</div>
         <div id="gridTasks"></div>
         <div class="grid-subtitle" data-bi="积分流水|Points ledger">积分流水</div>
@@ -6342,7 +6347,7 @@ var qrcode = function() {
 
       <div class="card">
         <div class="card-title" data-bi="诚实边界|Honest limits">诚实边界</div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，不是大模型推理/训练。③ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。④ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible verification tasks (PoW-style hashing), independently recomputed by the server — NOT model inference/training. ③ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ④ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑤ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，**不是大模型推理/训练**。③ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。④ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，不是大模型推理/训练。③ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。④ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible computations: PoW-style hashing or Proof-of-Inference (deterministic tiny neural forward pass) — both independently recomputed by the server, NEITHER is large-model inference/training. ③ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ④ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑤ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，**都不是大模型推理/训练**。③ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。④ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
       </div>
     </section>
 
@@ -30531,6 +30536,75 @@ const ComputeGrid = (function () {
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(16).padStart(8, '0');
   }
+
+  // ── v267 Proof-of-Inference：确定性微型前馈网络（与后端 worker.js 逐字一致）──
+  // 服务端签发 seed + inputText，权重由 seed 派生；客户端真实执行神经网络前向传播
+  // （矩阵乘加 + ReLU + argmax），服务端用同代码复算承诺比对。定点整数运算，跨 V8 bit-exact。
+  // 诚实边界：微型确定性分类网络的推理，不是大模型推理/训练，也不改变积分本机权威口径。
+  const TI = { N:16, H:12, C:8, SCALE:1024 };
+  function tiPrng(seedInt) {
+    let a = seedInt >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function tiSeedOf(seedStr) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+  function tiInputVec(text) {
+    const v = new Array(TI.N).fill(0);
+    const s = String(text || '');
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      const b = (code + Math.imul(i + 1, 131)) % TI.N;
+      v[b] = (v[b] + (code % 251) + 1) % 997;
+    }
+    for (let i = 0; i < TI.N; i++) v[i] = (v[i] % 251) / 251;
+    return v;
+  }
+  function tinyInfer(seedStr, inputText) {
+    const rnd = tiPrng(tiSeedOf(String(seedStr || '')));
+    const N = TI.N, H = TI.H, C = TI.C, S = TI.SCALE;
+    const W1 = [], b1 = [], W2 = [], b2 = [];
+    for (let j = 0; j < H; j++) {
+      const row = new Array(N);
+      for (let i = 0; i < N; i++) row[i] = Math.round((rnd() * 2 - 1) * S);
+      W1.push(row); b1.push(Math.round((rnd() * 2 - 1) * S));
+    }
+    for (let k = 0; k < C; k++) {
+      const row = new Array(H);
+      for (let j = 0; j < H; j++) row[j] = Math.round((rnd() * 2 - 1) * S);
+      W2.push(row); b2.push(Math.round((rnd() * 2 - 1) * S));
+    }
+    const x = tiInputVec(inputText);
+    const h = new Array(H);
+    for (let j = 0; j < H; j++) {
+      let acc = b1[j] * S;
+      for (let i = 0; i < N; i++) acc += W1[j][i] * Math.round(x[i] * S);
+      acc = Math.round(acc / S);
+      h[j] = acc > 0 ? acc : 0; // ReLU
+    }
+    const logits = new Array(C);
+    let best = 0;
+    for (let k = 0; k < C; k++) {
+      let acc = b2[k] * S;
+      for (let j = 0; j < H; j++) acc += W2[k][j] * h[j];
+      logits[k] = Math.round(acc / S);
+      if (logits[k] > logits[best]) best = k;
+    }
+    // 承诺绑定完整推理轨迹（seed + 输入 + 全部隐藏激活 + 全部 logits），客户端无法只伪造 label。
+    let sig = String(seedStr || '') + '|' + String(inputText || '') + '|';
+    for (let j = 0; j < H; j++) sig += h[j] + ',';
+    sig += '|';
+    for (let k = 0; k < C; k++) sig += logits[k] + ',';
+    return { label:best, commit:fnv1aHex(sig), work:N * H + H * C, logits:logits.slice(0, 4) };
+  }
+
   function solveChallenge(seed, difficulty, onStep) {
     const target = '0'.repeat(difficulty);
     let nonce = 0, hash = '';
@@ -30596,6 +30670,14 @@ const ComputeGrid = (function () {
       return null;
     } catch (e) { return null; }
   }
+  // 拉推理贡献匿名榜（失败返回 null）。
+  async function fetchInferLeaderboard() {
+    try {
+      const lb = await api('/api/infer/leaderboard', {}, 7000);
+      if (lb && lb.ok) return lb;
+      return null;
+    } catch (e) { return null; }
+  }
   // 查验回执（点击回执号触发）。
   async function verifyReceipt(rid) {
     try {
@@ -30607,6 +30689,31 @@ const ComputeGrid = (function () {
     } catch (e) {
       if (typeof showAchievement === 'function') showAchievement('!', zh() ? '服务端不可达' : 'Server unreachable', rid);
     }
+  }
+
+  // ── v267 Proof-of-Inference 在线任务：申请挑战 → 本机真实推理 → 服务端复算 → 回执 → 积分 ──
+  async function runInferTask(btn) {
+    const ch = await api('/api/infer/challenge', { method:'POST' }, 8000);
+    if (!ch || ch.ok === false) throw new Error('infer_challenge_failed');
+    if (btn) btn.textContent = zh() ? '神经网络推理中…' : 'Running inference…';
+    // 真实执行前向传播（不是哈希）：权重由 seed 派生，输入输出绑定到服务端挑战。
+    const r = tinyInfer(ch.seed, ch.inputText);
+    if (btn) btn.textContent = zh() ? '服务端复算验证中…' : 'Server recomputing…';
+    const res = await api('/api/infer/submit', { method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({ challengeId:ch.challengeId, label:r.label, commit:r.commit, nodeId:node().id }) }, 12000);
+    if (!res || res.ok === false || !res.verified) throw new Error((res && res.error) || 'infer_verify_failed');
+    // 回执自包含：本机用同 seed+input 再复算一次， label/commit/work 三元组全一致才认账。
+    const rc = res.receipt;
+    const again = tinyInfer(ch.seed, ch.inputText);
+    if (!rc || rc.label !== r.label || rc.commit !== r.commit || again.commit !== r.commit || rc.work !== r.work) {
+      throw new Error('infer_receipt_mismatch');
+    }
+    saveReceipt(rc);
+    const reward = 4 + Math.round(r.work / 100);
+    award(reward, (zh() ? '可验证推理贡献 · 类别' : 'Verified inference · class ') + r.label);
+    onlineState = true;
+    return { online:true, kind:'inference', label:r.label, commit:r.commit, inputText:ch.inputText,
+      work:r.work, receipt:rc.id, reward:reward };
   }
 
   // 服务端可选同步（未配置/离线时静默降级，绝不阻断本机功能）
@@ -30703,6 +30810,22 @@ const ComputeGrid = (function () {
                 return '<div class="grid-task"><span>#' + (i + 1) + ' ' + escG(v.anon) + ' · ' + (v.tasks || 0) + (zh() ? ' 次' : ' tasks') + '</span><b>' + fmtN(v.work) + '</b></div>';
               }).join('') + '</div>'
             : '');
+        // v267 追加推理贡献匿名榜（与 PoW 榜并列，均匿名、无积分/用户数据）。
+        fetchInferLeaderboard().then(function (ilb) {
+          if (!ilb || !globalBox) return;
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'width:100%;margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px;';
+          wrap.innerHTML = '<div class="grid-subtitle" style="margin:4px 0;">' +
+            (zh() ? '可验证推理榜（Proof-of-Inference）' : 'Verified inference board (Proof-of-Inference)') + '</div>' +
+            '<div class="grid-stat"><span>' + (zh() ? '已验证推理' : 'Verified inferences') + '</span><b>' + fmtN(ilb.verifiedTasks) + '</b></div>' +
+            '<div class="grid-stat"><span>' + (zh() ? '推理工作量' : 'Inference work') + '</span><b>' + fmtN(ilb.totalWork) + '</b></div>' +
+            (Array.isArray(ilb.top) && ilb.top.length
+              ? ilb.top.slice(0, 3).map(function (v, i) {
+                  return '<div class="grid-task"><span>#' + (i + 1) + ' ' + escG(v.anon) + ' · ' + (v.tasks || 0) + (zh() ? ' 次' : ' tasks') + '</span><b>' + fmtN(v.work) + '</b></div>';
+                }).join('')
+              : '');
+          globalBox.appendChild(wrap);
+        }).catch(function () {});
       }
     }).catch(function () {});
   }
@@ -30733,11 +30856,43 @@ const ComputeGrid = (function () {
     return result;
   }
 
+  // v267 可验证推理按钮：在线优先，离线降级明确标注，绝不冒充。
+  async function runInferUi() {
+    const btn = $('gridInferBtn'), out = $('gridInferResult');
+    const label = zh() ? '✦ 贡献一次推理（可验证神经网络）' : '✦ Contribute inference (verifiable neural net)';
+    if (btn) { btn.disabled = true; btn.textContent = zh() ? '连接服务端…' : 'Connecting…'; }
+    try {
+      const r = await runInferTask(btn);
+      if (out) out.innerHTML =
+        '<div class="inf-ok">✓ ' + (zh() ? '服务端复算验证通过' : 'Server-recomputed & verified') + '</div>' +
+        '<div>' + (zh() ? '输入' : 'input') + ': <span class="inf-label">' + escG(r.inputText) + '</span></div>' +
+        '<div>' + (zh() ? '推理类别' : 'class') + ': <span class="inf-label">#' + r.label + '</span> · ' +
+          (zh() ? '工作量' : 'work') + ': ' + r.work + ' MACs · ' + (zh() ? '承诺' : 'commit') + ': ' + escG(r.commit) + '</div>' +
+        '<div>' + (zh() ? '回执' : 'receipt') + ': <span class="inf-label">' + escG(String(r.receipt).slice(0, 18)) + '…</span> · ' +
+          (zh() ? '平台内积分' : 'platform points') + ' +' + r.reward + '</div>' +
+        '<div style="font-size:10px;opacity:.8;">' + (zh() ? '微型确定性网络推理，不是大模型推理/训练。' : 'Tiny deterministic network inference — not large-model inference/training.') + '</div>';
+      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '推理已验证' : 'Inference verified',
+        (zh() ? '神经网络推理经服务端复算验证，获得平台内积分 +' : 'Neural inference server-verified, platform points +') + r.reward + ' · ' + String(r.receipt).slice(0, 12));
+    } catch (e) {
+      if (out) out.innerHTML = '<span style="color:#f59e0b;">● ' + (zh() ? '本机模式' : 'Local-only') + '</span> · ' +
+        (zh() ? '服务端不可达，推理任务未上服务端榜单。' : 'Server unreachable — inference not posted to server leaderboard.') +
+        ' <span style="opacity:.75;">(' + escG(String(e && e.message || e)) + ')</span>';
+      if (typeof showAchievement === 'function') showAchievement('!', zh() ? '服务端不可达' : 'Server unreachable',
+        zh() ? '推理任务需要服务端签发挑战并复算验证。' : 'Inference needs a server-issued challenge and recomputation.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      render();
+    }
+  }
+
   return { node:node, points:points, tasks:tasks, award:award, render:render, runTask:runTask,
     computeChallenge:computeChallenge, syncCapability:syncCapability,
     fnv1aHex:fnv1aHex, solveChallenge:solveChallenge, contributeOnline:contributeOnline,
     contributeLocal:contributeLocal, fetchLeaderboard:fetchLeaderboard, receipts:receipts,
-    verifyReceipt:verifyReceipt, backend:backend, getOnlineState:function () { return onlineState; } };
+    verifyReceipt:verifyReceipt, backend:backend, getOnlineState:function () { return onlineState; },
+    // v267 Proof-of-Inference 导出
+    tinyInfer:tinyInfer, tiPrng:tiPrng, tiSeedOf:tiSeedOf, tiInputVec:tiInputVec,
+    runInferTask:runInferTask, runInferUi:runInferUi, fetchInferLeaderboard:fetchInferLeaderboard };
 })();
 try { window.ComputeGrid = ComputeGrid; } catch (e) {}
 
