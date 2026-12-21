@@ -1,0 +1,91 @@
+{
+  "version": "v4.20",
+  "engine": "neural-fabric/2 + fabric-observability-panel/1",
+  "constitution": "v4.20 神经织物可观测面板附则（OBS1-OBS3）",
+  "date": "2026-12-21",
+  "phase": "前端突击 P0",
+  "honesty": "可观测面板只读取后端 /api/fabric/cluster 的真实内存态统计并诚实展示，不伪造任何数字；后端离线时只显示降级原因。同机多神经元并行集群 ≠ 分布式多机集群 / ≠ 分布式训练 / ≠ 生物神经网络 / ≠ 意识或 AGI 涌现。底座开源本地推理、非自研；各类统计为内存态、进程重启归零。",
+  "first_principles": {
+    "question": "前端突击 P0 为何先做神经织物可观测面板",
+    "reasoning": "后端 v4.17-v4.19 已把语义/生成/算力/护栏抽象为同构神经元并集群化，但能力对前端不可见、不可理解、不可验证。可观测性 = 真实状态 + 诚实标注 + 零伪造；先把后端集群能力变成前端可验证的事实，再谈收敛与打磨（P1/P2/P3）。",
+    "definition": "可观测 = 读取真实运行态（cluster/stats/neuronStatus）；可理解 = 人类可读的来源/拓扑/并行度/诚实边界；可验证 = E2E 断言真实字段与网络请求、零 JS 异常、离线不伪造。"
+  },
+  "implementation": {
+    "panel": {
+      "entry": ["顶部导航 ◈ 织物按钮 (.nf-obs-btn)", "首页 Quick Actions ◈ 神经织物按钮"],
+      "api": "NeuralFabric.cluster() → GET /api/fabric/cluster（同源反代，失败返回 fallback:true）",
+      "display": ["集群类型/拓扑/神经元数/在线数/实例数/编排策略四卡", "四类神经元实时状态表（状态/延迟/实例，状态色标）", "协同统计（总服务/成功失败/平均延迟/最大并行/调用分布）", "底部诚实边界条（同机多神经元/非分布式/非意识/内存态归零）"],
+      "fallback": "后端离线或 cluster 失败 → 显示真实降级原因，不伪造数字、不抛异常、界面其余功能不受影响"
+    },
+    "chat_source_card": {
+      "location": "SelfLLM 对话来源卡（app.html renderDone）",
+      "added": ["route 选路依据 reason", "healthAware 健康感知标记", "excludedOffline 已剔除离线神经元", "note 诚实边界（确定性计算图非智能涌现）"],
+      "backward_compatible": true
+    },
+    "autopilot": {
+      "location": "智驾面板 openAutoPilotPanel",
+      "added": "打开面板时顺带拉取集群摘要（在线/总数/实例/累计服务），失败不污染原输出"
+    }
+  },
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v420-fabric-observability.py",
+      "checks_total": 21,
+      "checks_passed": 21,
+      "checks": [
+        "面板模块存在", "v4.20版本标记", "顶部入口按钮", "首页快捷入口", "后端在线",
+        "面板DOM创建", "真实cluster拉取", "cluster网络请求", "渲染集群类型", "渲染拓扑",
+        "渲染神经元状态", "渲染协同统计", "诚实标注显示", "无伪造数字", "收起/展开幂等",
+        "route选路真实", "route含选路依据", "route含健康感知", "route含诚实边界",
+        "智驾集群摘要", "零JS异常"
+      ],
+      "cluster_snapshot": {
+        "type": "single-host-heterogeneous-neuron-cluster",
+        "neurons": 4,
+        "online": 3,
+        "instances": 4
+      }
+    },
+    "visual": {
+      "viewports": ["PC 1440x900", "手机 390x844"],
+      "result": "两视口均清晰可见、无横向溢出、操作栏换行合理、诚实标注可见",
+      "screenshots": ["CDP_v420_可观测面板_PC.png", "CDP_v420_可观测面板_手机.png"]
+    },
+    "fallback_test": {
+      "method": "浏览器内替换 NeuralFabric.cluster 为 backend-offline 降级返回",
+      "result": "显示『本地降级』真实原因，无 NaN/undefined/伪造数字，零 JS 异常"
+    }
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "集群统计为内存态，进程重启归零，非持久化监控/非生产级时序数据",
+      "handling": "面板标题与统计区明确标注『内存态·进程重启归零』，诚实边界条复述；不冒充持久化监控。"
+    },
+    {
+      "defect": "同机多神经元并行集群不是分布式多机集群，无跨主机容错/无分布式一致性",
+      "handling": "cluster.type 原样展示 single-host-heterogeneous-neuron-cluster，诚实边界条写明『非分布式多机/非分布式训练/非生物神经网络/非意识涌现』。"
+    },
+    {
+      "defect": "symbolic 神经元运行在前端本机，后端仅声明不代执行，状态为 local-only 而非 online",
+      "handling": "状态表按真实 status 渲染（local-only 用黄色标『仅本机』），不虚报为在线。"
+    },
+    {
+      "defect": "后端离线时无法读取集群数据，面板可能无内容可展示",
+      "handling": "显示真实降级原因与『此面板不伪造数字』说明，不抛异常、不影响界面其余功能。"
+    },
+    {
+      "defect": "选路 reason/matched 来自确定性关键词规则，非语义智能判断；excludedOffline 可能为空",
+      "handling": "来源卡标注 note『确定性计算图选路+健康感知剔除；非智能涌现』；excludedOffline 为空时不显示该行，不编造剔除项。"
+    },
+    {
+      "defect": "本轮为前端可观测性改造，不新增后端能力、不改变选路/推理逻辑",
+      "handling": "零副作用：app.html 仅新增展示逻辑与入口， NeuralFabric.cluster() 与后端端点均未改动；E2E 验证原对话/智驾功能零 JS 异常。"
+    }
+  ],
+  "constitution_compliance": {
+    "OBS1_真实可观测": "面板只读后端真实 cluster/stats，不伪造数字；离线降级显示真实原因",
+    "OBS2_诚实可理解": "四卡+状态表+诚实边界条，人类可读来源/拓扑/并行度/边界",
+    "OBS3_零副作用": "渐进增强，失败降级不影响原功能；cluster() 与后端端点未改动",
+    "zero_new_axiom": "OBS1-OBS3 从 A4(诚实)+A5(能力边界)+A6(对外话术)+NF1-NF4+CL1-CL4 演绎过 F1，零新增公理，裁决顺位不变"
+  }
+}
