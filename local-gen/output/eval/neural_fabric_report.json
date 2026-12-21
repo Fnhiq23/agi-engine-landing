@@ -1,0 +1,67 @@
+{
+  "version": "v4.17",
+  "feature": "神经织物统一编排（Neural Fabric）",
+  "constitution": "v4.17 神经织物编排附则",
+  "date": "2026-12-21",
+  "first_principles": {
+    "essence": "本体大脑（外部底座bge+本机头）、生成底座（Qwen）、算力池（zk/PoW）、符号护栏是异质计算节点；本引擎抽象为同构神经元并用确定性计算图编排，缺的统一调度中枢已补齐",
+    "honesty": "这是工程编排调度，不是生物神经网络/分布式反向传播/意识/AGI；底座外部开源、本地推理、非零新增依赖",
+    "no_new_axiom": "NF1-NF4 全部从 A1/A4/A5/A6 + 第六部分 TI1-TI4 + 决策闭环补记演绎，过 F1，零新增公理，裁决顺位不变"
+  },
+  "neurons": [
+    {"id": "semantic", "kind": "foundation-adapter", "source": "BAAI/bge-small-zh-v1.5", "license": "Apache-2.0", "selfDeveloped": false, "status": "online"},
+    {"id": "generative", "kind": "foundation", "source": "Qwen/Qwen2.5-1.5B-Instruct-GGUF Q4_K_M", "license": "Apache-2.0", "selfDeveloped": false, "status": "online"},
+    {"id": "compute", "kind": "compute-pool", "source": "本机/PoW+Groth16 可验证推理网络", "license": "平台内积分（非代币）", "selfDeveloped": true, "status": "online"},
+    {"id": "symbolic", "kind": "deterministic-local", "source": "前端本机确定性规则", "license": "项目自有", "selfDeveloped": true, "status": "local-only"}
+  ],
+  "route_rules": {
+    "compute": {"keywords": ["算力", "贡献", "证明", "zk", "proof", "contribute"], "route": ["compute"]},
+    "guard": {"keywords": ["护栏", "安全", "越权", "敏感", "guard", "safety"], "route": ["symbolic"]},
+    "understand": {"keywords": ["理解", "分类", "意图", "路由", "understand"], "route": ["semantic"]},
+    "generate": {"keywords": ["写", "创作", "故事", "翻译", "解释", "generate", "explain"], "route": ["semantic", "generative"]},
+    "qa": {"keywords": ["问答", "问题", "是什么", "怎么", "qa"], "route": ["semantic", "generative"]},
+    "predict": {"keywords": ["预测", "预估", "趋势", "拟合", "predict"], "route": ["semantic"]},
+    "default": {"route": ["semantic", "generative"], "note": "未命中专门规则走理解→生成兜底"}
+  },
+  "e2e": {
+    "script": "e2e-round-v417-neural-fabric.py",
+    "checks_total": 11,
+    "checks_passed": 11,
+    "checks": {
+      "NeuralFabric模块加载": true,
+      "后端在线标志": true,
+      "Fabric health真实": true,
+      "四类神经元注册": true,
+      "Fabric serve选路正确": true,
+      "全链路来源标注": true,
+      "生成内容非空": true,
+      "Fabric端点被真实调用": true,
+      "智驾编排区块": true,
+      "对话来源卡Fabric行": true,
+      "零JS异常": true
+    },
+    "verified_modules": ["autopilot(智驾)", "chat(对话)", "grid(算力,prefetch)"]
+  },
+  "performance": {
+    "fabric_health_latency_ms": "semantic≈19, generative≈1, compute≈4（本机探活）",
+    "serve_generate_latency_ms": 6052,
+    "note": "智驾经 semantic→generative 生成解释约 6s（含 1.5B LLM CPU 推理），为真实延迟，未优化"
+  },
+  "limitations": [
+    {"id": "L1", "limitation": "选路是关键词规则匹配（确定性），非语义理解驱动的智能路由；命中规则外的任务走默认兜底", "optimization": "可接入 v4.14 开域理解的主题/言语行为作为选路特征，但须保持确定性、可审计"},
+    {"id": "L2", "limitation": "生成神经元是 1.5B 小模型，实测对'写诗/解释'偶有拒答或事实细节错误（如早期样本拒答写诗）", "optimization": "底座可插拔升级（更大开源模型）须在硬件允许内、如实标注，不冒充 GPT-4 级"},
+    {"id": "L3", "limitation": "compute 神经元当前只探活 zk policy 端点、返回能力元数据，未真正把算力池纳入一次推理任务的多节点协同", "optimization": "下一步把 zk challenge/submit 作为可调用推理神经元接入 serve 链，仍为可验证算力贡献非大模型推理"},
+    {"id": "L4", "limitation": "symbolic 神经元运行在前端本机，后端仅声明不代执行（deferred），health 显示 local-only", "optimization": "这是诚实设计（符号护栏必须本机），非缺陷；不伪造后端执行"},
+    {"id": "L5", "limitation": "智驾经 Fabric 生成解释延迟约 6s，高于纯符号编排（<100ms）", "optimization": "智驾可默认只走 semantic 路由（快），生成解释作为可选增强异步加载，避免阻塞主流程"}
+  ],
+  "interfaces_connected": {
+    "implemented": ["/api/fabric/health", "/api/fabric/neurons", "/api/fabric/route", "/api/fabric/serve", "/api/fabric/prefetch"],
+    "existing_preserved": ["/api/brain/route", "/api/brain/understand", "/api/brain/health", "/api/brain/chat", "/api/brain/llm-health", "/api/infer/zk/*"],
+    "honest_degradation": "依赖外部凭据/站外Worker的接口（支付/视频/rayadar/legacy grid）维持原 fail-closed 或站外链路，本版不伪造、不冒充已接通"
+  },
+  "zero_side_effect": {
+    "frontend": "原 plmRoute/openUnderstand/SelfLLM/contributeOnline 链路完全保留，NeuralFabric 为渐进增强（失败降级 null）",
+    "backend": "不改既有 PLM/LLM/zk 服务，Fabric 为新增 HTTP 中枢（8718），Node 反代新增 /api/fabric/*",
+    "gates": "训练自主/评测诚实/AI安全/宪法话术/发布白名单 5/5 全绿"
+  }
+}
