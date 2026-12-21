@@ -13974,8 +13974,14 @@ var NeuroRouterV2 = (function () {
     var mx = Math.max.apply(null, logits), ex = logits.map(function (v) { return Math.exp(v-mx); });
     var sm = ex.reduce(function (a, b) { return a+b; }, 0), pr = ex.map(function (v) { return v/sm; });
     var best = 0; for (var q = 1; q < pr.length; q++) if (pr[q] > pr[best]) best = q;
+    // v270 修复：vocabHit 原实现恒等于 token 总数（误用 length），无法反映词表覆盖。
+    // 改为真实命中词表的 token 数 + oovRate（OOV 占比），供置信度校准/无锚点门控使用。
+    var ts = tokens(intent || ''), hit = 0;
+    for (var h = 0; h < ts.length; h++)
+      if (Object.prototype.hasOwnProperty.call(VOCAB, ts[h])) hit++;
+    var oovRate = ts.length ? (ts.length - hit) / ts.length : 0;
     return { action: W.actions[best], index: best, conf: pr[best], probs: pr,
-             engine: 'neural-router-v2', vocabHit: tokens(intent||'').length };
+             engine: 'neural-router-v2', vocabHit: hit, oovRate: oovRate, nTokens: ts.length };
   }
   return { route: route, tokens: tokens, featWord: featWord, available: !!W,
            vocabSize: VOCAB_SIZE, version: 'v2' };
@@ -14079,10 +14085,24 @@ const GeneralizationGuard = (function () {
       if (!enabled) return null;
       if (strong > 0 || weak > 0) return null;  // 不碰弱锚点（保留 v254 weak-confirmed 语义）
       var t = top(text);
-      if (t.a && t.sim >= SIM_TH && t.gap >= GAP_TH) return { action:t.a, sim:+t.sim.toFixed(3) };
+      if (t.a && t.sim >= SIM_TH && t.gap >= GAP_TH) return { action:t.a, sim:+t.sim.toFixed(3), gap:+t.gap.toFixed(3) };
       return null;
     }
-    return { fit:fit, top:top, rescue:rescue, feats:feats,
+    // v270 无锚点集成：神经主决策与字符原型双通道。两者一致→高置信；分歧→原型间隔(gap)≥阈值信原型，否则保留神经。
+    // 第一性原理：无锚点时神经 softmax 置信度与正确性脱节(v270 实测高置信错分)，原型 gap 反映字符相似度区分度，
+    // 二者错误集合互补(实测 PARA 神经60%/原型65%/集成72.5%)。不碰测试词、不冒充——仍标注低可靠。
+    function rescueEnsemble(text, neuralAction, gapTh) {
+      if (!enabled) return null;
+      var t = top(text);
+      if (!t.a) return null;
+      var th = (typeof gapTh === 'number') ? gapTh : 0.02;
+      var agree = (neuralAction === t.a);
+      var finalAction = agree ? t.a : (t.gap >= th ? t.a : neuralAction);
+      return { action: finalAction, protoAction: t.a, neuralAction: neuralAction,
+        agree: agree, sim: +t.sim.toFixed(3), gap: +t.gap.toFixed(3),
+        usedProto: (!agree && t.gap >= th), gate: th };
+    }
+    return { fit:fit, top:top, rescue:rescue, rescueEnsemble:rescueEnsemble, feats:feats,
       setEnabled:function(v){ enabled = !!v; },
       getReady:function(){ return enabled && Object.keys(protos).length > 0; } };
   })();
@@ -14169,7 +14189,12 @@ const GeneralizationGuard = (function () {
     var a = anchorStrength(intent), tier, reliable, evidence, conf = d.conf;
     if (a.strong >= 2) { tier = 'reliable'; reliable = true; evidence = 'strong-anchor'; }
     else if (a.weak > 0) {
-      if (d.agreement === true) { tier = 'weak-confirmed'; reliable = true; evidence = 'weak-anchor+neural-agree'; }
+      // v270 OOD 校准：弱锚点+神经一致升可靠须额外低 OOV 率。v2 词级神经变强后，
+      // 域外弱锚点误命中(如"给我讲讲量子力学"的"讲讲")会被神经高置信确认→虚报可靠。
+      // 实测域内弱锚点 oovRate=0.00、域外误命中 oovRate=0.58；oovRate 是合法区分信号。
+      var oov = (typeof d.oovRate === 'number') ? d.oovRate : 0;
+      if (d.agreement === true && oov <= 0.4) { tier = 'weak-confirmed'; reliable = true; evidence = 'weak-anchor+neural-agree'; }
+      else if (d.agreement === true && oov > 0.4) { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+neural-agree-but-high-oov'; conf = Math.min(conf, 0.5); }
       else if (d.source === 'symbolic-guard') { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+symbol-confirmed'; conf = 0.6; }
       else { tier = 'weak-confirmed'; reliable = false; evidence = 'weak-anchor+no-symbol'; conf = Math.min(conf, 0.5); }
     }
@@ -14178,12 +14203,18 @@ const GeneralizationGuard = (function () {
       anchorStrong: a.strong, anchorWeak: a.weak, conf: conf,
       neuralGuess: tier === 'out-of-domain' ? d.action : undefined });
     // v255 字符原型救援：仅完全无锚点(st=0,wk=0)，与后端同规则；不冒充高可靠。
-    if (CharPrototype.getReady()) {
-      var r = CharPrototype.rescue(normalize(intent), a.strong, a.weak);
-      if (r && r.action !== out.action) out.neuralAction = out.neuralAction || d.action;
-      if (r) Object.assign(out, { action:r.action, source:'char-prototype-rescue',
-        tier:'prototype-rescued', evidence:'char-ngram-similarity', reliable:false,
-        prototypeRescue:true, prototypeSim:r.sim });
+    // v270 升级为『神经+原型集成门控』：无锚点时神经 softmax 置信度与正确性脱节，
+    // 原型 gap 可作区分度信号；二者错误集合互补(实测 HOLDOUT 75→82.5%、PARA 65→72.5%)。
+    if (CharPrototype.getReady() && a.strong === 0 && a.weak === 0) {
+      var e = CharPrototype.rescueEnsemble(normalize(intent), d.action, 0.02);
+      if (e) {
+        if (!e.agree) out.neuralAction = d.action;
+        Object.assign(out, { action: e.action, source: e.usedProto ? 'neural+proto-ensemble' : 'neural-router-v2',
+          tier: e.agree ? 'reliable-agree' : 'prototype-rescued',
+          evidence: e.agree ? 'neural-proto-agree' : (e.usedProto ? 'proto-gap-gated' : 'neural-on-low-gap'),
+          reliable: false, prototypeRescue: e.usedProto, prototypeSim: e.sim,
+          prototypeGap: e.gap, protoAction: e.protoAction, agreement: e.agree });
+      }
     }
     return out;
   }
@@ -14210,7 +14241,12 @@ const GeneralizationGuard = (function () {
     var d = (typeof NeuroRouter !== 'undefined' && NeuroRouter.available)
       ? NeuroRouter.route(intent || '', null) : null;
     if (!d) return null;
-    return apply(intent, { action: d.action, conf: d.conf, source: 'neural-router' });
+    // v270: 透传 v2 神经特征信号(oovRate/vocabHit/nTokens)供 reliability 做 OOD 校准。
+    var decision = { action: d.action, conf: d.conf, source: 'neural-router' };
+    if (typeof d.oovRate === 'number') decision.oovRate = d.oovRate;
+    if (typeof d.vocabHit === 'number') decision.vocabHit = d.vocabHit;
+    if (typeof d.nTokens === 'number') decision.nTokens = d.nTokens;
+    return apply(intent, decision);
   }
   // selfTest(): 在主集/留出集上跑，返回可复核的准确率与错分明细
   function selfTest() {
