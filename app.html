@@ -1011,6 +1011,8 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .bgt-stage { font-size:10.5px; color:var(--muted,#93a4b8); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .bgt-act { background:none; border:1px solid var(--border,#263445); color:var(--pri); border-radius:6px;
   font-size:10.5px; padding:3px 8px; cursor:pointer; white-space:nowrap; }
+.bgt-acts { display:inline-flex; gap:6px; align-items:center; }
+.bgt-act.dl { color:var(--grn); border-color:var(--grn); }
 .bgt-note { font-size:10px; color:var(--muted,#93a4b8); line-height:1.6; margin-top:7px; }
 
 /* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
@@ -30047,7 +30049,49 @@ const BackgroundTasks = (function () {
   const tasks = [];       // {id,kind,title,pct,stage,status,resultHtml,note,createdAt}
   let seq = 0;
   let open = false;
+  let lastPersist = 0;
   const $ = function (id) { return document.getElementById(id); };
+  // 任务队列持久化：只存元数据+正文摘要（长文可数百万字，localStorage 存不下，截断并诚实标注"非全文"）。
+  const LS_KEY = 'agi_bg_tasks_v2';
+  const LS_TEXT_CAP = 30000;
+  function persist() {
+    try {
+      const slim = tasks.slice(-12).map(function (t) {
+        const txt = String(t.resultText || '');
+        return {
+          id: t.id, kind: t.kind, title: t.title, pct: t.pct, stage: t.stage,
+          status: t.status, resultHtml: t.resultHtml ? '1' : '', // 只留标志，不存大 HTML（可由 resultText 重建）
+          resultText: txt.slice(0, LS_TEXT_CAP), fullLen: txt.length,
+          note: t.note, owner: t.owner, truncated: txt.length > LS_TEXT_CAP,
+          createdAt: t.createdAt
+        };
+      });
+      localStorage.setItem(LS_KEY, JSON.stringify(slim));
+    } catch (e) {}
+  }
+  function restore() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr) || !arr.length) return;
+      arr.forEach(function (x) {
+        if (!x || !x.id) return;
+        // 刷新前的 running/queued 不可能继续，诚实标记中断，绝不永久停在"进行中"。
+        if (x.status === 'running' || x.status === 'queued') {
+          x.status = 'fail';
+          x.stage = zh() ? '页面刷新，任务已中断' : 'Interrupted by page reload';
+        }
+        if (x.truncated) x.note = (x.note ? x.note + ' · ' : '') + (zh() ? '刷新后仅保留缓存摘要，非全文' : 'Cached excerpt only after reload, not full text');
+        if (x.resultHtml) x.resultHtml = '<div>' + escLocal(x.resultText || '') + '</div>'; // 重建可查看的 HTML
+        x.timer = null; x.adapter = null;
+        tasks.push(x);
+        const m = /^bgt(\d+)_/.exec(String(x.id || ''));
+        if (m) seq = Math.max(seq, parseInt(m[1], 10) || 0);
+      });
+      if (tasks.length) render(); // 恢复到内存后必须重绘，否则刷新后小窗空白
+    } catch (e) {}
+  }
   const zh = function () { return /^zh/i.test(String(typeof AGI_LANG !== 'undefined' ? AGI_LANG : '')) || /[\u4e00-\u9fa5]/.test(document.documentElement.lang || ''); };
   const escLocal = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
 
@@ -30073,7 +30117,13 @@ const BackgroundTasks = (function () {
         : (t.status === 'queued' ? (zh() ? '排队中' : 'Queued') : (zh() ? '进行中' : 'Running'));
       const cardCls = 'bgt-card' + (t.status === 'done' ? ' done' : '') + (t.status === 'fail' ? ' fail' : '');
       let act = '';
-      if (t.status === 'done' && t.resultHtml) act = '<button type="button" class="bgt-act" data-act="open" data-id="' + t.id + '">' + (zh() ? '查看' : 'Open') + '</button>';
+      if (t.status === 'done' && t.resultHtml) {
+        act = '<span class="bgt-acts">';
+        act += '<button type="button" class="bgt-act" data-act="open" data-id="' + t.id + '">' + (zh() ? '查看' : 'Open') + '</button>';
+        // 真实文件导出：仅当任务确有正文（resultText）时给"下载"，用 Blob 落盘为 .md，绝不冒充占位任务的产物。
+        if (t.resultText && String(t.resultText).trim()) act += '<button type="button" class="bgt-act dl" data-act="download" data-id="' + t.id + '">' + (zh() ? '下载' : 'Save') + '</button>';
+        act += '</span>';
+      }
       else if (t.status === 'running' || t.status === 'queued') act = '<button type="button" class="bgt-act" data-act="cancel" data-id="' + t.id + '">' + (zh() ? '取消' : 'Cancel') + '</button>';
       else act = '<button type="button" class="bgt-act" data-act="remove" data-id="' + t.id + '">' + (zh() ? '移除' : 'Remove') + '</button>';
       return '<div class="' + cardCls + '" data-card="' + t.id + '">' +
@@ -30092,6 +30142,7 @@ const BackgroundTasks = (function () {
         if (act === 'cancel') cancel(id);
         else if (act === 'remove') remove(id);
         else if (act === 'open') openResult(id);
+        else if (act === 'download') downloadResult(id);
       });
     });
   }
@@ -30110,7 +30161,7 @@ const BackgroundTasks = (function () {
     };
     tasks.push(t);
     if (tasks.length > 12) { const old = tasks.shift(); if (old.timer) clearInterval(old.timer); }
-    render();
+    render(); persist();
     return t.id;
   }
   function progress(id, pct, stage) {
@@ -30119,6 +30170,7 @@ const BackgroundTasks = (function () {
     if (typeof pct === 'number') t.pct = Math.max(0, Math.min(100, pct));
     if (stage != null) t.stage = String(stage).slice(0, 60);
     render();
+    const now = Date.now(); if (now - lastPersist > 1200) { lastPersist = now; persist(); } // 节流：长文高频进度不反复写盘
   }
   function done(id, resultHtml, resultText, note) {
     const t = find(id); if (!t) return;
@@ -30128,30 +30180,50 @@ const BackgroundTasks = (function () {
     if (resultText != null) t.resultText = String(resultText);
     if (note != null) t.note = String(note);
     render();
-    open = true; render(); // 完成时自动弹出小窗，让用户看到结果
+    open = true; render(); persist(); // 完成时自动弹出小窗，让用户看到结果
   }
   function fail(id, msg) {
     const t = find(id); if (!t) return;
     if (t.timer) { clearInterval(t.timer); t.timer = null; }
-    t.status = 'fail'; t.stage = String(msg || '').slice(0, 60); render();
+    t.status = 'fail'; t.stage = String(msg || '').slice(0, 60); render(); persist();
   }
   function cancel(id) {
     const t = find(id); if (!t) return;
     if (t.timer) { clearInterval(t.timer); t.timer = null; }
     if (t.adapter && typeof t.adapter.cancel === 'function') { try { t.adapter.cancel(); } catch (e) {} }
-    t.status = 'fail'; t.stage = zh() ? '已取消' : 'Cancelled'; render();
+    t.status = 'fail'; t.stage = zh() ? '已取消' : 'Cancelled'; render(); persist();
   }
   function remove(id) {
     const i = tasks.findIndex(function (t) { return t.id === id; });
     if (i < 0) return;
     if (tasks[i].timer) clearInterval(tasks[i].timer);
-    tasks.splice(i, 1); render();
+    tasks.splice(i, 1); render(); persist();
   }
   function openResult(id) {
     const t = find(id); if (!t) return;
     const text = t.resultText || (zh() ? '任务已完成，但无可展开的文本内容。' : 'Task done, no expandable text.');
     if (typeof showAchievement === 'function') showAchievement('✓', t.title, text.slice(0, 160));
     try { if (typeof log === 'function') log('success', t.title + ': ' + text.slice(0, 200)); } catch (e) {}
+  }
+  // 真实文件导出：把任务全文（resultText）用 Blob 落盘为 .md。无内容时绝不生成空文件。
+  function downloadResult(id) {
+    const t = find(id); if (!t) return;
+    const full = String(t.resultText || '');
+    if (!full.trim()) {
+      if (typeof showAchievement === 'function') showAchievement('!', t.title, zh() ? '该任务无正文可导出（占位演示不产出真实文件）。' : 'No text to export (placeholder demo produces no real file).');
+      return;
+    }
+    const safe = String(t.title || 'agi-output').replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 60) || 'agi-output';
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const header = '# ' + t.title + '\n\n> ' + (zh() ? '导出时间' : 'Exported') + ': ' + new Date().toLocaleString() + '\n\n---\n\n';
+    const blob = new Blob([header + full], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = safe + '-' + stamp + '.md';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '已导出' : 'Exported', t.title + ' · ' + full.length + (zh() ? ' 字' : ' chars'));
+    try { if (typeof log === 'function') log('success', 'downloadResult: ' + a.download + ' (' + full.length + ' chars)'); } catch (e) {}
   }
   function toggle() { open = !open; render(); }
   // 按 owner 收尾同一会话在途任务：新一轮对话/停止时把上一轮长文任务标记完成，避免永久卡在"进行中"。
@@ -30165,11 +30237,11 @@ const BackgroundTasks = (function () {
         if (note != null) t.note = String(note);
       }
     });
-    render();
+    render(); persist();
   }
   function clearDone() {
     for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].status === 'done' || tasks[i].status === 'fail') tasks.splice(i, 1);
-    render();
+    render(); persist();
   }
 
   // 通用占位任务：未接真适配器时，用确定性时间轴推进进度条（明确标注占位，绝不冒充真生成）
@@ -30223,10 +30295,24 @@ const BackgroundTasks = (function () {
 
   return { add:add, progress:progress, done:done, fail:fail, cancel:cancel, remove:remove,
     toggle:toggle, clearDone:clearDone, render:render, activeCount:activeCount, finishByOwner:finishByOwner,
-    submitVideo:submitVideo, submitFile:submitFile, startPlaceholder:startPlaceholder,
+    submitVideo:submitVideo, submitFile:submitFile, startPlaceholder:startPlaceholder, downloadResult:downloadResult,
+    restore:restore,
     getTasks:function(){ return tasks.slice(); } };
 })();
 try { window.BackgroundTasks = BackgroundTasks; } catch (e) {}
+// 延迟到 DOMContentLoaded 且语言初始化之后恢复：确保中断文案按当前界面语言显示。
+// 本回调注册点晚于 setLang(detectLang()) 所在回调，按注册顺序执行，故 AGI_LANG 已就绪。
+function __bgtRestore() {
+  try { // 兜底：确保语言已就位（正常时序下 setLang 已执行，此处幂等）
+    if (typeof AGI_LANG !== 'undefined' && /^en/i.test(String(AGI_LANG))) {
+      var savedLang = localStorage.getItem('agi_lang');
+      if (savedLang && /^zh/i.test(savedLang) && typeof setLang === 'function') setLang(savedLang);
+    }
+  } catch (e) {}
+  try { BackgroundTasks.restore(); } catch (e) {}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __bgtRestore);
+else __bgtRestore();
 
 /* ── build: 傻瓜式驾驶舱 —— 三步走 + 一键破冰 ──
    红线：不虚构真人、不代发、不上传好友数据；一键破冰只在本机选标签+生成话题+复制。*/
