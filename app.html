@@ -6328,7 +6328,10 @@ var qrcode = function() {
         <button type="button" id="gridRunBtn" class="btn btn-grn" onclick="ComputeGrid.runTask()" style="margin:12px 0 6px;width:100%;" data-bi="⚡ 贡献一次算力（PoW 校验）|⚡ Contribute compute (PoW)">⚡ 贡献一次算力（PoW 校验）</button>
         <button type="button" id="gridInferBtn" class="btn btn-secondary" onclick="ComputeGrid.runInferUi()" style="margin:0 0 8px;width:100%;" data-bi="✦ 贡献一次推理（可验证神经网络）|✦ Contribute inference (verifiable neural net)">✦ 贡献一次推理（可验证神经网络）</button>
         <div id="gridInferResult" class="grid-infer-result" data-bi="推理结果将显示在这里：服务端签发挑战 → 本机跑神经网络前向传播 → 服务端复算验证。|Inference result appears here: server issues challenge → on-device neural forward pass → server recomputes & verifies.">✦ 可验证推理：服务端下发 seed 与输入，本机执行微型神经网络前向传播，服务端独立复算验证。结果将显示在这里。</div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;" data-bi="两种贡献都是本机真实可复算的运算：PoW 式哈希校验、或确定性神经网络推理（Proof-of-Inference），结果由服务端独立复算验证。|Both contributions are real reproducible computations: PoW-style hashing or deterministic neural inference (Proof-of-Inference), independently recomputed by the server.">两种贡献都是本机真实可复算的运算：PoW 式哈希校验，或确定性神经网络推理（Proof-of-Inference），结果由服务端独立复算验证。</div>
+        <button type="button" id="gridConsensusBtn" class="btn btn-secondary" onclick="ComputeGrid.runConsensusUi()" style="margin:0 0 8px;width:100%;" data-bi="◈ 参与一次共识推理（≥3 独立节点）|◈ Join a consensus inference (≥3 independent nodes)">◈ 参与一次共识推理（≥3 独立节点）</button>
+        <div id="gridConsensusResult" class="grid-infer-result" data-bi="共识结果将显示在这里：多个独立匿名节点对同一推理挑战投一致票，服务端逐票复算，达到 3 票签发共识回执。|Consensus result appears here: independent anonymous nodes agree on one inference challenge, server recomputes each vote, 3 votes sign a consensus receipt.">◈ 共识推理：多个独立匿名节点对同一挑战投一致票，服务端逐票复算，达 3 票签发共识回执。诚实说明：确定性网络答案唯一，共识是「独立节点一致 + 抗女巫」记录，不是纠错、不是大模型推理。</div>
+        <div id="gridProfile" class="grid-profile" style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;">—</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;" data-bi="三种贡献都是本机真实可复算的运算：PoW 式哈希校验、确定性神经网络推理（Proof-of-Inference）、多节点共识投票；结果均由服务端独立复算验证。|All three contributions are real reproducible computations: PoW hashing, deterministic neural inference (Proof-of-Inference), and multi-node consensus voting — all server-recomputed.">三种贡献都是本机真实可复算的运算：PoW 式哈希校验、确定性神经网络推理（Proof-of-Inference）、多节点共识投票；结果均由服务端独立复算验证。</div>
         <div class="grid-subtitle" data-bi="最近贡献|Recent contributions">最近贡献</div>
         <div id="gridTasks"></div>
         <div class="grid-subtitle" data-bi="积分流水|Points ledger">积分流水</div>
@@ -6347,7 +6350,7 @@ var qrcode = function() {
 
       <div class="card">
         <div class="card-title" data-bi="诚实边界|Honest limits">诚实边界</div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，不是大模型推理/训练。③ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。④ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible computations: PoW-style hashing or Proof-of-Inference (deterministic tiny neural forward pass) — both independently recomputed by the server, NEITHER is large-model inference/training. ③ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ④ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑤ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，**都不是大模型推理/训练**。③ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。④ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，都不是大模型推理/训练。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是独立节点一致+抗女巫记录，不是纠错。信誉分只反映匿名节点行为，抽检是轨迹逐元素核验协议演练（服务端本就全量复算），均非大模型推理。④ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。⑤ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible computations: PoW hashing or Proof-of-Inference (deterministic tiny neural forward pass) — both server-recomputed, NEITHER is large-model inference/training. ③ Multi-node consensus needs ≥3 independent anonymous nodes to agree; the deterministic network has a unique answer, so consensus records independent agreement & sybil resistance — NOT error correction. Reputation reflects anonymous node behaviour, spot-checks are element-by-element trace-verification rehearsals (server already recomputes fully) — neither is large-model inference. ④ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ⑤ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑥ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，**都不是大模型推理/训练**。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是「独立节点一致 + 抗女巫」记录，**不是纠错**。信誉分只反映匿名节点行为，抽检是「轨迹逐元素核验」协议演练（服务端本就全量复算），均**非大模型推理**。④ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。⑤ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
       </div>
     </section>
 
@@ -30605,6 +30608,38 @@ const ComputeGrid = (function () {
     return { label:best, commit:fnv1aHex(sig), work:N * H + H * C, logits:logits.slice(0, 4) };
   }
 
+  // v268 抽检用：完整推理轨迹明细（隐藏激活 + 全部 logits），与后端 tinyInferDetail 逐字一致。
+  function tinyInferDetail(seedStr, inputText) {
+    const rnd = tiPrng(tiSeedOf(String(seedStr || '')));
+    const N = TI.N, H = TI.H, C = TI.C, S = TI.SCALE;
+    const W1 = [], b1 = [], W2 = [], b2 = [];
+    for (let j = 0; j < H; j++) {
+      const row = new Array(N);
+      for (let i = 0; i < N; i++) row[i] = Math.round((rnd() * 2 - 1) * S);
+      W1.push(row); b1.push(Math.round((rnd() * 2 - 1) * S));
+    }
+    for (let k = 0; k < C; k++) {
+      const row = new Array(H);
+      for (let j = 0; j < H; j++) row[j] = Math.round((rnd() * 2 - 1) * S);
+      W2.push(row); b2.push(Math.round((rnd() * 2 - 1) * S));
+    }
+    const x = tiInputVec(inputText);
+    const h = new Array(H);
+    for (let j = 0; j < H; j++) {
+      let acc = b1[j] * S;
+      for (let i = 0; i < N; i++) acc += W1[j][i] * Math.round(x[i] * S);
+      acc = Math.round(acc / S);
+      h[j] = acc > 0 ? acc : 0;
+    }
+    const logits = new Array(C);
+    for (let k = 0; k < C; k++) {
+      let acc = b2[k] * S;
+      for (let j = 0; j < H; j++) acc += W2[k][j] * h[j];
+      logits[k] = Math.round(acc / S);
+    }
+    return { h:h, logits:logits };
+  }
+
   function solveChallenge(seed, difficulty, onStep) {
     const target = '0'.repeat(difficulty);
     let nonce = 0, hash = '';
@@ -30678,6 +30713,43 @@ const ComputeGrid = (function () {
       return null;
     } catch (e) { return null; }
   }
+  // v268 查询本机匿名节点信誉档案（失败返回 null）。
+  async function fetchProfile() {
+    try {
+      const r = await api('/api/infer/profile', { method:'POST', headers:{'content-type':'application/json'},
+        body:JSON.stringify({ nodeId:node().id }) }, 7000);
+      if (r && r.ok) return r;
+      return null;
+    } catch (e) { return null; }
+  }
+  // v268 拉共识榜（失败返回 null）。
+  async function fetchConsensusLeaderboard() {
+    try {
+      const lb = await api('/api/infer/consensus/leaderboard', {}, 7000);
+      if (lb && lb.ok) return lb;
+      return null;
+    } catch (e) { return null; }
+  }
+  // v268 多节点共识推理：申请共识挑战 → 本机推理 → 以本机匿名节点提交一票 → 服务端复算 + 共识聚合。
+  // 诚实边界：确定性网络答案唯一，共识记录"独立节点一致 + 抗女巫"，不是纠错、不是大模型推理。
+  async function runConsensusTask(btn) {
+    const ch = await api('/api/infer/consensus/challenge', { method:'POST' }, 8000);
+    if (!ch || ch.ok === false) throw new Error('consensus_challenge_failed');
+    if (btn) btn.textContent = zh() ? '神经网络推理中…' : 'Running inference…';
+    const r = tinyInfer(ch.seed, ch.inputText);
+    if (btn) btn.textContent = zh() ? '提交共识票…' : 'Submitting vote…';
+    const res = await api('/api/infer/consensus/submit', { method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({ challengeId:ch.challengeId, label:r.label, commit:r.commit, nodeId:node().id }) }, 12000);
+    if (!res || res.ok === false || !res.verified) throw new Error((res && res.error) || 'consensus_submit_failed');
+    // 本次参与即贡献一票（正确提交）；reward 较小（共识是协作记录，非额外算力刷分）。
+    const reward = res.duplicate ? 0 : 3;
+    if (!res.duplicate) award(reward, (zh() ? '共识推理投票 · 类别' : 'Consensus inference vote · class ') + r.label);
+    onlineState = true;
+    return { online:true, kind:'consensus', label:r.label, commit:r.commit, inputText:ch.inputText,
+      votes:res.votes, quorum:res.quorum, consensus:res.consensus, justReached:res.justReached,
+      receipt:res.consensusReceipt, duplicate:!!res.duplicate, reward:reward,
+      reputation:res.reputation || null };
+  }
   // 查验回执（点击回执号触发）。
   async function verifyReceipt(rid) {
     try {
@@ -30708,12 +30780,23 @@ const ComputeGrid = (function () {
     if (!rc || rc.label !== r.label || rc.commit !== r.commit || again.commit !== r.commit || rc.work !== r.work) {
       throw new Error('infer_receipt_mismatch');
     }
+    // v268 随机抽检：服务端要求提交完整轨迹明细 → 本机复算逐元素轨迹并送检，回执升级 spotPass。
+    let spotPassed = false, spotChecked = !!rc.spotCheck;
+    if (spotChecked && btn) btn.textContent = zh() ? '抽检轨迹核验中…' : 'Spot-checking trace…';
+    if (spotChecked) {
+      const detail = tinyInferDetail(ch.seed, ch.inputText);
+      const tr = await api('/api/infer/trace', { method:'POST', headers:{'content-type':'application/json'},
+        body:JSON.stringify({ receiptId:rc.id, h:detail.h, logits:detail.logits, nodeId:node().id }) }, 12000);
+      spotPassed = !!(tr && tr.ok && tr.spotPass);
+      rc.spotPass = spotPassed;
+    }
     saveReceipt(rc);
-    const reward = 4 + Math.round(r.work / 100);
+    const reward = 4 + Math.round(r.work / 100) + (spotPassed ? 2 : 0);
     award(reward, (zh() ? '可验证推理贡献 · 类别' : 'Verified inference · class ') + r.label);
     onlineState = true;
     return { online:true, kind:'inference', label:r.label, commit:r.commit, inputText:ch.inputText,
-      work:r.work, receipt:rc.id, reward:reward };
+      work:r.work, receipt:rc.id, reward:reward, spotChecked:spotChecked, spotPassed:spotPassed,
+      reputation:res.reputation || null };
   }
 
   // 服务端可选同步（未配置/离线时静默降级，绝不阻断本机功能）
@@ -30819,12 +30902,39 @@ const ComputeGrid = (function () {
             (zh() ? '可验证推理榜（Proof-of-Inference）' : 'Verified inference board (Proof-of-Inference)') + '</div>' +
             '<div class="grid-stat"><span>' + (zh() ? '已验证推理' : 'Verified inferences') + '</span><b>' + fmtN(ilb.verifiedTasks) + '</b></div>' +
             '<div class="grid-stat"><span>' + (zh() ? '推理工作量' : 'Inference work') + '</span><b>' + fmtN(ilb.totalWork) + '</b></div>' +
+            '<div class="grid-stat"><span>' + (zh() ? '抽检通过' : 'Spot-checks passed') + '</span><b>' + fmtN(ilb.spotPass) + '</b></div>' +
+            (Array.isArray(ilb.reputationTop) && ilb.reputationTop.length
+              ? '<div class="grid-subtitle" style="margin:8px 0 4px;">' + (zh() ? '匿名信誉榜（Top 5）' : 'Anonymous reputation (Top 5)') + '</div>' +
+                ilb.reputationTop.slice(0, 5).map(function (v, i) {
+                  return '<div class="grid-task"><span>#' + (i + 1) + ' ' + escG(v.anon || '?') + ' <span style="opacity:.7">· ' + escG(v.tier || 'new') + '</span></span><b>' + fmtN(v.score) + '</b></div>';
+                }).join('')
+              : '') +
             (Array.isArray(ilb.top) && ilb.top.length
-              ? ilb.top.slice(0, 3).map(function (v, i) {
+              ? '<div class="grid-subtitle" style="margin:8px 0 4px;">' + (zh() ? '推理工作量榜（Top 3）' : 'Inference work (Top 3)') + '</div>' +
+                ilb.top.slice(0, 3).map(function (v, i) {
                   return '<div class="grid-task"><span>#' + (i + 1) + ' ' + escG(v.anon) + ' · ' + (v.tasks || 0) + (zh() ? ' 次' : ' tasks') + '</span><b>' + fmtN(v.work) + '</b></div>';
                 }).join('')
               : '');
           globalBox.appendChild(wrap);
+          // v268 共识榜 + 本机信誉档案（独立异步，失败不影响上面渲染）。
+          fetchConsensusLeaderboard().then(function (clb) {
+            if (!clb || !globalBox) return;
+            const cw = document.createElement('div');
+            cw.style.cssText = 'width:100%;margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px;';
+            cw.innerHTML = '<div class="grid-subtitle" style="margin:4px 0;">' +
+              (zh() ? '多节点共识（Proof-of-Consensus）' : 'Multi-node consensus (Proof-of-Consensus)') + '</div>' +
+              '<div class="grid-stat"><span>' + (zh() ? '达成共识轮次' : 'Consensus rounds') + '</span><b>' + fmtN(clb.rounds) + '</b></div>' +
+              '<div class="grid-stat"><span>' + (zh() ? '累计独立投票' : 'Total votes') + '</span><b>' + fmtN(clb.totalVotes) + '</b></div>';
+            globalBox.appendChild(cw);
+          }).catch(function () {});
+          const pf = $('gridProfile');
+          if (pf) fetchProfile().then(function (pr) {
+            if (!pr) { pf.textContent = zh() ? '信誉档案：服务端不可达' : 'Reputation: server unreachable'; return; }
+            pf.innerHTML = (zh() ? '本机匿名节点' : 'Your anon node') + ' <b>' + escG(pr.anon) + '</b> · ' +
+              (zh() ? '信誉' : 'reputation') + ' <b style="color:var(--acc);">' + fmtN(pr.score) + '</b> (' + escG(pr.tier) + ') · ' +
+              (zh() ? '正确' : 'ok') + ' ' + pr.accepted + ' / ' + (zh() ? '伪造' : 'rejected') + ' ' + pr.rejected +
+              ' / ' + (zh() ? '共识' : 'consensus') + ' ' + pr.consensus + ' / ' + (zh() ? '抽检' : 'spot') + ' ' + pr.spotPass;
+          }).catch(function () {});
         }).catch(function () {});
       }
     }).catch(function () {});
@@ -30885,6 +30995,38 @@ const ComputeGrid = (function () {
     }
   }
 
+  // v268 共识推理按钮：在线优先，展示独立节点票数与共识达成状态。
+  async function runConsensusUi() {
+    const btn = $('gridConsensusBtn'), out = $('gridConsensusResult');
+    const label = zh() ? '◈ 参与一次共识推理（≥3 独立节点）' : '◈ Join a consensus inference (≥3 independent nodes)';
+    if (btn) { btn.disabled = true; btn.textContent = zh() ? '连接服务端…' : 'Connecting…'; }
+    try {
+      const r = await runConsensusTask(btn);
+      const voteLine = (zh() ? '独立节点票数' : 'independent votes') + ': ' + r.votes + '/' + r.quorum +
+        (r.consensus ? ' · ' + (zh() ? '✓ 共识已达成' : '✓ consensus reached') : ' · ' + (zh() ? '等待更多独立节点' : 'awaiting more nodes'));
+      const repLine = r.reputation
+        ? '<div style="font-size:10px;opacity:.8;">' + (zh() ? '匿名节点' : 'anon') + ' ' + escG(r.reputation.anon) +
+          ' · ' + (zh() ? '信誉' : 'reputation') + ' ' + r.reputation.score + ' (' + escG(r.reputation.tier) + ')</div>' : '';
+      if (out) out.innerHTML =
+        (r.duplicate
+          ? '<div class="inf-ok">● ' + (zh() ? '本机匿名节点已投过票，不重复计分' : 'This anonymous node already voted — not counted twice') + '</div>'
+          : '<div class="inf-ok">✓ ' + (zh() ? '推理已服务端复算验证，共识票已计入' : 'Inference server-verified, consensus vote counted') + '</div>') +
+        '<div>' + (zh() ? '输入' : 'input') + ': <span class="inf-label">' + escG(r.inputText) + '</span></div>' +
+        '<div>' + (zh() ? '推理类别' : 'class') + ': <span class="inf-label">#' + r.label + '</span> · ' + escG(voteLine) + '</div>' +
+        (r.receipt ? '<div>' + (zh() ? '共识回执' : 'consensus receipt') + ': <span class="inf-label">' + escG(String(r.receipt).slice(0, 18)) + '…</span></div>' : '') +
+        (r.reward ? '<div>' + (zh() ? '平台内积分' : 'platform points') + ' +' + r.reward + '</div>' : '') +
+        repLine +
+        '<div style="font-size:10px;opacity:.8;">' + (zh() ? '确定性网络答案唯一，共识记录独立节点一致与抗女巫，不是纠错、不是大模型推理。' : 'Deterministic network — answer is unique; consensus records independent agreement & sybil resistance, not error correction or large-model inference.') + '</div>';
+    } catch (e) {
+      if (out) out.innerHTML = '<span style="color:#f59e0b;">● ' + (zh() ? '本机模式' : 'Local-only') + '</span> · ' +
+        (zh() ? '服务端不可达，共识票未上服务端。' : 'Server unreachable — consensus vote not posted.') +
+        ' <span style="opacity:.75;">(' + escG(String(e && e.message || e)) + ')</span>';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      render();
+    }
+  }
+
   return { node:node, points:points, tasks:tasks, award:award, render:render, runTask:runTask,
     computeChallenge:computeChallenge, syncCapability:syncCapability,
     fnv1aHex:fnv1aHex, solveChallenge:solveChallenge, contributeOnline:contributeOnline,
@@ -30892,7 +31034,10 @@ const ComputeGrid = (function () {
     verifyReceipt:verifyReceipt, backend:backend, getOnlineState:function () { return onlineState; },
     // v267 Proof-of-Inference 导出
     tinyInfer:tinyInfer, tiPrng:tiPrng, tiSeedOf:tiSeedOf, tiInputVec:tiInputVec,
-    runInferTask:runInferTask, runInferUi:runInferUi, fetchInferLeaderboard:fetchInferLeaderboard };
+    runInferTask:runInferTask, runInferUi:runInferUi, fetchInferLeaderboard:fetchInferLeaderboard,
+    // v268 可信贡献网络导出
+    tinyInferDetail:tinyInferDetail, runConsensusTask:runConsensusTask, runConsensusUi:runConsensusUi,
+    fetchProfile:fetchProfile, fetchConsensusLeaderboard:fetchConsensusLeaderboard };
 })();
 try { window.ComputeGrid = ComputeGrid; } catch (e) {}
 
