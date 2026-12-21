@@ -974,6 +974,45 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .achievement-text { font-size: 13px; }
 .achievement-text strong { color: var(--amb); display: block; }
 
+/* ── 后台任务小窗（右下角）：长文/视频/文件生成退到后台，用户可继续对话 ── */
+.bgt-fab { position:fixed; right:14px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:1180;
+  width:46px; height:46px; border-radius:50%; background:var(--surface2,#141b24); border:1px solid var(--pri);
+  color:var(--pri); display:none; align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 6px 20px rgba(0,0,0,.5); font-size:20px; line-height:1; }
+.bgt-fab.show { display:flex; }
+.bgt-fab .bgt-badge { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 4px;
+  border-radius:9px; background:var(--acc,#ff6b6b); color:#fff; font-size:10px; font-weight:800;
+  display:flex; align-items:center; justify-content:center; }
+.bgt-dock { position:fixed; right:14px; bottom:calc(140px + env(safe-area-inset-bottom,0px)); z-index:1181;
+  width:min(340px, calc(100vw - 28px)); max-height:56vh; overflow-y:auto; background:var(--surface2,#141b24);
+  border:1px solid var(--border,#263445); border-radius:14px; box-shadow:0 14px 44px rgba(0,0,0,.6);
+  display:none; padding:10px; }
+.bgt-dock.show { display:block; }
+.bgt-head { display:flex; align-items:center; justify-content:space-between; margin:2px 2px 10px; }
+.bgt-head b { font-size:13px; color:var(--text,#e8eef4); }
+.bgt-head button { background:none; border:0; color:var(--muted,#93a4b8); font-size:18px; cursor:pointer; line-height:1; }
+.bgt-card { background:var(--surface,#0f141b); border:1px solid var(--border,#263445); border-radius:10px;
+  padding:10px 11px; margin-bottom:8px; }
+.bgt-card:last-child { margin-bottom:0; }
+.bgt-row { display:flex; align-items:center; gap:8px; }
+.bgt-ico { width:26px; height:26px; flex:0 0 26px; border-radius:7px; display:flex; align-items:center;
+  justify-content:center; font-size:13px; background:rgba(56,189,248,.12); color:var(--pri); }
+.bgt-ico.file { background:rgba(0,229,160,.12); color:var(--grn); }
+.bgt-ico.video { background:rgba(255,184,77,.12); color:var(--amb); }
+.bgt-title { flex:1; min-width:0; font-size:12px; color:var(--text,#e8eef4); overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+.bgt-pct { font-size:11px; color:var(--muted,#93a4b8); font-variant-numeric:tabular-nums; }
+.bgt-track { height:5px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:9px; overflow:hidden; }
+.bgt-bar { height:100%; width:0; border-radius:3px; background:linear-gradient(90deg,var(--pri),var(--grn));
+  transition:width .3s ease; }
+.bgt-card.done .bgt-bar { background:var(--grn); }
+.bgt-card.fail .bgt-bar { background:var(--acc,#ff6b6b); }
+.bgt-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; }
+.bgt-stage { font-size:10.5px; color:var(--muted,#93a4b8); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bgt-act { background:none; border:1px solid var(--border,#263445); color:var(--pri); border-radius:6px;
+  font-size:10.5px; padding:3px 8px; cursor:pointer; white-space:nowrap; }
+.bgt-note { font-size:10px; color:var(--muted,#93a4b8); line-height:1.6; margin-top:7px; }
+
 /* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
 #levelBadge { cursor: pointer; }
 .level-info-mask { position:fixed; inset:0; z-index:1200; background:rgba(0,0,0,.62); display:none; align-items:center; justify-content:center; padding:20px; }
@@ -7002,6 +7041,19 @@ var qrcode = function() {
     </div>
   </div>
 
+  <!-- 后台任务小窗：长文/视频/文件生成退到后台，用户可继续对话 -->
+  <div class="bgt-fab" id="bgtFab" role="button" tabindex="0" aria-label="后台任务" title="后台任务"
+       onclick="BackgroundTasks.toggle()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();BackgroundTasks.toggle();}">
+    <span>◷</span><span class="bgt-badge" id="bgtBadge" style="display:none;">0</span>
+  </div>
+  <div class="bgt-dock" id="bgtDock" role="region" aria-label="后台任务列表">
+    <div class="bgt-head">
+      <b data-bi="后台任务|Background tasks">后台任务</b>
+      <button type="button" onclick="BackgroundTasks.toggle()" aria-label="收起">×</button>
+    </div>
+    <div id="bgtList"></div>
+  </div>
+
   <!-- Level Info Modal：点 Lv 徽章弹出，解析等级规则（v262 新增，傻瓜式说明） -->
   <div class="level-info-mask" id="levelInfoMask" role="dialog" aria-modal="true" aria-labelledby="levelInfoTitle" onclick="if(event.target===this)closeLevelInfo();" onkeydown="if(event.key==='Escape')closeLevelInfo();">
     <div class="level-info-modal">
@@ -9415,6 +9467,25 @@ function chatDotsHtml() {
     "<span class='chat-think-spinner' aria-hidden='true'></span>" +
     "<span class='chat-thinking-text'>" + bi('正在深度思考…', 'Thinking deeply…') + "</span>" +
     "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>";
+}
+// 3 秒首字守护（创始人："以后对话 3 秒内必须回答"）。
+// 联网首字节可能很慢；此守护在 3 秒时若气泡仍无实质正文，就把模糊的"正在深度思考…"
+// 换成明确的即时反馈，让用户 3 秒内必有可见回应（诚实措辞：只说"正在组织"，不冒充已生成）。
+// 只改显示文字、不写 dataset.raw、不落盘、不碰 abort/watchdog；真实流式首字到达时 render() 整体覆盖，守护自然失效。
+function armFirstResponse(pending, myGen) {
+  if (!pending || typeof setTimeout !== 'function') return;
+  setTimeout(function () {
+    try {
+      if (!pending.isConnected || myGen !== chatGen) return;         // 已被新一轮/停止接管
+      const b = pending.querySelector ? pending.querySelector('.demo-msg') : null;
+      if (!b) return;
+      if (String(b.dataset.raw || '').trim()) return;                 // 已有实质正文，放行
+      const dots = b.querySelector('.chat-dots');
+      if (!dots) return;                                              // 已被真实内容覆盖
+      const t = b.querySelector('.chat-thinking-text');
+      if (t) t.textContent = bi('已收到，正在为你组织回答…', 'Got it — composing your answer…');
+    } catch (e) {}
+  }, 3000);
 }
 function renderThink(reasoning) {
   const raw = String(reasoning == null ? '' : reasoning).trim();
@@ -24697,6 +24768,12 @@ function sendChat(preset, opts) {
   // 正在生成时用户又发新消息：不再静默吞掉。先中断旧生成再发新的——
   // 否则按钮卡"发送中"、用户输入凭空消失（"对话断了"的体感来源）。
   if (chatAbort) { if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); }
+  // 后台任务收尾：上一轮若有长文在小窗生成，被本轮新消息取代则标记完成，避免永久卡在"进行中"。
+  if (typeof BackgroundTasks !== 'undefined' && window.__chatBgOwner) {
+    try { BackgroundTasks.finishByOwner(window.__chatBgOwner, '', '',
+      (typeof bi === 'function' ? bi('已由新消息取代', 'Superseded by a newer message') : 'Superseded')); } catch (e) {}
+    window.__chatBgOwner = null;
+  }
   chatLastUserText = text;
   // build: 记录本机交互时间，供身份层 Heartbeat 时间连续感（非后台心跳）
   if (typeof idTouchInteraction === 'function') { try { idTouchInteraction(); } catch (e) {} }
@@ -24783,6 +24860,7 @@ function sendChat(preset, opts) {
     const myGen = ++chatGen;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
+    armFirstResponse(pending, myGen); // 3秒首字守护：无实质正文时给明确即时反馈
     let acc = ''; // 流式累积正文
     const fallback = function (reason) {
       // 引擎异常：卸载关闭 L0，恢复用户文本，重走既有链路（reuseUser 避免重复追加用户气泡）。
@@ -24871,6 +24949,7 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
+    armFirstResponse(pending, myGen); // 3秒首字守护
     // change/N4: 内联错误并回滚，不静默失败；"停止生成"真正中断 fetch。
     Promise.resolve(LLMConnector.chat(messages, callOpts)).then(result => {
       if (!pending.isConnected || myGen !== chatGen) return; // 已被新一轮接管：旧回调彻底作废
@@ -24953,6 +25032,7 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
+    armFirstResponse(pending, myGen); // 3秒首字守护
     // 全局硬超时兜底定时器（下方 isLongTask 判定后启动，任一正常终态经 finish 清理）。
     let watchdog = null;
     const finish = function () {
@@ -24973,6 +25053,18 @@ function sendChat(preset, opts) {
     const endlessIntent = /百科|全书|长篇|小说|著作|手册|教材|连载|一直写|不停地写|写下去|写完|完整版|上册| vol\b|全书|encyclopedia|whole book|full book|novel|write (?:a|the) (?:book|whole)/i.test(text);
     const isLongTask = !!(lengthTarget || endlessIntent || (opts && opts.relaySeed));
     if (pending.dataset) pending.dataset.endless = isLongTask ? '1' : '0';
+    // 长文退到后台：在小窗建任务卡，生成期间用户可继续对话（进度条实时更新）。
+    const bgOwner = 'chat_' + (typeof myAbort === 'object' ? (myAbort && myAbort.signal ? 'gen' : 'x') : 'x') + '_' + myGen;
+    window.__chatBgOwner = bgOwner; // 供下一轮 sendChat 开头收尾被取代的长文任务
+    let bgTaskId = null;
+    if (isLongTask && typeof BackgroundTasks !== 'undefined' && myAbort) {
+      try {
+        bgTaskId = BackgroundTasks.add({ kind: 'file', owner: bgOwner,
+          title: (zh() ? '长文生成 · ' : 'Long-form · ') + text.slice(0, 24),
+          note: zh() ? '后台生成中，你可继续对话；完成后点「查看」展开全文。' : 'Generating in background — keep chatting; tap Open when done.' });
+        BackgroundTasks.progress(bgTaskId, 2, zh() ? '已开始' : 'Started');
+      } catch (e) {}
+    }
     const bubble = function () { return pending.querySelector('.demo-msg'); };
     const setProgress = function (n) {
       // 失败终态修复：一旦进入自动换线重连，立即把用户原文回填到输入框。
@@ -25104,7 +25196,17 @@ function sendChat(preset, opts) {
         seed: (opts && opts.relaySeed) || '',
         endless: isLongTask,
         lengthTarget: lengthTarget,
-        signal: callOpts.signal
+        signal: callOpts.signal,
+        onProgress: function (sess, segN) {
+          if (!bgTaskId) return;
+          try {
+            const total = (sess && sess.lengthGoal) ? sess.lengthGoal : 0;
+            const have = (sess && sess.fullContent) ? sess.fullContent.length : 0;
+            let pct = total ? Math.round(have / total * 100) : Math.min(96, 6 + segN * 2);
+            BackgroundTasks.progress(bgTaskId, Math.min(98, pct),
+              (zh() ? '第 ' : 'seg ') + segN + (zh() ? ' 段 · ' : ' · ') + have + (zh() ? ' 字' : ' chars'));
+          } catch (e) {}
+        }
       })).then(function (out) {
         if (!pending.isConnected || myGen !== chatGen) return; // 旧请求结果作废，绝不落盘成新回答
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
@@ -25118,6 +25220,10 @@ function sendChat(preset, opts) {
           const b = bubble();
           const content = out.result.content;
           const reasoning = String(out.result.reasoning || '');
+          if (bgTaskId) {
+            try { BackgroundTasks.done(bgTaskId, chatAnswerHtml(content, ''), content,
+              (zh() ? '已完成 · ' : 'Done · ') + content.length + (zh() ? ' 字，点「查看」展开全文。' : ' chars — tap Open for full text.')); } catch (e) {}
+          }
           if (b) {
             const recallHtml = (typeof chatRecallBadgeHtml === 'function') ? chatRecallBadgeHtml(turnSources) : '';
             // 认知来源卡——把本机大脑召回可视化（零命中自动不显示，宪法诚实边界已内嵌）。
@@ -29929,6 +30035,198 @@ function socToast(msg, kind) {
     showAchievement('!', '提示', msg);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   后台任务小窗 BackgroundTasks（创始人："生成时间长就退到后台，用户可以一直对话，
+   小窗在右下角，有进度条，文件也是"）。
+   设计：纯本机任务队列 + 右下角悬浮小窗；主对话链路零侵入。任务进行中用户可继续对话。
+   诚实边界：视频/文件的"真·生成"需后端大模型+算力，本模块提供框架与占位适配器
+   （window.BG_ADAPTERS.video/file），凭据到位后接入即可，未接入时明确标注"占位/演示"，绝不冒充真生成。
+   ═══════════════════════════════════════════════════════════════════════ */
+const BackgroundTasks = (function () {
+  const tasks = [];       // {id,kind,title,pct,stage,status,resultHtml,note,createdAt}
+  let seq = 0;
+  let open = false;
+  const $ = function (id) { return document.getElementById(id); };
+  const zh = function () { return /^zh/i.test(String(typeof AGI_LANG !== 'undefined' ? AGI_LANG : '')) || /[\u4e00-\u9fa5]/.test(document.documentElement.lang || ''); };
+  const escLocal = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+
+  function activeCount() { return tasks.filter(function (t) { return t.status === 'running' || t.status === 'queued'; }).length; }
+
+  function render() {
+    const list = $('bgtList'), fab = $('bgtFab'), badge = $('bgtBadge'), dock = $('bgtDock');
+    if (!list) return;
+    const active = activeCount();
+    if (fab) fab.classList.toggle('show', tasks.length > 0);
+    if (badge) {
+      badge.style.display = active > 0 ? 'flex' : 'none';
+      badge.textContent = String(active);
+    }
+    if (dock) dock.classList.toggle('show', open && tasks.length > 0);
+    if (!tasks.length) { list.innerHTML = ''; return; }
+    list.innerHTML = tasks.slice().reverse().map(function (t) {
+      const ico = t.kind === 'video' ? '▶' : (t.kind === 'file' ? '▤' : '✎');
+      const icoCls = t.kind === 'video' ? 'video' : (t.kind === 'file' ? 'file' : '');
+      const pct = Math.max(0, Math.min(100, Number(t.pct) || 0));
+      const statusTxt = t.status === 'done' ? '✓ ' + (zh() ? '完成' : 'Done')
+        : t.status === 'fail' ? '! ' + (zh() ? '失败' : 'Failed')
+        : (t.status === 'queued' ? (zh() ? '排队中' : 'Queued') : (zh() ? '进行中' : 'Running'));
+      const cardCls = 'bgt-card' + (t.status === 'done' ? ' done' : '') + (t.status === 'fail' ? ' fail' : '');
+      let act = '';
+      if (t.status === 'done' && t.resultHtml) act = '<button type="button" class="bgt-act" data-act="open" data-id="' + t.id + '">' + (zh() ? '查看' : 'Open') + '</button>';
+      else if (t.status === 'running' || t.status === 'queued') act = '<button type="button" class="bgt-act" data-act="cancel" data-id="' + t.id + '">' + (zh() ? '取消' : 'Cancel') + '</button>';
+      else act = '<button type="button" class="bgt-act" data-act="remove" data-id="' + t.id + '">' + (zh() ? '移除' : 'Remove') + '</button>';
+      return '<div class="' + cardCls + '" data-card="' + t.id + '">' +
+        '<div class="bgt-row"><span class="bgt-ico ' + icoCls + '">' + ico + '</span>' +
+        '<span class="bgt-title" title="' + escLocal(t.title) + '">' + escLocal(t.title) + '</span>' +
+        '<span class="bgt-pct">' + pct + '%</span></div>' +
+        '<div class="bgt-track"><div class="bgt-bar" style="width:' + pct + '%"></div></div>' +
+        '<div class="bgt-meta"><span class="bgt-stage">' + escLocal(statusTxt + (t.stage ? ' · ' + t.stage : '')) + '</span>' + act + '</div>' +
+        (t.note ? '<div class="bgt-note">' + escLocal(t.note) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    list.querySelectorAll('[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id'), act = btn.getAttribute('data-act');
+        if (act === 'cancel') cancel(id);
+        else if (act === 'remove') remove(id);
+        else if (act === 'open') openResult(id);
+      });
+    });
+  }
+
+  function find(id) { return tasks.filter(function (t) { return t.id === id; })[0] || null; }
+  function add(opts) {
+    opts = opts || {};
+    const t = {
+      id: 'bgt' + (++seq) + '_' + Date.now().toString(36),
+      kind: opts.kind || 'text',
+      title: String(opts.title || (zh() ? '后台任务' : 'Background task')).slice(0, 80),
+      pct: 0, stage: opts.stage || '', status: 'queued',
+      resultHtml: '', resultText: '', note: String(opts.note || ''),
+      owner: String(opts.owner || ''),
+      adapter: opts.adapter || null, timer: null, createdAt: Date.now()
+    };
+    tasks.push(t);
+    if (tasks.length > 12) { const old = tasks.shift(); if (old.timer) clearInterval(old.timer); }
+    render();
+    return t.id;
+  }
+  function progress(id, pct, stage) {
+    const t = find(id); if (!t || (t.status !== 'running' && t.status !== 'queued')) return;
+    t.status = 'running';
+    if (typeof pct === 'number') t.pct = Math.max(0, Math.min(100, pct));
+    if (stage != null) t.stage = String(stage).slice(0, 60);
+    render();
+  }
+  function done(id, resultHtml, resultText, note) {
+    const t = find(id); if (!t) return;
+    if (t.timer) { clearInterval(t.timer); t.timer = null; }
+    t.status = 'done'; t.pct = 100; t.stage = '';
+    if (resultHtml != null) t.resultHtml = String(resultHtml);
+    if (resultText != null) t.resultText = String(resultText);
+    if (note != null) t.note = String(note);
+    render();
+    open = true; render(); // 完成时自动弹出小窗，让用户看到结果
+  }
+  function fail(id, msg) {
+    const t = find(id); if (!t) return;
+    if (t.timer) { clearInterval(t.timer); t.timer = null; }
+    t.status = 'fail'; t.stage = String(msg || '').slice(0, 60); render();
+  }
+  function cancel(id) {
+    const t = find(id); if (!t) return;
+    if (t.timer) { clearInterval(t.timer); t.timer = null; }
+    if (t.adapter && typeof t.adapter.cancel === 'function') { try { t.adapter.cancel(); } catch (e) {} }
+    t.status = 'fail'; t.stage = zh() ? '已取消' : 'Cancelled'; render();
+  }
+  function remove(id) {
+    const i = tasks.findIndex(function (t) { return t.id === id; });
+    if (i < 0) return;
+    if (tasks[i].timer) clearInterval(tasks[i].timer);
+    tasks.splice(i, 1); render();
+  }
+  function openResult(id) {
+    const t = find(id); if (!t) return;
+    const text = t.resultText || (zh() ? '任务已完成，但无可展开的文本内容。' : 'Task done, no expandable text.');
+    if (typeof showAchievement === 'function') showAchievement('✓', t.title, text.slice(0, 160));
+    try { if (typeof log === 'function') log('success', t.title + ': ' + text.slice(0, 200)); } catch (e) {}
+  }
+  function toggle() { open = !open; render(); }
+  // 按 owner 收尾同一会话在途任务：新一轮对话/停止时把上一轮长文任务标记完成，避免永久卡在"进行中"。
+  function finishByOwner(owner, resultHtml, resultText, note) {
+    tasks.forEach(function (t) {
+      if (t.owner && t.owner === owner && (t.status === 'running' || t.status === 'queued')) {
+        if (t.timer) { clearInterval(t.timer); t.timer = null; }
+        t.status = 'done'; t.pct = 100; t.stage = '';
+        if (resultHtml != null) t.resultHtml = String(resultHtml);
+        if (resultText != null) t.resultText = String(resultText);
+        if (note != null) t.note = String(note);
+      }
+    });
+    render();
+  }
+  function clearDone() {
+    for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].status === 'done' || tasks[i].status === 'fail') tasks.splice(i, 1);
+    render();
+  }
+
+  // 通用占位任务：未接真适配器时，用确定性时间轴推进进度条（明确标注占位，绝不冒充真生成）
+  function startPlaceholder(id, opts) {
+    opts = opts || {};
+    const t = find(id); if (!t) return;
+    const durMs = Math.max(1200, Math.min(8000, Number(opts.durationMs) || 3600));
+    const steps = 12, start = Date.now();
+    t.status = 'running';
+    t.note = opts.note || (zh() ? '占位演示：真生成需接入后端大模型与算力，接口已预留。' : 'Placeholder: real generation needs a backend model; adapter hook is reserved.');
+    t.timer = setInterval(function () {
+      const cur = find(id); if (!cur || (cur.status !== 'running' && cur.status !== 'queued')) { if (t.timer) clearInterval(t.timer); return; }
+      const el = Date.now() - start;
+      const pct = Math.min(100, Math.round(el / durMs * 100));
+      const stage = pct < 15 ? (zh() ? '准备中' : 'Preparing')
+        : pct < 70 ? (zh() ? '生成中' : 'Generating')
+        : pct < 100 ? (zh() ? '收尾中' : 'Finalizing') : (zh() ? '完成' : 'Done');
+      progress(id, pct, stage);
+      if (pct >= 100) {
+        const summary = opts.resultText || (zh()
+          ? '（占位）此任务为框架演示，未调用真实生成模型。接入 window.BG_ADAPTERS.' + (cur.kind) + ' 后可生成真实产物。'
+          : '(Placeholder)Framework demo only — no real model was called. Hook window.BG_ADAPTERS.' + cur.kind + ' for real output.');
+        done(id, '', summary, cur.note);
+      }
+    }, Math.max(80, Math.floor(durMs / steps)));
+  }
+
+  // 公开入口：生成视频（占位/适配器）。真·文生视频需后端，这里只做框架与诚实占位。
+  function submitVideo(opts) {
+    opts = opts || {};
+    const id = add({ kind: 'video', title: opts.title || (zh() ? '视频生成' : 'Video generation'),
+      note: zh() ? '真·文生视频需后端算力，当前为框架占位。' : 'Real text-to-video needs backend compute; framework placeholder.' });
+    const ad = (typeof window !== 'undefined' && window.BG_ADAPTERS && window.BG_ADAPTERS.video) ? window.BG_ADAPTERS.video : null;
+    if (ad && typeof ad.run === 'function') {
+      try { ad.run(id, { prompt: opts.prompt || '', durationSec: opts.durationSec || 900 }, { progress: progress, done: done, fail: fail }); }
+      catch (e) { startPlaceholder(id, { resultText: String(e && e.message || e) }); }
+    } else startPlaceholder(id, { durationMs: 5200 });
+    return id;
+  }
+  // 公开入口：生成文件（占位/适配器）。500万字长文导出也走这里显示进度。
+  function submitFile(opts) {
+    opts = opts || {};
+    const id = add({ kind: 'file', title: opts.title || (zh() ? '文件生成' : 'File generation') });
+    const ad = (typeof window !== 'undefined' && window.BG_ADAPTERS && window.BG_ADAPTERS.file) ? window.BG_ADAPTERS.file : null;
+    if (ad && typeof ad.run === 'function') {
+      try { ad.run(id, opts, { progress: progress, done: done, fail: fail }); }
+      catch (e) { startPlaceholder(id, { resultText: String(e && e.message || e) }); }
+    } else startPlaceholder(id, { durationMs: 2600, resultText: opts.resultText || '' });
+    return id;
+  }
+
+  return { add:add, progress:progress, done:done, fail:fail, cancel:cancel, remove:remove,
+    toggle:toggle, clearDone:clearDone, render:render, activeCount:activeCount, finishByOwner:finishByOwner,
+    submitVideo:submitVideo, submitFile:submitFile, startPlaceholder:startPlaceholder,
+    getTasks:function(){ return tasks.slice(); } };
+})();
+try { window.BackgroundTasks = BackgroundTasks; } catch (e) {}
 
 /* ── build: 傻瓜式驾驶舱 —— 三步走 + 一键破冰 ──
    红线：不虚构真人、不代发、不上传好友数据；一键破冰只在本机选标签+生成话题+复制。*/
