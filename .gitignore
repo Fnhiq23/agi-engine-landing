@@ -16,3 +16,16 @@ node_modules/
 # 构建与开发中间文件，不纳入交付
 internal/
 
+# 本地运行时副本（线上部署用：桥接代码/权重/模型约1.3G，本机回退资产，不入库）
+.publish-runtime/
+
+# 根目录验证截图（CDP 系列及中文命名的 PC/手机端核验图，交付过程产物，不入库）
+# 仅匹配仓库根目录；assets/、local-gen/output/ 下已跟踪的资源图片不受影响
+/*.png
+
+# 本机模型软链（指向 .publish-runtime/llm 内模型，本机回退用，不入库）
+local-gen/qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+# 一次性联调报告（临时验证产物，不入库）
+端到端联调报告.html
+
