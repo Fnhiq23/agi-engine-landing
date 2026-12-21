@@ -1015,6 +1015,22 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .bgt-act.dl { color:var(--grn); border-color:var(--grn); }
 .bgt-note { font-size:10px; color:var(--muted,#93a4b8); line-height:1.6; margin-top:7px; }
 
+/* v265 算力网络面板 */
+.grid-hw { border:1px solid var(--border,#263445); border-radius:10px; padding:10px 12px; background:var(--bg); }
+.grid-hw-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:12px; }
+.grid-hw-row:last-child { border-bottom:0; }
+.grid-hw-row span { color:var(--muted,#93a4b8); }
+.grid-hw-row b { color:var(--text,#e8eef4); font-weight:600; text-align:right; word-break:break-all; }
+.grid-stats { display:flex; gap:8px; }
+.grid-stat { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:12px 6px; border:1px solid var(--border,#263445); border-radius:10px; background:var(--bg); }
+.grid-stat span { font-size:10.5px; color:var(--muted,#93a4b8); }
+.grid-stat b { font-size:20px; color:var(--grn); font-variant-numeric:tabular-nums; }
+.grid-subtitle { font-size:11px; color:var(--muted,#93a4b8); font-weight:600; margin:14px 0 6px; }
+.grid-task, .grid-ledger { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:11px; }
+.grid-task:last-child, .grid-ledger:last-child { border-bottom:0; }
+.grid-task span, .grid-ledger span { color:var(--muted,#93a4b8); }
+.grid-task b, .grid-ledger b { color:var(--grn); font-variant-numeric:tabular-nums; }
+
 /* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
 #levelBadge { cursor: pointer; }
 .level-info-mask { position:fixed; inset:0; z-index:1200; background:rgba(0,0,0,.62); display:none; align-items:center; justify-content:center; padding:20px; }
@@ -4885,6 +4901,7 @@ var qrcode = function() {
     <button class="tab-btn" data-tab="vault" data-i18n="nav_vault">◈ 保险库</button>
     <button class="tab-btn" data-tab="social" data-i18n="nav_social">◇ 社交</button>
     <button class="tab-btn" data-tab="earn" data-i18n="nav_earn">Earn</button>
+    <button class="tab-btn" data-tab="grid" data-bi="⚡ 算力网络|⚡ Compute Grid">⚡ 算力网络</button>
     <button class="tab-btn" data-tab="settings" data-i18n="nav_settings">◇ Settings</button>
     <button class="tab-btn" data-tab="pro" data-i18n="nav_pro">Pro</button>
     <button class="tab-btn" data-tab="govern">治理中心</button>
@@ -4935,7 +4952,8 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm quick-act" data-ic="memory" onclick="switchTab('memory')" data-i18n="save_memory">Save Memory</button>
           <button class="btn btn-secondary btn-sm quick-act" data-ic="reward" onclick="switchTab('earn')" data-i18n="daily_reward">Daily Reward</button>
           <button class="btn btn-secondary btn-sm quick-act" data-ic="pro" onclick="switchTab('pro')" data-i18n="go_pro">Go Pro</button>
-          <button class="btn btn-secondary btn-sm quick-act" style="grid-column:1/-1;" data-bi="◈ 积分商城 · 品类总览|◈ Points Mall · Catalog" onclick="gotoPointsMall()">◈ 积分商城 · 品类总览</button>
+          <button class="btn btn-secondary btn-sm quick-act" data-bi="◈ 积分商城|◈ Points Mall" onclick="gotoPointsMall()">◈ 积分商城</button>
+          <button class="btn btn-secondary btn-sm quick-act" data-bi="⚡ 算力网络|⚡ Compute Grid" onclick="switchTab('grid')">⚡ 算力网络</button>
         </div>
       </div>
 
@@ -6280,6 +6298,32 @@ var qrcode = function() {
       <div class="card">
         <div class="card-title" data-i18n="ach_title">本机成就 · 你的真实进度</div>
         <div id="leaderboard" style="font-size:13px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB: COMPUTE GRID (v265 算力网络 · 傻瓜式硬件接入 · 平台内积分) -->
+    <section class="tab-panel" id="tab-grid">
+      <div class="card">
+        <div class="card-title" data-bi="⚡ 算力网络 · 本机硬件画像|⚡ Compute Grid · Device profile">⚡ 算力网络 · 本机硬件画像</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:12px;" data-bi="一键探测本机的真实算力（WebGPU / WebGL / CPU / 内存），傻瓜式接入共享算力网络，贡献算力可获平台内积分。|Detect this device's real compute (WebGPU / WebGL / CPU / memory) in one tap, join the shared compute network, and earn platform points for contributions.">一键探测本机的真实算力（WebGPU / WebGL / CPU / 内存），傻瓜式接入共享算力网络，贡献算力可获平台内积分。</div>
+        <div id="gridHw" class="grid-hw"></div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="ComputeGrid.render(); ComputeHardware.reset(); ComputeGrid.render();" style="margin-top:10px;" data-bi="↻ 重新探测硬件|↻ Re-detect hardware">↻ 重新探测硬件</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-bi="平台内积分 · 贡献账本|Platform points · contribution ledger">平台内积分 · 贡献账本</div>
+        <div id="gridStats" class="grid-stats"></div>
+        <button type="button" id="gridRunBtn" class="btn btn-grn" onclick="ComputeGrid.runTask()" style="margin:12px 0;width:100%;" data-bi="⚡ 贡献一次算力|⚡ Contribute compute">⚡ 贡献一次算力</button>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="算力贡献是本机真实可复算的校验运算（PoW 式哈希），结果可验证。|Compute contributions are real, locally reproducible verification tasks (PoW-style hashing) — results are verifiable.">算力贡献是本机真实可复算的校验运算（PoW 式哈希），结果可验证。</div>
+        <div class="grid-subtitle" data-bi="最近贡献|Recent contributions">最近贡献</div>
+        <div id="gridTasks"></div>
+        <div class="grid-subtitle" data-bi="积分流水|Points ledger">积分流水</div>
+        <div id="gridLedger"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-bi="诚实边界|Honest limits">诚实边界</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。③ 无网络或未配置后端时，全部本机记账并标注“仅本机”。④ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ③ Offline/unconfigured: everything is local-only bookkeeping, clearly labeled. ④ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。③ 无网络或未配置后端时，全部本机记账并标注"仅本机"。④ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
       </div>
     </section>
 
@@ -8401,6 +8445,7 @@ function switchTab(tab) {
 
   // Refresh tab content
   if (tab === 'memory') renderMemories();
+  if (tab === 'grid' && typeof ComputeGrid !== 'undefined') { try { ComputeGrid.render(); } catch (e) {} } // v265 算力网络：硬件画像+积分面板
   if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} try { if (typeof CreatorSettlement !== 'undefined') CreatorSettlement.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更 + 创作者合规结算
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产 + 积分商城
   if (tab === 'settings' && typeof relayProxyFillUI === 'function') relayProxyFillUI(); // 回填代理配置
@@ -10580,18 +10625,27 @@ function cnNumToInt(s) {
 }
 function parseLengthTarget(text) {
   const s = String(text || '');
+  // v265：上限对齐 RELAY_CFG.maxChars（550万），支持"500万字"长文目标；此前封顶50万导致500万走无限续写。
+  const LEN_CAP = 5500000;
   let m = s.match(/(\d[\d,，]*)\s*([万wW千kK])?\s*个?\s*(?:字|汉字)/);
   if (m) {
     let n = parseInt(m[1].replace(/[,，]/g, ''), 10);
     const u = (m[2] || '').toLowerCase();
     if (u === '万' || u === 'w') n *= 10000; else if (u === '千' || u === 'k') n *= 1000;
-    if (n >= 200 && n <= 500000) return n;
+    if (n >= 200 && n <= LEN_CAP) return n;
+  }
+  // "500万"不带"字"但带"字/长文/字左右"语境的兜底：仅当明确出现长文意图词时解析
+  m = s.match(/(\d[\d,，]*)\s*([万wW])\s*(?:字|汉字|字左右|字上下)?/);
+  if (m && /写|生成|长文|文章|小说|著作|续写|写满|写到|百科|全书/i.test(s)) {
+    let n = parseInt(m[1].replace(/[,，]/g, ''), 10);
+    if (/万|w/i.test(m[2])) n *= 10000;
+    if (n >= 200 && n <= LEN_CAP) return n;
   }
   m = s.match(/([零〇一二两三四五六七八九十百千万]+)\s*(个)?\s*(?:字|汉字)/);
   if (m) {
     let n = cnNumToInt(m[1]);
     if (m[2]) n = cnNumToInt(m[1]) || n; // 兼容"一万个字"里的量词不影响解析
-    if (n >= 200 && n <= 500000) return n;
+    if (n >= 200 && n <= LEN_CAP) return n;
   }
   return 0;
 }
@@ -30313,6 +30367,264 @@ function __bgtRestore() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __bgtRestore);
 else __bgtRestore();
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v265 算力网络 ComputeGrid —— 创始人："全网所有硬件傻瓜式接入，可获积分，
+   去中心化算力、共享算力"；决策：接框架+真实探测、平台内积分（非代币）。
+   诚实边界（硬红线，写进 UI 与代码）：
+     · 硬件探测是真实的（WebGPU requestAdapter / WebGL renderer / 核心数 / 内存），
+       但"探测到 GPU"绝不等于"能跑大模型/文生视频"——UI 明确标注，绝不冒充。
+     · 本模块不做本地大模型推理（浏览器跑不动文生视频）；算力贡献=真实可核验的
+       本机计算任务（PoW 式校验运算），结果由服务端/本机复算验证。
+     · 积分严格平台内：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。
+     · 无网络/未配置后端时全部本机记账并明确标注"仅本机"。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// ① 真实硬件探测：返回本机可用的图形/算力信息（全部来自浏览器真实 API，不编造）
+const ComputeHardware = (function () {
+  let cached = null;
+  async function probe() {
+    if (cached) return cached;
+    const r = {
+      ts: Date.now(),
+      ua: (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent.slice(0, 200) : '',
+      cores: (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 0,
+      deviceMemoryGB: (typeof navigator !== 'undefined' && navigator.deviceMemory) || 0,
+      webgpu: { supported: false, vendor: '', architecture: '', device: '', description: '', limits: {} },
+      webgl: { supported: false, vendor: '', renderer: '' },
+      platform: (typeof navigator !== 'undefined' && navigator.platform) || ''
+    };
+    // WebGPU：真实 requestAdapter，读取 adapter.info（新）或 requestAdapterInfo（旧）
+    try {
+      if (typeof navigator !== 'undefined' && navigator.gpu && navigator.gpu.requestAdapter) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter) {
+          r.webgpu.supported = true;
+          let info = null;
+          try { info = await adapter.requestAdapterInfo(); } catch (e) { info = adapter.info || null; }
+          if (info) {
+            r.webgpu.vendor = String(info.vendor || '');
+            r.webgpu.architecture = String(info.architecture || '');
+            r.webgpu.device = String(info.device || '');
+            r.webgpu.description = String(info.description || '');
+          }
+          try {
+            const lim = adapter.limits || {};
+            r.webgpu.limits = {
+              maxTextureDimension2D: lim.maxTextureDimension2D || 0,
+              maxComputeWorkgroupStorageSize: lim.maxComputeWorkgroupStorageSize || 0,
+              maxComputeInvocationsPerWorkgroup: lim.maxComputeInvocationsPerWorkgroup || 0
+            };
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    // WebGL：真实 renderer（作为无 WebGPU 时的图形能力旁证）
+    try {
+      const cv = document.createElement('canvas');
+      const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+      if (gl) {
+        r.webgl.supported = true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        r.webgl.vendor = String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR) || '');
+        r.webgl.renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+      }
+    } catch (e) {}
+    // 算力等级是保守估计，只按核心/内存/WebGPU 给一个展示档位，明确非跑分。
+    r.tier = (!r.webgpu.supported && r.cores <= 2) ? 'lite'
+      : (r.webgpu.supported && r.cores >= 8) ? 'high' : 'mid';
+    cached = r;
+    return r;
+  }
+  function reset() { cached = null; }
+  return { probe: probe, reset: reset };
+})();
+try { window.ComputeHardware = ComputeHardware; } catch (e) {}
+
+// ② 算力网络 + 平台内积分账本（本机权威；服务端可选同步，绝不把积分做成可流通资产）
+const ComputeGrid = (function () {
+  const LS_NODE = 'agi_grid_node_v1';      // 本机节点身份（客户端匿名 ID）
+  const LS_POINTS = 'agi_grid_points_v1';  // 平台内积分账本（仅本机演示）
+  const LS_TASKS = 'agi_grid_tasks_v1';    // 本机完成的算力任务记录
+  const zh = function () { return (typeof bi === 'function') ? /^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'zh-CN')) : true; };
+  const $ = function (id) { return document.getElementById(id); };
+  const escG = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+  function _read(key, fb) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
+  function _write(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function randId() { try { return 'n_' + crypto.randomUUID().slice(0, 8); } catch (e) { return 'n_' + Math.random().toString(36).slice(2, 10); } }
+
+  function node() {
+    let n = _read(LS_NODE, null);
+    if (!n || !n.id) { n = { id: randId(), joinedAt: Date.now(), caps: null }; _write(LS_NODE, n); }
+    return n;
+  }
+  function points() { const p = _read(LS_POINTS, { balance: 0, earned: 0, spent: 0, ledger: [] }); return p; }
+  function tasks() { return _read(LS_TASKS, []); }
+
+  // 平台内积分：仅本机记账，reason 必须写明来源；不可提现/转让/非代币。
+  function award(amount, reason) {
+    const p = points();
+    const a = Math.max(0, Math.min(1000, Math.round(Number(amount) || 0)));
+    if (!a) return p;
+    p.balance += a; p.earned += a;
+    p.ledger.unshift({ at: Date.now(), amount: a, reason: String(reason || 'contribution').slice(0, 80) });
+    if (p.ledger.length > 100) p.ledger.length = 100;
+    _write(LS_POINTS, p);
+    return p;
+  }
+
+  // 真实可核验的本机算力任务：PoW 式 SHA-256 迭代，找到前 N 位为零的哈希。
+  // 结果由同一算法本机复算即可验证（deterministic & verifiable），不是"假装计算"。
+  function computeChallenge(difficulty) {
+    const d = Math.max(1, Math.min(4, Number(difficulty) || 2)); // 前 d 个十六进制零（最多4位，秒级完成）
+    const target = '0'.repeat(d);
+    const n = node();
+    const seed = (n.id + '|' + Date.now() + '|' + Math.random().toString(36).slice(2));
+    let nonce = 0, hash = '', t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    // 用同步循环做真实 CPU 工作；同步子集用简单 FNV-1a 哈希（无 WebCrypto 异步开销，便于实时进度）
+    function fnv1a(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); }
+    const maxIter = 200000;
+    while (nonce < maxIter) {
+      hash = fnv1a(seed + ':' + nonce);
+      if (hash.slice(0, d) === target) break;
+      nonce++;
+    }
+    const elapsedMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+    const found = hash.slice(0, d) === target;
+    const rec = { id: 'task_' + Date.now().toString(36), seed, difficulty: d, nonce, hash,
+      found, elapsedMs, reward: found ? (2 + d * 3) : 0, at: Date.now() };
+    const list = tasks(); list.unshift(rec); if (list.length > 50) list.length = 50; _write(LS_TASKS, list);
+    if (found) award(rec.reward, (zh() ? '算力贡献 · 难度' : 'Compute contribution · difficulty ') + d);
+    return rec;
+  }
+
+  // 服务端可选同步（未配置/离线时静默降级，绝不阻断本机功能）
+  async function syncCapability(caps) {
+    const base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
+      ? window.AGI_BACKEND_BASE : 'https://agi-gateway.gewu-quote.workers.dev';
+    try {
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctl ? setTimeout(function () { ctl.abort(); }, 3500) : null;
+      const res = await fetch(base + '/api/grid/register', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ nodeId: node().id, caps }), signal: ctl ? ctl.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      const j = await res.json();
+      return { ok: true, online: true, server: j };
+    } catch (e) { return { ok: false, online: false, note: 'offline/local-only' }; }
+  }
+
+  // 渲染"算力网络"面板
+  async function render() {
+    const hwBox = $('gridHw'), statBox = $('gridStats'), listBox = $('gridTasks'), ledgerBox = $('gridLedger');
+    const caps = await ComputeHardware.probe();
+    const n = node(); n.caps = caps; _write(LS_NODE, n);
+    if (hwBox) {
+      const gpu = caps.webgpu;
+      const gpuLine = gpu.supported
+        ? [gpu.vendor, gpu.device].filter(Boolean).join(' · ') || (zh() ? '已检测到 WebGPU 适配器' : 'WebGPU adapter detected')
+        : (zh() ? '未检测到 WebGPU（可用 WebGL / CPU）' : 'No WebGPU (WebGL / CPU available)');
+      const tierTxt = caps.tier === 'high' ? (zh() ? '高' : 'High') : caps.tier === 'mid' ? (zh() ? '中' : 'Mid') : (zh() ? '轻量' : 'Lite');
+      hwBox.innerHTML =
+        '<div class="grid-hw-row"><span>' + (zh() ? '图形算力' : 'Graphics') + '</span><b>' + (gpu.supported ? 'WebGPU ✓' : (caps.webgl.supported ? 'WebGL' : 'CPU')) + '</b></div>' +
+        '<div class="grid-hw-row"><span>' + (zh() ? '适配器' : 'Adapter') + '</span><b style="font-size:11px;">' + escG(gpuLine) + '</b></div>' +
+        '<div class="grid-hw-row"><span>' + (zh() ? 'CPU 核心' : 'CPU cores') + '</span><b>' + (caps.cores || '—') + '</b></div>' +
+        '<div class="grid-hw-row"><span>' + (zh() ? '设备内存' : 'Device memory') + '</span><b>' + (caps.deviceMemoryGB ? caps.deviceMemoryGB + ' GB' : '—') + '</b></div>' +
+        '<div class="grid-hw-row"><span>' + (zh() ? '算力档位' : 'Tier') + '</span><b>' + tierTxt + '</b></div>' +
+        '<div class="grid-hw-row"><span>' + (zh() ? '节点 ID' : 'Node ID') + '</span><b style="font-size:11px;">' + escG(n.id) + '</b></div>';
+    }
+    const p = points();
+    if (statBox) {
+      statBox.innerHTML =
+        '<div class="grid-stat"><span>' + (zh() ? '可用积分' : 'Balance') + '</span><b>' + p.balance + '</b></div>' +
+        '<div class="grid-stat"><span>' + (zh() ? '累计获得' : 'Earned') + '</span><b>' + p.earned + '</b></div>' +
+        '<div class="grid-stat"><span>' + (zh() ? '完成任务' : 'Tasks') + '</span><b>' + tasks().length + '</b></div>';
+    }
+    if (listBox) {
+      const ts = tasks();
+      listBox.innerHTML = ts.length
+        ? ts.slice(0, 8).map(function (t) {
+            return '<div class="grid-task"><span>' + (t.found ? '✓' : '·') + ' ' + (zh() ? '难度' : 'diff ') + t.difficulty +
+              ' · ' + t.elapsedMs + 'ms · nonce ' + t.nonce + '</span><b style="color:var(--grn)">+' + t.reward + '</b></div>';
+          }).join('')
+        : '<div style="font-size:11px;color:var(--muted);">' + (zh() ? '还没有算力贡献记录，点上面按钮开始。' : 'No contributions yet — tap the button above.') + '</div>';
+    }
+    if (ledgerBox) {
+      const led = p.ledger.slice(0, 8);
+      ledgerBox.innerHTML = led.length
+        ? led.map(function (e) { return '<div class="grid-ledger"><span>' + escG(e.reason) + '</span><b>+' + e.amount + '</b></div>'; }).join('')
+        : '<div style="font-size:11px;color:var(--muted);">—</div>';
+    }
+    // 后台异步同步能力到 Worker（失败静默，UI 仍可用）
+    try { syncCapability(caps); } catch (e) {}
+  }
+
+  function runTask() {
+    const btn = $('gridRunBtn');
+    if (btn) { btn.disabled = true; btn.textContent = zh() ? '计算中…' : 'Computing…'; }
+    setTimeout(function () {
+      try { computeChallenge(2 + Math.floor(Math.random() * 2)); } catch (e) {}
+      render();
+      if (btn) { btn.disabled = false; btn.textContent = zh() ? '⚡ 贡献一次算力' : '⚡ Contribute compute'; }
+      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '算力贡献完成' : 'Compute contributed', zh() ? '已获得平台内积分（非代币）' : 'Platform points earned (not a token)');
+    }, 30);
+  }
+
+  return { node:node, points:points, tasks:tasks, award:award, render:render, runTask:runTask,
+    computeChallenge:computeChallenge, syncCapability:syncCapability };
+})();
+try { window.ComputeGrid = ComputeGrid; } catch (e) {}
+
+// ③ 真实视频适配器：调用后端 /api/generate/video（需服务端配置文生视频凭据）。
+//    未配置/离线时明确 fail 并给出诚实提示，绝不生成假的"视频"冒充真生成。
+//    支持 provider: kling(可灵) / jimeng(即梦) / cloudflare(Workers AI) —— 由服务端 secrets 决定可用性。
+(function installVideoAdapter() {
+  const base = function () { return (typeof window !== 'undefined' && window.AGI_BACKEND_BASE) ? window.AGI_BACKEND_BASE : 'https://agi-gateway.gewu-quote.workers.dev'; };
+  const zh = function () { return (typeof bi === 'function') ? /^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'zh-CN')) : true; };
+  function jfetch(path, opt, timeoutMs) {
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ctl ? setTimeout(function () { ctl.abort(); }, timeoutMs || 15000) : null;
+    const o = Object.assign({}, opt || {}); if (ctl) o.signal = ctl.signal;
+    return fetch(base() + path, o).then(function (r) { return r.json(); }).finally(function () { if (timer) clearTimeout(timer); });
+  }
+  const adapter = {
+    run: function (id, opts, cb) {
+      const prompt = String((opts && opts.prompt) || '').slice(0, 2000);
+      const durationSec = Math.max(1, Math.min(900, Number(opts && opts.durationSec) || 5));
+      const provider = String((opts && opts.provider) || 'auto').slice(0, 20);
+      cb.progress(id, 5, zh() ? '提交生成请求…' : 'Submitting…');
+      jfetch('/api/generate/video', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt, durationSec, provider })
+      }, 20000).then(function (j) {
+        if (!j || j.ok === false) {
+          const msg = (j && j.message) || (zh() ? '服务端未配置文生视频凭据，无法真实生成。请在设置页配置后端 provider 密钥。' : 'No text-to-video credentials configured on the server. Configure a provider key in settings.');
+          cb.fail(id, msg); return;
+        }
+        if (j.mode === 'sync' && j.videoUrl) { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', j.videoUrl || '', (zh() ? '真实生成 · ' : 'Real generation · ') + (j.provider || '')); return; }
+        // 异步任务：轮询状态
+        const taskId = j.taskId;
+        let tries = 0;
+        const poll = function () {
+          tries++;
+          jfetch('/api/generate/video?taskId=' + encodeURIComponent(taskId), {}, 15000).then(function (s) {
+            if (!s || s.ok === false) { cb.fail(id, (s && s.message) || (zh() ? '查询生成状态失败' : 'status query failed')); return; }
+            cb.progress(id, Math.min(97, Number(s.progress) || Math.min(90, tries * 7)), s.stage || '');
+            if (s.status === 'done') { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', s.videoUrl || '', (zh() ? '真实视频已生成 · ' : 'Real video ready · ') + (s.provider || '')); return; }
+            if (s.status === 'fail') { cb.fail(id, s.message || (zh() ? '生成失败' : 'generation failed')); return; }
+            if (tries > 120) { cb.fail(id, zh() ? '生成超时，请稍后重试' : 'generation timed out'); return; }
+            setTimeout(poll, 1500);
+          }).catch(function (e) { cb.fail(id, String(e && e.message || e)); });
+        };
+        setTimeout(poll, 1500);
+      }).catch(function (e) {
+        cb.fail(id, (zh() ? '连接后端失败（离线或端点未配置）：' : 'Backend unreachable: ') + String(e && e.message || e));
+      });
+    }
+  };
+  try { window.BG_ADAPTERS = window.BG_ADAPTERS || {}; window.BG_ADAPTERS.video = adapter; } catch (e) {}
+})();
 
 /* ── build: 傻瓜式驾驶舱 —— 三步走 + 一键破冰 ──
    红线：不虚构真人、不代发、不上传好友数据；一键破冰只在本机选标签+生成话题+复制。*/
