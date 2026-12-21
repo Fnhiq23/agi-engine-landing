@@ -23807,9 +23807,29 @@ const LocalBrainFallback = (function () {
     } catch (e) {}
     return { type: type, action: action, directive: directive };
   }
+  // 身份问答识别：创始人要求"应直接接话，不要介绍自己，不管什么算力都按以前说是助手，
+  //   第二图那种介绍就很好"。问"你是谁"时不再套用保底框架(那会泄漏"本机大脑/基础行为底座"
+  //   等内部机制、显得机械)，与联网路径同一口径直接给出助手身份，保持跨算力一致。
+  function isIdentityQuery(text) {
+    const s = String(text || '').trim();
+    if (!s) return false;
+    const zhHit = /(你是谁|您是谁|你是哪位|您是哪位|你叫什么|您叫什么|你叫什么名字|您叫什么名字|自我介绍|介绍下你自己|介绍一下你自己|介绍下您自己|介绍一下您自己|你的身份|报上名来|你是人工智能吗|你是机器人吗|你是AI吗)/i.test(s);
+    const enHit = /^\s*(who\s*are\s*you|what\s*are\s*you|introduce\s*(yourself|your\s*self)|what(?:'s|\s+is)\s*your\s*name|who\s*r\s*u)\s*[?!？。.!]*\s*$/i.test(s);
+    return zhHit || enHit;
+  }
   // 产出保底回答：{ text, html, local:true }
   function answer(text, lastErr) {
     const isZh = zh();
+    // 身份问答：直接接话，与联网路径口径一致，不套保底框架、不泄漏内部机制。
+    if (isIdentityQuery(text)) {
+      // 语言以用户本次提问为准（与联网路径"语言一致性"硬规则相同），不依赖全局语言状态。
+      const idZh = /[\u4e00-\u9fa5]/.test(String(text || ''));
+      const idText = idZh
+        ? '我是 AGI Engine 助手——一个本地优先、隐私优先的 AI 记忆助手。\n\n· 定位：帮你记住、整理和调用信息，回答问题优先依据本机记录与上下文。\n· 隐私：记忆与编排逻辑尽量在本机完成，不轻易外传你的数据。\n· 边界：我不是 AGI，也没有自主意识；生成回复仍需联网调用算力节点，并非完全离线。\n· 身份：我的产品身份就是 AGI Engine，不是任何其它底层模型。'
+        : 'I am the AGI Engine assistant — a local-first, privacy-first AI memory assistant.\n\n· Role: help you remember, organize and recall information; answers rely on on-device records and context.\n· Privacy: memory and orchestration stay on-device as much as possible; your data is not lightly shared.\n· Boundary: I am not AGI and have no consciousness; generating replies still needs a networked compute node — not fully offline.\n· Identity: my product identity is AGI Engine, not any underlying model brand.';
+      const body = '<span class="chat-stream-view">' + esc(idText).replace(/\n/g, '<br>') + '</span>';
+      return { text: idText, html: body, local: true };
+    }
     const p = profile(text);
     const items = recall(text, 3);
     const lines = [];
