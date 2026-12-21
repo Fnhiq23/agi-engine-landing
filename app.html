@@ -41070,13 +41070,18 @@ function ampPolicyAudit() {
      * 一次意图 → 自动全流程。返回结构化结果（含 honesty / boundary_and_handling）。
      * 同步执行大脑流水线；若 backend.ask 返回 Promise，调用方可用 runAsync 等待后台。
      */
-    function run(intent, ctx) {
+    function run(intent, ctx, actionOverride) {
       ctx = ctx || {};
       var s = str(intent, 300);
       if (!s.trim()) return { ok: false, error: "empty-intent" };
 
       var data = autoData(s, ctx);
       var dec = route(s, data.points);
+      // v4.13 PLM 语义底座增强：域内时以 bge 语义路由覆盖本地符号/one-hot 决策（8 类白名单校验）
+      if (actionOverride && ACTIONS.indexOf(actionOverride.action) >= 0 && actionOverride.inDomain) {
+        dec = { action: actionOverride.action, conf: isFiniteNum(actionOverride.conf) ? actionOverride.conf : dec.conf,
+                source: actionOverride.source || "plm-semantic", plm: true };
+      }
       var action = dec.action;
       var steps = [];
       var facts = {};
@@ -41153,13 +41158,44 @@ function ampPolicyAudit() {
     }
 
     /** 等后台异步答复并合并（可选；无后台或失败则原结果不变，标 backend=unavailable）。 */
+    // v4.13 PLM 语义底座：异步查询同源 /api/brain/route（bge 底座 + 本体分类头），
+    // 域内(inDomain=true)才覆盖决策；超时/不可用/判域外一律降级到 v3 本地护栏，零虚报。
+    function plmRoute(s) {
+      var base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
+        ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '') : '';
+      if (!base) return Promise.resolve(null);
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+      var sc = (typeof window !== 'undefined' && window.__ZKS_SC) ? window.__ZKS_SC : '';
+      var url = base + '/api/brain/route' + (sc ? (urlHasQuery(base) ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc) : '');
+      function urlHasQuery(u) { return u.indexOf('?') >= 0; }
+      return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: s }), signal: ctrl ? ctrl.signal : undefined })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (d) {
+          if (timer) clearTimeout(timer);
+          if (d && d.ok && d.inDomain) return { action: d.action, conf: d.conf, inDomain: true,
+            source: 'plm-semantic', defSim: d.defSim, maxSim: d.maxSim, base: d.base, baseLicense: d.baseLicense };
+          return null;
+        })
+        .catch(function (e) { if (timer) clearTimeout(timer); return null; });
+    }
     function runAsync(intent, ctx) {
-      var r = run(intent, ctx);
+      var s = str(intent, 300);
+      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策
+      return plmRoute(s).then(function (plm) {
+        var r = run(intent, ctx, plm);
+        if (plm) r.plm = { action: plm.action, conf: plm.conf, defSim: plm.defSim,
+          maxSim: plm.maxSim, base: plm.base, baseLicense: plm.baseLicense,
+          honesty: '开源预训练底座语义路由（非自研/非零依赖）；本体分类头本机训练' };
+        return finishAsync(r, s);
+      });
+    }
+    function finishAsync(r, s) {
       if (!r.ok || !backend || typeof backend.ask !== "function") {
         r.backend = { available: false, reason: !backend ? "no-backend" : "no-ask" };
         return Promise.resolve(r);
       }
-      var s = r.intent;
       var p;
       try { p = backend.ask(s); } catch (e) { p = null; }
       if (!p || typeof p.then !== "function") {

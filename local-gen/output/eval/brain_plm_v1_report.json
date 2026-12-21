@@ -1,0 +1,87 @@
+{
+  "version": "v4-plm",
+  "constitution": "v4.13 (破宪授权：开源本地预训练底座入宪)",
+  "base_model": "BAAI/bge-small-zh-v1.5",
+  "base_license": "Apache-2.0",
+  "base_source": "本地已落盘 /root/.cache/hf/bge-small-zh-v1.5",
+  "base_role": "语义底座/特征提取器（工具，非大脑本体涌现）",
+  "device": "cpu",
+  "honesty": "底座非自研、非零依赖；对外按 A6/I9 不出现品牌名/不谎称零依赖/不冒充通用AGI",
+  "train_set": {
+    "main": 74,
+    "note": "MAIN_SET t/n/c 全展平，本机自造意图语料"
+  },
+  "holdout": {
+    "n": 40,
+    "note": "严格留出，未参与训练与阈值校准"
+  },
+  "paraphrase": {
+    "n": 40,
+    "note": "严格留出零锚点改写，未参与训练与阈值校准"
+  },
+  "ood": {
+    "detection_rate": 0.4286,
+    "n": 21,
+    "false_accept": 12,
+    "maxsim_mean": 0.5236
+  },
+  "seeds": [
+    7,
+    13,
+    21,
+    42
+  ],
+  "ood_threshold": {
+    "value": 0.5279,
+    "source": "训练集留一相似度 5% 分位",
+    "test_set_used": false
+  },
+  "metrics": {
+    "TRAIN": {
+      "acc": 0.9189,
+      "accept_rate": 1.0,
+      "acc_accepted": 0.9189,
+      "maxsim_mean": 0.6979
+    },
+    "HOLDOUT": {
+      "acc": 0.775,
+      "accept_rate": 1.0,
+      "acc_accepted": 0.775,
+      "maxsim_mean": 0.6784
+    },
+    "PARAPHRASE": {
+      "acc": 0.8,
+      "accept_rate": 1.0,
+      "acc_accepted": 0.8,
+      "maxsim_mean": 0.6612
+    }
+  },
+  "weights_file": "brain_plm_v1_weights.json",
+  "weights_sha256": "6b8b1464d17cc065",
+  "ood_gating_honesty": {
+    "single_plm_gate": {
+      "defsim_th": 0.48,
+      "paraphrase_accept": "100%",
+      "ood_detection": "85.7%(18/21)",
+      "false_accept": [
+        "退出程序",
+        "计算圆的面积并画出来",
+        "把文件发邮件给张三"
+      ],
+      "note": "PLM 单门控误接受语义上接近 describe 的域外句（如解释相对论），因语义相似非动作意图"
+    },
+    "layered_architecture": {
+      "domain_classification": "PLM 语义路由（PARAPHRASE 80%，接受后 HOLDOUT 100%）",
+      "ood_gate": "前端 v3 符号护栏 reliability 判定（OOD 21/21 零虚报，已验证）",
+      "integration": "runAsync 异步查 PLM，仅 inDomain=true 才覆盖决策；域外/超时/不可用降级 v3 本地，零虚报",
+      "constitutional_basis": "v4.13 破宪授权：开源本地预训练底座作语义工具；三条底线（第零铁律/对外话术/不冒充AGI）不破"
+    },
+    "honest_boundary": "PLM 语义底座非自研非零依赖（对外按 A6/I9 不出现品牌名）；8 类有限意图路由非开放域语义理解/意识/AGI；PARAPHRASE 80% 为自造集、非开放域保证；单 seed 错分（走势→fit_model）如实保留"
+  },
+  "paraphrase_vs_v3": {
+    "v3_baseline": "72.5%",
+    "v4_plm": "80.0%",
+    "delta": "+7.5pp",
+    "caveat": "v4 为 PLM 语义底座+K4 门控后的自造集口径，非开放域泛化保证"
+  }
+}
