@@ -32368,12 +32368,17 @@ const PointsMall = {
     if (!assets.length) {
       h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有思想资产。请先在上方「产出资产工坊」铸造。','No idea assets yet. Mint one in Asset Foundry above.') + '</div>';
     } else {
-      h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">' +
-        '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:0;font-size:11px;padding:5px 4px;">' +
-        assets.map(function (a) { return '<option value="' + self._esc(a.id) + '">' + self._esc(String(a.title||'').slice(0,40)) + '</option>'; }).join('') +
-        '</select>' +
-        '<input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="flex:0 0 62px;width:62px;font-size:11px;padding:5px 4px;text-align:center;">' +
-        '<button type="button" class="pm-get" style="flex:0 0 auto;font-size:11px;line-height:1;padding:7px 10px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;white-space:nowrap;" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button></div>';
+      h += '<div style="margin-bottom:8px;">' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:0;font-size:11px;padding:5px 4px;">' +
+          assets.map(function (a) { return '<option value="' + self._esc(a.id) + '">' + self._esc(String(a.title||'').slice(0,40)) + '</option>'; }).join('') +
+          '</select>' +
+          '<input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="flex:0 0 62px;width:62px;font-size:11px;padding:5px 4px;text-align:center;">' +
+        '</div>' +
+        '<div style="margin-top:7px;">' +
+          '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:7px 14px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;white-space:nowrap;" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button>' +
+        '</div>' +
+      '</div>';
     }
     if (liveList.length) {
       h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">' + liveList.map(function (l) {
