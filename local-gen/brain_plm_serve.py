@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""本体大脑 PLM 推理服务（宪法 v4.13）——本地常驻 HTTP，供 Node 反代 /api/brain/*。
+"""本体大脑 PLM 推理服务（宪法 v4.14）——本地常驻 HTTP，供 Node 反代 /api/brain/*。
 
 加载 brain_plm_v1_weights.json + bge-small-zh-v1.5（本地已落盘），提供：
-  GET  /api/brain/health  -> 底座/权重/设备信息（诚实标注非自研）
-  POST /api/brain/route   -> {text} => {action, conf, inDomain, defSim, maxSim, engine}
+  GET  /api/brain/health      -> 底座/权重/设备信息（诚实标注非自研）
+  POST /api/brain/route       -> {text} => {action, conf, inDomain, defSim, maxSim, engine}（8类封闭head）
+  POST /api/brain/understand  -> {text} => 开域语义理解 {coherent, act, topics, capability, ...}（v4.14）
 分层决策（诚实）：
+  - v4.14 开域理解：任意输入结构化理解（主题域/言语行为/连贯性/语义槽/可处理性），
+    理解成功≠可执行（capability 三态），域内可执行意图回调 route() 裁决，零副作用。
   - 域内门控：defSim>=0.48（动作定义相似度），接受后分类 HOLDOUT 100%/PARAPHRASE 80%
   - OOD：defSim<0.48 返回 inDomain=false，交回前端 v3 符号护栏裁决（零虚报）
 纯本机推理，零付费 API，零用户数据外发（T0 保留）。
@@ -44,6 +47,10 @@ _ACTIONS = _W["actions"]
 _C = np.array(_W["centroids"])
 _HEADS = _W["heads"]
 
+# v4.14 开域语义理解引擎：复用同一底座编码器，开放词汇主题原型 + 结构分解。
+# 与 8 类 head 零副作用并存：understand 端点独立，域内可执行意图仍回调 route()。
+from open_semantic_engine import OpenSemanticEngine
+
 
 def _encode(texts, batch=32):
     out = []
@@ -59,6 +66,7 @@ def _encode(texts, batch=32):
 
 
 _D = _encode([ACTION_DEF[a] for a in _ACTIONS])  # 动作定义向量（启动即算一次）
+_OSE = OpenSemanticEngine(_encode)  # v4.14 开域引擎（编码函数就绪后构造）
 
 
 def _head_fwd(W, X):
@@ -97,17 +105,26 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/brain/health":
             return self._send(200, {"ok": True, "engine": "plm-bge-bridge", "base": _W["base_model"],
                 "baseLicense": _W["base_license"], "actions": _ACTIONS, "defSimTh": DEFSIM_TH,
-                "note": "开源预训练底座+本体分类头；非自研/非零依赖/不冒充通用AGI"})
+                "openSemantic": True,
+                "note": "开源预训练底座+本体分类头+v4.14开域语义理解；非自研/非零依赖/不冒充通用AGI"})
         return self._send(404, {"error": "not found"})
+
+    def _route_fn(self, s):
+        """供开域引擎裁决域内可执行意图时回调现有 8 类 head。"""
+        r = route(s)
+        return {"inDomain": r.get("inDomain", False), "action": r.get("action")}
 
     def do_POST(self):
         p = urlparse(self.path).path
-        if p == "/api/brain/route":
+        if p in ("/api/brain/route", "/api/brain/understand"):
             try:
                 n = int(self.headers.get("Content-Length", 0))
                 data = json.loads(self.rfile.read(n) or b"{}")
                 text = data.get("text", "")
-                return self._send(200, {"ok": True, **route(text)})
+                if p == "/api/brain/route":
+                    return self._send(200, {"ok": True, **route(text)})
+                # v4.14 开域语义理解：结构化理解 + 可处理性判定（理解≠执行）
+                return self._send(200, {"ok": True, **_OSE.understand(text, route_fn=self._route_fn)})
             except Exception as e:
                 return self._send(200, {"ok": False, "error": str(e)[:200], "fallback": True})
         return self._send(404, {"error": "not found"})

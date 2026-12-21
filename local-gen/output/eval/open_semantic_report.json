@@ -1,0 +1,127 @@
+{
+  "version": "v4.14-open-semantic",
+  "constitution": "v4.14 (开域语义理解附则)",
+  "engine": "open-semantic-v1",
+  "base_model": "BAAI/bge-small-zh-v1.5",
+  "base_license": "Apache-2.0",
+  "base_source": "本地已落盘 /root/.cache/hf/bge-small-zh-v1.5",
+  "device": "cpu",
+  "base_role": "语义特征提取工具（非自研/非零依赖/非大脑本体涌现）",
+  "paradigm": "开放集语义理解：连续语义空间定位 + 结构分解（主题/言语行为/连贯性/语义槽/可处理性）；非8类封闭分类、非通用LLM",
+  "honesty": "受限开域语义理解；理解成功≠具备执行能力；底座非自研非零依赖；不冒充通用AGI/意识；零付费API/零用户数据外发",
+  "caliber": {
+    "primary": "TOPIC_TOP1 held-out 用户说法（不在原型few-shot中，测组合泛化）",
+    "contrast": "跨语言对照口径（bge-small-zh 非中文偏弱，如实标注）",
+    "no_side_effect": "v4.13 8类 head 不重训不改动，PARAPHRASE 80% 引用既有口径"
+  },
+  "metrics": {
+    "topic_top1_heldout": {
+      "acc": 0.8667,
+      "n": 60,
+      "per_topic": {
+        "math_model": 1.0,
+        "info_retrieve": 0.8,
+        "language_text": 1.0,
+        "science": 0.6,
+        "weather_time": 0.8,
+        "finance": 1.0,
+        "life_service": 1.0,
+        "coding": 0.6,
+        "chitchat": 0.8,
+        "file_ops": 1.0,
+        "health": 0.8,
+        "law": 1.0
+      }
+    },
+    "nonsense_detection": {
+      "rate": 1.0,
+      "n": 6,
+      "cases": [
+        {
+          "text": "asdfghjkl",
+          "coherent": false,
+          "capability": "incoherent"
+        },
+        {
+          "text": "xyzzy",
+          "coherent": false,
+          "capability": "incoherent"
+        },
+        {
+          "text": "aaaaaa",
+          "coherent": false,
+          "capability": "incoherent"
+        },
+        {
+          "text": "随机文本xyzzy",
+          "coherent": false,
+          "capability": "incoherent"
+        },
+        {
+          "text": "!!!???",
+          "coherent": false,
+          "capability": "incoherent"
+        },
+        {
+          "text": "qwertyuiop",
+          "coherent": false,
+          "capability": "incoherent"
+        }
+      ]
+    },
+    "capability_triclass": {
+      "acc": 1.0,
+      "n": 5
+    },
+    "cross_language_contrast": {
+      "acc": 0.5,
+      "n": 4,
+      "cases": [
+        {
+          "text": "what is quantum mechanics",
+          "expected": "science",
+          "pred": "coding",
+          "lang": "en"
+        },
+        {
+          "text": "explain relativity to me",
+          "expected": "science",
+          "pred": "chitchat",
+          "lang": "en"
+        },
+        {
+          "text": "what is the weather today",
+          "expected": "weather_time",
+          "pred": "weather_time",
+          "lang": "en"
+        },
+        {
+          "text": "book me a flight ticket",
+          "expected": "life_service",
+          "pred": "life_service",
+          "lang": "en"
+        }
+      ]
+    }
+  },
+  "defects_and_handling": [
+    {
+      "defect": "topic_top1 held-out 未达100%，近义主题（如 science/chitchat）偶混淆",
+      "handling": "输出 top3 主题+相似度+margin 如实呈现，不单点断言；低 margin 标低置信"
+    },
+    {
+      "defect": "bge-small-zh 对英文/日文语义偏弱，跨语言主题准确率低于中文",
+      "handling": "跨语言仅作对照口径并标 lang；对外不宣称多语言能力"
+    },
+    {
+      "defect": "开域主题多数 understood_no_capability，即理解但无可靠执行能力",
+      "handling": "诚实标注 capability，不把理解冒充能执行；引导用户转可执行表述或明示能力边界"
+    },
+    {
+      "defect": "原型few-shot来自产品语义常识非开放域数据，覆盖面有限",
+      "handling": "开放词汇设计支持增量追加主题原型；如实标注为受限开域非通用域"
+    }
+  ],
+  "weights_file": "open_semantic_index.json",
+  "weights_sha256": "ca531c58cba637d1"
+}

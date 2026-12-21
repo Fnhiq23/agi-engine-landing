@@ -41180,14 +41180,46 @@ function ampPolicyAudit() {
         })
         .catch(function (e) { if (timer) clearTimeout(timer); return null; });
     }
+    // v4.14 开域语义理解：同源 /api/brain/understand（开放词汇主题 + 结构分解）。
+    // 与 8 类 head 并存：域内可执行仍走 plmRoute；开域返回结构化理解，绝不把"理解"冒充"能执行"。
+    function openUnderstand(s) {
+      if (typeof window !== 'undefined') window.__AGI_OPEN_SEMANTIC__ = 'v4.14-open-semantic-v1';
+      var base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
+        ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '') : '';
+      if (!base) return Promise.resolve(null);
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+      var sc = (typeof window !== 'undefined' && window.__ZKS_SC) ? window.__ZKS_SC : '';
+      function hasQ(u) { return u.indexOf('?') >= 0; }
+      var url = base + '/api/brain/understand' + (sc ? (hasQ(base) ? '&' : '?') + 'sharecode=' + encodeURIComponent(sc) : '');
+      return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: s }), signal: ctrl ? ctrl.signal : undefined })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (d) { if (timer) clearTimeout(timer); return (d && d.ok) ? d : null; })
+        .catch(function (e) { if (timer) clearTimeout(timer); return null; });
+    }
     function runAsync(intent, ctx) {
       var s = str(intent, 300);
-      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策
-      return plmRoute(s).then(function (plm) {
+      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策；并行取开域语义理解（渐进增强，失败不影响主流程）。
+      return Promise.all([plmRoute(s), openUnderstand(s)]).then(function (pair) {
+        var plm = pair[0], ou = pair[1];
         var r = run(intent, ctx, plm);
         if (plm) r.plm = { action: plm.action, conf: plm.conf, defSim: plm.defSim,
           maxSim: plm.maxSim, base: plm.base, baseLicense: plm.baseLicense,
           honesty: '开源预训练底座语义路由（非自研/非零依赖）；本体分类头本机训练' };
+        if (ou) {
+          r.openUnderstanding = {
+            coherent: ou.coherent, lang: ou.lang, act: ou.act, topTopic: ou.topTopic,
+            topics: ou.topics, capability: ou.capability, understanding: ou.understanding,
+            text: ou.text, base: ou.base, baseLicense: ou.baseLicense,
+            honesty: ou.honesty,
+          };
+          // 开域输入（理解成功但无可靠执行能力）：如实标注，不把符号兜底当作对该语义的可靠结果。
+          if (ou.coherent && ou.capability === 'understood_no_capability') {
+            r.openHonesty = '已理解该输入的语义（' + ou.topTopic + '），但当前能力集不覆盖对此类请求的可靠执行；下方为符号兜底编排，非针对该语义的可靠答复。';
+            if (Array.isArray(r.honesty)) r.honesty = r.honesty.concat([r.openHonesty]);
+          }
+        }
         return finishAsync(r, s);
       });
     }
@@ -41702,6 +41734,19 @@ function ampPolicyAudit() {
         '意图：' + r.intent,
         '决策动作：' + r.actionZh + '（' + r.decision.source + '，conf=' + (+r.decision.conf).toFixed(2) + '）',
         '数据来源：' + r.data.source + (r.data.synthFamily ? '（合成族 ' + r.data.synthFamily + '）' : '') + '，' + r.data.n + ' 点',
+      ];
+      // v4.14 开域语义理解展示：结构化理解 + 可处理性（理解≠执行）
+      if (r.openUnderstanding) {
+        var ou = r.openUnderstanding;
+        var capZh = { executable:'可执行', understood_no_capability:'已理解·当前无可靠执行能力', incoherent:'未识别为有意义输入' };
+        lines.push('', '开域语义理解（v4.14）：');
+        lines.push('  · 语义理解：' + (ou.understanding || '—'));
+        lines.push('  · 主题域：' + ou.topTopic + '（' + (ou.topics||[]).map(function(t){return t.label+' '+(+t.sim).toFixed(2);}).join('、') + '）');
+        lines.push('  · 言语行为：' + (ou.act && ou.act.label ? ou.act.label : '—') + ' · 连贯性：' + (ou.coherent ? '连贯' : '不连贯'));
+        lines.push('  · 可处理性：' + (capZh[ou.capability] || ou.capability));
+        if (r.openHonesty) lines.push('  · 边界：' + r.openHonesty);
+      }
+      lines.push(
         '',
         '自动执行步骤：',
         r.steps.map(function (s) { return '  · ' + s.step + ' ' + (s.ok ? '✓' : '✗') + (s.r2 != null ? ' r²=' + (+s.r2).toFixed(4) : ''); }).join('\n'),
@@ -41711,8 +41756,8 @@ function ampPolicyAudit() {
         '',
         '后台：' + (r.backend ? ('available=' + r.backend.available + (r.backend.ok ? ' ✓' : '') + (r.backend.answer ? '\n  ' + r.backend.answer.slice(0, 300) : '')) : '未探测'),
         '',
-        '诚实边界：\n  ' + r.honesty.map(function (h) { return '· ' + h; }).join('\n  '),
-      ];
+        '诚实边界：\n  ' + r.honesty.map(function (h) { return '· ' + h; }).join('\n  ')
+      );
       apOut(lines.join('\n'));
       renderSuggestions(r.suggestions);
     }).catch(function (e) { apOut('✗ 执行异常：' + (e && e.message || e)); });
