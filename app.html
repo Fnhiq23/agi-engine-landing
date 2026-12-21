@@ -32313,6 +32313,34 @@ const PointsMall = {
       '<span class="value-pill">' + B('已回收销毁','Burned') + ' ' + (m.stats.burned||0) + '</span>' +
       '<button class="btn btn-primary btn-sm" onclick="PointsMall.redeemPro()">' + B('兑换1天Pro','Redeem 1d Pro') + '</button>' +
       '</div>';
+    // ── 品类体系总览表（品类 / 代表商品 / 来源）——与文档六类体系一致，代表商品取自真实 CATALOG，不虚报 ──
+    var catTable = [
+      { k:'A', zh:'能力类', en:'Ability',    src:'平台赠送', srcEn:'Platform gift', goods:['cap_boost','cap_memory','cap_expert','cap_corpus','cap_pro'] },
+      { k:'B', zh:'身份类', en:'Identity',   src:'平台/稀有', srcEn:'Platform / Rare', goods:['id_skin','id_title','id_theme','id_milestone'] },
+      { k:'C', zh:'思想类', en:'Ideas',      src:'用户上架', srcEn:'User-listed', goods:[] },
+      { k:'D', zh:'影响力类', en:'Influence', src:'平台', srcEn:'Platform', goods:['inf_spot','inf_cite','inf_badge'] },
+      { k:'E', zh:'主权类', en:'Sovereignty', src:'平台', srcEn:'Platform', goods:['sov_export','sov_migrate','sov_privacy'] },
+      { k:'F', zh:'体验类', en:'Experience',  src:'稀有掉落', srcEn:'Rare drop', goods:['fx_box'] }
+    ];
+    var byId = {}; self.CATALOG.forEach(function (it) { byId[it.id] = it; });
+    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:12px 0 6px;">' +
+      B('◈ 品类体系总览','◈ Catalog overview') + '</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6px;">' +
+      '<thead><tr>' +
+      '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);">' + B('品类','Category') + '</th>' +
+      '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);">' + B('代表商品','Representative items') + '</th>' +
+      '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);">' + B('来源','Source') + '</th>' +
+      '</tr></thead><tbody>' +
+      catTable.map(function (c) {
+        var names = (c.goods || []).map(function (id) { return byId[id] ? self._esc(self._bi(byId[id].zh, byId[id].en)) : ''; }).filter(Boolean);
+        if (c.k === 'C') names = [self._bi('思想资产','Idea assets'), self._bi('知识图谱切片','Knowledge slices'), self._bi('大脑人格预设','Brain presets'), self._bi('专家技能包','Expert packs')];
+        return '<tr>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;font-weight:600;">' + c.k + ' ' + self._esc(self._bi(c.zh, c.en)) + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid var(--border);color:var(--muted);">' + names.join(' · ') + '</td>' +
+          '<td style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;">' + self._esc(self._bi(c.src, c.srcEn)) + '</td>' +
+          '</tr>';
+      }).join('') +
+      '</tbody></table>';
     // 用户上架区（思想类 C）
     var assets = (Array.isArray(GAME.assets) ? GAME.assets : []).slice(0, 30);
     var liveList = (m.listings || []).filter(function (x) { return !x.sold; });
