@@ -41161,9 +41161,11 @@ function ampPolicyAudit() {
     // v4.13 PLM 语义底座：异步查询同源 /api/brain/route（bge 底座 + 本体分类头），
     // 域内(inDomain=true)才覆盖决策；超时/不可用/判域外一律降级到 v3 本地护栏，零虚报。
     function plmRoute(s) {
+      // 同源自托管运行时由 server 注入 AGI_BACKEND_ONLINE=true + 相对 base；纯静态环境不注入→降级（零副作用）。
+      var online = (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true);
       var base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
         ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '') : '';
-      if (!base) return Promise.resolve(null);
+      if (!base && !online) return Promise.resolve(null);
       var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
       var sc = (typeof window !== 'undefined' && window.__ZKS_SC) ? window.__ZKS_SC : '';
@@ -41184,9 +41186,10 @@ function ampPolicyAudit() {
     // 与 8 类 head 并存：域内可执行仍走 plmRoute；开域返回结构化理解，绝不把"理解"冒充"能执行"。
     function openUnderstand(s) {
       if (typeof window !== 'undefined') window.__AGI_OPEN_SEMANTIC__ = 'v4.14-open-semantic-v1';
+      var online = (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true);
       var base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
         ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '') : '';
-      if (!base) return Promise.resolve(null);
+      if (!base && !online) return Promise.resolve(null);
       var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
       var sc = (typeof window !== 'undefined' && window.__ZKS_SC) ? window.__ZKS_SC : '';
