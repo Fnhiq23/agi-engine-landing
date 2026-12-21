@@ -42215,6 +42215,7 @@ function ampPolicyAudit() {
       '<div style="display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
         '<button data-ntab="cluster" style="padding:7px 14px;border:1px solid var(--pri,#38bdf8);border-bottom:none;background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('集群状态', 'Cluster') + '</button>' +
         '<button data-ntab="layers" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('编排层收敛', 'Layers') + '</button>' +
+        '<button data-ntab="status" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('接口状态', 'Status') + '</button>' +
       '</div>' +
       '<div style="flex:1;overflow:auto;padding:16px;">' +
         '<div id="nfBody" style="color:var(--muted,#8b9bab);font-size:13px;">' + nfBi('加载中…', 'Loading…') + '</div>' +
@@ -42222,7 +42223,11 @@ function ampPolicyAudit() {
       '<div id="nfHonesty" style="padding:10px 16px;border-top:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;"></div>';
     document.body.appendChild(p);
     p.querySelector('[data-act="close"]').onclick = closeNeuralFabricPanel;
-    p.querySelector('[data-act="refresh"]').onclick = function () { if (nfTab === 'layers') renderNFLayers(); else refreshNFCluster(); };
+    p.querySelector('[data-act="refresh"]').onclick = function () {
+      if (nfTab === 'layers') renderNFLayers();
+      else if (nfTab === 'status') renderNFStatus();
+      else refreshNFCluster();
+    };
     Array.prototype.forEach.call(p.querySelectorAll('[data-ntab]'), function (btn) {
       btn.onclick = function () { nfSetTab(btn.getAttribute('data-ntab')); };
     });
@@ -42239,7 +42244,27 @@ function ampPolicyAudit() {
       btn.style.background = on ? 'rgba(56,189,248,.1)' : 'var(--surface2,#141b24)';
       btn.style.color = on ? 'var(--pri,#38bdf8)' : 'var(--muted,#8b9bab)';
     });
-    if (tab === 'layers') renderNFLayers(); else refreshNFCluster();
+    if (tab === 'layers') renderNFLayers();
+    else if (tab === 'status') renderNFStatus();
+    else refreshNFCluster();
+  }
+  function renderNFStatus() {
+    var body = document.getElementById('nfBody');
+    var honestyEl = document.getElementById('nfHonesty');
+    if (!body) return;
+    body.innerHTML = nfBi('接口状态探测中…', 'Probing interface status…');
+    if (typeof window.InterfaceStatus !== 'undefined' && typeof window.InterfaceStatus.renderHtml === 'function') {
+      window.InterfaceStatus.renderHtml().then(function (html) {
+        if (nfTab !== 'status') return; // 竞态守卫：切走后不覆盖
+        body.innerHTML = html;
+        if (honestyEl) honestyEl.textContent = nfBi('诚实边界：三态如实标注，凭据接口不冒充可用/不伪造错误；', 'Honesty: three states labeled truthfully; credential interfaces never faked; ') + VER;
+      }).catch(function () {
+        if (nfTab !== 'status') return;
+        body.innerHTML = '<div style="padding:24px;border:1px dashed var(--border,#222e3b);border-radius:10px;">⚠ ' + nfBi('状态探测失败（本地降级），不影响任何功能。', 'Status probe failed (local fallback); features unaffected.') + '</div>';
+      });
+    } else {
+      body.innerHTML = '<div style="padding:24px;border:1px dashed var(--border,#222e3b);border-radius:10px;">⚠ ' + nfBi('状态门面未加载（纯静态环境降级），不影响任何原有功能。', 'Status facade not loaded (static fallback); original features unaffected.') + '</div>';
+    }
   }
   function renderNFLayers() {
     var body = document.getElementById('nfBody');
@@ -42539,6 +42564,133 @@ function ampPolicyAudit() {
 
   window.FabricFacade = FabricFacade;
   window.__FABRIC_FACADE__ = VER;
+})();
+
+
+/* ==================== P2 接口状态门面 InterfaceStatus（宪法 v4.22 IS1-IS3） ====================
+   第一性原理：接口状态必须来自真实事实（health 端点清单 + 同源在线标志 + 凭据配置），
+   不能把"需外部凭据"伪装成错误或可用，也不能把"本机回退"伪装成服务端实时计算。
+   诚实：服务端实时计算 / 需外部凭据未配置 / 本机回退 三态如实标注；断网显示真实原因零伪造。
+   零副作用：只读探测 + UI 展示，不改任何现有调用链；health 不可达时全部降级为诚实"未探测"。 */
+(function () {
+  'use strict';
+  var VER = 'v4.22-interface-status/1';
+  var cache = null; // { at, online, endpoints, version }
+  var TTL = 15000;
+
+  function isEsc(s) {
+    return (typeof window.esc === 'function') ? window.esc(s)
+      : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function isBi(z, e) { return (typeof window.bi === 'function') ? window.bi(z, e) : z; }
+  function scSuffix() {
+    var sc = (typeof window.__ZKS_SC !== 'undefined' && window.__ZKS_SC) ? String(window.__ZKS_SC) : '';
+    return sc ? '?sharecode=' + encodeURIComponent(sc) : '';
+  }
+
+  // 7 个同源接口：真实端点路径 + 用途（与 app.html BB_PATHS / 后端 /api/bb/* 反代一致）
+  var SAME_ORIGIN = [
+    { path:'/api/ask', zh:'知识问答', en:'Ask', bb:'/api/bb/ask' },
+    { path:'/api/route', zh:'神经路由', en:'Route', bb:'/api/bb/route' },
+    { path:'/api/route/selftest', zh:'路由自审', en:'Route selftest', bb:'/api/bb/route/selftest' },
+    { path:'/api/understand', zh:'开域理解', en:'Understand', bb:'/api/bb/understand' },
+    { path:'/api/map-query', zh:'知识图谱查询', en:'Map query', bb:'/api/bb/map-query' },
+    { path:'/api/model/info', zh:'模型可观测', en:'Model info', bb:'/api/bb/model/info' },
+    { path:'/api/generalization/audit', zh:'泛化审计', en:'Generalization audit', bb:'/api/bb/generalization/audit' }
+  ];
+  // 凭据依赖接口：需服务端配置外部凭据（支付/视频/雷达/BYOK），本就 fail-closed，绝不冒充可用。
+  var CREDENTIAL = [
+    { id:'payment', zh:'创作者分成/提现', en:'Creator payout', need:'持牌支付通道 + 实名 + 涉税资质（EI8 八项前提）' },
+    { id:'video', zh:'文生视频真生成', en:'Text-to-video', need:'服务端文生视频凭据（可灵/即梦/Cloudflare）' },
+    { id:'radar', zh:'外部雷达/多节点共识', en:'External radar/consensus', need:'≥3 独立匿名节点投票（当前仅本机演练）' },
+    { id:'byok', zh:'自带密钥直连', en:'BYOK direct', need:'用户自备 API Key + 自托管端点（本机演示）' }
+  ];
+
+  // 真实探测：拉同源 /api/health 的 endpoints 清单（只读，带 TTL 缓存，失败返回诚实降级）
+  function fetchHealth() {
+    var online = (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true);
+    if (!online) return Promise.resolve({ ok:false, online:false, endpoints:[], version:null, reason:'backend-offline' });
+    if (cache && (Date.now() - cache.at) < TTL) return Promise.resolve(Object.assign({ ok:true }, cache));
+    return fetch('/api/health' + scSuffix(), { cache:'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('http-' + r.status);
+      return r.json();
+    }).then(function (d) {
+      cache = { at:Date.now(), online:true,
+        endpoints: Array.isArray(d && d.endpoints) ? d.endpoints.slice() : [],
+        version: (d && d.version) || null };
+      return Object.assign({ ok:true }, cache);
+    }).catch(function (e) {
+      return { ok:false, online:false, endpoints:[], version:null, reason:String((e && e.message) || e) };
+    });
+  }
+
+  var InterfaceStatus = {
+    version: VER,
+
+    // 完整状态卡：同源接口按 health 真实端点判定；凭据接口恒为"需外部凭据/未配置"。
+    status: function () {
+      return fetchHealth().then(function (h) {
+        var eps = h.endpoints || [];
+        var sameOrigin = SAME_ORIGIN.map(function (x) {
+          var present = eps.indexOf(x.bb) >= 0;
+          var state = (h.ok && present) ? 'server-live' : (h.ok ? 'endpoint-missing' : 'not-probed');
+          return { path:x.path, zh:x.zh, en:x.en, bb:x.bb, state:state,
+            present:present, reason: state === 'server-live' ? '服务端同源实时计算（/api/bb/* → bridge）'
+              : state === 'endpoint-missing' ? '后端在线但端点清单未声明该接口，降级本机回退'
+              : '后端未接通/未探测，本机回退（零伪造）' };
+        });
+        var credential = CREDENTIAL.map(function (x) {
+          return { id:x.id, zh:x.zh, en:x.en, state:'credential-required', need:x.need,
+            reason:'需外部凭据/未配置（fail-closed），不冒充错误也不冒充可用' };
+        });
+        var summary = { sameOrigin:SAME_ORIGIN.length, serverLive:sameOrigin.filter(function (x) { return x.state === 'server-live'; }).length,
+          credential:credential.length, backendOnline:!!h.ok, healthVersion:h.version || null, probedAt:cache ? new Date(cache.at).toISOString() : null };
+        return { ok:true, version:VER, summary:summary, sameOrigin:sameOrigin, credential:credential,
+          honesty:'服务端实时计算仅在 health 端点清单真实声明时标注；凭据接口恒标需外部凭据/未配置；断网显示真实原因，零伪造。' };
+      });
+    },
+
+    // 供 UI 渲染三态状态卡（只读，无副作用）。
+    renderHtml: function () {
+      var self = this;
+      return fetchHealth().then(function () { return self.status(); }).then(function (d) {
+        var s = d.summary;
+        var soRows = d.sameOrigin.map(function (x) {
+          var color = x.state === 'server-live' ? 'var(--grn,#00e5a0)' : x.state === 'endpoint-missing' ? 'var(--amb,#ffb84d)' : 'var(--muted,#8b9bab)';
+          var label = x.state === 'server-live' ? isBi('服务端实时计算', 'server-live')
+            : x.state === 'endpoint-missing' ? isBi('端点未声明·本机回退', 'endpoint missing·local') : isBi('未探测·本机回退', 'not probed·local');
+          return '<tr style="border-bottom:1px solid var(--border,#222e3b);">' +
+            '<td style="padding:8px 6px;color:var(--text,#e8eef4);">' + isEsc(x.zh) + '<br><span style="font-size:10px;color:var(--muted,#8b9bab);">' + isEsc(x.path) + '</span></td>' +
+            '<td style="padding:8px 6px;color:' + color + ';white-space:nowrap;">● ' + isEsc(label) + '</td>' +
+            '<td style="padding:8px 6px;font-size:11px;color:var(--muted,#8b9bab);">' + isEsc(x.reason) + '</td></tr>';
+        }).join('');
+        var crRows = d.credential.map(function (x) {
+          return '<tr style="border-bottom:1px solid var(--border,#222e3b);">' +
+            '<td style="padding:8px 6px;color:var(--text,#e8eef4);">' + isEsc(x.zh) + '<br><span style="font-size:10px;color:var(--muted,#8b9bab);">' + isEsc(x.id) + '</span></td>' +
+            '<td style="padding:8px 6px;color:var(--amb,#ffb84d);white-space:nowrap;">● ' + isBi('需外部凭据/未配置', 'credential required') + '</td>' +
+            '<td style="padding:8px 6px;font-size:11px;color:var(--muted,#8b9bab);">' + isEsc(x.need) + '</td></tr>';
+        }).join('');
+        return '<div style="font-size:13px;font-weight:700;margin:2px 0 8px;color:var(--text,#e8eef4);">' +
+          isBi('接口状态卡 · 三态诚实标注', 'Interface status · three honest states') + '</div>' +
+          '<div style="font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;margin-bottom:12px;">' +
+          isBi('后端健康：', 'Backend health: ') + (s.backendOnline ? isBi('在线', 'online') : isBi('未接通/降级', 'offline/fallback')) +
+          ' · ' + isBi('同源接口', 'same-origin') + ' ' + s.serverLive + '/' + s.sameOrigin + isBi(' 服务端实时计算', ' server-live') +
+          ' · ' + isBi('凭据接口', 'credential') + ' ' + s.credential + isBi(' 项需外部配置', ' need external setup') +
+          (s.healthVersion ? ' · health ' + isEsc(s.healthVersion) : '') + '</div>' +
+          '<div style="font-size:12px;font-weight:700;margin:6px 0;color:var(--grn,#00e5a0);">' + isBi('① 同源接口（服务端实时计算 / 本机回退）', '① Same-origin (server-live / local fallback)') + '</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
+          '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;"><th style="padding:8px 6px;">' + isBi('接口', 'Interface') + '</th><th style="padding:8px 6px;">' + isBi('状态', 'Status') + '</th><th style="padding:8px 6px;">' + isBi('依据', 'Basis') + '</th></tr></thead><tbody>' + soRows + '</tbody></table>' +
+          '<div style="font-size:12px;font-weight:700;margin:6px 0;color:var(--amb,#ffb84d);">' + isBi('② 凭据依赖接口（需外部凭据 / 未配置，fail-closed）', '② Credential-dependent (required / unconfigured, fail-closed)') + '</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
+          '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;"><th style="padding:8px 6px;">' + isBi('接口', 'Interface') + '</th><th style="padding:8px 6px;">' + isBi('状态', 'Status') + '</th><th style="padding:8px 6px;">' + isBi('所需条件', 'Requirement') + '</th></tr></thead><tbody>' + crRows + '</tbody></table>';
+      });
+    },
+
+    reset: function () { cache = null; }
+  };
+
+  window.InterfaceStatus = InterfaceStatus;
+  window.__INTERFACE_STATUS__ = VER;
 })();
 
 
