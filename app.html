@@ -4883,6 +4883,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm quick-act" data-ic="memory" onclick="switchTab('memory')" data-i18n="save_memory">Save Memory</button>
           <button class="btn btn-secondary btn-sm quick-act" data-ic="reward" onclick="switchTab('earn')" data-i18n="daily_reward">Daily Reward</button>
           <button class="btn btn-secondary btn-sm quick-act" data-ic="pro" onclick="switchTab('pro')" data-i18n="go_pro">Go Pro</button>
+          <button class="btn btn-secondary btn-sm quick-act" style="grid-column:1/-1;" data-bi="◈ 积分商城 · 品类总览|◈ Points Mall · Catalog" onclick="gotoPointsMall()">◈ 积分商城 · 品类总览</button>
         </div>
       </div>
 
@@ -5982,6 +5983,13 @@ var qrcode = function() {
         <div class="soc-deck-progress" id="socDeckProgress"></div>
       </div>
 
+      <!-- 积分商城 PointsMall（第一性原理 · 本机演示记账，非代币/不可兑现/零网络）——上移出折叠区，一进社交 tab 即可见 -->
+      <div class="card" id="pointsMallCard">
+        <div class="card-title" data-bi="◈ 积分商城 · 思想货架|◈ Points Mall · Idea Shelf">◈ 积分商城 · 思想货架</div>
+        <div class="privacy-note" data-bi="用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。|Spend earned contribution points on on-device virtual perks, or list minted idea assets and trade with points. On-device demo bookkeeping only: points are not tokens, cannot be cashed out or transferred, no yield promise, no cross-user settlement, zero network.">用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。</div>
+        <div id="pointsMallBox"></div>
+      </div>
+
       <!-- build: 原有能力收纳进"更多玩法"，功能一个不删 -->
       <details class="soc-advanced" id="socAdvanced">
         <summary><span data-i18n="soc_adv_title">更多玩法（高级）</span><span class="adv-hint" data-i18n="soc_adv_hint">好友分组 · 隐私总控 · 匿名同频 · 共同点分析 · 连接器</span></summary>
@@ -6149,13 +6157,6 @@ var qrcode = function() {
           这里没有任何代币、积分兑现或收益承诺。它只是把本应用已经存在的真实价值讲清楚：你投入的是时间和自带模型，得到的是更连贯的记忆、更省力的表达和可自主选择的权益。
         </div>
         <div id="econList"></div>
-      </div>
-
-      <!-- 积分商城 PointsMall（第一性原理 · 本机演示记账，非代币/不可兑现/零网络） -->
-      <div class="card">
-        <div class="card-title" data-bi="◈ 积分商城 · 思想货架|◈ Points Mall · Idea Shelf">◈ 积分商城 · 思想货架</div>
-        <div class="privacy-note" data-bi="用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。|Spend earned contribution points on on-device virtual perks, or list minted idea assets and trade with points. On-device demo bookkeeping only: points are not tokens, cannot be cashed out or transferred, no yield promise, no cross-user settlement, zero network.">用挣得的贡献分兑换本机虚拟权益，或把铸造的思想资产上架、用积分交易。这只是本机演示记账：积分不是代币、不可兑成现金、不可转让、不承诺收益、无跨用户结算、零网络。</div>
-        <div id="pointsMallBox"></div>
       </div>
 
       <!-- build: 外部平台连接器入口（元数据来自EXT_CONNECTORS，默认不可用） -->
@@ -8307,6 +8308,19 @@ function showScreen(id) {
   });
   const el = document.getElementById(id);
   if (el) { el.style.display = id === 'screen-onboard' ? 'flex' : id === 'screen-landing' ? 'flex' : 'flex'; el.classList.add('active'); }
+}
+
+// 首页快捷入口 → 切到社交 tab 并滚动定位到积分商城卡片（商城已上移出折叠区，一进即可见）。
+function gotoPointsMall() {
+  if (typeof switchTab === 'function') switchTab('social');
+  setTimeout(function () {
+    var el = document.getElementById('pointsMallCard');
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    el.style.transition = 'box-shadow .4s';
+    el.style.boxShadow = '0 0 0 2px var(--pri)';
+    setTimeout(function () { el.style.boxShadow = ''; }, 1600);
+  }, 120);
 }
 
 function switchTab(tab) {
@@ -29969,6 +29983,8 @@ function socRenderAll() {
   if (typeof econRender === 'function') econRender();
   // build: 驾驶舱状态随社交数据刷新
   if (typeof socDeckRender === 'function') socDeckRender();
+  // 修复：积分商城卡片已上移出折叠区、位于社交 tab，切进社交 tab 时必须渲染（原先只在 vault 触发导致商城为空）。
+  try { if (typeof PointsMall !== 'undefined' && typeof PointsMall.render === 'function') PointsMall.render(); } catch (e) {}
   // build: 高级区冗长说明折叠为"为什么这样设计"，一次处理，幂等
   socFoldPrivacyNotes();
 }
