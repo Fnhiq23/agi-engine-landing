@@ -249,6 +249,13 @@ body {
 .pm-good:active { border-color: var(--pri); transform: scale(.99); }
 .pm-get { transition: background .18s, transform .18s; -webkit-tap-highlight-color: transparent; }
 .pm-get:active { background: rgba(56,189,248,.16); transform: scale(.94); }
+/* 上架按钮：克制的悬停高亮，仅桌面指针生效，避免手机触屏粘住高亮抢货架 */
+.pm-list-btn { background: transparent; transition: background .18s, border-color .18s, transform .18s; -webkit-tap-highlight-color: transparent; }
+@media (hover:hover) { .pm-list-btn:hover { background: rgba(56,189,248,.10); border-color: var(--pri); } }
+.pm-list-btn:active { background: rgba(56,189,248,.18); transform: scale(.95); }
+/* 上架区下拉框缩一档：select 聚焦只弹 iOS 原生滚轮、不弹键盘，不会触发页面缩放，
+   故用 ID 特异性精确覆盖全局 16px 防缩放规则；价格框(number)会弹键盘，仍保留 16px 保护。 */
+#pmAssetSel { font-size: 12px !important; padding: 4px 3px !important; }
 
 .landing-footer {
   position: absolute; bottom: 24px;
@@ -32370,13 +32377,13 @@ const PointsMall = {
     } else {
       h += '<div style="margin-bottom:8px;">' +
         '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:0;font-size:11px;padding:5px 4px;">' +
+          '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:0;font-size:10px;padding:4px 3px;">' +
           assets.map(function (a) { return '<option value="' + self._esc(a.id) + '">' + self._esc(String(a.title||'').slice(0,40)) + '</option>'; }).join('') +
           '</select>' +
-          '<input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="flex:0 0 62px;width:62px;font-size:11px;padding:5px 4px;text-align:center;">' +
+          '<input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="flex:0 0 56px;width:56px;font-size:10px;padding:4px 3px;text-align:center;">' +
         '</div>' +
-        '<div style="margin-top:9px;">' +
-          '<button type="button" class="pm-get" style="font-size:9px;line-height:1;padding:3px 7px;border-radius:6px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;white-space:nowrap;" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button>' +
+        '<div style="margin-top:12px;">' +
+          '<button type="button" class="pm-get pm-list-btn" style="font-size:9px;line-height:1;padding:3px 7px;border-radius:6px;border:1px solid var(--pri);color:var(--pri);cursor:pointer;font-weight:600;white-space:nowrap;" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button>' +
         '</div>' +
       '</div>';
     }
