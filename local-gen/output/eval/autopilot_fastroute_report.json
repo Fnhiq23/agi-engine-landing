@@ -1,0 +1,75 @@
+{
+  "version": "v4.26",
+  "title": "智驾快路由与生成异步化（承 neural_fabric_report L5 优化建议）",
+  "date": "2026-12-21",
+  "scope": "纯前端调用时序优化，零后端、零调用链改动",
+  "summary": "L5 局限：智驾经 Fabric 生成解释约 2.8–6s（1.5B CPU 推理），高于纯符号编排 <100ms。根因是后端 select_route 忽略 MODULE_PREF（autopilot 声明只走 semantic+symbolic 快路由），且 generate/default 规则含 generative。按零后端约束，在前端把智驾主链路改为 route 快路由决策（毫秒级）先出结果，生成解释改由 serve 异步增强、完成后追加，不阻塞主流程。",
+  "defects_and_disposition": [
+    {
+      "id": "AF-1",
+      "defect": "L5：智驾等 generative 生成 2.8–6s 才出主结果，用户等待痛点",
+      "disposition": "runAsync 主链路 fabricServe 改为 fabricRouteFast（NeuralFabric.route 选路决策，毫秒级），主结果不再等生成"
+    },
+    {
+      "id": "AF-2",
+      "defect": "生成解释不能丢，需异步增强",
+      "disposition": "runAutoPilot 主结果渲染后异步调 NeuralFabric.serve，完成后追加生成解释 + 诚实来源；带竞态守卫（面板切走/新一轮放弃旧增强）与失败降级提示"
+    },
+    {
+      "id": "AF-3",
+      "defect": "快路由是选路决策非执行，不能伪装成已生成",
+      "disposition": "fabric 结果标 fastRoute/genPending，诚实标注『快路由（选路决策，非执行；生成解释异步增强）』；面板先显示『异步增强中』占位，完成后标记『异步增强完成』"
+    },
+    {
+      "id": "AF-4",
+      "defect": "异步增强函数作用域内 str 未定义导致增强失败（诊断捕获 [str is not defined]）",
+      "disposition": "改用 String(d.answer).slice(0,1200) 替代 str，修复后真实生成生命周期通过"
+    },
+    {
+      "id": "AF-5",
+      "defect": "v417 E2E 断言 NeuralFabric.version==='v4.17'，但当前为 v4.18，脚本超时（历史遗留过期断言，非本次引入）",
+      "disposition": "创始人指令后已修复：将 v417 脚本版本门槛动态化（wait_for_function 与断言改为合法 v4.x，功能断言不变），复跑 11/11 通过、不再超时；本次回归覆盖 P0/P1/P2/P3移动端/P3加载态/P3无障碍 6 套全绿"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v426-autopilot-fastroute.py",
+      "checks_passed": 6,
+      "checks_total": 6,
+      "checks": [
+        "主结果秒出(不等5s生成)",
+        "快路由诚实标注",
+        "选路展示semantic",
+        "生成异步增强完成",
+        "异步来源诚实标注",
+        "零JS异常"
+      ],
+      "method": "mock serve 延迟 5s，验证主结果 <2s 出现（行为本质），不依赖真实 LLM 时长"
+    },
+    "real_generation": {
+      "main_result_ms": 69,
+      "gen_enhance_completed": true,
+      "honesty_source_tagged": true,
+      "js_errors": 0,
+      "note": "真实本地 Qwen2.5-1.5B：主结果 69ms 秒出，生成解释后台异步补全（本次长文本约 13s，不阻塞），末条含诚实来源卡"
+    },
+    "regression": {
+      "P0": "21/21",
+      "P1": "19/19",
+      "P2": "17/17",
+      "P3移动端": "9/9",
+      "P3加载态": "7/7",
+      "P3无障碍": "9/9"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "app.html（runAsync 快路由 + fabric 结果标记 + runAutoPilot 异步增强 + 竞态守卫）",
+    "e2e-round-v426-autopilot-fastroute.py（新增 E2E）",
+    "autopilot_fastroute_report.json（本文件）",
+    "宪法 v4.26 附则（AF1–AF3）",
+    "V426-AUTOPILOT-FASTROUTE-CHANGELOG（变更说明）"
+  ],
+  "honesty_boundary": "快路由是选路决策（route）而非执行，如实标注、不伪装成已生成；生成解释由开源底座异步补全并标注来源与非自研；生成不可用时主结果不受影响并如实提示。零后端、零调用链改动，后端 v4.19 冻结状态不变。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}
