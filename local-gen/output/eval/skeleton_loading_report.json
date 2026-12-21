@@ -1,0 +1,74 @@
+{
+  "version": "v4.24",
+  "title": "加载态与骨架屏（前端突击 P3 · LLM 生成等待期视觉反馈）",
+  "date": "2026-12-21",
+  "scope": "前端视觉与可访问性，零后端、零调用链改动",
+  "summary": "将 LLM 生成等待期从纯文字 spinner 升级为 shimmer 骨架屏（3 条渐宽骨架条 + spinner + 思考文案），首 token 到达随 .demo-msg 整体覆盖自然移除，失败/停止随 pending 清理。保留原类名与 3 秒守护机制，尊重 prefers-reduced-motion 降级为静态，带 aria-live 播报。",
+  "defects_and_disposition": [
+    {
+      "id": "SL-1",
+      "defect": "生成等待期仅文字 spinner，无骨架占位，4-10s 等待期无进度视觉",
+      "disposition": "chatDotsHtml() 追加 .chat-skeleton（3 条 .chat-skeleton-line，shimmer 动画），模拟文本行占位，不预判内容"
+    },
+    {
+      "id": "SL-2",
+      "defect": "骨架屏需尊重无障碍减少动态偏好",
+      "disposition": "@media (prefers-reduced-motion: reduce) 下 .chat-skeleton-line 动画关闭、背景改静态色；E2E 验证 animationName=none"
+    },
+    {
+      "id": "SL-3",
+      "defect": "骨架屏首 token 到达后不能残留",
+      "disposition": "复用 chatStreamRender 整体覆盖 .demo-msg 机制，首 token 到达时骨架随覆盖自然移除；失败/停止随 pending.remove() 清理；E2E 验证覆盖前 3 行→覆盖后 0 行"
+    },
+    {
+      "id": "SL-4",
+      "defect": "骨架屏不能破坏 3 秒守护与流式打字光标等既有机制",
+      "disposition": "保留 .chat-thinking-live/.chat-dots/.chat-thinking-text/.chat-think-spinner 类名与 aria-live=polite，骨架仅追加不替换；P0/P1/P2/P3移动端回归全绿"
+    },
+    {
+      "id": "SL-5",
+      "defect": "本地 LLM 服务（8717）测试期因 llama.cpp GGML_ASSERT 偶发崩溃，导致 PC 首轮截图骨架行数=0",
+      "disposition": "重启本地服务后 generative 神经元 online；重跑真实对话生命周期 E2E：骨架出现→首 token 移除→零残留→末条消息含真实生成内容+诚实来源卡，零 JS 异常。属测试环境服务问题，与交付代码无关；线上为独立发布运行时不受影响"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v424-skeleton-loading.py",
+      "checks_passed": 7,
+      "checks_total": 7,
+      "checks": [
+        "骨架结构完整(3行+spinner+dots+文案)",
+        "骨架shimmer动画生效",
+        "reduced-motion降级为静态",
+        "首token覆盖移除骨架",
+        "无障碍aria标注",
+        "多视口无横向溢出",
+        "零JS异常"
+      ]
+    },
+    "real_generation_lifecycle": {
+      "skeleton_appeared": true,
+      "skeleton_residue": 0,
+      "pending_residue": 0,
+      "has_real_content": true,
+      "js_errors": 0,
+      "note": "真实本地 Qwen2.5-1.5B 生成，骨架出现→首 token 移除→零残留，末条消息含诚实来源卡"
+    },
+    "regression": {
+      "P0": "21/21",
+      "P1": "19/19",
+      "P2": "17/17",
+      "P3移动端": "9/9"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "app.html（骨架屏 CSS + chatDotsHtml 升级）",
+    "e2e-round-v424-skeleton-loading.py（新增 E2E）",
+    "skeleton_loading_report.json（本文件）",
+    "宪法 v4.24 附则（SL1–SL4）",
+    "V424-SKELETON-LOADING-CHANGELOG（变更说明）"
+  ],
+  "honesty_boundary": "骨架屏仅为等待期视觉占位，不预判、不伪造生成内容；首 token 到达即移除，真实内容由生成链路填充。生成来源、能力等级（small-1.5b-not-gpt4）、非自研声明沿用既有诚实标注，未做任何夸大。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}

@@ -522,6 +522,17 @@ body {
   .chat-thinking-text{ animation:none !important; }
   .chat-think-spinner{ animation:thinkSpin 2.8s linear infinite !important; }
 }
+/* v4.24 生成等待骨架屏：首 token 前的文本行占位（shimmer 流光），首 token 到达时随 .demo-msg 整体覆盖自然移除。
+   诚实：骨架只是"等待中"的视觉占位，不预判内容、不冒充已生成；reduced-motion 下停流光保留静态占位。 */
+.chat-skeleton { display:flex; flex-direction:column; gap:9px; margin-top:12px; max-width:88%; }
+.chat-skeleton-line { height:12px; border-radius:6px; background:linear-gradient(90deg,var(--border,#30363d) 25%,var(--surface2,#1b2532) 50%,var(--border,#30363d) 75%); background-size:200% 100%; animation:skShimmer 1.6s ease-in-out infinite; }
+.chat-skeleton-line:nth-child(1){ width:92%; }
+.chat-skeleton-line:nth-child(2){ width:76%; animation-delay:.15s; }
+.chat-skeleton-line:nth-child(3){ width:58%; animation-delay:.3s; }
+@keyframes skShimmer { 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+@media (prefers-reduced-motion: reduce){
+  .chat-skeleton-line{ animation:none !important; background:var(--border,#30363d) !important; }
+}
 /* 流式打字光标——仅真实 delta 到达期间显示，流结束即移除 */
 .chat-cursor { display: inline-block; color: var(--pri); animation: chatBlink 1s steps(1, end) infinite; }
 @keyframes chatBlink { 50% { opacity: 0; } }
@@ -9542,10 +9553,17 @@ function applyChatLabels() {
 }
 // 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
 function chatDotsHtml() {
+  // v4.24 骨架屏：保留原 spinner/文案/dots（3秒守护与覆盖机制依赖这些类名），追加文本行占位。
+  // 骨架只是等待视觉占位，不预判内容；首 token 到达时 chatStreamRender 用 chatAnswerHtml 整体覆盖 .demo-msg 自然移除。
   return "<span class='chat-thinking-live' aria-live='polite'>" +
     "<span class='chat-think-spinner' aria-hidden='true'></span>" +
     "<span class='chat-thinking-text'>" + bi('正在深度思考…', 'Thinking deeply…') + "</span>" +
-    "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>";
+    "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>" +
+    "<div class='chat-skeleton' aria-hidden='true'>" +
+      "<div class='chat-skeleton-line'></div>" +
+      "<div class='chat-skeleton-line'></div>" +
+      "<div class='chat-skeleton-line'></div>" +
+    "</div>";
 }
 // 3 秒首字守护（创始人："以后对话 3 秒内必须回答"）。
 // 联网首字节可能很慢；此守护在 3 秒时若气泡仍无实质正文，就把模糊的"正在深度思考…"
