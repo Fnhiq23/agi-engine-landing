@@ -1,0 +1,85 @@
+{
+  "version": "v4.22",
+  "engine": "neural-fabric/2 + interface-status/1",
+  "constitution": "v4.22 接口状态与失败提示诚实化附则（IS1-IS3）",
+  "date": "2026-12-21",
+  "phase": "前端突击 P2",
+  "honesty": "接口状态来自真实事实：同源接口只有 health 端点清单真实声明时才标『服务端实时计算』，否则如实标『端点未声明·本机回退』或『未探测·本机回退』；凭据接口（支付/视频/雷达/BYOK）恒标『需外部凭据/未配置』fail-closed，既不冒充错误也不冒充可用；断网显示真实原因，零伪造。",
+  "first_principles": {
+    "question": "P2 为何先做接口状态与失败提示诚实化",
+    "reasoning": "用户看到接口时无法分辨『服务端实时计算』『本机降级』『需外部凭据未配置』三种本质不同的状态，易把 fail-closed 误认为 bug、把本机回退误认为服务端能力。诚实的可观测性要求状态来自真实事实而非猜测或美化。",
+    "definition": "三态：server-live（health 端点清单真实声明 + 后端在线）/ credential-required（需外部凭据、fail-closed）/ 本机回退（not-probed 或 endpoint-missing）。状态只读探测，不改任何调用链。"
+  },
+  "implementation": {
+    "facade": {
+      "location": "app.html 内联 IIFE（FabricFacade 之后）",
+      "api": ["status()：拉 /api/health 真实端点清单，判定 7 同源接口三态 + 4 凭据接口状态", "renderHtml()：三态状态卡（同源表 + 凭据表 + 后端健康摘要）", "reset()：清缓存"],
+      "data_source": "同源 /api/health 的 endpoints 数组（25 个真实端点，含 7 个 /api/bb/*）+ window.AGI_BACKEND_ONLINE 标志",
+      "cache": "TTL 15s 只读缓存，失败返回诚实的 not-probed 降级"
+    },
+    "classification": {
+      "same_origin": "7 个：ask/route/route-selftest/understand/map-query/model-info/generalization-audit；health 端点声明→server-live，否则 endpoint-missing/not-probed",
+      "credential": "4 个：payment（持牌支付通道+EI8 前提）/video（文生视频凭据）/radar（≥3 匿名节点）/byok（自备 API Key）；恒 credential-required"
+    },
+    "ui": {
+      "location": "◈织物面板第三 tab『接口状态』",
+      "display": "后端健康摘要 + 7 同源接口三态表 + 4 凭据接口状态表 + 底部诚实边界",
+      "race_guard": "status tab 异步渲染加 nfTab==='status' 守卫，切走后不覆盖"
+    }
+  },
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v422-interface-status.py",
+      "checks_total": 17,
+      "checks_passed": 17,
+      "checks": [
+        "门面存在", "v4.22版本标记", "门面API完整", "在线状态探测", "7同源服务端实时计算",
+        "4凭据接口诚实标注", "三态诚实声明", "断网诚实降级", "断网凭据接口仍诚实",
+        "端点缺失诚实降级", "三tab收敛", "接口状态表11行", "三态色标展示", "凭据接口明细",
+        "切回集群tab正常", "P0P1门面零副作用", "零JS异常"
+      ]
+    },
+    "fallback_scenarios": {
+      "offline": "AGI_BACKEND_ONLINE=false → 7 同源接口全 not-probed，serverLive=0，零伪造",
+      "endpoint_missing": "health 只声明 /api/bb/ask → 1 server-live + 6 endpoint-missing，只标真实端点"
+    },
+    "regression": {
+      "p0_e2e": "21/21 通过",
+      "p1_e2e": "19/19 通过（更新 tab 计数断言为 >=2 以兼容 P2 新增 tab，产品逻辑零改动）",
+      "viewports": ["PC 1440x900", "手机 390x844"],
+      "note": "手机端三 tab 与表格完整可读，无严重横向溢出"
+    }
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "同源接口可能被误以为恒为服务端实时计算，即使后端离线或端点未声明",
+      "handling": "只有 health 端点清单真实声明且后端在线才标 server-live；否则标 endpoint-missing/not-probed 本机回退，零伪造。"
+    },
+    {
+      "defect": "凭据接口（支付/视频/雷达/BYOK）无后端状态端点，可能被误认为错误或可用",
+      "handling": "恒标 credential-required，列出所需条件（持牌通道/文生视频凭据/≥3节点/自备Key），明确 fail-closed 不冒充。"
+    },
+    {
+      "defect": "health 探测可能失败或超时，导致无法判定接口状态",
+      "handling": "失败返回诚实 not-probed 降级原因，不猜测、不抛异常；TTL 15s 缓存避免频繁探测。"
+    },
+    {
+      "defect": "tab 异步渲染竞态：status tab 渲染中切走可能被覆盖",
+      "handling": "renderNFStatus 加 nfTab==='status' 守卫，切走后不覆盖；E2E 切回集群 tab 正常项验证。"
+    },
+    {
+      "defect": "P1 E2E 原写死 tab 数=2，P2 新增第 3 个 tab 导致回归假失败",
+      "handling": "P1 E2E 断言改为 >=2 且 cluster/layers 仍在（向后兼容），产品逻辑零改动；回归恢复 19/19。"
+    },
+    {
+      "defect": "本轮为前端状态诚实化，零后端改动、零调用链改动",
+      "handling": "InterfaceStatus 只读探测 + UI 展示，不新增后端端点、不改 call() 逻辑；P0/P1 回归全绿。"
+    }
+  ],
+  "constitution_compliance": {
+    "IS1_真实可观测": "同源接口状态来自 health 真实端点清单 + 在线标志；三态如实标注零伪造",
+    "IS2_失败诚实": "凭据接口恒标需外部凭据/未配置，不冒充错误或可用；断网显示真实原因",
+    "IS3_零副作用": "只读探测 + UI 展示，不改任何调用链；P0 21/21 + P1 19/19 回归 + 零 JS 异常",
+    "zero_new_axiom": "IS1-IS3 从 A4(诚实)+A5(能力边界)+A6+NF1-NF4+CL1-CL4+OBS1-OBS3+FF1-FF3 演绎过 F1，零新增公理，裁决顺位不变"
+  }
+}
