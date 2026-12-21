@@ -42212,14 +42212,46 @@ function ampPolicyAudit() {
         '<button data-act="refresh" style="padding:6px 12px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">↻ ' + nfBi('刷新', 'Refresh') + '</button>' +
         '<button data-act="close" style="padding:6px 14px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ ' + nfBi('收起', 'Close') + '</button>' +
       '</div>' +
+      '<div style="display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+        '<button data-ntab="cluster" style="padding:7px 14px;border:1px solid var(--pri,#38bdf8);border-bottom:none;background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('集群状态', 'Cluster') + '</button>' +
+        '<button data-ntab="layers" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('编排层收敛', 'Layers') + '</button>' +
+      '</div>' +
       '<div style="flex:1;overflow:auto;padding:16px;">' +
         '<div id="nfBody" style="color:var(--muted,#8b9bab);font-size:13px;">' + nfBi('加载中…', 'Loading…') + '</div>' +
       '</div>' +
       '<div id="nfHonesty" style="padding:10px 16px;border-top:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;"></div>';
     document.body.appendChild(p);
     p.querySelector('[data-act="close"]').onclick = closeNeuralFabricPanel;
-    p.querySelector('[data-act="refresh"]').onclick = function () { refreshNFCluster(); };
+    p.querySelector('[data-act="refresh"]').onclick = function () { if (nfTab === 'layers') renderNFLayers(); else refreshNFCluster(); };
+    Array.prototype.forEach.call(p.querySelectorAll('[data-ntab]'), function (btn) {
+      btn.onclick = function () { nfSetTab(btn.getAttribute('data-ntab')); };
+    });
     return p;
+  }
+
+  var nfTab = 'cluster';
+  function nfSetTab(tab) {
+    nfTab = tab;
+    var p = document.getElementById(NF_ID);
+    if (!p) return;
+    Array.prototype.forEach.call(p.querySelectorAll('[data-ntab]'), function (btn) {
+      var on = btn.getAttribute('data-ntab') === tab;
+      btn.style.background = on ? 'rgba(56,189,248,.1)' : 'var(--surface2,#141b24)';
+      btn.style.color = on ? 'var(--pri,#38bdf8)' : 'var(--muted,#8b9bab)';
+    });
+    if (tab === 'layers') renderNFLayers(); else refreshNFCluster();
+  }
+  function renderNFLayers() {
+    var body = document.getElementById('nfBody');
+    var honestyEl = document.getElementById('nfHonesty');
+    if (!body) return;
+    if (typeof window.FabricFacade !== 'undefined' && typeof window.FabricFacade.renderHtml === 'function') {
+      body.innerHTML = window.FabricFacade.renderHtml();
+      if (honestyEl) honestyEl.textContent = nfBi('诚实边界：门面只做统一查询/展示，不劫持/不替换/不删改任何编排层；确定性查表非智能；', 'Honesty: facade only queries/displays; never hijacks/replaces/deletes any layer; deterministic lookup, not intelligence; ') + VER;
+    } else {
+      body.innerHTML = '<div style="padding:24px;border:1px dashed var(--border,#222e3b);border-radius:10px;">⚠ ' + nfBi('统一门面未加载（纯静态环境降级），不影响任何原有功能。', 'Facade not loaded (static fallback); original features unaffected.') + '</div>';
+      if (honestyEl) honestyEl.textContent = nfBi('诚实边界：门面缺失时不影响原功能；', 'Honesty: missing facade does not affect original features; ') + VER;
+    }
   }
 
   function nfStatusColor(st) {
@@ -42299,18 +42331,24 @@ function ampPolicyAudit() {
   var nfLoading = false;
   function refreshNFCluster() {
     if (nfLoading) return Promise.resolve(null);
-    var body = document.getElementById('nfBody');
-    if (body) body.innerHTML = nfBi('刷新中…', 'Refreshing…');
+    if (nfTab === 'cluster') {
+      var body = document.getElementById('nfBody');
+      if (body) body.innerHTML = nfBi('刷新中…', 'Refreshing…');
+    }
     nfLoading = true;
     var p = (typeof window.NeuralFabric !== 'undefined' && typeof window.NeuralFabric.cluster === 'function')
       ? window.NeuralFabric.cluster()
       : Promise.resolve({ ok: false, fallback: true, reason: nfBi('编排客户端未加载', 'orchestration client not loaded') });
     return Promise.resolve(p).then(function (d) {
-      nfLoading = false; renderNFCluster(d); window.__NF_OBS_LAST__ = d; return d;
+      nfLoading = false; window.__NF_OBS_LAST__ = d;
+      if (nfTab === 'cluster') renderNFCluster(d); // 竞态守卫：切到 layers 后不覆盖
+      return d;
     }).catch(function (e) {
       nfLoading = false;
       var d = { ok: false, fallback: true, reason: String((e && e.message) || e) };
-      renderNFCluster(d); window.__NF_OBS_LAST__ = d; return d;
+      window.__NF_OBS_LAST__ = d;
+      if (nfTab === 'cluster') renderNFCluster(d);
+      return d;
     });
   }
 
@@ -42318,7 +42356,7 @@ function ampPolicyAudit() {
     buildNFPanel();
     var p = document.getElementById(NF_ID);
     if (p) p.style.display = 'flex';
-    refreshNFCluster();
+    nfSetTab('cluster'); // 默认集群状态，保证 P0 行为一致（零副作用）
   }
   function closeNeuralFabricPanel() { var p = document.getElementById(NF_ID); if (p) p.style.display = 'none'; }
   function toggleNeuralFabricPanel() {
@@ -42332,6 +42370,175 @@ function ampPolicyAudit() {
   window.toggleNeuralFabricPanel = toggleNeuralFabricPanel;
   window.refreshNFCluster = refreshNFCluster;
   window.__NF_OBS__ = VER;
+})();
+
+
+/* ==================== P1 统一编排门面 FabricFacade（宪法 v4.21 FF1-FF3） ====================
+   第一性原理：9 套编排层并存让用户认知负担高、交互不一致；但它们各有真实职责，不能删。
+   解法：只加一个"统一门面"——把 9 套编排层声明为可查询的能力域（谁对外/谁内部/谁兼容），
+   提供统一的能力→首选层路由（确定性查表）与可观测注册表，并把 UI 收敛到 ◈织物 单一入口。
+   诚实：门面只做"查询/展示/声明路由"，不劫持、不替换、不删改任何现有模块；确定性查表非智能；
+   9 套模块仍是独立实现，门面可用性探测用 typeof 只读、零副作用。 */
+(function () {
+  'use strict';
+  var VER = 'v4.21-fabric-facade/1';
+
+  function ffEsc(s) {
+    return (typeof window.esc === 'function') ? window.esc(s)
+      : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function ffBi(z, e) { return (typeof window.bi === 'function') ? window.bi(z, e) : z; }
+
+  // 9 套编排层注册表：face=facade(门面本身)/external(对外服务层)/internal(内部实现)/compat(兼容层)
+  // probe 用 typeof 只读探测真实存在性（不调用、不实例化、零副作用）。
+  var LAYERS = [
+    { id:'NeuralFabric', zh:'神经织物统一编排', en:'Neural Fabric', face:'facade', compat:false,
+      role:'四类神经元统一调度中枢：serve / route / prefetch / cluster',
+      roleEn:'Unified dispatcher for four neuron kinds',
+      honesty:'确定性计算图编排，非智能涌现；底座开源本地推理',
+      probe:function(){ return typeof NeuralFabric !== 'undefined'; } },
+    { id:'AutoPilot', zh:'智能驾驶', en:'AutoPilot', face:'external', compat:false,
+      role:'一次意图自动全流程（路由→合成→裁剪→结论→建议）',
+      roleEn:'One-intent end-to-end autopilot',
+      honesty:'编排非新增认知能力；高危默认拒绝须人授权',
+      probe:function(){ return typeof AutoPilot !== 'undefined'; } },
+    { id:'SelfLLM', zh:'本地生成式问答', en:'Self LLM', face:'external', compat:false,
+      role:'开源 1.5B 本地 CPU 推理的开放域问答（流式优先）',
+      roleEn:'Local open-source generative QA',
+      honesty:'非自研/非GPT-4级/可能幻觉；零付费API/零数据外发',
+      probe:function(){ return typeof SelfLLM !== 'undefined'; } },
+    { id:'ComputeGrid', zh:'算力网络', en:'Compute Grid', face:'external', compat:false,
+      role:'算力贡献 + 平台内积分账本（服务端可选验证）',
+      roleEn:'Compute contribution + in-platform points',
+      honesty:'平台内积分非代币、非流通资产；本机权威',
+      probe:function(){ return typeof ComputeGrid !== 'undefined'; } },
+    { id:'CortexBrain', zh:'皮层脑分层流水线', en:'Cortex Brain', face:'internal', compat:false,
+      role:'6 阶段 perceive→route→neural→hyper→recurse→verify + 三底座',
+      roleEn:'Six-stage cognition pipeline with deterministic foundations',
+      honesty:'仿生结构类比，非真实意识/涌现/主观体验',
+      probe:function(){ return typeof CortexBrain !== 'undefined'; } },
+    { id:'BrainBus', zh:'大脑总线', en:'Brain Bus', face:'internal', compat:false,
+      role:'统一寻址/召回/跨源去重/预算封顶/诚信门过滤',
+      roleEn:'Unified addressing, recall, dedup, budget cap, honesty gate',
+      honesty:'本机确定性算法，score 是内部排序权重非真理概率',
+      probe:function(){ return typeof BrainBus !== 'undefined'; } },
+    { id:'CognitiveKernel', zh:'本机协同中枢', en:'Cognitive Kernel', face:'internal', compat:false,
+      role:'统一产物/统一召回/记忆动力学/诚信门/确定性反思/全景图',
+      roleEn:'Unified artifacts, recall, memory dynamics, reflection',
+      honesty:'确定性编排，非 AGI/意识/自主智能体/思维链',
+      probe:function(){ return typeof CognitiveKernel !== 'undefined'; } },
+    { id:'NeuralEngine', zh:'神经元图引擎', en:'Neural Engine', face:'internal', compat:false,
+      role:'确定性 PPR/标签传播的带权突触图 + 规则式规则调度',
+      roleEn:'Deterministic graph propagation + rule-based dispatch',
+      honesty:'图算法非深度学习/反向传播；非意识/AGI',
+      probe:function(){ return typeof NeuralEngine !== 'undefined'; } },
+    { id:'ComputeHypergraph', zh:'算力超图', en:'Compute Hypergraph', face:'internal', compat:false,
+      role:'能力画像超边路由 + 失败后同能力邻接换道',
+      roleEn:'Capability hyperedge routing + same-capability failover',
+      honesty:'能力画像是启发式查表非实测承诺；不扩容不并发',
+      probe:function(){ return typeof ComputeHypergraph !== 'undefined'; } },
+    { id:'KernelBridge', zh:'内核桥接', en:'Kernel Bridge', face:'internal', compat:true,
+      role:'远程内核端点池 + 本机回退（兼容层，可选启用）',
+      roleEn:'Remote kernel endpoint pool + local fallback (compat)',
+      honesty:'确定性桥接；端点须白名单，零密钥零品牌外泄',
+      probe:function(){ return typeof KernelBridge !== 'undefined'; } }
+  ];
+
+  // 能力→首选层：确定性查表（门面声明，不劫持调用方；调用方仍可直连任一编排层）。
+  var CAPABILITY_ROUTES = {
+    chat:'SelfLLM', autopilot:'AutoPilot', compute:'ComputeGrid',
+    cognition:'CortexBrain', bus:'BrainBus', kernel:'CognitiveKernel',
+    'neural-graph':'NeuralEngine', hypergraph:'ComputeHypergraph', 'remote-kernel':'KernelBridge'
+  };
+
+  function layerById(id) {
+    for (var i = 0; i < LAYERS.length; i++) if (LAYERS[i].id === id) return LAYERS[i];
+    return null;
+  }
+  function available(L) {
+    try { return !!L.probe(); } catch (e) { return false; }
+  }
+  function globalExposed(id) {
+    try { return typeof window[id] !== 'undefined'; } catch (e) { return false; }
+  }
+
+  var FabricFacade = {
+    version: VER,
+    faceLabel: function (face, compat) {
+      if (face === 'facade') return ffBi('统一门面', 'facade');
+      if (face === 'external') return ffBi('对外服务层', 'external');
+      if (compat) return ffBi('兼容层', 'compat');
+      return ffBi('内部实现', 'internal');
+    },
+    // 可观测注册表：只读探测 9 套编排层真实存在性 + window 暴露状态。
+    registry: function () {
+      var rows = LAYERS.map(function (L) {
+        return { id:L.id, zh:L.zh, en:L.en, face:L.face, compat:L.compat,
+          role:L.role, roleEn:L.roleEn, honesty:L.honesty,
+          available:available(L), globalExposed:globalExposed(L.id) };
+      });
+      var summary = { total:rows.length, facade:0, external:0, internal:0, compat:0, available:0, globalExposed:0 };
+      rows.forEach(function (r) {
+        if (r.face === 'facade') summary.facade++;
+        else if (r.face === 'external') summary.external++;
+        else summary.internal++;
+        if (r.compat) summary.compat++;
+        if (r.available) summary.available++;
+        if (r.globalExposed) summary.globalExposed++;
+      });
+      return { ok:true, version:VER, layers:rows, summary:summary,
+        honesty:'门面只声明能力域与只读探测，不劫持/不替换/不删改任何现有模块；确定性查表非智能；9 套仍是独立实现。' };
+    },
+    // 能力→首选层（确定性查表，仅声明不执行）。
+    resolve: function (capability) {
+      var id = CAPABILITY_ROUTES[capability];
+      if (!id) return { ok:false, capability:capability, note:ffBi('未知能力，门面不猜测', 'unknown capability, no guess') };
+      var L = layerById(id);
+      return { ok:true, capability:capability, primary:id,
+        available:L ? available(L) : false, face:L ? L.face : null,
+        note:ffBi('确定性查表的首选层；调用方仍可直连任一编排层，门面不劫持', 'declared primary by deterministic lookup; caller may still call any layer directly') };
+    },
+    status: function () { var r = this.registry(); return r.summary; },
+    describe: function () {
+      var r = this.registry();
+      return ffBi('统一门面', 'Facade') + ' ' + VER + ' · ' + r.summary.total +
+        ffBi(' 套编排层（', ' layers (') + r.summary.external + ffBi(' 对外 / ', ' external / ') +
+        r.summary.internal + ffBi(' 内部 / ', ' internal / ') + r.summary.compat + ffBi(' 兼容），', ' compat), ') +
+        r.summary.available + ffBi(' 套可用', ' available');
+    },
+    // 供 ◈织物 面板"编排层收敛"tab 渲染（只读展示，无副作用）。
+    renderHtml: function () {
+      var r = this.registry();
+      var rows = r.layers.map(function (x) {
+        var faceColor = x.face === 'external' ? 'var(--grn,#00e5a0)' : x.face === 'facade' ? 'var(--pri,#38bdf8)' : x.compat ? 'var(--amb,#ffb84d)' : 'var(--muted,#8b9bab)';
+        var availColor = x.available ? 'var(--grn,#00e5a0)' : 'var(--red,#ff5c7a)';
+        return '<tr style="border-bottom:1px solid var(--border,#222e3b);">' +
+          '<td style="padding:8px 6px;color:var(--text,#e8eef4);">' + ffEsc(x.zh) + '<br><span style="font-size:10px;color:var(--muted,#8b9bab);">' + ffEsc(x.id) + '</span></td>' +
+          '<td style="padding:8px 6px;font-size:11px;color:var(--muted,#8b9bab);">' + ffEsc(x.role) + '</td>' +
+          '<td style="padding:8px 6px;color:' + faceColor + ';white-space:nowrap;">' + ffEsc(FabricFacade.faceLabel(x.face, x.compat)) + '</td>' +
+          '<td style="padding:8px 6px;color:' + availColor + ';white-space:nowrap;">● ' + (x.available ? ffBi('可用', 'ok') : ffBi('缺失', 'missing')) + '</td>' +
+          '</tr>';
+      }).join('');
+      return '<div style="font-size:13px;font-weight:700;margin:2px 0 8px;color:var(--text,#e8eef4);">' +
+        ffBi('统一编排门面 · 9 套编排层能力域（只读探测）', 'Unified facade · 9 orchestration layers (read-only probe)') + '</div>' +
+        '<div style="font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;margin-bottom:12px;">' +
+        ffBi('门面把 9 套编排层收敛为单一查询入口；对外服务层 3 套（智驾/对话/算力），其余为内部实现或兼容层。门面不劫持、不替换、不删改任何现有模块，确定性查表非智能。',
+          'The facade converges 9 layers into one query entry; 3 external service layers (autopilot/chat/compute), the rest internal or compat. It never hijacks, replaces or deletes any module; deterministic lookup, not intelligence.') + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
+        '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;">' +
+          '<th style="padding:8px 6px;">' + ffBi('编排层', 'Layer') + '</th>' +
+          '<th style="padding:8px 6px;">' + ffBi('职责', 'Role') + '</th>' +
+          '<th style="padding:8px 6px;">' + ffBi('分层', 'Face') + '</th>' +
+          '<th style="padding:8px 6px;">' + ffBi('可用性', 'Available') + '</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="margin-top:12px;font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;">' +
+        ffBi('能力路由（确定性查表）', 'Capability routes (deterministic lookup)') + '：' +
+        Object.keys(CAPABILITY_ROUTES).map(function (k) { return ffEsc(k) + ' → ' + ffEsc(CAPABILITY_ROUTES[k]); }).join(' · ') + '</div>';
+    }
+  };
+
+  window.FabricFacade = FabricFacade;
+  window.__FABRIC_FACADE__ = VER;
 })();
 
 

@@ -1,0 +1,100 @@
+{
+  "version": "v4.21",
+  "engine": "neural-fabric/2 + fabric-facade/1",
+  "constitution": "v4.21 统一编排门面附则（FF1-FF3）",
+  "date": "2026-12-21",
+  "phase": "前端突击 P1",
+  "honesty": "统一门面只做查询/展示/声明能力路由，不劫持、不替换、不删改任何现有编排层；9 套模块仍是独立实现。能力→首选层是确定性查表，非智能涌现、非自主路由。可用性用 typeof 只读探测，零副作用。词法作用域模块（CognitiveKernel/NeuralEngine/KernelBridge）未暴露为 window 属性——这是门面必须内联于 app.html 而非独立注入脚本的真实原因。",
+  "first_principles": {
+    "question": "P1 为何只加门面不合并模块",
+    "reasoning": "9 套编排层各有真实职责（分层流水线/总线/协同中枢/图引擎/超图/桥接 + 智驾/对话/算力对外服务），合并会删真实能力、破坏零副作用。认知负担的根因是缺统一查询入口，不是模块多。故加 facade 收敛'看'，不合并'做'。",
+    "definition": "统一门面 = 能力域注册表（谁对外/谁内部/谁兼容）+ 确定性能力路由声明 + 只读可用性探测 + UI 单一入口；不含执行劫持。"
+  },
+  "inventory": {
+    "total": 10,
+    "breakdown": "1 门面(NeuralFabric) + 3 对外服务层(AutoPilot/SelfLLM/ComputeGrid) + 6 内部实现(CortexBrain/BrainBus/CognitiveKernel/NeuralEngine/ComputeHypergraph/KernelBridge，其中 KernelBridge 为兼容层)",
+    "layers": [
+      {"id":"NeuralFabric","face":"facade","role":"四类神经元统一调度中枢","windowExposed":true},
+      {"id":"AutoPilot","face":"external","role":"一次意图自动全流程","windowExposed":true},
+      {"id":"SelfLLM","face":"external","role":"开源1.5B本地生成式问答","windowExposed":true},
+      {"id":"ComputeGrid","face":"external","role":"算力贡献+平台内积分账本","windowExposed":true},
+      {"id":"CortexBrain","face":"internal","role":"6阶段认知流水线+三底座","windowExposed":true},
+      {"id":"BrainBus","face":"internal","role":"统一寻址/召回/去重/预算封顶","windowExposed":true},
+      {"id":"CognitiveKernel","face":"internal","role":"统一产物/记忆动力学/诚信门/反思","windowExposed":false},
+      {"id":"NeuralEngine","face":"internal","role":"确定性PPR/标签传播图算法","windowExposed":false},
+      {"id":"ComputeHypergraph","face":"internal","role":"能力超边路由+失败换道","windowExposed":true},
+      {"id":"KernelBridge","face":"internal","compat":true,"role":"远程内核端点池+本机回退","windowExposed":false}
+    ],
+    "windowExposedCount": 7,
+    "lexicalScopeCount": 3,
+    "note": "3 套词法作用域模块无法从独立注入脚本访问，门面必须内联于 app.html；这是实测发现并据此确定的实现位置。"
+  },
+  "implementation": {
+    "facade": {
+      "location": "app.html 内联 IIFE（P0 面板模块之后）",
+      "api": ["registry()：9 套编排层可观测注册表 + 分层汇总 + 只读可用性探测", "resolve(capability)：确定性能力→首选层查表，未知能力不猜测", "status()：汇总统计", "describe()：人类可读", "renderHtml()：编排层表（供 UI tab 渲染）"],
+      "capability_routes": "chat→SelfLLM, autopilot→AutoPilot, compute→ComputeGrid, cognition→CortexBrain, bus→BrainBus, kernel→CognitiveKernel, neural-graph→NeuralEngine, hypergraph→ComputeHypergraph, remote-kernel→KernelBridge",
+      "zero_side_effect": "门面只声明不执行；不劫持调用方；9 套模块源码零改动；typeof 只读探测"
+    },
+    "ui": {
+      "location": "◈织物 面板双 tab（集群状态 / 编排层收敛）",
+      "convergence": "9 套编排层职责/对外状态/可用性集中到单一 ◈织物 入口；默认 cluster tab 保证 P0 行为一致",
+      "display": "10 行能力域表（编排层/职责/分层/可用性）+ 分层色标 + 能力路由说明 + 诚实边界"
+    },
+    "bug_fixed": {
+      "issue": "tab 切换竞态：在 layers tab 调用 refreshNFCluster 时，开头的 body.innerHTML='Refreshing…' 会覆盖编排层表；异步返回后又因 tab 守卫不重绘，导致空白",
+      "fix": "refreshNFCluster 的刷新提示加 nfTab==='cluster' 守卫；异步回调同样加守卫；UI 刷新按钮按 tab 分流",
+      "verified": "E2E 竞态守卫项 PASS + 切回集群 tab 正常"
+    }
+  },
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v421-fabric-facade.py",
+      "checks_total": 19,
+      "checks_passed": 19,
+      "checks": [
+        "门面存在", "v4.21版本标记", "门面API完整", "9套编排层注册", "对外服务层3套",
+        "内部实现6套", "兼容层标记", "只读探测诚实", "window暴露状态诚实", "能力路由正确",
+        "未知能力不猜测", "双tab收敛", "默认集群tab", "编排层表10行", "能力路由展示",
+        "竞态守卫", "切回集群tab正常", "旧模块零删改", "零JS异常"
+      ]
+    },
+    "regression": {
+      "p0_e2e": "21/21 通过（v4.20 可观测面板零副作用回归）",
+      "viewports": ["PC 1440x900", "手机 390x844"],
+      "note": "手机视口表格四列略挤但可读，列为 P3 视觉打磨项，不属 P1 阻塞"
+    }
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "门面不执行任何编排逻辑，只声明能力路由；用户可能误以为调用会经门面中转",
+      "handling": "注册表 honest 字段与 UI 说明明确写『门面不劫持/不替换/不删改，调用方仍可直连任一编排层』。"
+    },
+    {
+      "defect": "能力→首选层是确定性查表，非语义理解或智能路由",
+      "handling": "UI 与报告标注『确定性查表非智能』，未知能力返回 ok:false 不猜测，不编造路由。"
+    },
+    {
+      "defect": "3 套编排层是词法作用域模块，未暴露为 window 属性，独立脚本无法探测",
+      "handling": "门面内联于 app.html（与 9 套同词法环境）用 typeof 只读探测；E2E 校验 7 window/3 词法状态诚实。"
+    },
+    {
+      "defect": "tab 切换竞态：layers tab 下 cluster 刷新会用『Refreshing…』覆盖编排层表",
+      "handling": "刷新提示与异步回调均加 nfTab==='cluster' 守卫；刷新按钮按 tab 分流；E2E 竞态守卫项验证。"
+    },
+    {
+      "defect": "手机视口编排层表四列偏挤，长 id（NeuralFabric/ComputeGrid）折行",
+      "handling": "无横向溢出、可读；登记为 P3 视觉打磨项，不冒称已完成移动端最优。"
+    },
+    {
+      "defect": "本轮为前端门面收敛，零后端改动、零编排能力新增",
+      "handling": "9 套模块源码零改动；P0 E2E 21/21 回归 + 旧模块可访问性 E2E 验证零副作用。"
+    }
+  ],
+  "constitution_compliance": {
+    "FF1_统一门面非合并": "只加门面收敛查询入口，不删不改 9 套模块；旧模块零删改 E2E 验证",
+    "FF2_诚实分层": "对外/内部/兼容如实标注，能力路由确定性查表非智能，window 暴露状态诚实",
+    "FF3_零副作用": "typeof 只读探测、tab 竞态守卫、P0 回归 21/21、零 JS 异常",
+    "zero_new_axiom": "FF1-FF3 从 A4(诚实)+A5(能力边界)+A6+NF1-NF4+CL1-CL4+OBS1-OBS3 演绎过 F1，零新增公理，裁决顺位不变"
+  }
+}
