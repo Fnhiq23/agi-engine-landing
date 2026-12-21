@@ -1,0 +1,78 @@
+{
+  "version": "v4.27",
+  "title": "修复 select_route 忽略 MODULE_PREF（承 v4.26 L5 根因）",
+  "date": "2026-12-21",
+  "scope": "纯后端选路决策修复：route 端点尊重模块声明偏好，serve 执行端点保持生成能力；零前端、零调用链改动",
+  "summary": "v4.26 记录 L5 根因：后端 select_route 从未让 MODULE_PREF 参与 seq 决策——autopilot 声明 semantic+symbolic 快路由，却因文本命中 generate/default 规则（含 generative）每次被拖入 2.8–6s 慢生成，v4.26 只能用前端快路由绕过。本次修后端根因：select_route 新增 respect_pref 开关，/api/fabric/route 决策端点启用后模块声明偏好真正覆盖关键词规则，autopilot 快路由意图落地；关键词命中保留为 keywordRoute 诚实元信息；serve 执行端点保持默认（按关键词规则）以保留 generative 生成能力，不破坏 v4.26 异步增强。",
+  "defects_and_disposition": [
+    {
+      "id": "RP-1",
+      "defect": "select_route 从未让 MODULE_PREF 参与 seq 决策，仅塞进 modulePrefetch 返回字段，autopilot 声明的 semantic+symbolic 快路由形同虚设",
+      "disposition": "select_route 新增 respect_pref 开关；route 端点传 True，模块偏好序列覆盖关键词规则真正生效"
+    },
+    {
+      "id": "RP-2",
+      "defect": "关键词命中与模块偏好冲突时若直接覆盖会抹去真实命中事实，存在诚实风险",
+      "disposition": "保留 keywordRoute（关键词命中原序列）+ matched（命中规则）+ reason（说明偏好覆盖关键词），decisionSource=module-pref、modulePrefApplied=true 明示决策来源，不伪造、不抹去"
+    },
+    {
+      "id": "RP-3",
+      "defect": "若对 serve 执行端点同样应用 MODULE_PREF，autopilot 将失去 generative，破坏 v4.26 生成异步增强",
+      "disposition": "serve 端点不传 respect_pref（默认 False），仍按关键词规则选路保留生成能力；决策端点与执行端点语义分离，E2E 专项验证 serve 仍含 generative 且 answer 非空"
+    },
+    {
+      "id": "RP-4",
+      "defect": "v417 旧 E2E 曾断言 NeuralFabric.version==='v4.17' 致 20s 超时（历史遗留）",
+      "disposition": "前序会话已版本动态化并复跑 11/11 通过；本次回归再次确认 11/11，不再超时"
+    }
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "autopilot 文本命中 generate 规则本会走 generative 慢生成（2.8–6s）",
+      "handling": "route 决策端点以 MODULE_PREF['autopilot']=semantic+symbolic 覆盖，快路由毫秒级返回；真实生成仍由 serve 异步增强承担（v4.26 机制不变）"
+    },
+    {
+      "defect": "modulePrefApplied 仅在 route 端点为 true，serve 端点为 false，两端点行为不同",
+      "handling": "这是刻意语义分离：决策展示模块意图（快路由），执行按任务关键词保留生成能力；E2E 两端点分别验证，避免混淆"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v427-route-pref.py",
+      "checks_passed": 9,
+      "checks_total": 9,
+      "checks": [
+        "autopilot快路由生效",
+        "关键词命中如实保留",
+        "决策来源诚实标注",
+        "健康感知契约零回归",
+        "serve生成能力保留",
+        "grid模块偏好生效",
+        "chat模块偏好生效",
+        "无module走关键词规则",
+        "零JS异常"
+      ],
+      "method": "CDP 真实 HTTP 端点：route 验证偏好覆盖与诚实标注，serve 验证生成能力保留，多模块与无 module 场景验证零副作用"
+    },
+    "regression": {
+      "v4.20 P0": "21/21",
+      "v4.21 P1": "19/19",
+      "v4.22 P2": "17/17",
+      "v4.23 P3移动端": "9/9",
+      "v4.24 P3加载态": "7/7",
+      "v4.25 P3无障碍": "9/9",
+      "v4.26 智驾快路由": "6/6",
+      "v4.17 神经织物": "11/11"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "local-gen/fabric_serve.py（select_route 新增 respect_pref + modulePrefApplied/decisionSource/keywordRoute/fixVersion；route 端点启用）",
+    ".publish-runtime/fabric_serve.py（本地运行时同步，与 local-gen md5 一致）",
+    "e2e-round-v427-route-pref.py（新增 E2E）",
+    "route_pref_report.json（本文件）",
+    "宪法 v4.27 附则"
+  ],
+  "honesty_boundary": "MODULE_PREF 是模块声明的确定性偏好，不是智能路由；快路由只做选路决策非执行，symbolic 神经元后端仅声明不代执行（deferred/local-only）。route 端点尊重偏好、serve 端点保留生成，属刻意语义分离而非不一致。关键词命中如实保留为 keywordRoute，不抹去真实事实。零前端、零调用链改动，后端 v4.18 集群能力基线不变。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}

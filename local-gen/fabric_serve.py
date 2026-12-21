@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.18 集群效应版。
+"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.27 选路修复版（基线 v4.18 集群效应）。
 
 第一性原理（见 internal/reports/NF-FIRST-PRINCIPLES-2026-12-21.md）：
   本体大脑（外部底座 bge + 本机头）、生成底座（Qwen）、算力池（zk/PoW 节点）、
@@ -192,8 +192,18 @@ def health_map():
     return {n["id"]: n["status"] for n in HEALTH.get()}
 
 
-def select_route(text, module=None, health_aware=True):
-    """健康感知选路：关键词命中 → 剔除离线神经元 → 序列；模块偏好作提前预热提示。"""
+def select_route(text, module=None, health_aware=True, respect_pref=False):
+    """健康感知选路：关键词命中 → 模块偏好约束 → 剔除离线神经元 → 序列。
+
+    v4.27 修复（承 v4.26 L5 根因）：MODULE_PREF 此前只作 modulePrefetch 提示返回，
+    从未参与 seq 决策——autopilot 声明 semantic+symbolic 快路由，却被 generate/default
+    规则拖入 generative 慢生成。现新增 respect_pref 开关：
+      - True（/api/fabric/route 决策端点启用）：模块声明偏好真正覆盖关键词规则，
+        让 autopilot 快路由意图落地；关键词命中保留为 keywordRoute 诚实元信息。
+      - False（serve 执行端点保持默认）：仍按关键词规则选路以保留生成能力
+        （v4.26 异步增强依赖 serve('autopilot') 返回 generative 答案，不可破坏）。
+    诚实标注：matched=关键词命中、decisionSource=决策来源、modulePrefApplied=是否应用偏好。
+    """
     t = (text or "").lower()
     seq, label, reason = None, None, None
     for lbl, kws, route in ROUTE_RULES:
@@ -202,6 +212,18 @@ def select_route(text, module=None, health_aware=True):
             break
     if seq is None:
         seq, label, reason = list(DEFAULT_ROUTE), "default", "未命中专门规则，走理解→生成兜底"
+
+    keyword_route = list(seq)          # 诚实：保留关键词命中结果，即使被偏好覆盖也不抹去
+    decision_source = "keyword-rule"
+    module_pref_applied = False
+    pref = MODULE_PREF.get(module) if module else None
+    if respect_pref and pref:
+        # 模块声明偏好真正约束选路：覆盖关键词规则，快路由意图落地（确定性、可审计）。
+        seq = list(pref)
+        decision_source = "module-pref"
+        module_pref_applied = True
+        reason = "模块 '%s' 声明偏好 %s 覆盖关键词规则（关键词命中 %s=%s）" % (
+            module, "/".join(pref), label, "/".join(keyword_route))
 
     hm = health_map() if health_aware else {}
     excluded = []
@@ -219,8 +241,10 @@ def select_route(text, module=None, health_aware=True):
 
     return {"route": seq, "matched": label, "reason": reason,
             "modulePrefetch": MODULE_PREF.get(module, []),
+            "decisionSource": decision_source, "modulePrefApplied": module_pref_applied,
+            "keywordRoute": keyword_route, "fixVersion": "v4.27",
             "healthAware": health_aware, "excludedOffline": excluded,
-            "note": "确定性计算图选路 + 健康感知剔除；非智能涌现"}
+            "note": "确定性计算图选路 + 模块偏好约束 + 健康感知剔除；非智能涌现"}
 
 
 def call_neuron(nid, text, extra=None):
@@ -394,7 +418,9 @@ class H(__import__("http.server", fromlist=["BaseHTTPRequestHandler"]).BaseHTTPR
         except Exception:
             return self._send(400, {"error": "bad_request"})
         if p == "/api/fabric/route":
-            return self._send(200, {"ok": True, **select_route(d.get("text", ""), d.get("module"))})
+            # v4.27：决策端点尊重模块声明偏好（MODULE_PREF 真正生效）；serve 执行端点保持默认不传，
+            # 以保留 generative 生成能力（v4.26 异步增强依赖），两端点语义分离。
+            return self._send(200, {"ok": True, **select_route(d.get("text", ""), d.get("module"), respect_pref=True)})
         if p == "/api/fabric/serve":
             return self._send(200, serve(d.get("module", "chat"), d.get("task", ""),
                                          d.get("text", ""), d.get("messages")))
