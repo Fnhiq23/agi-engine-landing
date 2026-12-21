@@ -1,0 +1,94 @@
+{
+  "version": "v4.28",
+  "title": "语义特征选路（承 neural_fabric_report L1：主题/言语行为作选路特征）",
+  "date": "2026-12-21",
+  "scope": "后端选路决策升级：关键词未命中时用开域理解语义特征查确定性映射表；零前端、零调用链改动",
+  "summary": "L1 局限：选路是关键词规则匹配（确定性），命中规则外任务走 default=semantic+generative，不看语义——如『帮我分析这组数据规律』开域理解判定 executable/math_model（本体大脑可执行），却被 default 拖入生成。v4.28 在 select_route 新增 use_semantic 开关：关键词规则未命中时，调本地开域理解（/api/brain/understand）拿 capability/topic/act 语义特征，经确定性映射表选择更贴切的神经元序列（math_model→semantic 不生成、health/law→semantic+symbolic 护栏不生成、reject/incoherent→symbolic）；关键词命中路径完全不变（零副作用），语义特征失败/未命中降级原 default。映射表由人定义、可审计、可复现——语义只作选路特征输入，不是智能路由。",
+  "defects_and_disposition": [
+    {
+      "id": "SR-1",
+      "defect": "L1：关键词规则命中外的任务一律走 default=semantic+generative，不看语义，误触生成（如 math_model 可执行任务也生成）",
+      "disposition": "select_route 新增 use_semantic；关键词未命中时调开域理解拿 capability/topic/act，经 SEMANTIC_TOPIC_MAP/SEMANTIC_CAP_MAP/SEMANTIC_ACT_MAP 确定性查表选路"
+    },
+    {
+      "id": "SR-2",
+      "defect": "若语义特征直接驱动选路可能变成不可审计的『智能路由』，违背确定性硬约束",
+      "disposition": "语义只作特征输入，映射表由人定义且可审计；decisionSource=semantic-feature + semanticBasis 说明依据 + semanticFeature 保留完整特征，全程可复现"
+    },
+    {
+      "id": "SR-3",
+      "defect": "语义映射若覆盖关键词命中路径会破坏既有行为（v4.26 generate 命中→generative、v4.27 MODULE_PREF 快路由）",
+      "disposition": "语义映射仅在关键词未命中（default）时介入，关键词命中路径零变化；MODULE_PREF 优先级最高再覆盖。E2E 专项验证 v4.26 生成能力与 v4.27 快路由不破坏"
+    },
+    {
+      "id": "SR-4",
+      "defect": "开域理解服务不可用或语义特征未命中映射表时不能破坏兜底",
+      "disposition": "understand 调用失败返回 None → 保持原 default；语义特征未命中映射表 → 保持原 default，零副作用"
+    },
+    {
+      "id": "SR-5",
+      "defect": "v417/v427 历史 E2E 的版本断言写死（v4.17/v4.27），随版本链推进会假失败",
+      "disposition": "v417 早前已版本动态化；本轮 v427 的 fixVersion 断言改为动态化（>=v4.27）；v417 chat 等待由固定 7s 改轮询消除流式 flaky"
+    }
+  ],
+  "semantic_route_map": {
+    "executable/math_model": ["semantic"],
+    "executable/info_retrieve": ["semantic", "generative"],
+    "understood_no_capability/health": ["semantic", "symbolic"],
+    "understood_no_capability/law": ["semantic", "symbolic"],
+    "understood_no_capability/coding": ["semantic", "generative"],
+    "understood_no_capability/science": ["semantic", "generative"],
+    "incoherent": ["symbolic"],
+    "act=reject": ["symbolic"]
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "语义特征来自受限开域理解（原型匹配+结构分解），非通用语义理解，可能误判主题",
+      "handling": "只作选路特征输入且经确定性映射表，映射未命中保持 default；topicSim/topicMargin/coherent 等特征随 semanticFeature 如实返回可审计"
+    },
+    {
+      "defect": "本地 1.5B CPU LLM 在回归测试期反复 GGML 断言崩溃（v4.24 已知的测试环境问题）",
+      "handling": "重启 LLM 后 v417 11/11、v4.28 9/9 全绿；该崩溃属测试环境资源问题，与交付代码无关，线上独立运行时不受影响；不伪造通过"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v428-semantic-route.py",
+      "checks_passed": 9,
+      "checks_total": 9,
+      "checks": [
+        "关键词命中零变化",
+        "语义选路math不生成",
+        "语义选路health护栏",
+        "语义选路reject护栏",
+        "语义决策诚实标注",
+        "语义特征元信息存在",
+        "v427模块偏好不破坏",
+        "v426生成能力不破坏",
+        "零JS异常"
+      ],
+      "method": "CDP 经同源反代直调后端 /api/fabric/route 与 serve，验证语义映射/零副作用/诚实标注/版本间不破坏"
+    },
+    "regression": {
+      "v4.20 P0": "21/21",
+      "v4.21 P1": "19/19",
+      "v4.22 P2": "17/17",
+      "v4.23 P3移动端": "9/9",
+      "v4.24 P3加载态": "7/7",
+      "v4.25 P3无障碍": "9/9",
+      "v4.26 智驾快路由": "6/6",
+      "v4.27 选路偏好": "9/9",
+      "v4.17 神经织物": "11/11"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "local-gen/fabric_serve.py（select_route 新增 use_semantic + 语义映射表 + semanticFeature/semanticBasis/decisionSource/fixVersion；route 与 serve 端点启用）",
+    ".publish-runtime/fabric_serve.py（本地运行时同步 md5 一致）",
+    "e2e-round-v428-semantic-route.py（新增 E2E）",
+    "semantic_route_report.json（本文件）",
+    "宪法 v4.28 附则"
+  ],
+  "honesty_boundary": "语义特征选路是确定性查表（可审计、可复现），不是智能路由/意识/AGI；开域理解是受限原型匹配非通用语言理解；语义只作选路特征输入，映射未命中或理解失败保持 default。关键词命中路径零变化，v4.26 生成能力与 v4.27 快路由不破坏。零前端、零调用链改动，后端 v4.18 集群能力基线不变。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}
