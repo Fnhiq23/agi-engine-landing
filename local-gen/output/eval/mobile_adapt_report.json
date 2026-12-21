@@ -1,0 +1,95 @@
+{
+  "version": "v4.23",
+  "engine": "neural-fabric/2 + mobile-adapt/1",
+  "constitution": "v4.23 移动端适配附则（MA1-MA3）",
+  "date": "2026-12-21",
+  "phase": "前端突击 P3（先做移动端适配）",
+  "honesty": "移动端适配只修真实短板：手机端抽屉缺 ◈织物 入口导致 P0/P1/P2 三面板不可达、窄屏表格折成竖条难读。修复靠补抽屉入口 + 表格 min-width 横向滚动，不新增能力、不伪造适配。桌面端零副作用，四视口无页面级横向溢出实测确认。",
+  "first_principles": {
+    "question": "P3 为何先做移动端适配",
+    "reasoning": "P0/P1/P2 三个新面板在桌面端完整可用，但手机端（≤768px）顶部 .hdr-tools 被隐藏、抽屉里没有补 ◈织物 入口，导致新能力在手机端完全不可达——这是真实可达性缺陷，不是视觉打磨。先修可达性，再做加载态/无障碍。",
+    "definition": "移动端适配 = 入口可达（抽屉含织物）+ 表格可读（窄屏横向滚动而非折行）+ 无页面级横向溢出 + 桌面端零副作用。"
+  },
+  "diagnosis": {
+    "before": {
+      "hdr_tools_mobile": "display:none（≤768px）",
+      "drawer_items": 6,
+      "drawer_has_fabric": false,
+      "impact": "P0 可观测面板 / P1 编排层收敛 / P2 接口状态 三面板在手机端无入口可达（顶部按钮隐藏、抽屉缺失）",
+      "table_narrow": "四列/三列内容折成竖条，长 id（NeuralFabric/ComputeGrid）折行，可读性差",
+      "body_overflow": 0
+    },
+    "after": {
+      "drawer_items": 7,
+      "drawer_has_fabric": true,
+      "table_min_width": "480px",
+      "table_scroll": "窄屏父容器横向滚动（360px: 496>360, 390px: 496>390）",
+      "body_overflow": 0,
+      "panel_overflow": 0
+    }
+  },
+  "implementation": {
+    "drawer_entry": {
+      "location": "app.html 抽屉 #hdrDrawer（智驾后、授权前）",
+      "change": "新增 ◈织物 按钮 onclick=drawerGo('fabric')，绿色标识；drawerGo actionMap 加 fabric→toggleNeuralFabricPanel",
+      "verified": "真实用户流程：进入 app→更多按钮可见→抽屉打开→织物按钮可见→面板打开→抽屉自动关闭，360/390/768 全通过"
+    },
+    "table_scroll": {
+      "location": "◈织物面板 4 处表格（集群表/门面表/状态表×2）",
+      "change": "表格 style 加 min-width:480px，配合父容器已有的 overflow:auto，窄屏下横向滚动而非折成竖条",
+      "desktop_zero_side_effect": "桌面端容器宽>480px，表格自适应宽度，1440px 实测 wrapScroll==wrapClient 无溢出"
+    },
+    "zero_side_effect": "只改抽屉入口与表格宽度样式；不新增后端端点、不改任何调用链、不删任何按钮"
+  },
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v423-mobile-adapt.py",
+      "checks_total": 9,
+      "checks_passed": 9,
+      "checks": [
+        "四视口无页面横向溢出", "360px抽屉织物入口可达", "390px抽屉织物入口可达", "768px抽屉织物入口可达",
+        "360px表格可横向滚动", "390px表格可横向滚动", "桌面端表格零副作用", "768px抽屉入口可达", "零JS异常"
+      ],
+      "viewports": ["360x780", "390x844", "768x1024", "1440x900"]
+    },
+    "regression": {
+      "p0_e2e": "21/21 通过",
+      "p1_e2e": "19/19 通过",
+      "p2_e2e": "17/17 通过",
+      "note": "P0/P1/P2 全绿，零副作用确认"
+    },
+    "screenshots": ["CDP_v423_手机抽屉入口.png", "CDP_v423_手机表格适配.png"]
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "手机端顶部 .hdr-tools 被 display:none 隐藏，P0/P1/P2 三面板无入口可达",
+      "handling": "抽屉补 ◈织物 按钮 + drawerGo 映射；真实用户流程 E2E 验证 360/390/768 可达。"
+    },
+    {
+      "defect": "窄屏表格内容折成竖条，长 id 折行可读性差",
+      "handling": "表格加 min-width:480px 配合父容器 overflow:auto 横向滚动；360/390 实测表滚动 496>宽度，列清晰。"
+    },
+    {
+      "defect": "诊断初期用 JS click() 绕过可见性导致假阳性（抽屉 rect 全 0 却判为可达）",
+      "handling": "E2E 改用真实用户流程：先 showScreen('screen-app') 进入 app，再校验 offsetParent 可见性 + 点击，杜绝假阳性。"
+    },
+    {
+      "defect": "min-width 可能影响桌面端表格布局",
+      "handling": "桌面端容器宽>480px 时表格自适应，1440px 实测 wrapScroll==wrapClient 无溢出，零副作用。"
+    },
+    {
+      "defect": "本轮 P3 只做移动端适配，未做加载态/无障碍/键盘可达性",
+      "handling": "规划中 P3 剩余项（骨架屏、键盘可达性）如实标注为后续，不冒称已完成全部 P3。"
+    },
+    {
+      "defect": "本轮零后端改动、零调用链改动",
+      "handling": "只改抽屉入口 + 表格样式；P0 21/21 + P1 19/19 + P2 17/17 回归全绿。"
+    }
+  ],
+  "constitution_compliance": {
+    "MA1_入口可达": "手机端抽屉补 ◈织物 入口，P0/P1/P2 三面板在 360/390/768 真实可达",
+    "MA2_表格可读": "窄屏 min-width 横向滚动而非折行，四视口无页面级横向溢出",
+    "MA3_零副作用": "桌面端零影响 + P0/P1/P2 回归全绿 + 零 JS 异常",
+    "zero_new_axiom": "MA1-MA3 从 A4(诚实)+A2(用户价值)+A5(能力边界)+OBS1-OBS3+FF1-FF3+IS1-IS3 演绎过 F1，零新增公理，裁决顺位不变"
+  }
+}

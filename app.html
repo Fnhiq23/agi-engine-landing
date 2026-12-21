@@ -4894,6 +4894,7 @@ var qrcode = function() {
         <button onclick="drawerGo('mail')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
         <button onclick="drawerGo('gov')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);">⚖ 治理</button>
         <button onclick="drawerGo('auto')" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);">⚡ 智驾</button>
+        <button onclick="drawerGo('fabric')" style="border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);" data-bi="◈ 织物|◈ Fabric">◈ 织物</button>
         <button onclick="drawerGo('auth')" style="border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);">🔐 授权</button>
         <button onclick="drawerGo('lang')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);">🌐 语言</button>
       </div>
@@ -30419,7 +30420,8 @@ function drawerGo(which) {
   setHdrDrawer(false);
   var act = {
     root: 'toggleRootBrowser', mail: 'toggleMailPanel', gov: 'toggleGovPanel',
-    auto: 'toggleAutoPilotPanel', auth: 'toggleAuthPanel', lang: 'toggleLangMenu'
+    auto: 'toggleAutoPilotPanel', fabric: 'toggleNeuralFabricPanel',
+    auth: 'toggleAuthPanel', lang: 'toggleLangMenu'
   }[which];
   if (act && typeof window[act] === 'function') window[act]();
 }
@@ -42335,7 +42337,7 @@ function ampPolicyAudit() {
         nfCard(nfBi('编排策略', 'Orchestration'), c.orchestration) +
       '</div>' +
       '<div style="font-size:13px;font-weight:700;margin:6px 0 8px;color:var(--text,#e8eef4);">' + nfBi('神经元实时状态', 'Live neuron status') + '</div>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
+      '<table style="width:100%;min-width:480px;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
         '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;">' +
           '<th style="padding:8px 6px;">' + nfBi('神经元', 'Neuron') + '</th>' +
           '<th style="padding:8px 6px;">' + nfBi('状态', 'Status') + '</th>' +
@@ -42549,7 +42551,7 @@ function ampPolicyAudit() {
         '<div style="font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;margin-bottom:12px;">' +
         ffBi('门面把 9 套编排层收敛为单一查询入口；对外服务层 3 套（智驾/对话/算力），其余为内部实现或兼容层。门面不劫持、不替换、不删改任何现有模块，确定性查表非智能。',
           'The facade converges 9 layers into one query entry; 3 external service layers (autopilot/chat/compute), the rest internal or compat. It never hijacks, replaces or deletes any module; deterministic lookup, not intelligence.') + '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
+        '<table style="width:100%;min-width:480px;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
         '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;">' +
           '<th style="padding:8px 6px;">' + ffBi('编排层', 'Layer') + '</th>' +
           '<th style="padding:8px 6px;">' + ffBi('职责', 'Role') + '</th>' +
@@ -42678,10 +42680,10 @@ function ampPolicyAudit() {
           ' · ' + isBi('凭据接口', 'credential') + ' ' + s.credential + isBi(' 项需外部配置', ' need external setup') +
           (s.healthVersion ? ' · health ' + isEsc(s.healthVersion) : '') + '</div>' +
           '<div style="font-size:12px;font-weight:700;margin:6px 0;color:var(--grn,#00e5a0);">' + isBi('① 同源接口（服务端实时计算 / 本机回退）', '① Same-origin (server-live / local fallback)') + '</div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
+          '<table style="width:100%;min-width:480px;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
           '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;"><th style="padding:8px 6px;">' + isBi('接口', 'Interface') + '</th><th style="padding:8px 6px;">' + isBi('状态', 'Status') + '</th><th style="padding:8px 6px;">' + isBi('依据', 'Basis') + '</th></tr></thead><tbody>' + soRows + '</tbody></table>' +
           '<div style="font-size:12px;font-weight:700;margin:6px 0;color:var(--amb,#ffb84d);">' + isBi('② 凭据依赖接口（需外部凭据 / 未配置，fail-closed）', '② Credential-dependent (required / unconfigured, fail-closed)') + '</div>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
+          '<table style="width:100%;min-width:480px;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);">' +
           '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;"><th style="padding:8px 6px;">' + isBi('接口', 'Interface') + '</th><th style="padding:8px 6px;">' + isBi('状态', 'Status') + '</th><th style="padding:8px 6px;">' + isBi('所需条件', 'Requirement') + '</th></tr></thead><tbody>' + crRows + '</tbody></table>';
       });
     },
