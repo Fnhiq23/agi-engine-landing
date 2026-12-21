@@ -32368,11 +32368,12 @@ const PointsMall = {
     if (!assets.length) {
       h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有思想资产。请先在上方「产出资产工坊」铸造。','No idea assets yet. Mint one in Asset Foundry above.') + '</div>';
     } else {
-      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
-        '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:150px;font-size:11px;padding:4px;">' +
+      h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">' +
+        '<select id="pmAssetSel" class="demo-memory-input" style="flex:1;min-width:0;font-size:11px;padding:5px 4px;">' +
         assets.map(function (a) { return '<option value="' + self._esc(a.id) + '">' + self._esc(String(a.title||'').slice(0,40)) + '</option>'; }).join('') +
-        '</select><input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="width:88px;font-size:11px;padding:4px;">' +
-        '<button class="btn btn-secondary btn-sm" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button></div>';
+        '</select>' +
+        '<input id="pmListPrice" type="number" min="1" max="100000" value="' + (assets[0].price||50) + '" class="demo-memory-input" style="flex:0 0 62px;width:62px;font-size:11px;padding:5px 4px;text-align:center;">' +
+        '<button type="button" class="pm-get" style="flex:0 0 auto;font-size:11px;line-height:1;padding:7px 10px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;white-space:nowrap;" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button></div>';
     }
     if (liveList.length) {
       h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">' + liveList.map(function (l) {
@@ -32394,16 +32395,22 @@ const PointsMall = {
       if (!items.length) return;
       h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:12px 0 8px;display:flex;align-items:center;gap:6px;">' +
         '<span style="display:inline-block;width:3px;height:13px;border-radius:2px;background:var(--pri);"></span>' + B(c.z, c.e) + '</div>';
-      h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' + items.map(function (it) {
+      h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' + items.map(function (it, i) {
+        var lone = (items.length % 2 === 1 && i === items.length - 1);
+        var icoBox = '<span style="flex:0 0 auto;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(56,189,248,.12);font-size:13px;">' + it.ico + '</span>';
+        var name = '<span style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + self._esc(self._bi(it.zh, it.en)) + '</span>';
+        var price = '<span style="font-size:11px;color:var(--muted);">' + it.price + ' <span style="opacity:.65;">' + B('分','pts') + '</span></span>';
+        var getBtn = '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:4px 11px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;" onclick="PointsMall.uiBuy(\'' + it.id + '\')">' + B('换','Get') + '</button>';
+        // 落单商品（奇数项的最后一个）横向铺满整行，消除右侧缺口
+        if (lone) {
+          return '<div class="pm-good pm-lone" title="' + self._esc(self._bi(it.desc, it.desc)) + '" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:9px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--border);">' +
+            '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">' + icoBox + name + '</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;">' + price + getBtn + '</span>' +
+          '</div>';
+        }
         return '<div class="pm-good" title="' + self._esc(self._bi(it.desc, it.desc)) + '" style="display:flex;flex-direction:column;justify-content:space-between;min-height:64px;padding:9px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--border);">' +
-          '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
-            '<span style="flex:0 0 auto;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(56,189,248,.12);font-size:13px;">' + it.ico + '</span>' +
-            '<span style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + self._esc(self._bi(it.zh, it.en)) + '</span>' +
-          '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">' +
-            '<span style="font-size:11px;color:var(--muted);">' + it.price + ' <span style="opacity:.65;">' + B('分','pts') + '</span></span>' +
-            '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:4px 11px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;" onclick="PointsMall.uiBuy(\'' + it.id + '\')">' + B('换','Get') + '</button>' +
-          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' + icoBox + name + '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">' + price + getBtn + '</div>' +
         '</div>';
       }).join('') + '</div>';
     });
