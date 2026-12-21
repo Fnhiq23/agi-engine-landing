@@ -4874,6 +4874,7 @@ var qrcode = function() {
         <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
         <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
         <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
+        <button class="nf-obs-btn" onclick="toggleNeuralFabricPanel()" title="神经织物可观测 · 后端集群真实状态（可观测/可理解/可验证）" aria-label="神经织物可观测" data-bi="◈ 织物|◈ Fabric" style="padding:4px 10px;border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">◈ 织物</button>
         <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
         <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
           <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
@@ -4966,6 +4967,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm quick-act" data-ic="pro" onclick="switchTab('pro')" data-i18n="go_pro">Go Pro</button>
           <button class="btn btn-secondary btn-sm quick-act" data-bi="◈ 积分商城|◈ Points Mall" onclick="gotoPointsMall()">◈ 积分商城</button>
           <button class="btn btn-secondary btn-sm quick-act" data-bi="⚡ 算力网络|⚡ Compute Grid" onclick="switchTab('grid')">⚡ 算力网络</button>
+          <button class="btn btn-secondary btn-sm quick-act" data-bi="◈ 神经织物|◈ Neural Fabric" onclick="openNeuralFabricPanel()">◈ 神经织物</button>
         </div>
       </div>
 
@@ -25279,6 +25281,10 @@ function sendChat(preset, opts) {
       if (fab && fab.ok && fab.route) {
         html += '<div>' + bi('神经织物编排（v4.17）：', 'Neural Fabric routing (v4.17): ') +
           esc((fab.route || []).join(' → ')) + ' · ' + esc(fab.matched || '') + '</div>';
+        html += '<div>' + bi('选路依据：', 'Route reason: ') + esc(fab.reason || '—') +
+          (fab.healthAware ? ' · ' + bi('健康感知', 'health-aware') : '') +
+          ((fab.excludedOffline && fab.excludedOffline.length) ? ' · ' + bi('已剔除离线', 'excluded offline') + '：' + esc(fab.excludedOffline.join('、')) : '') + '</div>';
+        if (fab.note) html += '<div>' + bi('边界：', 'Note: ') + esc(fab.note) + '</div>';
       }
       html += '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
@@ -41978,6 +41984,17 @@ function ampPolicyAudit() {
       note: '一次输入→神经路由→自动全流程；后台优先、失败回退本体大脑；高危默认拒绝。'
     }, null, 2));
     if (!backendProbeDone) probeBackend().then(function () { renderBackendStatus(); });
+    // v4.20 集群状态摘要：智驾面板打开时顺带展示后端集群真实状态（渐进增强，失败不污染原输出）
+    if (typeof window.NeuralFabric !== 'undefined' && typeof window.NeuralFabric.cluster === 'function') {
+      window.NeuralFabric.cluster().then(function (cd) {
+        var el = document.getElementById('apOut');
+        if (!el || !cd || !cd.ok || !cd.cluster) return;
+        var cc = cd.cluster, st = cd.stats || {};
+        el.textContent += '\n\n◈ 神经织物集群（v4.20）：' + cc.online + '/' + cc.neurons +
+          ' 神经元在线 · ' + cc.instances + ' 实例 · 并行 fan-out/fan-in · 累计服务 ' + st.totalServes + ' 次' +
+          '\n诚实：同机多神经元并行集群，非分布式多机 / 非 AGI 意识涌现。';
+      }).catch(function () {});
+    }
   }
   function closeAutoPilotPanel() { var p = document.getElementById(AP_ID); if (p) p.style.display = 'none'; }
   function toggleAutoPilotPanel() {
@@ -42159,6 +42176,162 @@ function ampPolicyAudit() {
   window.deployedModelInfo = deployedModelInfo;
   window.deployedAudit = deployedAudit;
   window.__apState = function () { return { backend: backendStatus, brain: Object.keys(realBrain()), hasAP: !!ap }; };
+})();
+
+
+/* ==================== v4.20 神经织物可观测面板（宪法 v4.20 OBS1-OBS3） ====================
+   把后端 /api/fabric/cluster 的真实集群数据在前端「可观测、可理解、可验证」。
+   第一性原理：可观测性 = 真实状态 + 诚实标注 + 零伪造；后端离线时只显示降级，不编造数字。
+   诚实：同机多神经元并行集群 · 非分布式多机 · 非生物神经网络 / 非分布式训练 / 非 AGI 意识涌现。
+   渐进增强：NeuralFabric.cluster() 失败或后端未接通时显示「本地降级」，不抛异常、不影响原功能。 */
+(function () {
+  'use strict';
+  var NF_ID = 'neural-fabric-panel';
+  var VER = 'v4.20-fabric-observability/1';
+
+  function nfEsc(s) {
+    return (typeof window.esc === 'function') ? window.esc(s)
+      : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function nfBi(z, e) { return (typeof window.bi === 'function') ? window.bi(z, e) : z; }
+
+  function buildNFPanel() {
+    var p = document.getElementById(NF_ID);
+    if (p) return p;
+    p = document.createElement('div');
+    p.id = NF_ID;
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', nfBi('神经织物可观测面板', 'Neural Fabric Observability'));
+    p.style.cssText = 'position:fixed;inset:0;z-index:12003;background:var(--bg,#0a0d12);display:flex;flex-direction:column;font-family:inherit;';
+    p.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+        '<span style="font-weight:700;letter-spacing:.5px;color:var(--pri,#38bdf8);">◈ ' + nfBi('神经织物可观测', 'Neural Fabric Observability') + '</span>' +
+        '<span style="color:var(--muted,#8b9bab);font-size:12px;">' + nfBi('后端集群真实数据 · 可观测 / 可理解 / 可验证', 'Live cluster data · observable / understandable / verifiable') + '</span>' +
+        '<span style="flex:1;"></span>' +
+        '<span id="nfVersion" style="font-size:11px;color:var(--muted,#8b9bab);">' + VER + '</span>' +
+        '<button data-act="refresh" style="padding:6px 12px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">↻ ' + nfBi('刷新', 'Refresh') + '</button>' +
+        '<button data-act="close" style="padding:6px 14px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ ' + nfBi('收起', 'Close') + '</button>' +
+      '</div>' +
+      '<div style="flex:1;overflow:auto;padding:16px;">' +
+        '<div id="nfBody" style="color:var(--muted,#8b9bab);font-size:13px;">' + nfBi('加载中…', 'Loading…') + '</div>' +
+      '</div>' +
+      '<div id="nfHonesty" style="padding:10px 16px;border-top:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;"></div>';
+    document.body.appendChild(p);
+    p.querySelector('[data-act="close"]').onclick = closeNeuralFabricPanel;
+    p.querySelector('[data-act="refresh"]').onclick = function () { refreshNFCluster(); };
+    return p;
+  }
+
+  function nfStatusColor(st) {
+    if (st === 'online') return 'var(--grn,#00e5a0)';
+    if (st === 'offline') return 'var(--red,#ff5c7a)';
+    if (st === 'local-only') return 'var(--amb,#ffb84d)';
+    return 'var(--muted,#8b9bab)';
+  }
+  function nfStatusLabel(st) {
+    return st === 'online' ? nfBi('在线', 'online') : st === 'offline' ? nfBi('离线', 'offline')
+      : st === 'local-only' ? nfBi('仅本机', 'local-only') : nfBi('未知', 'unknown');
+  }
+  function nfCard(label, val) {
+    return '<div style="padding:10px 12px;border:1px solid var(--border,#222e3b);border-radius:8px;background:var(--surface2,#141b24);">' +
+      '<div style="font-size:11px;color:var(--muted,#8b9bab);margin-bottom:4px;">' + nfEsc(label) + '</div>' +
+      '<div style="font-size:13px;color:var(--text,#e8eef4);word-break:break-word;">' + nfEsc(val == null ? '—' : val) + '</div>' +
+      '</div>';
+  }
+
+  function renderNFCluster(d) {
+    var body = document.getElementById('nfBody');
+    var honestyEl = document.getElementById('nfHonesty');
+    if (!body) return;
+    // 降级：后端未接通 / cluster() 失败——展示真实原因，绝不编造数字（OBS1 诚实）
+    if (!d || d.ok === false || !d.cluster) {
+      var reason = (d && (d.error || d.reason)) || (d && d.fallback ? nfBi('后端未接通', 'backend offline') : nfBi('未知原因', 'unknown'));
+      body.innerHTML = '<div style="padding:24px;border:1px dashed var(--border,#222e3b);border-radius:10px;line-height:1.9;">' +
+        '<div style="color:var(--amb,#ffb84d);font-weight:700;margin-bottom:8px;">⚠ ' + nfBi('本地降级：无法读取后端集群数据', 'Local fallback: cannot read backend cluster data') + '</div>' +
+        '<div>' + nfBi('原因', 'Reason') + '：' + nfEsc(reason) + '</div>' +
+        '<div>' + nfBi('说明', 'Note') + '：' + nfBi('此面板只展示后端真实数据；后端离线时不伪造任何数字，界面其余功能不受影响。', 'This panel shows only real backend data; no numbers are fabricated when offline; all other features stay intact.') + '</div>' +
+        '</div>';
+      if (honestyEl) honestyEl.textContent = nfBi('诚实边界：本面板不伪造数据；', 'Honesty: no fabricated data; ') + VER;
+      return;
+    }
+    var c = d.cluster || {};
+    var s = d.stats || {};
+    var names = {
+      semantic: nfBi('语义神经元', 'Semantic'), generative: nfBi('生成神经元', 'Generative'),
+      compute: nfBi('算力池神经元', 'Compute'), symbolic: nfBi('符号护栏神经元', 'Symbolic')
+    };
+    var ns = c.neuronStatus || [];
+    var neuronRows = ns.map(function (n) {
+      return '<tr style="border-bottom:1px solid var(--border,#222e3b);">' +
+        '<td style="padding:8px 6px;">' + nfEsc(names[n.id] || n.id) + '</td>' +
+        '<td style="padding:8px 6px;color:' + nfStatusColor(n.status) + ';">● ' + nfStatusLabel(n.status) + '</td>' +
+        '<td style="padding:8px 6px;text-align:right;">' + nfEsc(n.latencyMs) + ' ms</td>' +
+        '<td style="padding:8px 6px;text-align:right;">' + nfEsc(n.instances) + '</td>' +
+        '</tr>';
+    }).join('');
+    var callParts = Object.keys(s.neuronCalls || {}).map(function (k) { return nfEsc(names[k] || k) + ' ' + nfEsc(s.neuronCalls[k]); });
+    body.innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;">' +
+        nfCard(nfBi('集群类型', 'Cluster type'), c.type) +
+        nfCard(nfBi('拓扑', 'Topology'), c.topology) +
+        nfCard(nfBi('神经元 / 在线 / 实例', 'Neurons / online / instances'), (c.neurons + ' / ' + c.online + ' / ' + c.instances)) +
+        nfCard(nfBi('编排策略', 'Orchestration'), c.orchestration) +
+      '</div>' +
+      '<div style="font-size:13px;font-weight:700;margin:6px 0 8px;color:var(--text,#e8eef4);">' + nfBi('神经元实时状态', 'Live neuron status') + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text,#e8eef4);margin-bottom:16px;">' +
+        '<thead><tr style="color:var(--muted,#8b9bab);text-align:left;">' +
+          '<th style="padding:8px 6px;">' + nfBi('神经元', 'Neuron') + '</th>' +
+          '<th style="padding:8px 6px;">' + nfBi('状态', 'Status') + '</th>' +
+          '<th style="padding:8px 6px;text-align:right;">' + nfBi('延迟', 'Latency') + '</th>' +
+          '<th style="padding:8px 6px;text-align:right;">' + nfBi('实例数', 'Instances') + '</th>' +
+        '</tr></thead><tbody>' + neuronRows + '</tbody></table>' +
+      '<div style="font-size:13px;font-weight:700;margin:6px 0 8px;color:var(--text,#e8eef4);">' + nfBi('协同统计（内存态 · 进程重启归零）', 'Cluster stats (in-memory · resets on restart)') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">' +
+        nfCard(nfBi('总服务次数', 'Total serves'), s.totalServes) +
+        nfCard(nfBi('成功 / 失败', 'OK / failed'), (s.ok + ' / ' + s.failed)) +
+        nfCard(nfBi('平均延迟', 'Avg latency'), (s.avgLatencyMs + ' ms')) +
+        nfCard(nfBi('最大并行度', 'Max parallel'), s.maxParallel) +
+      '</div>' +
+      '<div style="margin-top:10px;font-size:12px;color:var(--muted,#8b9bab);line-height:1.8;">' + nfBi('神经元调用分布', 'Neuron calls') + '：' + (callParts.length ? callParts.join(' · ') : '—') + '</div>';
+    if (honestyEl) honestyEl.textContent = nfBi('诚实边界', 'Honesty') + '：' + (d.honesty || '') + ' · ' + VER;
+  }
+
+  var nfLoading = false;
+  function refreshNFCluster() {
+    if (nfLoading) return Promise.resolve(null);
+    var body = document.getElementById('nfBody');
+    if (body) body.innerHTML = nfBi('刷新中…', 'Refreshing…');
+    nfLoading = true;
+    var p = (typeof window.NeuralFabric !== 'undefined' && typeof window.NeuralFabric.cluster === 'function')
+      ? window.NeuralFabric.cluster()
+      : Promise.resolve({ ok: false, fallback: true, reason: nfBi('编排客户端未加载', 'orchestration client not loaded') });
+    return Promise.resolve(p).then(function (d) {
+      nfLoading = false; renderNFCluster(d); window.__NF_OBS_LAST__ = d; return d;
+    }).catch(function (e) {
+      nfLoading = false;
+      var d = { ok: false, fallback: true, reason: String((e && e.message) || e) };
+      renderNFCluster(d); window.__NF_OBS_LAST__ = d; return d;
+    });
+  }
+
+  function openNeuralFabricPanel() {
+    buildNFPanel();
+    var p = document.getElementById(NF_ID);
+    if (p) p.style.display = 'flex';
+    refreshNFCluster();
+  }
+  function closeNeuralFabricPanel() { var p = document.getElementById(NF_ID); if (p) p.style.display = 'none'; }
+  function toggleNeuralFabricPanel() {
+    var p = document.getElementById(NF_ID);
+    if (p && p.style.display !== 'none') { closeNeuralFabricPanel(); return; }
+    openNeuralFabricPanel();
+  }
+
+  window.openNeuralFabricPanel = openNeuralFabricPanel;
+  window.closeNeuralFabricPanel = closeNeuralFabricPanel;
+  window.toggleNeuralFabricPanel = toggleNeuralFabricPanel;
+  window.refreshNFCluster = refreshNFCluster;
+  window.__NF_OBS__ = VER;
 })();
 
 
