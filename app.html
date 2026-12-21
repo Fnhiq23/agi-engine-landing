@@ -6330,8 +6330,10 @@ var qrcode = function() {
         <div id="gridInferResult" class="grid-infer-result" data-bi="推理结果将显示在这里：服务端签发挑战 → 本机跑神经网络前向传播 → 服务端复算验证。|Inference result appears here: server issues challenge → on-device neural forward pass → server recomputes & verifies.">✦ 可验证推理：服务端下发 seed 与输入，本机执行微型神经网络前向传播，服务端独立复算验证。结果将显示在这里。</div>
         <button type="button" id="gridConsensusBtn" class="btn btn-secondary" onclick="ComputeGrid.runConsensusUi()" style="margin:0 0 8px;width:100%;" data-bi="◈ 参与一次共识推理（≥3 独立节点）|◈ Join a consensus inference (≥3 independent nodes)">◈ 参与一次共识推理（≥3 独立节点）</button>
         <div id="gridConsensusResult" class="grid-infer-result" data-bi="共识结果将显示在这里：多个独立匿名节点对同一推理挑战投一致票，服务端逐票复算，达到 3 票签发共识回执。|Consensus result appears here: independent anonymous nodes agree on one inference challenge, server recomputes each vote, 3 votes sign a consensus receipt.">◈ 共识推理：多个独立匿名节点对同一挑战投一致票，服务端逐票复算，达 3 票签发共识回执。诚实说明：确定性网络答案唯一，共识是「独立节点一致 + 抗女巫」记录，不是纠错、不是大模型推理。</div>
+        <button type="button" id="gridZkBtn" class="btn btn-secondary" onclick="ComputeGrid.runZkUi()" style="margin:0 0 8px;width:100%;" data-bi="◈ 生成 ZK 证明推理（密码学可验证）|◈ ZK-proof inference (cryptographically verifiable)">◈ 生成 ZK 证明推理（密码学可验证）</button>
+        <div id="gridZkResult" class="grid-infer-result" data-bi="零知识证明推理结果将显示在这里：本机生成 Groth16 证明，服务端验签而不复算推理。|ZK-proof inference result appears here: on-device Groth16 proof, server verifies without recomputing inference.">◈ 密码学可验证推理：本机生成 Groth16 零知识证明（约 1 秒），服务端验签而不复算推理。诚实说明：证明的是微型网络(8→6→4)推理被正确执行，非大模型推理/训练。首次运行需加载证明资产（约 800KB）。</div>
         <div id="gridProfile" class="grid-profile" style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;">—</div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;" data-bi="三种贡献都是本机真实可复算的运算：PoW 式哈希校验、确定性神经网络推理（Proof-of-Inference）、多节点共识投票；结果均由服务端独立复算验证。|All three contributions are real reproducible computations: PoW hashing, deterministic neural inference (Proof-of-Inference), and multi-node consensus voting — all server-recomputed.">三种贡献都是本机真实可复算的运算：PoW 式哈希校验、确定性神经网络推理（Proof-of-Inference）、多节点共识投票；结果均由服务端独立复算验证。</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;margin:8px 0;" data-bi="四种贡献：PoW 哈希校验、确定性神经网络推理（Proof-of-Inference）、多节点共识投票（均由服务端复算验证）；以及 zkML 零知识证明推理（Groth16 验签，服务端不复算推理）。|Four contributions: PoW hashing, deterministic neural inference (Proof-of-Inference), multi-node consensus voting (all server-recomputed); plus zkML zero-knowledge proof inference (Groth16 verified, server does not recompute inference).">四种贡献：PoW 哈希校验、确定性推理（Proof-of-Inference）、多节点共识投票（均由服务端复算验证）；以及 zkML 零知识证明推理（Groth16 验签，服务端不复算推理）。</div>
         <div class="grid-subtitle" data-bi="最近贡献|Recent contributions">最近贡献</div>
         <div id="gridTasks"></div>
         <div class="grid-subtitle" data-bi="积分流水|Points ledger">积分流水</div>
@@ -6350,7 +6352,7 @@ var qrcode = function() {
 
       <div class="card">
         <div class="card-title" data-bi="诚实边界|Honest limits">诚实边界</div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，都不是大模型推理/训练。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是独立节点一致+抗女巫记录，不是纠错。信誉分只反映匿名节点行为，抽检是轨迹逐元素核验协议演练（服务端本就全量复算），均非大模型推理。④ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。⑤ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible computations: PoW hashing or Proof-of-Inference (deterministic tiny neural forward pass) — both server-recomputed, NEITHER is large-model inference/training. ③ Multi-node consensus needs ≥3 independent anonymous nodes to agree; the deterministic network has a unique answer, so consensus records independent agreement & sybil resistance — NOT error correction. Reputation reflects anonymous node behaviour, spot-checks are element-by-element trace-verification rehearsals (server already recomputes fully) — neither is large-model inference. ④ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ⑤ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑥ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，**都不是大模型推理/训练**。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是「独立节点一致 + 抗女巫」记录，**不是纠错**。信誉分只反映匿名节点行为，抽检是「轨迹逐元素核验」协议演练（服务端本就全量复算），均**非大模型推理**。④ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。⑤ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，都不是大模型推理/训练。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是独立节点一致+抗女巫记录，不是纠错。信誉分只反映匿名节点行为，抽检是轨迹逐元素核验协议演练（服务端本就全量复算），均非大模型推理。④ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。⑤ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。⑦ zkML 推理是本机生成 Groth16 零知识证明、服务端验签而不复算推理；证明的是微型网络(8→6→4)推理被正确执行，其当前价值是「验证与推理解耦 + 为不可复算推理铺协议基础」，不是隐私推理、更不是大模型推理。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible computations: PoW hashing or Proof-of-Inference (deterministic tiny neural forward pass) — both server-recomputed, NEITHER is large-model inference/training. ③ Multi-node consensus needs ≥3 independent anonymous nodes to agree; the deterministic network has a unique answer, so consensus records independent agreement & sybil resistance — NOT error correction. Reputation reflects anonymous node behaviour, spot-checks are element-by-element trace-verification rehearsals (server already recomputes fully) — neither is large-model inference. ④ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ⑤ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑥ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output. ⑦ zkML inference generates a Groth16 zero-knowledge proof on-device and the server verifies it without recomputing; it proves a tiny network (8-6-4) inference ran correctly, and its current value is "decoupling verification from inference + laying protocol groundwork for non-recomputable inference" — NOT private inference, still less large-model inference.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的运算：PoW 式哈希校验，或 Proof-of-Inference（确定性微型神经网络前向推理）——两者都由服务端独立复算验证，**都不是大模型推理/训练**。③ 多节点共识需 ≥3 个独立匿名节点投一致票；确定性网络答案唯一，共识是「独立节点一致 + 抗女巫」记录，**不是纠错**。信誉分只反映匿名节点行为，抽检是「轨迹逐元素核验」协议演练（服务端本就全量复算），均**非大模型推理**。④ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。⑤ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑥ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。⑦ zkML 推理是本机生成 Groth16 零知识证明、服务端验签而不复算推理；证明的是微型网络(8→6→4)推理被正确执行，其当前价值是「验证与推理解耦 + 为不可复算推理铺协议基础」，不是隐私推理、更不是大模型推理。</div>
       </div>
     </section>
 
@@ -31027,6 +31029,110 @@ const ComputeGrid = (function () {
     }
   }
 
+  // ── v269 Q2 阶段3 · zkML 密码学可验证推理 ──────────────────────────────────
+  // 与后端 worker.js / internal/zkml/derive.js 逐字一致的电路输入派生（8→6→4，S=1024）。
+  var ZKC = { N:8, H:6, C:4, S:1024, BITS:25 };
+  function zkSeedOf(seedStr) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+  function zkInputVec(text) {
+    const v = new Array(ZKC.N).fill(0);
+    const s = String(text || '');
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      const b = (code + Math.imul(i + 1, 131)) % ZKC.N;
+      v[b] = (v[b] + (code % 251) + 1) % 997;
+    }
+    for (let i = 0; i < ZKC.N; i++) v[i] = (v[i] % 61);
+    return v;
+  }
+  function zkDerive(seedStr, inputText) {
+    const rnd = tiPrng(tiSeedOf(String(seedStr || ''))); // 复用 v267 的 mulberry32，逐字一致
+    const W1 = [], b1 = [], W2 = [], b2 = [];
+    for (let j = 0; j < ZKC.H; j++) {
+      const row = new Array(ZKC.N);
+      for (let i = 0; i < ZKC.N; i++) row[i] = Math.round((rnd() * 2 - 1) * 30);
+      W1.push(row); b1.push(Math.round((rnd() * 2 - 1) * 20));
+    }
+    for (let k = 0; k < ZKC.C; k++) {
+      const row = new Array(ZKC.H);
+      for (let j = 0; j < ZKC.H; j++) row[j] = Math.round((rnd() * 2 - 1) * 30);
+      W2.push(row); b2.push(Math.round((rnd() * 2 - 1) * 20));
+    }
+    return { x:zkInputVec(inputText), W1:W1, b1:b1, W2:W2, b2:b2 };
+  }
+  var _snarkjsMod = null, _zkAssetsBase = './assets/zkml/';
+  async function loadSnarkjs() {
+    if (_snarkjsMod) return _snarkjsMod;
+    // 动态 import 本地化的 snarkjs 浏览器版（不依赖外部 CDN）。用绝对 URL 避免被当作裸模块说明符。
+    const modUrl = new URL(_zkAssetsBase + 'snarkjs.esm.js', (typeof location !== 'undefined' ? location.href : 'https://localhost/')).href;
+    const mod = await import(/* @vite-ignore */ modUrl);
+    _snarkjsMod = mod; return mod;
+  }
+  // 跑一次 zkML 推理：挑战 → 本地派生电路输入 → 生成 Groth16 proof → 提交服务端验签。
+  async function runZkTask(btn) {
+    const ch = await api('/api/infer/zk/challenge', { method:'POST' }, 10000);
+    if (!ch || ch.ok === false) throw new Error('zk_challenge_failed');
+    if (btn) btn.textContent = zh() ? '派生电路输入…' : 'Deriving circuit input…';
+    const d = zkDerive(ch.seed, ch.inputText);
+    const circuitInput = { x:d.x, W1:d.W1, b1:d.b1, W2:d.W2, b2:d.b2 };
+    if (btn) btn.textContent = zh() ? '加载 ZK 证明器…' : 'Loading ZK prover…';
+    const snarkjs = await loadSnarkjs();
+    if (btn) btn.textContent = zh() ? '生成 Groth16 证明（约 1 秒）…' : 'Generating Groth16 proof (~1s)…';
+    // fullProve：浏览器本地 witness + 证明，权重/输入是公共输入，proof 绑定挑战参数。
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const fullProve = snarkjs.fullProve || (snarkjs.groth16 && snarkjs.groth16.fullProve);
+    if (typeof fullProve !== 'function') throw new Error('prover_unavailable');
+    const proofResult = await fullProve(circuitInput, _zkAssetsBase + 'zkinfer.wasm', _zkAssetsBase + 'zkinfer.zkey');
+    const t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const proveMs = Math.round(t1 - t0);
+    if (btn) btn.textContent = zh() ? '服务端密码学验签中…' : 'Server verifying proof…';
+    const res = await api('/api/infer/zk/submit', { method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({ challengeId:ch.challengeId, proof:proofResult.proof, publicSignals:proofResult.publicSignals, nodeId:node().id }) }, 15000);
+    if (!res || res.ok === false || !res.verified) throw new Error((res && res.error) || 'zk_verify_failed');
+    const rc = res.receipt;
+    // 回执自包含：本机核对 kind/circuit/work，确认服务端认的是 ZK 推理工作。
+    if (!rc || rc.kind !== 'zk-inference' || rc.circuit !== 'zkinfer-8-6-4') throw new Error('zk_receipt_mismatch');
+    saveReceipt({ id:rc.id, kind:'zk-inference', circuit:rc.circuit, work:rc.circuitWork, verifiedAt:rc.verifiedAt });
+    const reward = 6 + Math.round(rc.circuitWork / 100); // ZK 证明更贵，积分略高于普通推理
+    award(reward, (zh() ? 'ZK 可验证推理贡献' : 'ZK-verifiable inference contribution'));
+    onlineState = true;
+    const logits = proofResult.publicSignals.slice(0, 4).map(function (v) {
+      try { const B = 21888242871839275222246405745257275088548364400416034343698204186575808495617n; let x = BigInt(v); if (x > B / 2n) x -= B; return Number(x); }
+      catch (e) { return v; }
+    });
+    const label = logits.indexOf(Math.max.apply(null, logits));
+    return { online:true, kind:'zk-inference', inputText:ch.inputText, label:label, logits:logits,
+      work:rc.circuitWork, receipt:rc.id, reward:reward, proveMs:proveMs, reputation:res.rep || null };
+  }
+  async function runZkUi() {
+    const btn = $('gridZkBtn'), out = $('gridZkResult');
+    const label = zh() ? '◈ 生成 ZK 证明推理（密码学可验证）' : '◈ ZK-proof inference (cryptographically verifiable)';
+    if (btn) { btn.disabled = true; btn.textContent = zh() ? '连接服务端…' : 'Connecting…'; }
+    try {
+      const r = await runZkTask(btn);
+      if (out) out.innerHTML =
+        '<div class="inf-ok">✓ ' + (zh() ? 'Groth16 证明经服务端验签通过（无需复算推理）' : 'Groth16 proof verified by server (no inference recomputation)') + '</div>' +
+        '<div>' + (zh() ? '输入' : 'input') + ': <span class="inf-label">' + escG(r.inputText) + '</span></div>' +
+        '<div>' + (zh() ? '推理类别' : 'class') + ': <span class="inf-label">#' + r.label + '</span> · ' +
+          (zh() ? '证明耗时' : 'prove time') + ': ' + r.proveMs + 'ms · ' + (zh() ? '电路工作量' : 'work') + ': ' + r.work + ' MACs</div>' +
+        '<div>' + (zh() ? '回执' : 'receipt') + ': <span class="inf-label">' + escG(String(r.receipt).slice(0, 18)) + '…</span> · ' +
+          (zh() ? '平台内积分' : 'platform points') + ' +' + r.reward + '</div>' +
+        '<div style="font-size:10px;opacity:.8;">' + (zh() ? '密码学证明微型网络(8→6→4)推理被正确执行，服务端验签不复算。非大模型推理/训练。' : 'Cryptographic proof that a tiny network (8-6-4) inference ran correctly; server verifies without recomputing. Not large-model inference.') + '</div>';
+      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? 'ZK 推理已验证' : 'ZK inference verified',
+        (zh() ? 'Groth16 证明验签通过，获得平台内积分 +' : 'Groth16 proof verified, platform points +') + r.reward + ' · ' + String(r.receipt).slice(0, 12));
+    } catch (e) {
+      if (out) out.innerHTML = '<span style="color:#f59e0b;">● ' + (zh() ? '本机模式 / 未完成' : 'Local-only / incomplete') + '</span> · ' +
+        (zh() ? 'ZK 推理需要服务端签发挑战并验签；也可能是证明资产尚未就绪。' : 'ZK inference needs server-issued challenge & verification; proof assets may not be ready.') +
+        ' <span style="opacity:.75;">(' + escG(String(e && e.message || e)) + ')</span>';
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      render();
+    }
+  }
+
   return { node:node, points:points, tasks:tasks, award:award, render:render, runTask:runTask,
     computeChallenge:computeChallenge, syncCapability:syncCapability,
     fnv1aHex:fnv1aHex, solveChallenge:solveChallenge, contributeOnline:contributeOnline,
@@ -31037,7 +31143,9 @@ const ComputeGrid = (function () {
     runInferTask:runInferTask, runInferUi:runInferUi, fetchInferLeaderboard:fetchInferLeaderboard,
     // v268 可信贡献网络导出
     tinyInferDetail:tinyInferDetail, runConsensusTask:runConsensusTask, runConsensusUi:runConsensusUi,
-    fetchProfile:fetchProfile, fetchConsensusLeaderboard:fetchConsensusLeaderboard };
+    fetchProfile:fetchProfile, fetchConsensusLeaderboard:fetchConsensusLeaderboard,
+    // v269 zkML 密码学可验证推理导出
+    zkDerive:zkDerive, zkInputVec:zkInputVec, runZkTask:runZkTask, runZkUi:runZkUi };
 })();
 try { window.ComputeGrid = ComputeGrid; } catch (e) {}
 
