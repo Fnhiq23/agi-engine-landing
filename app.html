@@ -25201,14 +25201,17 @@ function sendChat(preset, opts) {
       window.__AGI_SELF_LLM_FAILED__ = true;
       try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
     };
-    // 并行取开域理解（v4.14，渐进增强，失败不影响生成）
+    // 并行取开域理解（v4.14）+ 神经织物编排选路（v4.17，渐进增强，失败不影响生成）
     const ouP = (typeof openUnderstand === 'function')
       ? openUnderstand(text).catch(function () { return null; }) : Promise.resolve(null);
+    const fabP = (typeof NeuralFabric !== 'undefined' && NeuralFabric.route)
+      ? NeuralFabric.route(text, 'chat').catch(function () { return null; }) : Promise.resolve(null);
     Promise.all([
       SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 }),
       ouP,
+      fabP,
     ]).then(function (pair) {
-      const d = pair[0], ou = pair[1];
+      const d = pair[0], ou = pair[1], fab = pair[2];
       if (!pending.isConnected || myGen !== chatGen) return;
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
@@ -25226,6 +25229,10 @@ function sendChat(preset, opts) {
       if (ou && ou.coherent) {
         html += '<div>' + bi('开域理解：', 'Open understanding: ') + esc(ou.topTopic || '') +
           ' · ' + esc(ou.act || '') + ' · ' + esc(ou.capability || '') + '</div>';
+      }
+      if (fab && fab.ok && fab.route) {
+        html += '<div>' + bi('神经织物编排（v4.17）：', 'Neural Fabric routing (v4.17): ') +
+          esc((fab.route || []).join(' → ')) + ' · ' + esc(fab.matched || '') + '</div>';
       }
       html += '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
@@ -31193,6 +31200,10 @@ const ComputeGrid = (function () {
     const btn = $('gridRunBtn');
     const label = zh() ? '⚡ 贡献一次算力' : '⚡ Contribute compute';
     if (btn) { btn.disabled = true; btn.textContent = zh() ? '连接服务端…' : 'Connecting…'; }
+    // v4.17 提前服务：静默探活神经织物算力神经元就绪状态（失败不影响本模块原链路）。
+    if (typeof NeuralFabric !== 'undefined' && NeuralFabric.prefetch) {
+      try { NeuralFabric.prefetch('grid').catch(function () {}); } catch (e) {}
+    }
     let result = null;
     try {
       // 优先在线权威验证；网络/服务端不可达则降级本机自验（明确标注）。
@@ -41332,11 +41343,19 @@ function ampPolicyAudit() {
         .then(function (d) { if (timer) clearTimeout(timer); return (d && d.ok) ? d : null; })
         .catch(function (e) { if (timer) clearTimeout(timer); return null; });
     }
+    // v4.17 神经织物统一编排：经统一网关选路到合适神经元（语义/生成/算力/护栏），
+    // 失败降级为 null（渐进增强，零副作用——原 plmRoute/openUnderstand 链路完全不变）。
+    function fabricServe(s, module) {
+      if (typeof NeuralFabric === 'undefined' || !NeuralFabric.serve) return Promise.resolve(null);
+      return NeuralFabric.serve(module || 'autopilot', s, { text: s }).then(function (d) {
+        return (d && d.ok) ? d : null;
+      }).catch(function () { return null; });
+    }
     function runAsync(intent, ctx) {
       var s = str(intent, 300);
-      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策；并行取开域语义理解（渐进增强，失败不影响主流程）。
-      return Promise.all([plmRoute(s), openUnderstand(s)]).then(function (pair) {
-        var plm = pair[0], ou = pair[1];
+      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策；并行取开域语义理解 + 神经织物编排（渐进增强，失败不影响主流程）。
+      return Promise.all([plmRoute(s), openUnderstand(s), fabricServe(s, 'autopilot')]).then(function (pair) {
+        var plm = pair[0], ou = pair[1], fab = pair[2];
         var r = run(intent, ctx, plm);
         if (plm) r.plm = { action: plm.action, conf: plm.conf, defSim: plm.defSim,
           maxSim: plm.maxSim, base: plm.base, baseLicense: plm.baseLicense,
@@ -41353,6 +41372,15 @@ function ampPolicyAudit() {
             r.openHonesty = '已理解该输入的语义（' + ou.topTopic + '），但当前能力集不覆盖对此类请求的可靠执行；下方为符号兜底编排，非针对该语义的可靠答复。';
             if (Array.isArray(r.honesty)) r.honesty = r.honesty.concat([r.openHonesty]);
           }
+        }
+        // v4.17 神经织物编排结果（统一中枢选路 + 全链路来源标注）
+        if (fab) {
+          r.fabric = {
+            route: fab.route && fab.route.route, matched: fab.route && fab.route.matched,
+            answer: fab.answer ? str(fab.answer, 1200) : null,
+            provenance: fab.provenance, latencyMs: fab.latencyMs,
+            honesty: '确定性计算图编排（非意识/非AGI）：' + (typeof NeuralFabric !== 'undefined' ? NeuralFabric.describe(fab) : '')
+          };
         }
         return finishAsync(r, s);
       });
@@ -41879,6 +41907,15 @@ function ampPolicyAudit() {
         lines.push('  · 言语行为：' + (ou.act && ou.act.label ? ou.act.label : '—') + ' · 连贯性：' + (ou.coherent ? '连贯' : '不连贯'));
         lines.push('  · 可处理性：' + (capZh[ou.capability] || ou.capability));
         if (r.openHonesty) lines.push('  · 边界：' + r.openHonesty);
+      }
+      // v4.17 神经织物统一编排展示：选路决策 + 神经元来源 + 生成结果
+      if (r.fabric) {
+        var fb = r.fabric;
+        lines.push('', '神经织物编排（v4.17）：');
+        lines.push('  · 选路：' + (fb.route || []).join(' → ') + '（' + (fb.matched || '—') + '）');
+        lines.push('  · 神经元来源：' + (fb.honesty || '—'));
+        if (fb.answer) lines.push('  · 生成：' + fb.answer.slice(0, 300));
+        if (fb.latencyMs != null) lines.push('  · 编排延迟：' + fb.latencyMs + 'ms');
       }
       lines.push(
         '',
