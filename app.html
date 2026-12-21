@@ -24815,12 +24815,16 @@ function chatCallBackendFree(messages, signal) {
 function chatRefreshMode() {
   let byok = false;
   try { byok = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled; } catch (e) {}
-  const free = !byok && FREE_MODEL.available;
-  // 内核池只做"显示与选择建议"，不改变 useLLM/useFree/演示三条执行路径。
+  // v4.15：同源自托管且本地开源 LLM 在线时，优先显示为"本地开源模型"通道（优先于平台免费池）。
+  const selfOn = !byok && (typeof SelfLLM !== 'undefined') && SelfLLM.online()
+    && !(window && window.__AGI_SELF_LLM_FAILED__);
+  const free = !byok && !selfOn && FREE_MODEL.available;
+  // 内核池只做"显示与选择建议"，不改变 useLLM/self/useFree/演示四条执行路径。
   const badge = document.getElementById('chatModeBadge');
   if (badge) {
-    setBi(badge, byok ? '已接入模型' : (free ? '已接入节点' : '本地模式'), byok ? 'Connected' : (free ? 'Ready' : 'Local'));
-    badge.className = 'chat-mode-badge' + ((byok || free) ? ' online' : '');
+    setBi(badge, byok ? '已接入模型' : (selfOn ? '本地开源模型' : (free ? '已接入节点' : '本地模式')),
+      byok ? 'Connected' : (selfOn ? 'Local LLM' : (free ? 'Ready' : 'Local')));
+    badge.className = 'chat-mode-badge' + ((byok || free || selfOn) ? ' online' : '');
     // 绿框移除后，数据去向披露迁入徽章 title（悬停可见），诚实边界不丢。
     // 同步写 data-bi-title，确保切语言后 applyChatLabels 按当前语言重绘（技能池提示同样并入）。
     const baseZh = '当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器';
@@ -24960,6 +24964,60 @@ function chatErrorHtml(msg) {
     "<div style='color:var(--muted);font-size:11px;margin-top:4px;' title='" + escAttr(e.detail) + "'>" + bi('你的问题已保留 · 悬停可看技术详情', 'Your question is kept · hover for detail') + '</div>' +
     "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + bi('重试', 'Retry') + '</button>';
 }
+/* ===== v4.15 本地开源生成式 LLM（SelfLLM）——开放域问答，诚实门控 =====
+ * 第一性原理：通用语言能力来自开源预训练生成模型，不是分类器能伪装的。
+ * 本模块只做"同源自托管后端调用 + 诚实标注"，底座是 Qwen2.5-1.5B（Apache-2.0），
+ * 非自研/非GPT-4级/可能幻觉/零付费API/零用户数据外发。纯静态部署（无后端注入）时
+ * available() 恒 false → 原有 BYOK/免费/演示链路零副作用不变。 */
+var SelfLLM = (function () {
+  var _state = null; // null=未探测, true/false=探测结果
+  var _probeT = 0;
+  function online() {
+    return (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true);
+  }
+  function base() {
+    var b = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
+      ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '') : '';
+    return b;
+  }
+  function scSuffix() {
+    var sc = (typeof window !== 'undefined' && window.__ZKS_SC) ? window.__ZKS_SC : '';
+    return sc ? '?sharecode=' + encodeURIComponent(sc) : '';
+  }
+  function probe() {
+    if (!online()) return Promise.resolve(false);
+    if (_state !== null) return Promise.resolve(_state);
+    var now = Date.now();
+    if (now - _probeT < 5000) return Promise.resolve(false); // 5s 内不重复探测（避免每次消息都打 health）
+    _probeT = now;
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4000) : null;
+    return fetch(base() + '/api/brain/llm-health' + scSuffix(), { signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (timer) clearTimeout(timer); _state = !!(d && d.ok); return _state; })
+      .catch(function () { if (timer) clearTimeout(timer); _state = false; return false; });
+  }
+  function chat(messages, opts) {
+    opts = opts || {};
+    var ctrl = opts.signal ? null : ((typeof AbortController !== 'undefined') ? new AbortController() : null);
+    var signal = opts.signal || (ctrl ? ctrl.signal : undefined);
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 90000) : null;
+    var payload = {
+      messages: messages,
+      max_tokens: opts.maxTokens || 512,
+      temperature: (opts.temperature != null) ? opts.temperature : 0.7,
+    };
+    return fetch(base() + '/api/brain/chat' + scSuffix(), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload), signal: signal,
+    }).then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (d) { if (timer) clearTimeout(timer); return d; })
+      .catch(function (e) { if (timer) clearTimeout(timer); return { ok: false, error: String(e && e.message || e) }; });
+  }
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1';
+  return { online: online, probe: probe, chat: chat, reset: function () { _state = null; } };
+})();
+
 function sendChat(preset, opts) {
   const input = document.getElementById('chatInput');
   if (!input) return;
@@ -25006,11 +25064,16 @@ function sendChat(preset, opts) {
   // L0 端侧引擎：仅显式加载且设备支持时接管；否则完全走既有链路（默认关闭，零影响）。
   const useLocal = (typeof LOCAL_ENGINE !== 'undefined') && LOCAL_ENGINE.isActive();
   const useLLM = !useLocal && typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled;
-  const useFree = !useLocal && !useLLM && FREE_MODEL.available;
+  // v4.15：同源自托管后端在线时，本地开源 LLM 作为最优先的免费真实通道（优先于平台外部中继节点）。
+  // 它内容不出服务器、零付费 API、真实开放域生成；失败可降级回平台免费池/demo。
+  // 纯静态部署（无后端注入）时 SelfLLM.online()=false → 保持原有链路，零副作用。
+  const useSelf = !useLocal && !useLLM && !(window && window.__AGI_SELF_LLM_FAILED__)
+    && (typeof SelfLLM !== 'undefined') && SelfLLM.online();
+  const useFree = !useLocal && !useLLM && !useSelf && FREE_MODEL.available;
   chatRefreshMode();
 
-  // 自带 Key / 端侧引擎 / 平台免费模型都能真实聊天，不再对这三类用户做付费引导。
-  if (!GAME.isPro && !useLocal && !useLLM && !useFree) chatMaybeGuide(text, 'milestone');
+  // 自带 Key / 端侧引擎 / 平台免费模型 / 本地开源 LLM 都能真实聊天，不再做付费引导。
+  if (!GAME.isPro && !useLocal && !useLLM && !useFree && !useSelf) chatMaybeGuide(text, 'milestone');
 
   // 统一的游戏化收尾（真实/演示两条路径都执行）
   const finishTurn = () => {
@@ -25111,6 +25174,74 @@ function sendChat(preset, opts) {
         const b = pending.querySelector('.demo-msg');
         if (b) b.innerHTML = chatAnswerHtml(acc, '');
       } else { fallback(String((err && err.message) || err)); }
+    });
+    return;
+  }
+
+  if (useSelf) {
+    // v4.15 本地开源生成式 LLM 开放域问答：同源自托管，内容不出服务器，零付费 API。
+    // 与 v4.14 开域理解层融合：理解层给主题/可处理性，生成层给回答，二者诚实分开展示。
+    const messages = [
+      ...(GAME.chatHistory || []).filter(function (m) { return !m.demo && !m.local; }).slice(-CHAT_HISTORY_TURNS * 2),
+      { role: 'user', content: ctxPrefix + text }
+    ];
+    const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
+    if (!pending) return;
+    pending.classList.add('chat-pending');
+    chatSetBusy(true); chatStopped = false;
+    const myGen = ++chatGen;
+    chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const myAbort = chatAbort;
+    armFirstResponse(pending, myGen);
+    const selfFallback = function (reason) {
+      if (!pending.isConnected) { chatRestoreText(text); }
+      else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      // 降级：清掉 useSelf 判定重走 demo（避免死循环）。设置一个一次性标志。
+      window.__AGI_SELF_LLM_FAILED__ = true;
+      try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
+    };
+    // 并行取开域理解（v4.14，渐进增强，失败不影响生成）
+    const ouP = (typeof openUnderstand === 'function')
+      ? openUnderstand(text).catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([
+      SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 }),
+      ouP,
+    ]).then(function (pair) {
+      const d = pair[0], ou = pair[1];
+      if (!pending.isConnected || myGen !== chatGen) return;
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      pending.classList.remove('chat-pending');
+      if (chatStopped) { settleStoppedChat(pending, d && d.ok ? { result: { content: d.content } } : null); chatStopped = false; return; }
+      if (!d || !d.ok || !d.content) { selfFallback((d && d.error) || 'empty'); return; }
+      const content = d.content;
+      const b = pending.querySelector('.demo-msg');
+      let html = chatAnswerHtml(content, '');
+      // 诚实来源卡：开源底座/非自研/非GPT4级/可能幻觉 + 开域理解（若有）
+      html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
+        '<div>◈ ' + bi('本地开源模型', 'Local open-source model') + ' · ' + esc(d.baseModel || 'Qwen2.5-1.5B') +
+        ' · ' + esc(d.quant || 'Q4_K_M') + ' · ' + esc(d.license || 'Apache-2.0') + '</div>' +
+        '<div>' + bi('诚实边界：非自研、非 GPT-4 级、1.5B 小模型可能出错或幻觉，重要事实请核实；零付费 API、内容不出服务器。',
+          'Honest note: not self-developed, not GPT-4 class, 1.5B model may err or hallucinate — verify key facts; no paid API, content stays on server.') + '</div>';
+      if (ou && ou.coherent) {
+        html += '<div>' + bi('开域理解：', 'Open understanding: ') + esc(ou.topTopic || '') +
+          ' · ' + esc(ou.act || '') + ' · ' + esc(ou.capability || '') + '</div>';
+      }
+      html += '</div>';
+      if (b) { b.innerHTML = html; b.dataset.raw = content; }
+      const iso = new Date().toISOString();
+      GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
+      GAME.chatHistory.push({ role: 'assistant', content: content, time: iso, selfLLM: true,
+        base: d.baseModel, quant: d.quant, license: d.license, honesty: d.honesty });
+      if (GAME.chatHistory.length > CHAT_MSGCAP) GAME.chatHistory = GAME.chatHistory.slice(-CHAT_MSGCAP);
+      addXP(XP.sendChat); updateUI(); checkAchievements();
+      try { saveGame(); } catch (e) {}
+      try { if (typeof Analytics !== 'undefined') Analytics.track('self_llm_response', { len: content.length, latency: d.latencyMs }); } catch (e) {}
+      chatScroll();
+    }).catch(function (err) {
+      if (!pending.isConnected || myGen !== chatGen) return;
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      selfFallback(String((err && err.message) || err));
     });
     return;
   }
