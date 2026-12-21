@@ -41579,7 +41579,37 @@ function ampPolicyAudit() {
     }
 
     /** 通用调用某路径（带 query 对象），失败回退 null，不抛。 */
+    // v4.18 接口接通：后端在线时，7 个本机 8710 接口改走同源 /api/bb/*（Node 反代到 bridge），
+    //   让线上用户真实获得服务端能力，不再依赖用户本机 8710。失败自动回退原 8710 链路（零副作用）。
+    var BB_PATHS = ['/api/ask', '/api/route', '/api/route/selftest', '/api/understand',
+                    '/api/map-query', '/api/model/info', '/api/generalization/audit'];
     function call(path, params, parser) {
+      var sameOrigin = (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true
+                        && BB_PATHS.indexOf(path) >= 0);
+      if (sameOrigin) {
+        var sQs = "";
+        if (params && typeof params === "object") {
+          var sParts = [];
+          Object.keys(params).forEach(function (k) {
+            if (params[k] == null) return;
+            sParts.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+          });
+          if (sParts.length) sQs = "?" + sParts.join("&");
+        }
+        return timedFetch('/api/bb' + path + sQs).then(function (r) {
+          return jsonOf(r).then(function (d) {
+            if (r && r.ok === false) return { ok: false, error: "http-" + (r.status || "?") };
+            try { return parser ? parser(d) : d; } catch (e) { return { ok: false, error: "parse:" + e }; }
+          });
+        }).catch(function (e) {
+          // 同源失败 → 回退原 8710 链路
+          var base0 = state.base || order()[0];
+          if (!base0) return { ok: false, error: "bb-fallback-no-endpoint" };
+          return timedFetch(base0 + path + sQs).then(function (r) {
+            return jsonOf(r).then(function (d) { return parser ? parser(d) : d; });
+          }).catch(function () { return { ok: false, error: "bb-unavailable" }; });
+        });
+      }
       var base = state.base || order()[0];
       if (!base) return Promise.resolve({ ok: false, error: "no-endpoint" });
       var qs = "";

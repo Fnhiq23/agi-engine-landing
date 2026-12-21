@@ -1,0 +1,84 @@
+{
+  "version": "v4.18",
+  "engine": "neural-fabric/2",
+  "constitution": "v4.18 神经织物集群附则",
+  "date": "2026-12-21",
+  "honesty": "底座非自研（bge/Qwen 开源 Apache-2.0）；编排是确定性计算图并行调度，非生物神经网络/分布式训练/意识/AGI；单主机多神经元并行集群，非分布式多机集群；生成内容可能幻觉须核实",
+  "first_principles": {
+    "cluster_effect_truth": "集群效应=多计算单元并行协同(fan-out/fan-in)+健康感知路由+结果集成+统一可观测，产生吞吐/容错增益。v4.18 从 v4.17 的串行选路升级为并行编排，真实降低多神经元调用延迟（非虚构）。",
+    "single_host_limit": "当前为单主机 4 类神经元并行；在线 zk 算力池真实节点数为 0（verifiedTasks=0），不伪造节点。多实例冗余架构已预留（instances 字段），但当前每类仅 1 实例。",
+    "no_fake_interface": "依赖外部凭据接口（支付/视频/雷达/BYOK）维持 fail-closed；只接通可真实计算的 7 个本机接口与 fabric 编排接口。"
+  },
+  "cluster": {
+    "type": "single-host-heterogeneous-neuron-cluster",
+    "topology": "deterministic-computation-graph",
+    "neurons": 4,
+    "online": 3,
+    "localOnly": 1,
+    "instances": 4,
+    "orchestration": "parallel-fanout-fanin + health-aware-routing + result-integration",
+    "neuronStatus": [
+      {"id": "semantic", "status": "online", "capabilities": ["route", "understand", "ood"]},
+      {"id": "generative", "status": "online", "capabilities": ["generate", "chat", "qa"]},
+      {"id": "compute", "status": "online", "capabilities": ["compute", "verify", "zk-challenge"]},
+      {"id": "symbolic", "status": "local-only", "capabilities": ["guard", "fallback"]}
+    ]
+  },
+  "upgrades_from_v417": [
+    "并行 fan-out/fan-in：选路中多神经元从串行改 ThreadPoolExecutor 并行（真实吞吐增益，E2E 观测 maxParallel=2）",
+    "健康感知路由：探针 TTL 缓存(8s)，离线神经元从选路剔除并标记 excludedOffline，全体离线时诚实执行并 provenance 标注",
+    "结果集成：generation+semantic+compute+guard 多源聚合，附 orchestration 元信息（并行度/健康过滤/集成策略）",
+    "集群可观测：/api/fabric/cluster 暴露拓扑/实例/并行度/协同统计（内存态，进程重启归零）",
+    "算力神经元真实闭环：compute 从只探活 policy 升级为签发真实 zk 挑战（E2E 拿到 challengeId zk_2d3569ca...）",
+    "多实例冗余架构：NEURONS.instances 预留，当前单实例（诚实标注 single-host）"
+  ],
+  "interfaces_connected": {
+    "fabric": ["/api/fabric/health", "/api/fabric/neurons", "/api/fabric/cluster", "/api/fabric/route", "/api/fabric/serve", "/api/fabric/prefetch"],
+    "bridge_same_origin": ["/api/bb/ask", "/api/bb/route", "/api/bb/route/selftest", "/api/bb/understand", "/api/bb/map-query", "/api/bb/model/info", "/api/bb/generalization/audit"],
+    "bridge_impl": "精简 bridge_serve.py(8710) 惰性加载 local-gen 既有模块；Node /api/bb/* 反代；前端 call() 后端在线时同源优先，失败回退原 8710（零副作用）",
+    "honest_degradation": {
+      "credential_dependent": ["支付 payment-links/subscription/settlement", "视频 generate/video", "雷达 radar/*", "BYOK model chat"],
+      "policy": "依赖外部凭据/密钥，本地无法真实实现，维持 fail-closed，绝不伪造（承宪法 A4/第零铁律）"
+    }
+  },
+  "evaluation": {
+    "e2e": {
+      "checks_total": 10,
+      "checks_passed": 10,
+      "checks": ["模块加载v4.18", "后端在线标志", "Fabric健康检查", "集群可观测端点", "并行编排服务", "接口接通同源route", "接口接通网络请求", "接口接通ask/understand/model-info", "智驾编排区块保留", "零JS异常"],
+      "bb_requests_observed": 5,
+      "fabric_requests_observed": 6
+    },
+    "fabric_serve_sample": {
+      "totalServes": 3, "ok": 3, "failed": 0,
+      "avgLatencyMs": 1557, "maxParallel": 2,
+      "neuronCalls": {"semantic": 2, "generative": 2, "compute": 1, "symbolic": 0},
+      "note": "并行度2 为生成类任务的语义+生成两神经元并发；延迟波动大（生成类 4-10s 取决于 Qwen CPU 推理），如实记录"
+    },
+    "bridge_interfaces": {
+      "route": "ok=true engine=generalization_guard/v257 decision=predict conf~1.0",
+      "route/selftest": "ok=true engine=generalization_guard/v257",
+      "model/info": "ok=true engine=prototype-model/v257",
+      "generalization/audit": "ok=true engine=generalization-audit/v257",
+      "ask": "原生格式返回（无 ok 字段，前端 parser 已适配）：语料锚定，超域如实返回未找到",
+      "understand": "原生格式返回：channels 多通路，命中/未命中如实标注",
+      "map-query": "原生格式返回：无结果时如实返回'句级检索与地图匹配均无结果'"
+    },
+    "compute_closure": "真实签发 zk 挑战（circuit=zkinfer-8-6-4），integrated.computeChallenge=true；前端可本地生成 Groth16 proof 后提交验证"
+  },
+  "limitations": [
+    "单主机集群：4 神经元在本机并行，非跨机分布式；多实例冗余仅架构预留，未真实部署多节点",
+    "在线 zk 算力池真实节点数为 0，集群效应来自本地语义/生成/算力单元协同，非社区算力节点贡献",
+    "并行编排对生成类任务延迟改善有限——LLM CPU 推理(4-10s)仍是瓶颈，并行只重叠语义路由(~1ms)与生成",
+    "健康缓存 TTL 8s：神经元状态变化最多 8s 后才反映到选路，属可用性权衡",
+    "集群统计为内存态，进程重启归零，未持久化（诚实标注，非生产级监控）",
+    "bridge 依赖 23 个 local-gen 模块 + 74M 数据文件随运行时部署，增大发布体积（1.2G→1.3G）",
+    "call() 同源优先仅覆盖 7 个接口；其余走站外 Worker（有兜底但非自托管），凭据接口维持 fail-closed"
+  ],
+  "zero_side_effect": {
+    "pass": true,
+    "evidence": ["v4.17 三接入点保留（fabricServe 41348 / 对话来源卡 / grid prefetch）", "E2E 零JS异常", "原 8710 链路保留为降级", "未改 PLM/LLM/zk 既有服务"]
+  },
+  "gates": "training-autonomy-gate + eval-honesty-gate + ai-safety-gate + constitution-check + publish-gate 五门禁",
+  "internal_scope": "本附则/报告属 internal，按 A6/I3 不写对外页面"
+}

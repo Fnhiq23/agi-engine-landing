@@ -1,71 +1,90 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.17。
+"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.18 集群效应版。
 
 第一性原理（见 internal/reports/NF-FIRST-PRINCIPLES-2026-12-21.md）：
   本体大脑（外部底座 bge + 本机头）、生成底座（Qwen）、算力池（zk/PoW 节点）、
   符号护栏（前端确定性）——四类是异质计算节点。本引擎把它们抽象为同构"神经元"，
-  用一张确定性计算图编排：任务进来先理解 → 匹配最优神经元组合 → 调用 → 聚合 →
-  全链路诚实标注来源。这是【工程编排调度】，不是生物神经网络/分布式反向传播/意识/AGI。
+  用一张确定性计算图编排：任务进来先理解 → 健康感知选路 → 并行扇出调用 →
+  结果集成 → 全链路诚实标注来源。这是【工程编排调度】，不是生物神经网络/
+  分布式反向传播训练/意识/AGI。
 
-零新增依赖：Python 标准库 HTTP 客户端，编排层自身不加载任何底座，
-通过 HTTP 调用已运行的神经元服务（PLM 8716 / LLM 8717 / zk 经 Node）。
-零副作用：不改任何既有服务，前端原链路保留为降级。
+v4.18 集群效应升级（相对 v4.17）：
+  1. 并行 fan-out/fan-in：选路中的多个神经元改 ThreadPoolExecutor 并行调用，
+     降低串行延迟（真实 1+1>2 的吞吐，非虚构）。
+  2. 健康感知路由：探针结果 TTL 缓存，离线神经元从选路剔除并标记降级。
+  3. 结果集成：多神经元结果聚合（生成答案 + 语义路由 + 算力证明 + 护栏），
+     附 orchestration 元信息（并行度/健康过滤/集成策略）。
+  4. 集群可观测：/api/fabric/cluster 暴露拓扑、实例、并行度、协同统计（内存态）。
+  5. 算力神经元真实闭环：compute 从"只探活 policy"升级为签发真实 zk 挑战
+     （调用 Node /api/infer/zk/challenge），让算力节点真正参与协同。
+  6. 多实例冗余架构：NEURONS 支持 instances 列表（当前部署单实例，架构预留冗余），
+     诚实标注"同机多神经元并行集群，非分布式多机集群"。
+
+零新增依赖：Python 标准库（concurrent.futures/urllib/http.server），编排层自身不加载
+任何底座，通过 HTTP 调用已运行的神经元服务（PLM 8716 / LLM 8717 / zk 经 Node 3000）。
+零副作用：不改任何既有服务，前端原链路保留为降级；v4.17 全部端点签名兼容。
 
 端点：
   GET  /api/fabric/health          -> 全网神经元健康 + 注册表
   GET  /api/fabric/neurons         -> 神经元清单（能力/端点/来源/诚实标注）
-  POST /api/fabric/route           -> {text} => 选路决策（选哪些神经元，为什么不选其他）
-  POST /api/fabric/serve           -> {module, task, text} => 统一服务（理解→选路→调用→聚合）
+  GET  /api/fabric/cluster         -> 【新】集群可观测：拓扑/实例/并行度/协同统计
+  POST /api/fabric/route           -> {text} => 选路决策（健康感知，含剔除/降级）
+  POST /api/fabric/serve           -> {module,task,text} => 并行统一服务 + 结果集成
   POST /api/fabric/prefetch        -> {module} => 提前预热（探活+缓存友好提示）
 
 用法：python3 fabric_serve.py --port 8718
 """
-import os, sys, json, time, argparse, urllib.request, urllib.error
+import os, sys, json, time, argparse, threading, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLM_URL = os.environ.get("PLM_BRAIN_URL", "http://127.0.0.1:8716")
 LLM_URL = os.environ.get("LLM_CHAT_URL", "http://127.0.0.1:8717")
 ZK_URL = os.environ.get("FABRIC_ZK_URL", "http://127.0.0.1:3000")  # Node 自托管（zk 端点）
+HEALTH_TTL = float(os.environ.get("FABRIC_HEALTH_TTL", "8"))  # 健康缓存秒数
 
-# ---- 神经元注册表（同构抽象：能力标签 + 端点 + 来源 + 诚实标注）----
+# ---- 神经元注册表（同构抽象：能力标签 + 端点 + 来源 + 诚实标注 + 多实例冗余）----
+# instances: 同能力多节点（冗余/负载）；当前部署单实例，架构预留多机扩展。
 NEURONS = [
     {"id": "semantic", "name": "语义路由神经元", "kind": "foundation-adapter",
      "capabilities": ["route", "understand", "topic", "act", "ood"],
      "endpoint": PLM_URL + "/api/brain/route", "health": PLM_URL + "/api/brain/health",
+     "instances": [PLM_URL],
      "source": "BAAI/bge-small-zh-v1.5", "license": "Apache-2.0", "selfDeveloped": False,
      "honesty": "开源预训练底座 + 本机训练路由头；非自研/非意识"},
     {"id": "generative", "name": "生成神经元", "kind": "foundation",
      "capabilities": ["generate", "chat", "qa", "explain", "creative"],
      "endpoint": LLM_URL + "/api/llm/chat", "health": LLM_URL + "/api/llm/health",
+     "instances": [LLM_URL],
      "source": "Qwen/Qwen2.5-1.5B-Instruct-GGUF Q4_K_M", "license": "Apache-2.0", "selfDeveloped": False,
      "honesty": "1.5B 开源小模型本地推理；可能幻觉/知识有截止；非 GPT-4 级/非自研"},
     {"id": "compute", "name": "算力池神经元", "kind": "compute-pool",
      "capabilities": ["compute", "verify", "proof", "contribute"],
      "endpoint": ZK_URL + "/api/infer/zk/policy", "health": ZK_URL + "/api/health",
+     "instances": [ZK_URL],
      "source": "本机/PoW+Groth16 可验证推理网络", "license": "平台内积分（非代币）", "selfDeveloped": True,
      "honesty": "微型确定性网络(8-6-4)+zk 验签的可验证算力贡献；非大模型推理/非分布式训练"},
     {"id": "symbolic", "name": "符号护栏神经元", "kind": "deterministic-local",
      "capabilities": ["guard", "fallback", "generalization", "safety"],
      "endpoint": "frontend-local://v3-guard", "health": None,
+     "instances": ["frontend-local"],
      "source": "前端本机确定性规则", "license": "项目自有", "selfDeveloped": True,
      "honesty": "确定性图算法+规则调度；非深度学习/非意识（仅声明，运行在前端）"},
 ]
 NEURON_BY_ID = {n["id"]: n for n in NEURONS}
 
 # ---- 任务→神经元选路规则（确定性计算图的边）----
-# 每条规则：关键词命中 → 神经元序列（按顺序调用，后者可消费前者输出）
 ROUTE_RULES = [
     ("compute", ["算力", "贡献", "证明", "zk", "proof", "挑战", "挖", "calculate proof", "contribute compute"], ["compute"]),
     ("guard", ["护栏", "安全", "越权", "敏感", "拒绝", "guard", "safety", "审计"], ["symbolic"]),
     ("understand", ["理解", "分类", "意图", "路由", "是不是", "属于哪类", "understand", "classify"], ["semantic"]),
     ("generate", ["写", "创作", "故事", "诗", "翻译", "解释", "为什么", "生成", "write", "story", "explain", "translate"], ["semantic", "generative"]),
     ("qa", ["问答", "问题", "是什么", "怎么", "多少", "qa", "what", "how", "why"], ["semantic", "generative"]),
-    ("predict", ["预测", "预估", "趋势", "未来", "拟合", "反推", "预测", "predict", "forecast"], ["semantic"]),
+    ("predict", ["预测", "预估", "趋势", "未来", "拟合", "反推", "predict", "forecast"], ["semantic"]),
 ]
 DEFAULT_ROUTE = ["semantic", "generative"]  # 未知任务：先理解再生成（诚实兜底）
 
-# 前端模块 → 默认神经元偏好（提前服务：模块声明自己倾向的能力）
 MODULE_PREF = {
     "autopilot": ["semantic", "symbolic"],
     "chat": ["semantic", "generative"],
@@ -76,6 +95,58 @@ MODULE_PREF = {
     "govern": ["symbolic"],
     "zkml": ["compute"],
 }
+
+# ---- 集群协同统计（内存态，进程重启归零；诚实标注非持久化）----
+class Stats:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.total = 0
+        self.ok = 0
+        self.failed = 0
+        self.latency_sum = 0.0
+        self.neuron_calls = {n["id"]: 0 for n in NEURONS}
+        self.max_parallel = 0
+
+    def record(self, ok, latency, neurons, parallel):
+        with self.lock:
+            self.total += 1
+            self.ok += 1 if ok else 0
+            self.failed += 0 if ok else 1
+            self.latency_sum += latency
+            for nid in neurons:
+                self.neuron_calls[nid] = self.neuron_calls.get(nid, 0) + 1
+            self.max_parallel = max(self.max_parallel, parallel)
+
+    def snapshot(self):
+        with self.lock:
+            return {
+                "totalServes": self.total, "ok": self.ok, "failed": self.failed,
+                "avgLatencyMs": int(self.latency_sum / self.total) if self.total else 0,
+                "neuronCalls": dict(self.neuron_calls), "maxParallel": self.max_parallel,
+            }
+
+STATS = Stats()
+
+# ---- 健康缓存（TTL，健康感知路由用；避免每次请求全量探活）----
+class HealthCache:
+    def __init__(self, ttl):
+        self.ttl = ttl
+        self.lock = threading.Lock()
+        self.data = None
+        self.at = 0.0
+
+    def get(self, force=False):
+        with self.lock:
+            now = time.time()
+            if not force and self.data is not None and (now - self.at) < self.ttl:
+                return self.data
+        fresh = probe_neurons()
+        with self.lock:
+            self.data = fresh
+            self.at = time.time()
+        return fresh
+
+HEALTH = HealthCache(HEALTH_TTL)
 
 
 def _http(url, payload=None, timeout=25):
@@ -102,7 +173,7 @@ def probe_neurons():
     out = []
     for n in NEURONS:
         item = {k: n[k] for k in ("id", "name", "kind", "capabilities", "source", "license",
-                                  "selfDeveloped", "honesty")}
+                                  "selfDeveloped", "honesty", "instances")}
         if n["health"]:
             t0 = time.time()
             st, body = _http(n["health"], timeout=4)
@@ -116,20 +187,40 @@ def probe_neurons():
     return out
 
 
-def select_route(text, module=None):
-    """确定性选路：关键词规则命中 → 神经元序列；模块偏好作为提前预热提示。"""
+def health_map():
+    """健康缓存 → {nid: status}；local-only 视为可用。"""
+    return {n["id"]: n["status"] for n in HEALTH.get()}
+
+
+def select_route(text, module=None, health_aware=True):
+    """健康感知选路：关键词命中 → 剔除离线神经元 → 序列；模块偏好作提前预热提示。"""
     t = (text or "").lower()
-    for label, kws, seq in ROUTE_RULES:
+    seq, label, reason = None, None, None
+    for lbl, kws, route in ROUTE_RULES:
         if any(k.lower() in t for k in kws):
-            pref = MODULE_PREF.get(module, [])
-            return {"route": seq, "matched": label,
-                    "reason": "关键词命中 '%s' 规则" % label,
-                    "modulePrefetch": pref,
-                    "note": "确定性计算图选路，非智能涌现"}
-    return {"route": DEFAULT_ROUTE, "matched": "default",
-            "reason": "未命中专门规则，走理解→生成兜底",
+            seq, label, reason = list(route), lbl, "关键词命中 '%s' 规则" % lbl
+            break
+    if seq is None:
+        seq, label, reason = list(DEFAULT_ROUTE), "default", "未命中专门规则，走理解→生成兜底"
+
+    hm = health_map() if health_aware else {}
+    excluded = []
+    if health_aware:
+        kept = []
+        for nid in seq:
+            st = hm.get(nid, "unknown")
+            if st == "offline":
+                excluded.append(nid)
+                continue
+            kept.append(nid)
+        if kept:
+            seq = kept
+        # 全体离线时保留原序列诚实执行（会拿到 error，由 provenance 标注）
+
+    return {"route": seq, "matched": label, "reason": reason,
             "modulePrefetch": MODULE_PREF.get(module, []),
-            "note": "确定性计算图选路，非智能涌现"}
+            "healthAware": health_aware, "excludedOffline": excluded,
+            "note": "确定性计算图选路 + 健康感知剔除；非智能涌现"}
 
 
 def call_neuron(nid, text, extra=None):
@@ -141,12 +232,21 @@ def call_neuron(nid, text, extra=None):
         return {"neuron": nid, "ok": False, "deferred": True,
                 "note": "符号护栏运行在前端本机，后端仅声明不代执行"}
     if nid == "compute":
-        st, body = _http(ZK_URL + "/api/infer/zk/policy", timeout=5)
-        return {"neuron": nid, "ok": st == 200, "status": st, "data": body,
-                "source": n["source"], "license": n["license"], "selfDeveloped": n["selfDeveloped"],
-                "honesty": n["honesty"]}
+        # v4.18 真实闭环：先探 policy（能力声明），再签发真实 zk 挑战（算力节点参与协同）
+        st, policy = _http(ZK_URL + "/api/infer/zk/policy", timeout=5)
+        challenge = None
+        if st == 200:
+            # 挑战签发端点是 POST；传空 JSON body
+            st2, ch = _http(ZK_URL + "/api/infer/zk/challenge", {}, timeout=8)
+            if st2 == 200 and ch.get("ok"):
+                challenge = {"challengeId": ch.get("challengeId"),
+                             "circuit": ch.get("circuit"),
+                             "expiresAt": ch.get("expiresAt"),
+                             "note": "真实挑战已签发，前端可本地生成 Groth16 proof 后提交验证"}
+        return {"neuron": nid, "ok": st == 200, "status": st, "policy": policy,
+                "challenge": challenge, "source": n["source"], "license": n["license"],
+                "selfDeveloped": n["selfDeveloped"], "honesty": n["honesty"]}
     if nid == "semantic":
-        # 先 route，若域外再补 understand（结构化理解），都真实记录
         st, body = _http(PLM_URL + "/api/brain/route", {"text": text}, timeout=15)
         res = {"neuron": nid, "ok": st == 200, "status": st, "route": body,
                "source": n["source"], "license": n["license"], "selfDeveloped": n["selfDeveloped"],
@@ -165,28 +265,70 @@ def call_neuron(nid, text, extra=None):
 
 
 def serve(module, task, text, messages=None):
-    """统一服务：理解→选路→调用神经元→聚合成诚实结果。"""
+    """v4.18 并行统一服务：理解→健康选路→并行扇出→结果集成→诚实标注。"""
     t0 = time.time()
     sel = select_route(task or text, module)
+    route = sel["route"]
     calls = []
-    for nid in sel["route"]:
-        calls.append(call_neuron(nid, task or text, {"messages": messages}))
-    # 聚合：取生成神经元的文本作为 answer（若有且成功）
+
+    # 并行 fan-out：多个神经元并发调用（真实降低串行延迟）
+    parallel = len(route)
+    if parallel <= 1:
+        for nid in route:
+            calls.append(call_neuron(nid, task or text, {"messages": messages}))
+    else:
+        with ThreadPoolExecutor(max_workers=parallel) as ex:
+            futs = {ex.submit(call_neuron, nid, task or text, {"messages": messages}): nid for nid in route}
+            for fut in as_completed(futs):
+                nid = futs[fut]
+                try:
+                    calls.append(fut.result())
+                except Exception as e:
+                    calls.append({"neuron": nid, "ok": False, "error": "parallel_call_failed",
+                                  "detail": str(e)[:120]})
+    # 按选路顺序还原（并行完成顺序不定）
+    order = {nid: i for i, nid in enumerate(route)}
+    calls.sort(key=lambda c: order.get(c["neuron"], 999))
+
+    # 结果集成（fan-in）：生成答案 + 语义路由 + 算力证明 + 护栏状态
     answer = None
+    semantic_route = None
+    compute_challenge = None
     for c in calls:
         if c["neuron"] == "generative" and c.get("ok") and isinstance(c.get("chat"), dict):
             answer = c["chat"].get("content")
-            break
-    # 全链路来源标注（诚实：逐个神经元列出来源）
+        if c["neuron"] == "semantic" and c.get("ok") and isinstance(c.get("route"), dict):
+            semantic_route = c["route"].get("route") or c["route"].get("decision")
+        if c["neuron"] == "compute" and c.get("ok"):
+            compute_challenge = c.get("challenge")
+
+    by_neuron = {c["neuron"]: c for c in calls}
+    integrated = {
+        "answer": answer,
+        "semanticRoute": semantic_route,
+        "computeChallenge": compute_challenge,
+        "guardDeferred": bool(by_neuron.get("symbolic", {}).get("deferred")),
+    }
+
     provenance = [{"neuron": c["neuron"], "source": c.get("source", "frontend-local"),
                    "license": c.get("license", "-"), "selfDeveloped": c.get("selfDeveloped", True),
                    "ok": c.get("ok", False), "deferred": c.get("deferred", False)} for c in calls]
+    latency = int((time.time() - t0) * 1000)
+    all_ok = all(c.get("ok") or c.get("deferred") for c in calls) if calls else False
+    STATS.record(all_ok, latency, route, parallel)
+
     return {
-        "ok": True, "engine": "neural-fabric/1", "constitution": "v4.17",
+        "ok": True, "engine": "neural-fabric/2", "constitution": "v4.18",
         "module": module, "task": task, "route": sel,
-        "answer": answer, "neurons": calls, "provenance": provenance,
-        "honesty": "确定性计算图编排（非意识/非AGI/非分布式训练）；每个神经元标注开源来源与本地推理；生成内容可能幻觉须核实",
-        "latencyMs": int((time.time() - t0) * 1000),
+        "answer": answer, "integrated": integrated, "neurons": calls, "provenance": provenance,
+        "orchestration": {
+            "strategy": "parallel-fanout-fanin", "parallelism": parallel,
+            "healthAware": sel["healthAware"], "excludedOffline": sel["excludedOffline"],
+            "integration": "generation+semantic+compute+guard",
+            "clusterScale": "single-host-multiple-neurons",
+        },
+        "honesty": "确定性计算图并行编排（非意识/非AGI/非分布式训练/非生物神经网络）；同机多神经元并行集群；底座开源本地推理逐神经元标注；生成内容可能幻觉须核实",
+        "latencyMs": latency,
     }
 
 
@@ -213,7 +355,7 @@ class H(__import__("http.server", fromlist=["BaseHTTPRequestHandler"]).BaseHTTPR
         if p == "/api/fabric/health":
             neurons = probe_neurons()
             online = sum(1 for n in neurons if n["status"] == "online")
-            return self._send(200, {"ok": True, "engine": "neural-fabric/1", "constitution": "v4.17",
+            return self._send(200, {"ok": True, "engine": "neural-fabric/2", "constitution": "v4.18",
                 "topology": "deterministic-computation-graph", "neurons": neurons,
                 "summary": {"total": len(neurons), "online": online,
                             "localOnly": sum(1 for n in neurons if n["status"] == "local-only")},
@@ -222,6 +364,25 @@ class H(__import__("http.server", fromlist=["BaseHTTPRequestHandler"]).BaseHTTPR
             return self._send(200, {"ok": True, "neurons": NEURONS,
                 "edges": [{"rule": r[0], "keywords": r[1], "route": r[2]} for r in ROUTE_RULES],
                 "modulePrefetch": MODULE_PREF})
+        if p == "/api/fabric/cluster":
+            neurons = HEALTH.get()
+            online = sum(1 for n in neurons if n["status"] == "online")
+            instances = sum(len(n.get("instances", [])) for n in NEURONS)
+            return self._send(200, {
+                "ok": True, "engine": "neural-fabric/2", "constitution": "v4.18",
+                "cluster": {
+                    "type": "single-host-heterogeneous-neuron-cluster",
+                    "topology": "deterministic-computation-graph",
+                    "neurons": len(NEURONS), "online": online,
+                    "instances": instances,
+                    "orchestration": "parallel-fanout-fanin + health-aware-routing + result-integration",
+                    "neuronStatus": [{"id": n["id"], "status": n["status"],
+                                      "latencyMs": n["latencyMs"], "instances": len(n.get("instances", []))}
+                                     for n in neurons],
+                },
+                "stats": STATS.snapshot(),
+                "honesty": "同机多神经元并行协同集群；非分布式多机集群/非分布式训练/非意识涌现；统计为内存态进程重启归零",
+            })
         return self._send(404, {"error": "not_found", "path": p})
 
     def do_POST(self):
@@ -240,7 +401,6 @@ class H(__import__("http.server", fromlist=["BaseHTTPRequestHandler"]).BaseHTTPR
         if p == "/api/fabric/prefetch":
             module = d.get("module", "chat")
             pref = MODULE_PREF.get(module, [])
-            # 提前预热：探活偏好神经元（真实 ping，给出就绪状态）
             status = []
             for nid in pref:
                 nn = NEURON_BY_ID.get(nid)
@@ -249,7 +409,7 @@ class H(__import__("http.server", fromlist=["BaseHTTPRequestHandler"]).BaseHTTPR
                     status.append({"neuron": nid, "ready": st == 200})
                 else:
                     status.append({"neuron": nid, "ready": True, "local": True})
-            return self._send(200, {"ok": True, "engine": "neural-fabric/1", "module": module,
+            return self._send(200, {"ok": True, "engine": "neural-fabric/2", "module": module,
                 "prefetch": pref, "readiness": status,
                 "note": "提前预热仅探活就绪状态，不预判用户意图（诚实）"})
         return self._send(404, {"error": "not_found", "path": p})
@@ -260,5 +420,5 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8718)
     a = ap.parse_args()
-    print(f"neural-fabric orchestrator on 0.0.0.0:{a.port} PLM={PLM_URL} LLM={LLM_URL} ZK={ZK_URL}", flush=True)
+    print(f"neural-fabric/2 cluster orchestrator on 0.0.0.0:{a.port} PLM={PLM_URL} LLM={LLM_URL} ZK={ZK_URL} TTL={HEALTH_TTL}s", flush=True)
     ThreadingHTTPServer(("0.0.0.0", a.port), H).serve_forever()
