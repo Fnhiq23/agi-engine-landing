@@ -1,0 +1,7 @@
+{
+  "vocab_size": 368,
+  "n_in": 400,
+  "train": 0.9233,
+  "holdout": 0.7438,
+  "paraphrase": 0.4875
+}

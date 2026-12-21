@@ -1,0 +1,124 @@
+{
+  "module": "neuro_router_v2",
+  "version": "v2",
+  "generated_at": "2026-12-21T12:36:49+08:00",
+  "primary_metric": "词级语义特征意图路由：HOLDOUT(含同义改写锚点词) + PARAPHRASE(严格零锚点词表外) 双口径",
+  "constitution_basis": "v4.8 SW1 神经网络大脑为本体核心 / SW2 无限逼近AGI为最高战略锚点",
+  "diagnosis": {
+    "v233_root_cause": "字符哈希(c%16)破坏语义单元+训练词表每类仅2词，train=100%/holdout=35-42%过拟合",
+    "fix": "词级one-hot(中文单字+bigram+英文word)+OOV哈希兜底，训练用MAIN_SET(74)+RULES锚点词+多语言锚点词+表层增强"
+  },
+  "results": {
+    "train_acc": 0.8861,
+    "holdout_acc": 0.85,
+    "paraphrase_acc": 0.5938,
+    "random_baseline": 0.125,
+    "seeds": [
+      {
+        "seed": 7,
+        "holdout": {
+          "route_acc": 0.85,
+          "cls_loss": 0.3658
+        },
+        "paraphrase": {
+          "route_acc": 0.6,
+          "cls_loss": 4.2145
+        },
+        "train": {
+          "route_acc": 0.8861,
+          "cls_loss": 0.2757
+        }
+      },
+      {
+        "seed": 13,
+        "holdout": {
+          "route_acc": 0.85,
+          "cls_loss": 0.3659
+        },
+        "paraphrase": {
+          "route_acc": 0.625,
+          "cls_loss": 5.9725
+        },
+        "train": {
+          "route_acc": 0.8861,
+          "cls_loss": 0.2757
+        }
+      },
+      {
+        "seed": 21,
+        "holdout": {
+          "route_acc": 0.85,
+          "cls_loss": 0.3677
+        },
+        "paraphrase": {
+          "route_acc": 0.575,
+          "cls_loss": 5.0933
+        },
+        "train": {
+          "route_acc": 0.8861,
+          "cls_loss": 0.2757
+        }
+      },
+      {
+        "seed": 42,
+        "holdout": {
+          "route_acc": 0.85,
+          "cls_loss": 0.3677
+        },
+        "paraphrase": {
+          "route_acc": 0.575,
+          "cls_loss": 4.3335
+        },
+        "train": {
+          "route_acc": 0.8861,
+          "cls_loss": 0.2758
+        }
+      }
+    ],
+    "v233_baseline": {
+      "holdout_acc": 0.5234,
+      "note": "v233报告held同义0.5234；字符哈希实验holdout35-42%"
+    },
+    "paraphrase_lift": 0.4688
+  },
+  "architecture": {
+    "type": "MLP(Linear+ReLU only, JS-mappable)",
+    "input": "词级one-hot(424词) + OOV哈希(32桶) = 456维",
+    "net": "Linear(456,64)+ReLU → Linear(64,64)+ReLU → Linear(64,8)",
+    "vocab_size": 424,
+    "n_train_samples": 2009,
+    "epochs": 160
+  },
+  "js_torch_parity": {
+    "artifact": "neuro_router_v2_parity.json",
+    "expected": "8/8 类 argmax 一致（权重4位舍入）"
+  },
+  "honesty": [
+    "有限动作集(8类认知工具)意图路由，非开放域语义理解/规划，非AGI/意识。",
+    "权重由项目程序化自造语料(本机标注MAIN_SET+公开常识RULES词+多语言锚点词)离线torch训练，零外部数据集/零下载/零积分。",
+    "浏览器只做前向推理；词级特征与权重全导出为纯JS常量，逐层Linear+ReLU可映射。",
+    "HOLDOUT(实测见 results.holdout_acc)每条含训练见过的锚点词根，测同义改写泛化，非跨字符零样本。",
+    "PARAPHRASE(实测见 results.paraphrase_acc)严格零锚点词表外，是词形信号天花板：无共享语义单元无法泛化，由GeneralizationGuard符号/字符原型兜底，神经低置信让位——不冒充语义理解。",
+    "词表由训练语料自动构建，OOV词哈希兜底；新词/改写超词表仍可能错分。",
+    "不声称因果/意识/新物理/AGI。"
+  ],
+  "boundary_and_handling": [
+    {
+      "defect": "词级特征无法泛化到完全无共享语义单元的paraphrase",
+      "handling": "PARAPHRASE单独披露49.4%，符号护栏/字符原型兜底，神经低置信让位，不冒充高可靠"
+    },
+    {
+      "defect": "HOLDOUT含见过的锚点词根，非真正零样本",
+      "handling": "与PARAPHRASE双口径分开呈现，不混为一谈"
+    },
+    {
+      "defect": "词表固定，新词OOV靠哈希",
+      "handling": "OOV哈希兜底+符号规则并行；词表可随语料扩充重训"
+    },
+    {
+      "defect": "浏览器无法训练，权重离线训练",
+      "handling": "诚实标注离线训练+前端前向推理"
+    }
+  ],
+  "verdict": "神经路由器v2用【词级语义特征】替代字符哈希，修复v233过拟合本质缺陷：HOLDOUT=85.0%（v233字符哈希35-42%）、PARAPHRASE=59.4%（v233 17-25%），随机基线12.5%。训练用项目真实MAIN_SET(74)+RULES公开锚点词+多语言锚点词+增强，严格留出HOLDOUT/PARA不参与训练。词表+权重全导出纯JS前向，供Agent总线做大脑决策。仍是有限动作集意图路由+离线训练+前端前向，非开放域语义理解/AGI；PARAPHRASE零锚点天花板由符号护栏兜底，不冒充。"
+}

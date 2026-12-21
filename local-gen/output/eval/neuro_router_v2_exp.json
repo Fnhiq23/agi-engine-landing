@@ -1,0 +1,17 @@
+{
+  "baseline_hash16": {
+    "n_in": 16,
+    "holdout": 0.35,
+    "paraphrase": 0.25
+  },
+  "multihash64": {
+    "n_in": 64,
+    "holdout": 0.4083,
+    "paraphrase": 0.1917
+  },
+  "multihash_bytes64": {
+    "n_in": 64,
+    "holdout": 0.4417,
+    "paraphrase": 0.175
+  }
+}
