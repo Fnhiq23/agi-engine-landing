@@ -1030,6 +1030,15 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .grid-task:last-child, .grid-ledger:last-child { border-bottom:0; }
 .grid-task span, .grid-ledger span { color:var(--muted,#93a4b8); }
 .grid-task b, .grid-ledger b { color:var(--grn); font-variant-numeric:tabular-nums; }
+.grid-global { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+.grid-global .grid-stat b { font-size:17px; }
+.grid-rcpt { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:10.5px; align-items:center; }
+.grid-rcpt:last-child { border-bottom:0; }
+.grid-rcpt .rcpt-id { color:var(--pri,#38bdf8); font-family:monospace; cursor:pointer; word-break:break-all; }
+.grid-rcpt .rcpt-id:hover { text-decoration:underline; }
+.grid-rcpt .rcpt-ok { color:var(--grn); font-weight:600; white-space:nowrap; }
+.grid-mode-online { color:var(--grn); }
+.grid-mode-local { color:#f59e0b; }
 
 /* 等级说明弹层：点 Lv 徽章弹出，解析清楚规则（非版本号、不影响能力、数据在本机） */
 #levelBadge { cursor: pointer; }
@@ -6322,8 +6331,18 @@ var qrcode = function() {
       </div>
 
       <div class="card">
+        <div class="card-title" data-bi="🌐 全局算力网络 · 服务端权威验证|🌐 Global compute network · server-verified">🌐 全局算力网络 · 服务端权威验证</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:10px;" data-bi="贡献由服务端签发挑战、独立复算验证并签发可验证回执；匿名统计全网已验证工作量，不含积分/余额/用户数据。|Contributions use server-issued challenges with independent recomputation and verifiable receipts. Global verified work is counted anonymously — no points/balances/user data.">贡献由服务端签发挑战、独立复算验证并发放**可验证回执**；匿名统计全网已验证工作量，不含积分/余额/用户数据。</div>
+        <div id="gridGlobal" class="grid-global"></div>
+        <div class="grid-subtitle" data-bi="网络模式|Network mode">网络模式</div>
+        <div id="gridMode" style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;">—</div>
+        <div class="grid-subtitle" data-bi="最近验证回执|Recent verified receipts">最近验证回执</div>
+        <div id="gridReceipts"></div>
+      </div>
+
+      <div class="card">
         <div class="card-title" data-bi="诚实边界|Honest limits">诚实边界</div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。③ 无网络或未配置后端时，全部本机记账并标注“仅本机”。④ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ③ Offline/unconfigured: everything is local-only bookkeeping, clearly labeled. ④ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。③ 无网络或未配置后端时，全部本机记账并标注"仅本机"。④ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;" data-bi="① 探测到 GPU 不等于能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，不是大模型推理/训练。③ 积分是平台内权益分：不可提现、不可转让、非代币、不承诺收益、无跨用户结算。④ 无网络或未配置后端时降级为本机自验并标注“仅本机模式”，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。|① Detecting a GPU does NOT mean this device can run large models or text-to-video locally — this module does no on-device large-model inference. ② Compute contributions are real, reproducible verification tasks (PoW-style hashing), independently recomputed by the server — NOT model inference/training. ③ Points are platform perks: cannot be cashed out, cannot be transferred, not a token, no yield promise, no cross-user settlement. ④ Offline/unconfigured: falls back to local-only verification, clearly labeled; server leaderboard is not updated. ⑤ Real video generation requires server-side text-to-video credentials (Kling/Jimeng/Cloudflare); when absent it says so — never fakes output.">① 探测到 GPU **不等于**能在本机跑大模型或文生视频——本模块不做本地大模型推理。② 算力贡献是真实可复算的校验运算（PoW 式哈希），由服务端独立复算验证，**不是大模型推理/训练**。③ 积分是平台内权益分：**不可提现、不可转让、非代币、不承诺收益、无跨用户结算**。④ 无网络或未配置后端时降级为本机自验并标注"仅本机模式"，服务端榜单不更新。⑤ 视频真生成需服务端配置文生视频凭据（可灵/即梦/Cloudflare），未配置时明确提示、绝不冒充。</div>
       </div>
     </section>
 
@@ -30446,6 +30465,8 @@ const ComputeGrid = (function () {
   const LS_NODE = 'agi_grid_node_v1';      // 本机节点身份（客户端匿名 ID）
   const LS_POINTS = 'agi_grid_points_v1';  // 平台内积分账本（仅本机演示）
   const LS_TASKS = 'agi_grid_tasks_v1';    // 本机完成的算力任务记录
+  const LS_RCPTS = 'agi_grid_receipts_v1'; // 服务端验证回执（可查验）
+  let onlineState = null;                  // 最近一次网络探测：true=在线权威验证 / false=本机模式
   const zh = function () { return (typeof bi === 'function') ? /^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'zh-CN')) : true; };
   const $ = function (id) { return document.getElementById(id); };
   const escG = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
@@ -30498,6 +30519,96 @@ const ComputeGrid = (function () {
     return rec;
   }
 
+  // ── v266 服务端权威验证闭环 ──────────────────────────────────────────
+  const backend = function () {
+    return (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
+      ? String(window.AGI_BACKEND_BASE).replace(/\/$/, '')
+      : 'https://agi-gateway.gewu-quote.workers.dev';
+  };
+  // FNV-1a 32-bit → 8 位 hex，与后端 worker.js fnv1aHex 逐字一致（服务端据此独立复算）。
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function solveChallenge(seed, difficulty, onStep) {
+    const target = '0'.repeat(difficulty);
+    let nonce = 0, hash = '';
+    // 分批求解：每 4000 次让出事件循环，避免大难度卡 UI。
+    return new Promise(function (resolve) {
+      function batch() {
+        const end = nonce + 4000;
+        for (; nonce < end; nonce++) {
+          hash = fnv1aHex(seed + ':' + nonce);
+          if (hash.slice(0, difficulty) === target) { if (onStep) onStep(nonce); return resolve({ nonce:nonce, hash:hash }); }
+        }
+        if (onStep) onStep(nonce);
+        if (nonce > 5000000) return resolve({ nonce:-1, hash:'' });
+        setTimeout(batch, 0);
+      }
+      batch();
+    });
+  }
+  function api(path, opt, timeoutMs) {
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ctl ? setTimeout(function () { ctl.abort(); }, timeoutMs || 8000) : null;
+    const o = Object.assign({}, opt || {}); if (ctl) o.signal = ctl.signal;
+    return fetch(backend() + path, o).then(function (r) { return r.json(); })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+  function receipts() { return _read(LS_RCPTS, []); }
+  function saveReceipt(r) {
+    const list = receipts(); list.unshift(r); if (list.length > 20) list.length = 20; _write(LS_RCPTS, list);
+  }
+  // 在线权威贡献：服务端签发挑战 → 本机求解 → 服务端独立复算 → 有效回执才发积分。
+  async function contributeOnline(btn) {
+    const ch = await api('/api/grid/challenge', { method:'POST' }, 8000);
+    if (!ch || ch.ok === false) throw new Error('challenge_failed');
+    if (btn) btn.textContent = zh() ? '求解中…' : 'Solving…';
+    const sol = await solveChallenge(ch.seed, ch.difficulty);
+    if (sol.nonce < 0) throw new Error('solve_failed');
+    if (btn) btn.textContent = zh() ? '服务端验证中…' : 'Verifying…';
+    const res = await api('/api/grid/pow', { method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({ challengeId:ch.challengeId, nonce:sol.nonce, nodeId:node().id }) }, 12000);
+    if (!res || res.ok === false || !res.verified) throw new Error((res && res.error) || 'verify_failed');
+    // 回执自包含：本机再复算一次服务端的 seed/nonce/hash 三元组，双端一致才认账。
+    const rc = res.receipt;
+    if (!rc || fnv1aHex(rc.seed + ':' + rc.nonce) !== rc.hash || rc.nonce !== sol.nonce) throw new Error('receipt_mismatch');
+    saveReceipt(rc);
+    // 只有拿到服务端验证通过且本机复核一致的回执，才发平台内积分。
+    const reward = 3 + rc.difficulty * 4;
+    award(reward, (zh() ? '服务端验证算力贡献 · 难度' : 'Server-verified compute · difficulty ') + rc.difficulty);
+    onlineState = true;
+    return { online:true, difficulty:rc.difficulty, nonce:rc.nonce, receipt:rc.id, reward:reward, elapsedMs:0 };
+  }
+  // 离线降级：本机自签题自验，明确标注"仅本机模式"，不进服务端榜。
+  function contributeLocal() {
+    const rec = computeChallenge(2 + Math.floor(Math.random() * 2));
+    onlineState = false;
+    return { online:false, difficulty:rec.difficulty, nonce:rec.nonce, hash:rec.hash,
+      reward:rec.reward, elapsedMs:rec.elapsedMs, localOnly:true };
+  }
+  // 拉全局匿名榜；失败返回 null（本机模式照常工作）。
+  async function fetchLeaderboard() {
+    try {
+      const lb = await api('/api/grid/leaderboard', {}, 7000);
+      if (lb && lb.ok) return lb;
+      return null;
+    } catch (e) { return null; }
+  }
+  // 查验回执（点击回执号触发）。
+  async function verifyReceipt(rid) {
+    try {
+      const v = await api('/api/grid/verify?receipt=' + encodeURIComponent(rid), {}, 7000);
+      const okv = !!(v && v.ok && v.verified);
+      if (typeof showAchievement === 'function') showAchievement(okv ? '✓' : '!',
+        okv ? (zh() ? '回执有效' : 'Receipt valid') : (zh() ? '回执查验失败' : 'Receipt check failed'),
+        rid + ' · ' + (okv ? (zh() ? '服务端确认该算力贡献已验证' : 'server confirmed verified work') : (zh() ? '未找到或服务端不可达' : 'not found / server unreachable')));
+    } catch (e) {
+      if (typeof showAchievement === 'function') showAchievement('!', zh() ? '服务端不可达' : 'Server unreachable', rid);
+    }
+  }
+
   // 服务端可选同步（未配置/离线时静默降级，绝不阻断本机功能）
   async function syncCapability(caps) {
     const base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
@@ -30518,6 +30629,7 @@ const ComputeGrid = (function () {
   // 渲染"算力网络"面板
   async function render() {
     const hwBox = $('gridHw'), statBox = $('gridStats'), listBox = $('gridTasks'), ledgerBox = $('gridLedger');
+    const globalBox = $('gridGlobal'), modeBox = $('gridMode'), rcptBox = $('gridReceipts');
     const caps = await ComputeHardware.probe();
     const n = node(); n.caps = caps; _write(LS_NODE, n);
     if (hwBox) {
@@ -30556,23 +30668,76 @@ const ComputeGrid = (function () {
         ? led.map(function (e) { return '<div class="grid-ledger"><span>' + escG(e.reason) + '</span><b>+' + e.amount + '</b></div>'; }).join('')
         : '<div style="font-size:11px;color:var(--muted);">—</div>';
     }
-    // 后台异步同步能力到 Worker（失败静默，UI 仍可用）
+    // 本地回执列表（点击回执号 → 服务端查验）
+    if (rcptBox) {
+      const rs = receipts();
+      rcptBox.innerHTML = rs.length
+        ? rs.slice(0, 8).map(function (r) {
+            return '<div class="grid-rcpt"><span class="rcpt-id" data-rcpt="' + escG(r.id) + '" title="' + (zh() ? '点击查验' : 'click to verify') + '">' + escG(String(r.id).slice(0, 16)) + '…</span>' +
+              '<span class="rcpt-ok">✓ ' + (zh() ? '已验证' : 'verified') + ' · D' + (r.difficulty || '?') + '</span></div>';
+          }).join('')
+        : '<div style="font-size:11px;color:var(--muted);">' + (zh() ? '还没有服务端验证回执。' : 'No server-verified receipts yet.') + '</div>';
+      rcptBox.querySelectorAll('[data-rcpt]').forEach(function (el) {
+        el.addEventListener('click', function () { verifyReceipt(el.getAttribute('data-rcpt')); });
+      });
+    }
+    // 后台异步同步能力 + 拉全局榜（失败静默，UI 仍可用）
     try { syncCapability(caps); } catch (e) {}
+    fetchLeaderboard().then(function (lb) {
+      if (!lb) {
+        if (modeBox) modeBox.innerHTML = '<span class="grid-mode-local">● ' + (zh() ? '本机模式 · 贡献仅在本机记账，服务端榜单未更新' : 'Local-only mode · contributions counted locally, server leaderboard not updated') + '</span>';
+        if (globalBox && !globalBox.dataset.loaded) globalBox.innerHTML = '<div style="font-size:11px;color:var(--muted);">' + (zh() ? '服务端不可达，暂无全网数据。' : 'Server unreachable — no global data.') + '</div>';
+        return;
+      }
+      if (modeBox) modeBox.innerHTML = '<span class="grid-mode-online">● ' + (zh() ? '在线权威模式 · 挑战由服务端签发、解由服务端复算验证' : 'Online verified mode · server-issued challenges, server-recomputed solutions') + '</span>';
+      if (globalBox) {
+        globalBox.dataset.loaded = '1';
+        const fmtN = function (x) { return Number(x || 0).toLocaleString('en-US'); };
+        globalBox.innerHTML =
+          '<div class="grid-stat"><span>' + (zh() ? '已验证贡献' : 'Verified tasks') + '</span><b>' + fmtN(lb.verifiedTasks) + '</b></div>' +
+          '<div class="grid-stat"><span>' + (zh() ? '总校验工作量' : 'Total work') + '</span><b>' + fmtN(lb.totalIterations) + '</b></div>' +
+          '<div class="grid-stat"><span>' + (zh() ? '在线节点' : 'Online nodes') + '</span><b>' + fmtN(lb.onlineNodes) + '</b></div>' +
+          (Array.isArray(lb.top) && lb.top.length
+            ? '<div style="width:100%;margin-top:8px;"><div class="grid-subtitle" style="margin:6px 0;">' + (zh() ? '匿名贡献榜（Top 5）' : 'Anonymous leaderboard (Top 5)') + '</div>' +
+              lb.top.slice(0, 5).map(function (v, i) {
+                return '<div class="grid-task"><span>#' + (i + 1) + ' ' + escG(v.anon) + ' · ' + (v.tasks || 0) + (zh() ? ' 次' : ' tasks') + '</span><b>' + fmtN(v.work) + '</b></div>';
+              }).join('') + '</div>'
+            : '');
+      }
+    }).catch(function () {});
   }
 
-  function runTask() {
+  async function runTask() {
     const btn = $('gridRunBtn');
-    if (btn) { btn.disabled = true; btn.textContent = zh() ? '计算中…' : 'Computing…'; }
-    setTimeout(function () {
-      try { computeChallenge(2 + Math.floor(Math.random() * 2)); } catch (e) {}
-      render();
-      if (btn) { btn.disabled = false; btn.textContent = zh() ? '⚡ 贡献一次算力' : '⚡ Contribute compute'; }
-      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '算力贡献完成' : 'Compute contributed', zh() ? '已获得平台内积分（非代币）' : 'Platform points earned (not a token)');
-    }, 30);
+    const label = zh() ? '⚡ 贡献一次算力' : '⚡ Contribute compute';
+    if (btn) { btn.disabled = true; btn.textContent = zh() ? '连接服务端…' : 'Connecting…'; }
+    let result = null;
+    try {
+      // 优先在线权威验证；网络/服务端不可达则降级本机自验（明确标注）。
+      result = await contributeOnline(btn);
+    } catch (e) {
+      result = contributeLocal();
+    }
+    render();
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    if (result && result.online) {
+      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '服务端验证通过' : 'Server-verified',
+        (zh() ? '算力贡献已获服务端验证并签发回执，获得平台内积分 +' : 'Verified work, receipt signed, platform points +') + result.reward + ' · ' + result.receipt.slice(0, 12));
+    } else {
+      // 离线降级立即标注本机模式，不等 fetchLeaderboard 的超时回调（改善即时反馈）。
+      const mb = $('gridMode');
+      if (mb) mb.innerHTML = '<span class="grid-mode-local">● ' + (zh() ? '本机模式 · 贡献仅在本机记账，服务端榜单未更新' : 'Local-only mode · contributions counted locally, server leaderboard not updated') + '</span>';
+      if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '本机贡献完成（仅本机模式）' : 'Local contribution (local-only)',
+        zh() ? '服务端不可达，积分仅在本机记账，服务端榜单未更新。' : 'Server unreachable — points counted locally, leaderboard not updated.');
+    }
+    return result;
   }
 
   return { node:node, points:points, tasks:tasks, award:award, render:render, runTask:runTask,
-    computeChallenge:computeChallenge, syncCapability:syncCapability };
+    computeChallenge:computeChallenge, syncCapability:syncCapability,
+    fnv1aHex:fnv1aHex, solveChallenge:solveChallenge, contributeOnline:contributeOnline,
+    contributeLocal:contributeLocal, fetchLeaderboard:fetchLeaderboard, receipts:receipts,
+    verifyReceipt:verifyReceipt, backend:backend, getOnlineState:function () { return onlineState; } };
 })();
 try { window.ComputeGrid = ComputeGrid; } catch (e) {}
 
