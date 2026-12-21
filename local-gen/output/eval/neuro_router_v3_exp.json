@@ -1,0 +1,58 @@
+[
+  {
+    "scheme": "v2_baseline",
+    "vocab": 416,
+    "n_in": 448,
+    "train": 0.913,
+    "holdout": 0.8312,
+    "paraphrase": 0.4875,
+    "per_seed_paraphrase": [
+      0.5,
+      0.45,
+      0.5,
+      0.5
+    ]
+  },
+  {
+    "scheme": "v3_more_anchors",
+    "vocab": 575,
+    "n_in": 607,
+    "train": 0.9263,
+    "holdout": 0.8187,
+    "paraphrase": 0.95,
+    "per_seed_paraphrase": [
+      0.95,
+      0.95,
+      0.95,
+      0.95
+    ]
+  },
+  {
+    "scheme": "v3_anchors_plus_cooc",
+    "vocab": 575,
+    "n_in": 703,
+    "train": 0.9455,
+    "holdout": 0.825,
+    "paraphrase": 0.9625,
+    "per_seed_paraphrase": [
+      0.975,
+      0.975,
+      0.95,
+      0.95
+    ]
+  },
+  {
+    "scheme": "v2_plus_cooc",
+    "vocab": 416,
+    "n_in": 544,
+    "train": 0.9227,
+    "holdout": 0.8375,
+    "paraphrase": 0.5187,
+    "per_seed_paraphrase": [
+      0.475,
+      0.575,
+      0.55,
+      0.475
+    ]
+  }
+]

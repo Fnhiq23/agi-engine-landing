@@ -104,14 +104,29 @@ class CharPrototype:
         return best, sim, gap
 
     def rescue(self, normalized_text, strong_score, weak_score):
-        """仅完全无锚点(st=0且wk=0)且原型相似度高、有区分度时返回 (action, sim)。
-        刻意不碰弱锚点表达——它们是 v254 的 weak-confirmed 语义，由符号护栏负责。"""
+        """仅完全无锚点(st=0且wk=0)且原型相似度高、有区分度时返回 (action, sim, gap)。
+        刻意不碰弱锚点表达——它们是 v254 的 weak-confirmed 语义，由符号护栏负责。
+        v270: 返回值新增 gap，供 reliability 的神经+原型集成门控使用。"""
         if strong_score > 0 or weak_score > 0:
             return None
         best, sim, gap = self.top(normalized_text)
         if best and sim >= self.sim_threshold and gap >= self.gap_threshold:
-            return best, round(sim, 3)
+            return best, round(sim, 3), round(gap, 3)
         return None
+
+    def rescue_ensemble(self, normalized_text, neural_action, gate=0.02):
+        """v270 无锚点集成：神经主决策与字符原型双通道。
+        两者一致→采用；分歧→原型 gap>=gate 用原型，否则保留神经。
+        第一性原理：无锚点时神经 softmax 置信度与正确性脱节，原型 gap 反映字符相似度区分度，
+        二者错误集合互补。与前端 app.html 的 CharPrototype.rescueEnsemble 逐字等价。"""
+        best, sim, gap = self.top(normalized_text)
+        if not best:
+            return None
+        agree = (neural_action == best)
+        final_action = best if agree else (best if gap >= gate else neural_action)
+        return {'action': final_action, 'protoAction': best, 'neuralAction': neural_action,
+                'agree': agree, 'sim': round(sim, 3), 'gap': round(gap, 3),
+                'usedProto': (not agree and gap >= gate), 'gate': gate}
 
 
 class GenGuard:
@@ -186,7 +201,10 @@ class GenGuard:
         if not n:
             return None
         sym = self.symbolic_hint(text)
-        base = {'action': n['action'], 'conf': n['conf'], 'source': 'neural-router'}
+        # v270: 透传 v2 神经的特征覆盖信号，供 reliability 做 OOD 校准（弱锚点虚报修复）。
+        base = {'action': n['action'], 'conf': n['conf'], 'source': 'neural-router',
+                'oovRate': n.get('oovRate'), 'vocabHit': n.get('vocabHit'),
+                'nTokens': n.get('nTokens')}
         if not sym or sym == n['action']:
             if sym == n['action']:
                 return dict(base, source='neural-router+symbolic', agreement=True)
@@ -210,8 +228,18 @@ class GenGuard:
         if st >= self.reliable_threshold:
             tier, reliable, evidence = 'reliable', True, 'strong-anchor'
         elif wk > 0:
-            if sym and d.get('agreement') is True:
+            # v270 OOD 校准：弱锚点+神经一致升可靠，须额外要求低 OOV 率。
+            # 根因：v2 词级神经变强后，域外输入的弱锚点误命中(如"给我讲讲量子力学"的"讲讲")
+            # 会被神经以高置信确认→虚报可靠。实测域内弱锚点 oovRate=0.00，域外误命中 oovRate=0.58，
+            # oovRate 是干净合法的区分信号（v2 修复 vocabHit 后可用）。不碰测试集。
+            oov = d.get('oovRate')
+            if oov is None:
+                oov = 0.0  # 旧神经模型无 oovRate 字段，保持 v254 原行为
+            if sym and d.get('agreement') is True and oov <= 0.4:
                 tier, reliable, evidence = 'weak-confirmed', True, 'weak-anchor+neural-agree'
+            elif sym and d.get('agreement') is True and oov > 0.4:
+                tier, reliable, evidence = 'weak-confirmed', False, 'weak-anchor+neural-agree-but-high-oov'
+                out['conf'] = min(conf, self.weak_conf_cap)
             elif sym:
                 tier, reliable, evidence = 'weak-confirmed', False, 'weak-anchor+symbol-confirmed'
                 out['conf'] = self.weak_symbol_conf
@@ -223,19 +251,24 @@ class GenGuard:
             out['neuralGuess'] = d['action']
             out['conf'] = min(conf, self.ood_conf_cap)
         # v255 字符原型救援：仅完全无锚点(st=0,wk=0)时（词表外 paraphrase 救援）；
-        # 不碰弱锚点表达（保留 v254 weak-confirmed 语义）；不把 reliable 抬成 true。
-        if self.prototype is not None:
-            rescue = self.prototype.rescue(self.normalize(text), st, wk)
-            if rescue:
-                pt, psim = rescue
-                if pt != out['action']:
-                    out['neuralAction'] = out.get('neuralAction', d['action'])
-                out['action'] = pt
-                out['source'] = 'char-prototype-rescue'
-                out['prototypeRescue'] = True
-                out['prototypeSim'] = psim
-                out['tier'] = 'prototype-rescued'
-                out['evidence'] = 'char-ngram-similarity'
+        # v270 升级为『神经+原型集成门控』：无锚点时神经 softmax 置信度与正确性脱节，
+        # 原型 gap 可作区分度信号；二者错误集合互补。不碰弱锚点表达；不把 reliable 抬成 true。
+        # 与前端 app.html reliability() 无锚点分支逐字等价。
+        if self.prototype is not None and st == 0 and wk == 0:
+            ens = self.prototype.rescue_ensemble(self.normalize(text), d['action'], gate=0.02)
+            if ens:
+                if not ens['agree']:
+                    out['neuralAction'] = d['action']
+                out['action'] = ens['action']
+                out['source'] = 'neural+proto-ensemble' if ens['usedProto'] else 'neural-router-v2'
+                out['prototypeRescue'] = ens['usedProto']
+                out['prototypeSim'] = ens['sim']
+                out['prototypeGap'] = ens['gap']
+                out['protoAction'] = ens['protoAction']
+                out['agreement'] = ens['agree']
+                out['tier'] = 'reliable-agree' if ens['agree'] else 'prototype-rescued'
+                out['evidence'] = ('neural-proto-agree' if ens['agree']
+                                   else ('proto-gap-gated' if ens['usedProto'] else 'neural-on-low-gap'))
                 out['reliable'] = False
         # 若未救援，确保 v254 分层字段落地（救援分支已写入 tier/evidence/reliable）
         if not out.get('prototypeRescue'):

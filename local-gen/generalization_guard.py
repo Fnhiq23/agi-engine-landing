@@ -52,8 +52,12 @@ def _load_weights():
     with open(WEIGHTS, encoding='utf-8') as f:
         return json.load(f)
 
-_NEURAL = kit.weights_neural(WEIGHTS, _NHASH, NSHAPE)
-KIT = kit.GenGuard(actions=_load_weights()['actions'], rules=RULES, t2s=T2S,
+# v270 前后端大脑统一：后端神经路由从 v233 字符哈希(16桶)升级为 v2 词级语义路由。
+# neuro_router_v2_py 与前端 app.html 的 NeuroRouterV2 逐字等价（parity 8/8），
+# 权重共用 local-gen/neuro_router_v2_weights.json（前端导出同一份）。
+import neuro_router_v2_py as _v2
+_NEURAL = _v2.neural_fn
+KIT = kit.GenGuard(actions=_v2.actions(), rules=RULES, t2s=T2S,
                    neural_fn=_NEURAL, enable_prototype=True)
 # 原型层需要用标注主集训练（字符 n-gram TF 原型），在模块加载时一次性构建。
 # 注意：MAIN_SET 定义在下方，故在文件末尾调用 KIT.fit_prototypes(MAIN_SET)。
