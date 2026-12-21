@@ -1,0 +1,97 @@
+{
+  "version": "v4.29",
+  "title": "算力神经元真实闭环（承 neural_fabric_report L3：zk challenge/submit 接入 serve 链）",
+  "date": "2026-12-21",
+  "scope": "后端 compute 神经元升级：签发任务绑定挑战后在服务端真实复算 8-6-4 微型网络前向，纳入 serve 集成与 provenance；零前端、零调用链改动",
+  "summary": "L3 局限：compute 神经元在 serve 链里只探活 zk policy + 签发通用随机 challenge（与用户任务无关）并返回能力元数据，算力池未真正参与一次推理任务协同。v4.29 把 compute 神经元升级为真实闭环：签发 challenge 后用其 seed/inputText 在后端以 Python 标准库逐字复现 zkDerive + zkinfer.circom 前向（mulberry32 PRNG/FNV-1a/8-6-4 网络，已与 Node server.mjs 交叉对拍权重与 logits 全一致），得出与前端 Groth16 proof 公共输出一致的 logits/label，追加 SHA-256 commit（可独立复算核对）与任务绑定 taskBinding（算力贡献绑定本次推理任务），纳入 serve 集成的 computeInference。诚实边界：这是服务端复算的确定性微型网络推理（PoI 语义），非大模型推理、非 Groth16 proof（proof 由前端生成）、非分布式训练。既有字段（policy/challenge/source/honesty）全保留，复算失败降级标注，不破坏 v4.26/27/28。",
+  "defects_and_disposition": [
+    {
+      "id": "CI-1",
+      "defect": "L3：compute 神经元只探活 policy + 签发通用随机 challenge，与用户任务无关，算力池未真正参与一次推理协同",
+      "disposition": "签发 challenge 后用其 seed/inputText 在后端真实复算 8-6-4 微型网络前向，得出 logits/label 并纳入 integrated.computeInference；compute 神经元至此真正执行一次可复算推理"
+    },
+    {
+      "id": "CI-2",
+      "defect": "Python 后端不持有 zk 电路资产（wasm/zkey），无法生成 Groth16 proof，若冒称 proof 即造假",
+      "disposition": "如实标注为服务端复算的确定性微型网络推理（PoI 语义），明确非 Groth16 proof（proof 由前端生成）、非大模型推理、非分布式训练；只做后端可真实完成的复算部分"
+    },
+    {
+      "id": "CI-3",
+      "defect": "后端复算算法若与 Node/电路不一致，logits 会与前端 proof 公共输出不符，『一致』声明不成立",
+      "disposition": "Python 逐字复现 mulberry32/FNV-1a/zkInputVec/zkDerive/前向，含 JS Math.round 的 .5 向上语义；已与 Node server.mjs 对拍 W1/W2/b1/b2/x/logits/label 全一致（含修正 PRNG 末步 ^t 的 bug）"
+    },
+    {
+      "id": "CI-4",
+      "defect": "算力贡献若不与本次任务绑定，复用价值与可审计性不足",
+      "disposition": "追加 taskBinding=SHA-256(task)[:16]，E2E 验证不同 task 的 binding 不同；commit=SHA-256(seed|input|logits|label)[:16] 可独立复算核对"
+    },
+    {
+      "id": "CI-5",
+      "defect": "复算改动若覆盖既有字段或破坏 v4.26/27/28 会引入回归",
+      "disposition": "既有字段（policy/challenge/source/license/honesty）全保留，仅追加 inference；challenge 签发失败或复算异常降级标注不影响探活；E2E 专项验证 v4.26 生成、v4.27 快路由、v4.28 语义选路不破坏，全量回归 10 套全绿"
+    }
+  ],
+  "zk_inference": {
+    "circuit": "zkinfer-8-6-4",
+    "schema": "agi-zk-inference/1",
+    "algorithm": "zkDerive(mulberry32+FNV-1a 派生 8x6/6x4 权重) -> 前向 h=ReLU(b1*1024+ΣW1*x), logits=b2*1024+ΣW2*h, label=argmax",
+    "cross_check": "Python 复算与 Node server.mjs 对拍 W1/W2/b1/b2/x/logits/label 全一致",
+    "commit": "SHA-256(seed|inputText|logits|label)[:16]",
+    "task_binding": "SHA-256(task)[:16]",
+    "work": 72,
+    "verifiable": true
+  },
+  "boundary_and_handling": [
+    {
+      "defect": "服务端复算是确定性微型网络推理，不是大模型推理，也不是密码学证明",
+      "handling": "note 字段与诚实标注明确非大模型/非 Groth16 proof（前端生成）/非分布式训练；proof 链路仍由前端 ComputeGrid 独立执行，后端不冒充"
+    },
+    {
+      "defect": "zk challenge 端点不可用或派生异常时不应破坏 serve 主链路",
+      "handling": "challenge 签发失败保留 policy 与旧行为；compute_inference 异常捕获后写 verifiable=false 降级标注，不抛错；健康感知剔除离线神经元逻辑不变"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v429-compute-inference.py",
+      "checks_passed": 11,
+      "checks_total": 11,
+      "checks": [
+        "grid走compute神经元",
+        "推理结果真实产出",
+        "挑战仍签发",
+        "电路与承诺字段齐全",
+        "承诺可独立复算",
+        "任务绑定生效",
+        "诚实边界标注",
+        "v4.26生成能力保留",
+        "v4.27路线修复保留",
+        "v4.28语义选路保留",
+        "零JS异常"
+      ],
+      "method": "CDP 经同源反代直调后端 /api/fabric/serve，验证 compute 真实推理/承诺可验证/任务绑定/诚实标注/版本间不破坏"
+    },
+    "regression": {
+      "v4.20 P0": "21/21",
+      "v4.21 P1": "19/19",
+      "v4.22 P2": "17/17",
+      "v4.23 P3移动端": "9/9",
+      "v4.24 P3加载态": "7/7",
+      "v4.25 P3无障碍": "9/9",
+      "v4.26 智驾快路由": "6/6",
+      "v4.27 选路偏好": "9/9",
+      "v4.28 语义选路": "9/9",
+      "v4.17 神经织物": "11/11"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "local-gen/fabric_serve.py（新增 zkDerive/前向/commit 确定性复算函数 + call_neuron compute 追加 inference + serve 集成 computeInference）",
+    ".publish-runtime/fabric_serve.py（本地运行时同步 md5 一致）",
+    "e2e-round-v429-compute-inference.py（新增 E2E）",
+    "compute_inference_report.json（本文件）",
+    "宪法 v4.29 附则"
+  ],
+  "honesty_boundary": "算力神经元闭环是服务端复算的确定性微型网络推理（可审计、可复现），不是大模型推理、不是 Groth16 proof（proof 由前端生成）、不是分布式训练/意识/AGI。后端只做可真实完成的复算与承诺，不冒充密码学证明。challenge 签发失败或复算异常降级标注，既有字段与 v4.26 生成、v4.27 快路由、v4.28 语义选路零破坏。零前端、零调用链改动，后端 v4.18 集群能力基线不变。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}

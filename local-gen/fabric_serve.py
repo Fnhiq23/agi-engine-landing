@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.28 语义选路版（基线 v4.18 集群效应；v4.27 选路修复）。
+"""神经织物统一编排引擎（Neural Fabric Orchestrator）· 宪法 v4.29 算力闭环版（基线 v4.18 集群效应；v4.27 选路修复；v4.28 语义选路）。
+
+v4.29 L3 算力神经元真实闭环（承神经织物报告 L3 局限）：
+  compute 神经元从"只探 live policy + 签发通用 challenge"升级为签发挑战后用其 seed/inputText
+  在后端真实复算 8-6-4 微型网络前向（逐字对齐 zkDerive + zkinfer.circom），得出与前端 proof
+  公共输出一致的 logits/label + SHA-256 承诺 + 任务绑定，纳入 serve 集成的 computeInference。
+  诚实边界：服务端复算的确定性微型网络推理（PoI 语义），非大模型/非 Groth16 proof（前端生成）/非分布式训练。
+  零副作用：既有字段（policy/challenge/source/honesty）全保留，仅追加 inference；复算失败降级标注。
 
 第一性原理（见 internal/reports/NF-FIRST-PRINCIPLES-2026-12-21.md）：
   本体大脑（外部底座 bge + 本机头）、生成底座（Qwen）、算力池（zk/PoW 节点）、
@@ -35,7 +42,7 @@ v4.18 集群效应升级（相对 v4.17）：
 
 用法：python3 fabric_serve.py --port 8718
 """
-import os, sys, json, time, argparse, threading, urllib.request, urllib.error
+import os, sys, json, time, argparse, threading, hashlib, math, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -217,6 +224,113 @@ def _http(url, payload=None, timeout=25):
         return 0, {"error": "unavailable", "detail": str(e)[:160]}
 
 
+# ---- v4.29 L3 算力神经元真实闭环：后端复现 zkDerive + 8-6-4 微型网络前向 ----
+# 诚实：这是【确定性微型网络推理的服务端复算】（PoI 语义），逐字对齐 Node server.mjs
+# 与 internal/zkml/zkinfer.circom 的算法；非大模型推理、非 Groth16 proof（proof 由前端生成）、
+# 非分布式训练。目的：让 compute 神经元在 serve 链里真正执行一次可复算的算力贡献，
+# 而非只探活 policy。零新增依赖（标准库 hashlib/struct）。
+_ZK_N, _ZK_H, _ZK_C, _ZK_S, _ZK_BITS = 8, 6, 4, 1024, 25
+
+
+def _zk_u32(x):
+    return x & 0xFFFFFFFF
+
+
+def _zk_imul(a, b):
+    """对齐 JS Math.imul：32 位有符号乘法取低 32 位。"""
+    return _zk_u32((a & 0xFFFFFFFF) * (b & 0xFFFFFFFF))
+
+
+def _ti_seed_of(s):
+    """对齐 Node tiSeedOf：FNV-1a 32 位。"""
+    h = 0x811C9DC5
+    for ch in str(s or ""):
+        h = _zk_imul(h ^ (ord(ch) & 0xFFFF), 0x01000193)
+    return _zk_u32(h)
+
+
+def _ti_prng(seed_int):
+    """对齐 Node mulberry32 / tiPrng，返回 [0,1) 浮点序列。"""
+    a = [_zk_u32(seed_int)]
+
+    def nxt():
+        a[0] = _zk_u32(a[0] + 0x6D2B79F5)
+        t = _zk_imul(a[0] ^ (a[0] >> 15), 1 | a[0])
+        # 对齐 mulberry32：t = (t + Math.imul(t ^ (t>>>7), 61|t)) ^ t（末步 ^t 不可省）
+        t = _zk_u32(_zk_u32(t + _zk_imul(t ^ (t >> 7), 61 | t)) ^ t)
+        return (_zk_u32(t ^ (t >> 14)) / 4294967296.0)
+    return nxt
+
+
+def _zk_input_vec(text):
+    """对齐 Node zkInputVec：文本→N 维整数向量。"""
+    v = [0] * _ZK_N
+    s = str(text or "")
+    for i, ch in enumerate(s):
+        code = ord(ch) & 0xFFFF
+        b = (code + _zk_imul(i + 1, 131)) % _ZK_N
+        v[b] = (v[b] + (code % 251) + 1) % 997
+    return [x % 61 for x in v]
+
+
+def zk_derive(seed_str, input_text):
+    """对齐 Node zkDerive：从 seed 派生权重矩阵 + 输入向量（电路公共输入）。"""
+    rnd = _ti_prng(_ti_seed_of(seed_str))
+    jsround = lambda v: int(math.floor(v + 0.5))  # 对齐 JS Math.round（.5 向上，非银行家舍入）
+    W1, b1 = [], []
+    for _ in range(_ZK_H):
+        W1.append([jsround((rnd() * 2 - 1) * 30) for _ in range(_ZK_N)])
+        b1.append(jsround((rnd() * 2 - 1) * 20))
+    W2, b2 = [], []
+    for _ in range(_ZK_C):
+        W2.append([jsround((rnd() * 2 - 1) * 30) for _ in range(_ZK_H)])
+        b2.append(jsround((rnd() * 2 - 1) * 20))
+    return {"x": _zk_input_vec(input_text), "W1": W1, "b1": b1, "W2": W2, "b2": b2}
+
+
+def zk_forward(d):
+    """对齐 zkinfer.circom 前向：h=ReLU(b1*S+ΣW1*x)，logits=b2*S+ΣW2*h，label=argmax。"""
+    x, W1, b1, W2, b2 = d["x"], d["W1"], d["b1"], d["W2"], d["b2"]
+    h = []
+    for j in range(_ZK_H):
+        acc = b1[j] * _ZK_S
+        for i in range(_ZK_N):
+            acc += W1[j][i] * x[i]
+        h.append(acc if acc > 0 else 0)  # ReLU(BITS=25)
+    logits = []
+    for k in range(_ZK_C):
+        acc = b2[k] * _ZK_S
+        for j in range(_ZK_H):
+            acc += W2[k][j] * h[j]
+        logits.append(acc)
+    label = max(range(_ZK_C), key=lambda k: logits[k])
+    return {"logits": logits, "label": label, "hidden": h}
+
+
+def zk_commit(seed_str, input_text, fwd):
+    """可验证承诺：SHA-256(seed|input|logits|label)——任何复算方可独立核对。"""
+    payload = "%s|%s|%s|%d" % (seed_str, input_text,
+                               ",".join(str(v) for v in fwd["logits"]), fwd["label"])
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def compute_inference(seed_str, input_text, task_text):
+    """compute 神经元真实推理：派生→前向→承诺→任务绑定，全确定性可复算。"""
+    d = zk_derive(seed_str, input_text)
+    fwd = zk_forward(d)
+    commit = zk_commit(seed_str, input_text, fwd)
+    task_binding = hashlib.sha256(str(task_text or "").encode("utf-8")).hexdigest()[:16]
+    return {
+        "circuit": "zkinfer-8-6-4", "schema": "agi-zk-inference/1",
+        "inputText": input_text, "seed": seed_str,
+        "logits": fwd["logits"], "label": fwd["label"], "commit": commit,
+        "taskBinding": task_binding, "work": _ZK_N * _ZK_H + _ZK_H * _ZK_C,
+        "verifiable": True,
+        "note": "服务端复算的确定性微型网络(8-6-4)前向推理，与前端 proof 的公共输出 logits 一致；"
+                "非大模型推理、非 Groth16 proof（proof 由前端生成）、非分布式训练；commit 可独立复算核对",
+    }
+
+
 def probe_neurons():
     """探活所有可远程探活的神经元，返回带状态与延迟的注册表。"""
     out = []
@@ -322,6 +436,7 @@ def call_neuron(nid, text, extra=None):
         # v4.18 真实闭环：先探 policy（能力声明），再签发真实 zk 挑战（算力节点参与协同）
         st, policy = _http(ZK_URL + "/api/infer/zk/policy", timeout=5)
         challenge = None
+        inference = None
         if st == 200:
             # 挑战签发端点是 POST；传空 JSON body
             st2, ch = _http(ZK_URL + "/api/infer/zk/challenge", {}, timeout=8)
@@ -330,8 +445,19 @@ def call_neuron(nid, text, extra=None):
                              "circuit": ch.get("circuit"),
                              "expiresAt": ch.get("expiresAt"),
                              "note": "真实挑战已签发，前端可本地生成 Groth16 proof 后提交验证"}
+                # v4.29 L3 真实闭环：用挑战签发的 seed/inputText 在后端真实复算一次
+                # 8-6-4 微型网络前向，得出与前端 proof 公共输出一致的 logits/label + 承诺，
+                # 并绑定本次 task。compute 神经元至此真正参与一次推理协同（非只探活）。
+                # 失败降级：复算异常不影响探活/签发结果，不破坏既有链路（诚实标注）。
+                try:
+                    inference = compute_inference(ch.get("seed"), ch.get("inputText"), text)
+                except Exception as e:
+                    inference = {"verifiable": False, "error": "recompute_failed",
+                                 "detail": str(e)[:120],
+                                 "note": "服务端复算失败；探活与签发不受影响，如实降级"}
         return {"neuron": nid, "ok": st == 200, "status": st, "policy": policy,
-                "challenge": challenge, "source": n["source"], "license": n["license"],
+                "challenge": challenge, "inference": inference,
+                "source": n["source"], "license": n["license"],
                 "selfDeveloped": n["selfDeveloped"], "honesty": n["honesty"]}
     if nid == "semantic":
         st, body = _http(PLM_URL + "/api/brain/route", {"text": text}, timeout=15)
@@ -381,6 +507,7 @@ def serve(module, task, text, messages=None):
     answer = None
     semantic_route = None
     compute_challenge = None
+    compute_inf = None
     for c in calls:
         if c["neuron"] == "generative" and c.get("ok") and isinstance(c.get("chat"), dict):
             answer = c["chat"].get("content")
@@ -388,12 +515,15 @@ def serve(module, task, text, messages=None):
             semantic_route = c["route"].get("route") or c["route"].get("decision")
         if c["neuron"] == "compute" and c.get("ok"):
             compute_challenge = c.get("challenge")
+            # v4.29 L3：compute 神经元真实复算的推理结果纳入集成（可验证算力贡献）
+            compute_inf = c.get("inference")
 
     by_neuron = {c["neuron"]: c for c in calls}
     integrated = {
         "answer": answer,
         "semanticRoute": semantic_route,
         "computeChallenge": compute_challenge,
+        "computeInference": compute_inf,
         "guardDeferred": bool(by_neuron.get("symbolic", {}).get("deferred")),
     }
 
