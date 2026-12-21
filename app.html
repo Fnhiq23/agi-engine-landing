@@ -1933,12 +1933,10 @@ body { overflow-wrap: anywhere; }
  *   ⑤底部导航11按钮在窄屏硬挤→末尾被裁切
  * 本层为集中式CSS覆盖，位于样式表末尾获得最高优先级；纯样式，不碰任何JS逻辑/功能，零副作用。
  * 克制原则：收敛到蓝青主色家族，强调色仅在必要时点缀；提升留白/圆角/阴影层次，不新增能力。 */
-/* —— 1. 主内容区占满宽度：修复桌面窄条(flex子项默认不拉伸) ——
-   宽屏改为自适应上限 min(1440px, 96vw)：消除 1920 屏上原 1040px 限宽导致的"工字形/两边空"，
-   同时保留 1440px 硬上限，避免超宽屏(2560+)过度拉伸影响阅读。手机(<769px)不受此媒体查询影响。 */
+/* —— 1. 主内容区占满宽度：修复桌面窄条(flex子项默认不拉伸) —— */
 #screen-app .main-content { width: 100%; }
 @media (min-width: 769px) {
-  #screen-app .main-content, #screen-app .tab-panel { max-width: min(1440px, 96vw); width: 100%; }
+  #screen-app .main-content, #screen-app .tab-panel { max-width: 1040px; width: 100%; }
 }
 /* —— 2. 顶栏功能按钮：5色霓虹 → 统一冷色玻璃家族（保留图标本身语义色） —— */
 .hdr-tools > button {
