@@ -1,0 +1,61 @@
+{
+  "version": "v4.19",
+  "engine": "neural-fabric/2 + llm-stream/1",
+  "constitution": "v4.19 流式输出附则",
+  "date": "2026-12-21",
+  "honesty": "流式是传输方式优化（首 token 早达），不提升模型能力；底座 Qwen2.5-1.5B 开源 Apache-2.0 本地 CPU 推理，非自研/非GPT-4级/可能幻觉；生成内容须核实",
+  "decision": {
+    "question": "后端还有没有提升，没有就冻结，有就升级",
+    "answer": "有 1 个真实高价值提升：LLM 流式输出。其余候选经第一性原理评估后冻结。",
+    "method": "逐一体检后端各层，区分真实高价值与为改而改，不造亮点"
+  },
+  "candidates_evaluated": [
+    {"item": "LLM 流式输出", "verdict": "升级", "reason": "真实痛点：非流式等 4-10s 白屏；llama.cpp 支持 stream=True；首 token 实测 54ms-1.46s，体验质变；前后端联动契合'突击前端'方向"},
+    {"item": "KV cache / prompt 复用", "verdict": "冻结", "reason": "llama_cpp 0.3.38 create_chat_completion 无 cache_prompt 参数，不可行"},
+    {"item": "Fabric 请求缓存/去重", "verdict": "冻结", "reason": "无高频重复 task 场景，边际收益低，且缓存命中口径需额外诚实标注，得不偿失"},
+    {"item": "集群统计持久化", "verdict": "冻结", "reason": "非生产级监控需求，内存态已如实标注，持久化增加复杂度无实质价值"},
+    {"item": "多实例真实部署", "verdict": "冻结", "reason": "单机 5 核无多机资源，架构已预留 instances 字段；不伪造分布式节点（承 CL2）"},
+    {"item": "n_threads 调优", "verdict": "冻结", "reason": "当前 n_threads=5 已吃满 5 核 CPU，无优化空间"}
+  ],
+  "implementation": {
+    "backend": {
+      "endpoint": "POST /api/llm/chat/stream",
+      "mechanism": "llama.cpp create_chat_completion(stream=True) 逐 delta yield；SSE data:{delta} 事件 + data:{done,usage,诚实字段} 收尾",
+      "fix_connection_close": "实测发现 keep-alive 导致上游 fetch reader 不收 done（curl 打满 25s 超时）；改 Connection: close 后生成完即关，Node 反代 reader 正常收 done（1.96s 完成）",
+      "node_proxy": "server.mjs 反代 /api/brain/chat/stream，检测 text/event-stream 后逐块 getReader→res.write 透传（不用 arrayBuffer 缓冲），加 90s 看门狗防上游 hang",
+      "zero_side_effect": "/api/llm/chat 非流式端点原样保留，失败可回退"
+    },
+    "frontend": {
+      "api": "SelfLLM.chatStream(messages, opts, onDelta) 用 getReader + TextDecoder 逐块解析 SSE",
+      "render": "对话链路流式优先，onDelta 逐字更新 .demo-msg（▍光标），来源卡标'流式输出'，完成态复用 renderDone",
+      "fallback": "流式失败/不支持自动回退非流式 SelfLLM.chat，用户停止(AbortController)不触发回退"
+    }
+  },
+  "evaluation": {
+    "e2e": {
+      "checks_total": 8,
+      "checks_passed": 8,
+      "checks": ["chatStream存在", "v4.19版本标记", "后端在线", "流式真实返回", "首token早达(<5s)", "流式网络请求", "对话链路流式回调", "零JS异常"],
+      "first_token_latency_ms": 54,
+      "note": "模型已热时首 delta 54ms；冷启动首次推理约 1.46s（含预热）"
+    },
+    "latency_comparison": {
+      "non_stream_full_wait_s": "4-10s（等完整生成才渲染）",
+      "stream_first_token_s": "0.054-1.46s（首字即渲染）",
+      "improvement": "首响应感知延迟降低约 1-2 个数量级；总生成时长不变（CPU 推理物理限制）"
+    },
+    "bugs_found_and_fixed": [
+      "Node 反代用 arrayBuffer 缓冲 SSE → 流式变等全部生成完一次性吐出；改为逐块 getReader→res.write 透传",
+      "LLM keep-alive 导致上游 fetch reader 不收 done → curl 打满 25s；改 Connection: close + Node 90s 看门狗"
+    ]
+  },
+  "limitations": [
+    "流式只改善首响应感知延迟，不提升模型能力/总生成时长（1.5B CPU 推理仍是瓶颈）",
+    "冷启动首次推理约 1.46s（模型预热），后续请求首 token 54ms",
+    "SSE 解析假设标准 data:\\n\\n 分帧；若上游改格式需同步前端解析器",
+    "90s 看门狗是防御性超时，极端长生成（>90s）会被截断，诚实降级",
+    "非流式端点保留为降级，前端需正确判定流失败才回退（已 E2E 验证）"
+  ],
+  "gates": "training-autonomy-gate + eval-honesty-gate + ai-safety-gate + constitution-check + publish-gate 五门禁",
+  "internal_scope": "本报告与附则属 internal，按 A6/I3 不写对外页面"
+}

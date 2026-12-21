@@ -14,8 +14,11 @@ v4.14 的开域理解层做"定位与结构分解"，本引擎做"真正的开�
   - CPU 推理：5 核 CPU，速度受限（约 5-15 tok/s），非实时。
 
 端点：
-  GET  /api/llm/health  -> 底座/许可/量化/设备/诚实标注
-  POST /api/llm/chat     -> {messages, max_tokens?, temperature?, system?} => {ok, content, ...}
+  GET  /api/llm/health        -> 底座/许可/量化/设备/诚实标注
+  POST /api/llm/chat          -> {messages, max_tokens?, temperature?, system?} => {ok, content, ...}
+  POST /api/llm/chat/stream   -> [v4.19] SSE 流式：逐 delta 推送，首 token 早达（降低白屏等待）
+                                 事件: data:{"delta":"..."} ... data:{"done":true,"usage":{...}}
+                                 非流式端点原样保留（零副作用，失败可回退）
 """
 import argparse
 import json
@@ -107,6 +110,51 @@ def chat(messages, max_tokens=512, temperature=0.7, system=None):
     return content.strip(), usage
 
 
+def chat_stream(messages, max_tokens=512, temperature=0.7, system=None):
+    """[v4.19] 流式生成：yield 每个 delta 文本片段；末段 yield usage 元信息。
+    底层 llama.cpp create_chat_completion(stream=True) 返回 generator，
+    每项 chunk.choices[0].delta.content 为增量 token。诚实标注与非流式一致。"""
+    if _llm is None:
+        raise RuntimeError("model not loaded")
+    sys_msg = system or DEFAULT_SYSTEM
+    msgs = [{"role": "system", "content": sys_msg}]
+    for m in messages:
+        role = m.get("role", "user")
+        content = str(m.get("content", ""))
+        if role not in ("user", "assistant"):
+            continue
+        msgs.append({"role": role, "content": content})
+    stream = _llm.create_chat_completion(
+        messages=msgs,
+        max_tokens=int(max_tokens),
+        temperature=float(temperature),
+        top_p=0.9,
+        repeat_penalty=1.08,
+        stop=["<|im_end|>", "<|endoftext|>"],
+        stream=True,
+    )
+    usage = {}
+    last_chunk = None
+    for chunk in stream:
+        last_chunk = chunk
+        try:
+            delta = chunk["choices"][0]["delta"].get("content") or ""
+        except Exception:
+            delta = ""
+        if delta:
+            yield {"delta": delta}
+    # 末段：usage（llama.cpp 流式最后一chunk常带 usage）
+    try:
+        if last_chunk and last_chunk.get("usage"):
+            usage = {"prompt_tokens": last_chunk["usage"]["prompt_tokens"],
+                     "completion_tokens": last_chunk["usage"]["completion_tokens"]}
+    except Exception:
+        pass
+    yield {"done": True, "usage": usage, "baseModel": BASE_MODEL, "license": LICENSE,
+           "quant": QUANT, "selfDeveloped": False, "capabilityLevel": "small-1.5b-not-gpt4",
+           "honesty": "开源底座本地推理，非自研/非GPT-4级/可能幻觉；重要事实请核实"}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, status, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -117,6 +165,29 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "content-type")
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_sse(self, gen):
+        """[v4.19] 以 text/event-stream 推送生成器产出的 dict 事件。"""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")  # 生成完即关，确保上游 fetch reader 收 done
+        self.send_header("X-Accel-Buffering", "no")  # 禁反代缓冲，确保实时
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        try:
+            for ev in gen:
+                line = "data:" + json.dumps(ev, ensure_ascii=False) + "\n\n"
+                self.wfile.write(line.encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # 客户端断开（用户停止生成）——正常
+        except Exception as e:
+            try:
+                self.wfile.write(("data:" + json.dumps({"error": str(e)[:200], "done": True}, ensure_ascii=False) + "\n\n").encode("utf-8"))
+                self.wfile.flush()
+            except Exception:
+                pass
 
     def log_message(self, fmt, *args):
         pass  # 静默日志
@@ -142,6 +213,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urlparse(self.path).path
+        if p == "/api/llm/chat/stream":
+            if _llm is None:
+                return self._send(503, {"ok": False, "error": "model-not-ready", "fallback": True})
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(n) or b"{}")
+                messages = data.get("messages", [])
+                if not isinstance(messages, list) or not messages:
+                    return self._send(200, {"ok": False, "error": "empty-messages"})
+                max_tokens = min(int(data.get("max_tokens", 512)), 1024)
+                temperature = max(0.0, min(float(data.get("temperature", 0.7)), 1.5))
+                system = data.get("system")
+                return self._send_sse(chat_stream(messages, max_tokens, temperature, system))
+            except Exception as e:
+                return self._send(200, {"ok": False, "error": str(e)[:300], "fallback": True})
         if p == "/api/llm/chat":
             if _llm is None:
                 return self._send(503, {"ok": False, "error": "model-not-ready", "fallback": True})
