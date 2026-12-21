@@ -1,0 +1,83 @@
+{
+  "version": "v4.25",
+  "title": "无障碍标注收尾（前端突击 P3 · 键盘可达性 + ARIA 语义 + 焦点管理）",
+  "date": "2026-12-21",
+  "scope": "前端可访问性，零后端、零调用链改动",
+  "summary": "盘点发现无障碍基础已较完善（112 aria-label、457 button、全局 Esc），但 P0–P3 新增的 ◈织物面板与移动端抽屉存在 6 个真实缺口：抽屉无 aria-expanded、面板无 aria-modal、三 tab 无 tablist/tab/aria-selected、无焦点管理、Esc 无法关闭、无焦点归还。逐项修复，零副作用。",
+  "defects_and_disposition": [
+    {
+      "id": "A11Y-1",
+      "defect": "移动端抽屉 hdrMore 无 aria-expanded/aria-controls，读屏无法感知展开态",
+      "disposition": "hdrMore 加 aria-expanded=false + aria-controls=hdrDrawer，setHdrDrawer 同步展开态（true/false）"
+    },
+    {
+      "id": "A11Y-2",
+      "defect": "◈织物面板 role=dialog 但无 aria-modal，读屏未识别为模态对话框",
+      "disposition": "面板加 aria-modal=true + tabindex=-1（焦点可程序化移入），nfBody 加 role=tabpanel + aria-live=polite"
+    },
+    {
+      "id": "A11Y-3",
+      "defect": "三 tab 无 role=tablist/tab/aria-selected/aria-controls，读屏无法识别分区与当前选中项",
+      "disposition": "tab 容器加 role=tablist，三 tab 加 role=tab+aria-selected+aria-controls=nfBody，nfSetTab 切换时同步 aria-selected"
+    },
+    {
+      "id": "A11Y-4",
+      "defect": "打开面板焦点停在 BODY，键盘用户无法立即操作；关闭后焦点丢失",
+      "disposition": "openNeuralFabricPanel 记录触发元素并把焦点移入关闭按钮；closeNeuralFabricPanel 归还焦点到仍可见的触发元素（隐藏元素跳过，避免焦点丢进虚空）"
+    },
+    {
+      "id": "A11Y-5",
+      "defect": "Esc 无法关闭织物面板（既有全局 Esc 仅管等级层/聊天工具）",
+      "disposition": "新增独立 Esc 监听，仅当织物面板 display 非 none 时关闭，与既有 Esc 兜底并存、各管各层"
+    },
+    {
+      "id": "A11Y-6",
+      "defect": "诊断初期未进入 app 屏导致触发按钮不可见、focus 失败，焦点归还验证假阴性",
+      "disposition": "E2E 改真实用户流程（先 showScreen('screen-app') 并确认 active，再聚焦触发按钮），杜绝可见性假阳性；与 P3 移动端 E2E 同一防假阳性纪律"
+    }
+  ],
+  "evaluation": {
+    "e2e": {
+      "script": "e2e-round-v425-a11y.py",
+      "checks_passed": 9,
+      "checks_total": 9,
+      "checks": [
+        "抽屉aria语义+展开同步",
+        "面板dialog语义",
+        "tab语义完整",
+        "tabpanel+aria-live",
+        "焦点移入+tab选中同步",
+        "Esc关闭+焦点归还",
+        "键盘可达元素存在",
+        "多视口进入app+无溢出",
+        "零JS异常"
+      ]
+    },
+    "baseline_vs_after": {
+      "drawer_aria_expanded": "null → false",
+      "panel_aria_modal": "null → true",
+      "tablist": "false → true",
+      "tab_roles": "[null,null,null] → [tab,tab,tab]",
+      "tab_selected": "[null,null,null] → [true,false,false]",
+      "focus_on_open": "false → true",
+      "esc_closed": "false → true"
+    },
+    "regression": {
+      "P0": "21/21",
+      "P1": "19/19",
+      "P2": "17/17",
+      "P3移动端": "9/9",
+      "P3加载态": "7/7"
+    },
+    "gates": "5/5 全绿（publish-gate / constitution-check / eval-honesty-gate / ai-safety-gate / training-autonomy-gate）"
+  },
+  "files_changed": [
+    "app.html（抽屉 aria 同步 + 面板 dialog/tab/tabpanel 语义 + 焦点管理 + Esc 关闭）",
+    "e2e-round-v425-a11y.py（新增 E2E）",
+    "a11y_report.json（本文件）",
+    "宪法 v4.25 附则（A11Y1–A11Y4）",
+    "V425-A11Y-CHANGELOG（变更说明）"
+  ],
+  "honesty_boundary": "仅补齐既有界面元素的无障碍语义与键盘操作，不新增功能、不伪造能力；焦点归还仅作用于仍可见的触发元素，隐藏元素不强行聚焦。前端突击 P3（移动端适配 / 加载态骨架屏 / 无障碍标注）至此全部完成。",
+  "status": "本地实现、验证与 commit 完成；上线前需用户确认"
+}

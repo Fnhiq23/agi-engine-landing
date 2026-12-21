@@ -4894,7 +4894,7 @@ var qrcode = function() {
       <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge" role="button" tabindex="0" onclick="showLevelInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showLevelInfo();}" title="点击查看等级说明">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
-      <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" title="更多工具">⋯</button>
+      <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" aria-expanded="false" aria-controls="hdrDrawer" title="更多工具">⋯</button>
       <div class="hdr-drawer" id="hdrDrawer">
         <!-- v242 状态行：工具条并入顶栏后，模式状态与版本移入抽屉保留可见 -->
         <div class="hdr-drawer-status" id="hdrDrawerStatus">
@@ -30428,6 +30428,8 @@ document.addEventListener('click', (e) => {
 function setHdrDrawer(open) {
   var d = document.getElementById('hdrDrawer');
   if (d) d.classList.toggle('open', !!open);
+  var more = document.getElementById('hdrMore');
+  if (more) more.setAttribute('aria-expanded', !!open ? 'true' : 'false'); // v4.25 无障碍：抽屉展开态同步
   if (document.body) document.body.classList.toggle('hdr-drawer-open', !!open);
 }
 function toggleHdrDrawer() {
@@ -42221,7 +42223,9 @@ function ampPolicyAudit() {
     p = document.createElement('div');
     p.id = NF_ID;
     p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-modal', 'true'); // v4.25 无障碍：模态对话框语义
     p.setAttribute('aria-label', nfBi('神经织物可观测面板', 'Neural Fabric Observability'));
+    p.setAttribute('tabindex', '-1'); // v4.25 无障碍：焦点可程序化移入
     p.style.cssText = 'position:fixed;inset:0;z-index:12003;background:var(--bg,#0a0d12);display:flex;flex-direction:column;font-family:inherit;';
     p.innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
@@ -42232,13 +42236,13 @@ function ampPolicyAudit() {
         '<button data-act="refresh" style="padding:6px 12px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">↻ ' + nfBi('刷新', 'Refresh') + '</button>' +
         '<button data-act="close" style="padding:6px 14px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);border-radius:8px;cursor:pointer;">✕ ' + nfBi('收起', 'Close') + '</button>' +
       '</div>' +
-      '<div style="display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
-        '<button data-ntab="cluster" style="padding:7px 14px;border:1px solid var(--pri,#38bdf8);border-bottom:none;background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('集群状态', 'Cluster') + '</button>' +
-        '<button data-ntab="layers" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('编排层收敛', 'Layers') + '</button>' +
-        '<button data-ntab="status" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('接口状态', 'Status') + '</button>' +
+      '<div role="tablist" aria-label="' + nfBi('织物面板分区', 'Fabric panel sections') + '" style="display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);">' +
+        '<button role="tab" data-ntab="cluster" aria-selected="true" aria-controls="nfBody" style="padding:7px 14px;border:1px solid var(--pri,#38bdf8);border-bottom:none;background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('集群状态', 'Cluster') + '</button>' +
+        '<button role="tab" data-ntab="layers" aria-selected="false" aria-controls="nfBody" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('编排层收敛', 'Layers') + '</button>' +
+        '<button role="tab" data-ntab="status" aria-selected="false" aria-controls="nfBody" style="padding:7px 14px;border:1px solid var(--border,#222e3b);border-bottom:none;background:var(--surface2,#141b24);color:var(--muted,#8b9bab);border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;">' + nfBi('接口状态', 'Status') + '</button>' +
       '</div>' +
       '<div style="flex:1;overflow:auto;padding:16px;">' +
-        '<div id="nfBody" style="color:var(--muted,#8b9bab);font-size:13px;">' + nfBi('加载中…', 'Loading…') + '</div>' +
+        '<div id="nfBody" role="tabpanel" aria-live="polite" style="color:var(--muted,#8b9bab);font-size:13px;">' + nfBi('加载中…', 'Loading…') + '</div>' +
       '</div>' +
       '<div id="nfHonesty" style="padding:10px 16px;border-top:1px solid var(--border,#222e3b);background:var(--surface,#0f141b);font-size:11px;color:var(--muted,#8b9bab);line-height:1.7;"></div>';
     document.body.appendChild(p);
@@ -42263,6 +42267,7 @@ function ampPolicyAudit() {
       var on = btn.getAttribute('data-ntab') === tab;
       btn.style.background = on ? 'rgba(56,189,248,.1)' : 'var(--surface2,#141b24)';
       btn.style.color = on ? 'var(--pri,#38bdf8)' : 'var(--muted,#8b9bab)';
+      btn.setAttribute('aria-selected', on ? 'true' : 'false'); // v4.25 无障碍：tab 选中态同步
     });
     if (tab === 'layers') renderNFLayers();
     else if (tab === 'status') renderNFStatus();
@@ -42397,18 +42402,42 @@ function ampPolicyAudit() {
     });
   }
 
+  var nfLastFocus = null; // v4.25 无障碍：记录打开前焦点，关闭时归还
   function openNeuralFabricPanel() {
     buildNFPanel();
     var p = document.getElementById(NF_ID);
-    if (p) p.style.display = 'flex';
-    nfSetTab('cluster'); // 默认集群状态，保证 P0 行为一致（零副作用）
+    if (p) {
+      var ae = document.activeElement;
+      nfLastFocus = (ae && ae !== document.body && typeof ae.focus === 'function') ? ae : null;
+      p.style.display = 'flex';
+      nfSetTab('cluster'); // 默认集群状态，保证 P0 行为一致（零副作用）
+      var closeBtn = p.querySelector('[data-act="close"]');
+      if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus(); // 焦点移入对话框
+    }
   }
-  function closeNeuralFabricPanel() { var p = document.getElementById(NF_ID); if (p) p.style.display = 'none'; }
+  function closeNeuralFabricPanel() {
+    var p = document.getElementById(NF_ID);
+    if (p) p.style.display = 'none';
+    // v4.25 无障碍：焦点归还触发元素（元素仍在 DOM 时才归还，避免异常）
+    if (nfLastFocus && document.body.contains(nfLastFocus) && typeof nfLastFocus.focus === 'function') {
+      // v4.25 无障碍：仅归还到仍可见的触发元素（隐藏元素聚焦会把焦点丢进虚空）
+      var visible = nfLastFocus.offsetParent !== null || nfLastFocus === document.body;
+      if (visible) { try { nfLastFocus.focus(); } catch (err) {} }
+    }
+    nfLastFocus = null;
+  }
   function toggleNeuralFabricPanel() {
     var p = document.getElementById(NF_ID);
     if (p && p.style.display !== 'none') { closeNeuralFabricPanel(); return; }
     openNeuralFabricPanel();
   }
+  // v4.25 无障碍：Esc 关闭织物面板（与既有等级层/聊天工具 Esc 兜底并存，各管各的层）
+  document.addEventListener('keydown', function (e) {
+    if (e && e.key === 'Escape') {
+      var p = document.getElementById(NF_ID);
+      if (p && p.style.display && p.style.display !== 'none') closeNeuralFabricPanel();
+    }
+  });
 
   window.openNeuralFabricPanel = openNeuralFabricPanel;
   window.closeNeuralFabricPanel = closeNeuralFabricPanel;
