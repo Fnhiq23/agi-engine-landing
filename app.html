@@ -41454,10 +41454,26 @@ function ampPolicyAudit() {
         return (d && d.ok) ? d : null;
       }).catch(function () { return null; });
     }
+    // v4.26 智驾快路由：主链路只取选路决策（毫秒级），不等待生成神经元（1.5B CPU 约 2-6s）。
+    // 生成解释作为异步增强单独触发，避免阻塞主流程（承 neural_fabric_report L5）。诚实：route 只是决策，非执行。
+    function fabricRouteFast(s, module) {
+      if (typeof NeuralFabric === 'undefined' || !NeuralFabric.route) return Promise.resolve(null);
+      return NeuralFabric.route(s, module || 'autopilot').then(function (d) {
+        if (!d || d.ok === false) return null;
+        var seq = Array.isArray(d.route) ? d.route : [];
+        return {
+          ok: true, fastRoute: true,
+          route: { route: seq, matched: d.matched, reason: d.reason, excludedOffline: d.excludedOffline },
+          provenance: seq.map(function (nid) { return { neuron: nid, source: nid === 'symbolic' ? 'frontend-local' : 'fabric-route', selfDeveloped: (nid === 'symbolic'), ok: true, deferred: false }; }),
+          answer: null, latencyMs: 0
+        };
+      }).catch(function () { return null; });
+    }
     function runAsync(intent, ctx) {
       var s = str(intent, 300);
-      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策；并行取开域语义理解 + 神经织物编排（渐进增强，失败不影响主流程）。
-      return Promise.all([plmRoute(s), openUnderstand(s), fabricServe(s, 'autopilot')]).then(function (pair) {
+      // PLM 优先（域内语义泛化），失败/域外回退 v3 本地决策；并行取开域语义理解 + 神经织物快路由（毫秒级）。
+      // 生成解释由调用方在结果渲染后异步增强（不阻塞主流程）。
+      return Promise.all([plmRoute(s), openUnderstand(s), fabricRouteFast(s, 'autopilot')]).then(function (pair) {
         var plm = pair[0], ou = pair[1], fab = pair[2];
         var r = run(intent, ctx, plm);
         if (plm) r.plm = { action: plm.action, conf: plm.conf, defSim: plm.defSim,
@@ -41477,12 +41493,17 @@ function ampPolicyAudit() {
           }
         }
         // v4.17 神经织物编排结果（统一中枢选路 + 全链路来源标注）
+        // v4.26：主链路走快路由（选路决策毫秒级），生成解释异步增强（genPending 占位）。
         if (fab) {
           r.fabric = {
             route: fab.route && fab.route.route, matched: fab.route && fab.route.matched,
+            reason: fab.route && fab.route.reason, excludedOffline: fab.route && fab.route.excludedOffline,
             answer: fab.answer ? str(fab.answer, 1200) : null,
             provenance: fab.provenance, latencyMs: fab.latencyMs,
-            honesty: '确定性计算图编排（非意识/非AGI）：' + (typeof NeuralFabric !== 'undefined' ? NeuralFabric.describe(fab) : '')
+            fastRoute: !!fab.fastRoute,
+            genPending: !!fab.fastRoute, // 生成解释异步增强中，面板显示骨架占位
+            honesty: (fab.fastRoute ? '快路由（选路决策，非执行；生成解释异步增强）：' : '确定性计算图编排（非意识/非AGI）：') +
+              (typeof NeuralFabric !== 'undefined' ? NeuralFabric.describe(fab) : '')
           };
         }
         return finishAsync(r, s);
@@ -42053,13 +42074,15 @@ function ampPolicyAudit() {
         if (r.openHonesty) lines.push('  · 边界：' + r.openHonesty);
       }
       // v4.17 神经织物统一编排展示：选路决策 + 神经元来源 + 生成结果
+      // v4.26：快路由先出，生成解释异步增强（此处先占位，稍后由 enhanceAutoPilotGen 追加）
       if (r.fabric) {
         var fb = r.fabric;
         lines.push('', '神经织物编排（v4.17）：');
         lines.push('  · 选路：' + (fb.route || []).join(' → ') + '（' + (fb.matched || '—') + '）');
         lines.push('  · 神经元来源：' + (fb.honesty || '—'));
         if (fb.answer) lines.push('  · 生成：' + fb.answer.slice(0, 300));
-        if (fb.latencyMs != null) lines.push('  · 编排延迟：' + fb.latencyMs + 'ms');
+        if (fb.genPending) lines.push('  · 生成解释：⟳ 异步增强中（选路已完成，生成不阻塞主流程）');
+        if (fb.latencyMs != null && !fb.fastRoute) lines.push('  · 编排延迟：' + fb.latencyMs + 'ms');
       }
       lines.push(
         '',
@@ -42075,7 +42098,31 @@ function ampPolicyAudit() {
       );
       apOut(lines.join('\n'));
       renderSuggestions(r.suggestions);
+      // v4.26 生成解释异步增强：主结果已秒出，此处后台触发含生成神经元的 serve，完成后追加，不阻塞。
+      if (r.fabric && r.fabric.genPending && typeof NeuralFabric !== 'undefined' && typeof NeuralFabric.serve === 'function') {
+        enhanceAutoPilotGen(intent, lines.join('\n'));
+      }
     }).catch(function (e) { apOut('✗ 执行异常：' + (e && e.message || e)); });
+  }
+  // v4.26：生成解释异步增强。追加到 apOut 末尾，带诚实来源与超时；面板已切走或新一轮执行时放弃更新，避免竞态。
+  var apGenSeq = 0;
+  function enhanceAutoPilotGen(intent, baseText) {
+    var seq = ++apGenSeq;
+    var marker = '  · 生成解释：⟳ 异步增强中（选路已完成，生成不阻塞主流程）';
+    return NeuralFabric.serve('autopilot', intent, { text: intent }).then(function (d) {
+      if (seq !== apGenSeq) return; // 竞态守卫：新一轮已开始
+      var out = document.getElementById('apOut');
+      if (!out || out.textContent.indexOf('神经织物编排') < 0) return; // 面板已切走
+      var answer = d && d.answer ? String(d.answer).slice(0, 1200) : null;
+      var tail = answer
+        ? '\n  · 生成解释（异步增强完成）：' + answer + '\n  · 来源（异步）：' + (typeof NeuralFabric !== 'undefined' ? NeuralFabric.describe(d) : '')
+        : '\n  · 生成解释：异步增强未返回（本地生成不可用，主结果不受影响）';
+      out.textContent = (out.textContent||'').replace(marker, '  · 生成解释：已异步增强') + tail;
+    }).catch(function () {
+      if (seq !== apGenSeq) return;
+      var out = document.getElementById('apOut');
+      if (out) out.textContent = (out.textContent||'').replace(marker, '  · 生成解释：异步增强失败（主结果不受影响）');
+    });
   }
   function demoAutoPilot() {
     var a = ensureAP();
