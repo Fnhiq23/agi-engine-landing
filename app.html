@@ -245,6 +245,10 @@ body {
   box-shadow: 0 4px 24px rgba(0,255,157,0.15);
 }
 .btn-sm { padding: 10px 16px; font-size: 13px; border-radius: 10px; width: auto; }
+.pm-good { transition: border-color .18s, transform .18s; -webkit-tap-highlight-color: transparent; }
+.pm-good:active { border-color: var(--pri); transform: scale(.99); }
+.pm-get { transition: background .18s, transform .18s; -webkit-tap-highlight-color: transparent; }
+.pm-get:active { background: rgba(56,189,248,.16); transform: scale(.94); }
 
 .landing-footer {
   position: absolute; bottom: 24px;
@@ -32371,24 +32375,36 @@ const PointsMall = {
         '<button class="btn btn-secondary btn-sm" onclick="PointsMall.uiList()">' + B('＋上架','+ List') + '</button></div>';
     }
     if (liveList.length) {
-      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + liveList.map(function (l) {
-        return '<span class="value-pill" style="display:inline-flex;align-items:center;gap:5px;">' +
-          self._esc(String(l.title||'').slice(0,26)) + ' · ' + l.price +
-          '<button class="btn btn-primary btn-sm" style="padding:1px 7px;font-size:10px;" onclick="PointsMall.uiBuyListing(\'' + self._esc(l.id) + '\')">' + B('买','Buy') + '</button>' +
-          '<button class="btn btn-secondary btn-sm" style="padding:1px 6px;font-size:10px;" onclick="PointsMall.uiUnlist(\'' + self._esc(l.id) + '\')">' + B('下架','Unlist') + '</button>' +
-          '</span>';
+      h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">' + liveList.map(function (l) {
+        return '<div class="pm-good" style="display:flex;flex-direction:column;justify-content:space-between;min-height:64px;padding:9px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--border);">' +
+          '<div style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + self._esc(String(l.title||'').slice(0,26)) + '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">' +
+            '<span style="font-size:11px;color:var(--muted);">' + l.price + ' <span style="opacity:.65;">' + B('分','pts') + '</span></span>' +
+            '<span style="display:inline-flex;gap:5px;">' +
+              '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:4px 9px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;" onclick="PointsMall.uiBuyListing(\'' + self._esc(l.id) + '\')">' + B('买','Buy') + '</button>' +
+              '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:4px 9px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;" onclick="PointsMall.uiUnlist(\'' + self._esc(l.id) + '\')">' + B('下架','Unlist') + '</button>' +
+            '</span>' +
+          '</div>' +
+        '</div>';
       }).join('') + '</div>';
     }
-    // 平台商品货架（按类分组）
+    // 平台商品货架（按类分组 · 两列整齐卡片，统一宽度、右边缘对齐）
     cats.forEach(function (c) {
       var items = self.CATALOG.filter(function (x) { return x.cat === c.k; });
       if (!items.length) return;
-      h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + B(c.z, c.e) + '</div>';
-      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + items.map(function (it) {
-        return '<span class="value-pill" style="display:inline-flex;align-items:center;gap:5px;" title="' + self._esc(self._bi(it.desc, it.desc)) + '">' +
-          it.ico + ' ' + self._esc(self._bi(it.zh, it.en)) + ' · ' + it.price +
-          '<button class="btn btn-primary btn-sm" style="padding:1px 7px;font-size:10px;" onclick="PointsMall.uiBuy(\'' + it.id + '\')">' + B('换','Get') + '</button>' +
-          '</span>';
+      h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:12px 0 8px;display:flex;align-items:center;gap:6px;">' +
+        '<span style="display:inline-block;width:3px;height:13px;border-radius:2px;background:var(--pri);"></span>' + B(c.z, c.e) + '</div>';
+      h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' + items.map(function (it) {
+        return '<div class="pm-good" title="' + self._esc(self._bi(it.desc, it.desc)) + '" style="display:flex;flex-direction:column;justify-content:space-between;min-height:64px;padding:9px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--border);">' +
+          '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+            '<span style="flex:0 0 auto;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(56,189,248,.12);font-size:13px;">' + it.ico + '</span>' +
+            '<span style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + self._esc(self._bi(it.zh, it.en)) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">' +
+            '<span style="font-size:11px;color:var(--muted);">' + it.price + ' <span style="opacity:.65;">' + B('分','pts') + '</span></span>' +
+            '<button type="button" class="pm-get" style="font-size:11px;line-height:1;padding:4px 11px;border-radius:8px;border:1px solid var(--pri);background:transparent;color:var(--pri);cursor:pointer;font-weight:600;" onclick="PointsMall.uiBuy(\'' + it.id + '\')">' + B('换','Get') + '</button>' +
+          '</div>' +
+        '</div>';
       }).join('') + '</div>';
     });
     // 盲盒概率公示
