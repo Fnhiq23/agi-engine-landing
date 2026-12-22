@@ -5666,21 +5666,21 @@ var qrcode = function() {
     <section class="tab-panel" id="tab-knowledge">
   <h2 class="sr-only" data-i18n="nav_knowledge">▤ 知识库</h2>
       <div class="card">
-        <div class="card-title">▤ 知识库</div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">
+        <div class="card-title" data-bi="▤ 知识库|▤ Knowledge">▤ 知识库</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;" data-bi="把你的记忆、收藏的链接和对话，本地整理成可检索的知识。数据只在这台设备，不上传、不抓取。|Organize your memories, saved links and chats into searchable knowledge — locally. Data stays on this device, never uploaded or auto-fetched.">
           把你的记忆、收藏的链接和对话，本地整理成可检索的知识。数据只在这台设备，不上传、不抓取。
         </div>
         <div class="kb-seg" style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
-          <button class="btn btn-sm kb-seg-btn active" data-kb="items" onclick="kbSwitch('items')">◆ 知识条目</button>
-          <button class="btn btn-sm kb-seg-btn" data-kb="resources" onclick="kbSwitch('resources')">↗ 资源库</button>
-          <button class="btn btn-sm kb-seg-btn" data-kb="chats" onclick="kbSwitch('chats')">○ 聊天记录</button>
+          <button class="btn btn-sm kb-seg-btn active" data-kb="items" onclick="kbSwitch('items')" data-bi="◆ 知识条目|◆ Knowledge items">◆ 知识条目</button>
+          <button class="btn btn-sm kb-seg-btn" data-kb="resources" onclick="kbSwitch('resources')" data-bi="↗ 资源库|↗ Resource library">↗ 资源库</button>
+          <button class="btn btn-sm kb-seg-btn" data-kb="chats" onclick="kbSwitch('chats')" data-bi="○ 聊天记录|○ Chat history">○ 聊天记录</button>
           <button class="btn btn-sm kb-seg-btn" data-kb="graph" onclick="kbSwitch('graph')" data-bi="◇ 我的对话沉淀|◇ My conversation notes">◇ 我的对话沉淀</button>
         </div>
 
         <!-- 知识条目 -->
         <div id="kb-items">
           <div style="display:flex;gap:8px;margin-bottom:10px;">
-            <input type="text" id="kbSearch" class="demo-memory-input" placeholder="○ 搜索知识…" oninput="kbRenderItems()">
+            <input type="text" id="kbSearch" class="demo-memory-input" placeholder="○ 搜索知识…" data-bi-ph="○ 搜索知识…|○ Search knowledge…" oninput="kbRenderItems()">
           </div>
           <div id="kbCatFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
           <div id="kbItemList" class="demo-memory-list"></div>
@@ -5689,21 +5689,21 @@ var qrcode = function() {
 
         <!-- 资源库 -->
         <div id="kb-resources" style="display:none;">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">只保存链接/文件元数据；不上传文件正文，不自动抓取网页。</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" data-bi="只保存链接/文件元数据；不上传文件正文，不自动抓取网页。|Only link/file metadata is saved; file contents are not uploaded and pages are not auto-fetched.">只保存链接/文件元数据；不上传文件正文，不自动抓取网页。</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input type="text" id="resTitle" class="demo-memory-input" placeholder="标题" style="flex:2;min-width:120px;">
-            <input type="text" id="resUrl" class="demo-memory-input" placeholder="https://…（可选）" style="flex:2;min-width:140px;">
+            <input type="text" id="resTitle" class="demo-memory-input" placeholder="标题" data-bi-ph="标题|Title" style="flex:2;min-width:120px;">
+            <input type="text" id="resUrl" class="demo-memory-input" placeholder="https://…（可选）" data-bi-ph="https://…（可选）|https://… (optional)" style="flex:2;min-width:140px;">
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
             <select id="resKind" class="demo-memory-input" style="flex:1;min-width:110px;">
-              <option value="link">↗ 链接</option>
-              <option value="doc">▤ 文档</option>
-              <option value="image">▤ 图片</option>
-              <option value="video">▤ 视频</option>
-              <option value="audio">▤ 音频</option>
+              <option value="link" data-bi="↗ 链接|↗ Link">↗ 链接</option>
+              <option value="doc" data-bi="▤ 文档|▤ Document">▤ 文档</option>
+              <option value="image" data-bi="▤ 图片|▤ Image">▤ 图片</option>
+              <option value="video" data-bi="▤ 视频|▤ Video">▤ 视频</option>
+              <option value="audio" data-bi="▤ 音频|▤ Audio">▤ 音频</option>
             </select>
-            <input type="text" id="resTags" class="demo-memory-input" placeholder="标签（逗号分隔）" style="flex:1;min-width:120px;">
-            <button class="btn btn-primary btn-sm" onclick="kbAddResource()">＋ 添加</button>
+            <input type="text" id="resTags" class="demo-memory-input" placeholder="标签（逗号分隔）" data-bi-ph="标签（逗号分隔）|Tags (comma-separated)" style="flex:1;min-width:120px;">
+            <button class="btn btn-primary btn-sm" onclick="kbAddResource()" data-bi="＋ 添加|＋ Add">＋ 添加</button>
           </div>
           <div id="kbResourceList" class="demo-memory-list"></div>
           <div id="kbResourceCount" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
@@ -5712,8 +5712,8 @@ var qrcode = function() {
         <!-- 聊天记录 -->
         <div id="kb-chats" style="display:none;">
           <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <input type="text" id="kbChatSearch" class="demo-memory-input" placeholder="○ 搜索对话…" oninput="kbRenderChats()" style="flex:2;min-width:140px;">
-            <button class="btn btn-secondary btn-sm" onclick="kbExportChats('md')">⬇ 导出 .md</button>
+            <input type="text" id="kbChatSearch" class="demo-memory-input" placeholder="○ 搜索对话…" data-bi-ph="○ 搜索对话…|○ Search chats…" oninput="kbRenderChats()" style="flex:2;min-width:140px;">
+            <button class="btn btn-secondary btn-sm" onclick="kbExportChats('md')" data-bi="⬇ 导出 .md|⬇ Export .md">⬇ 导出 .md</button>
             <button class="btn btn-secondary btn-sm" onclick="kbExportChats('json')">⬇ .json</button>
           </div>
           <div id="kbChatList" style="max-height:420px;overflow-y:auto;"></div>
@@ -5762,18 +5762,18 @@ var qrcode = function() {
               <div style="font-size:12px;font-weight:600;margin-bottom:7px;" data-bi="② 微物理引擎 · 定律基准 / 候选关系|② Micro-physics · law baseline / candidate relation">② 微物理引擎 · 定律基准 / 候选关系</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
                 <select id="cbLaw" class="demo-memory-input" style="width:auto;min-width:140px;" aria-label="physics law">
-                  <option value="newton2">F = m·a（牛顿第二定律）</option>
-                  <option value="kinetic">Ek = ½·m·v²（动能）</option>
-                  <option value="potential">Ep = m·g·h（重力势能）</option>
-                  <option value="freefall">s = ½·g·t²（自由落体）</option>
-                  <option value="ohm">V = I·R（欧姆定律）</option>
-                  <option value="massEnergy">E = m·c²（质能方程）</option>
-                  <option value="pendulum">T = 2π√(L/g)（单摆）</option>
-                  <option value="idealGas">P = nRT/V（理想气体）</option>
-                  <option value="coulomb">F = k·q₁q₂/r²（库仑力）</option>
-                  <option value="density">ρ = m/V（密度）</option>
-                  <option value="waveSpeed">v = f·λ（波速）</option>
-                  <option value="uniformAccel">v = v₀+a·t（匀加速）</option>
+                  <option value="newton2" data-bi="F = m·a（牛顿第二定律）|F = m·a (Newton's 2nd law)">F = m·a（牛顿第二定律）</option>
+                  <option value="kinetic" data-bi="Ek = ½·m·v²（动能）|Ek = ½·m·v² (kinetic energy)">Ek = ½·m·v²（动能）</option>
+                  <option value="potential" data-bi="Ep = m·g·h（重力势能）|Ep = m·g·h (potential energy)">Ep = m·g·h（重力势能）</option>
+                  <option value="freefall" data-bi="s = ½·g·t²（自由落体）|s = ½·g·t² (free fall)">s = ½·g·t²（自由落体）</option>
+                  <option value="ohm" data-bi="V = I·R（欧姆定律）|V = I·R (Ohm's law)">V = I·R（欧姆定律）</option>
+                  <option value="massEnergy" data-bi="E = m·c²（质能方程）|E = m·c² (mass-energy)">E = m·c²（质能方程）</option>
+                  <option value="pendulum" data-bi="T = 2π√(L/g)（单摆）|T = 2π√(L/g) (pendulum)">T = 2π√(L/g)（单摆）</option>
+                  <option value="idealGas" data-bi="P = nRT/V（理想气体）|P = nRT/V (ideal gas)">P = nRT/V（理想气体）</option>
+                  <option value="coulomb" data-bi="F = k·q₁q₂/r²（库仑力）|F = k·q₁q₂/r² (Coulomb)">F = k·q₁q₂/r²（库仑力）</option>
+                  <option value="density" data-bi="ρ = m/V（密度）|ρ = m/V (density)">ρ = m/V（密度）</option>
+                  <option value="waveSpeed" data-bi="v = f·λ（波速）|v = f·λ (wave speed)">v = f·λ（波速）</option>
+                  <option value="uniformAccel" data-bi="v = v₀+a·t（匀加速）|v = v₀+a·t (uniform acceleration)">v = v₀+a·t（匀加速）</option>
                 </select>
                 <input type="text" id="cbScalarVars" class="demo-memory-input" style="flex:1;min-width:130px;" placeholder='变量 JSON，如 {"m":2,"a":3}' data-bi-ph='变量 JSON|variables JSON'>
                 <input type="number" id="cbObserved" class="demo-memory-input" style="width:110px;" placeholder="观测值（可选）| observed" data-bi-ph="观测值（可选）|observed">
@@ -5853,7 +5853,7 @@ var qrcode = function() {
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
                 <input type="text" id="neData" class="demo-memory-input" style="flex:1;min-width:120px;" placeholder="可选：数据点 1,3↵2,5（数学神经元拟合用）" data-bi-ph="Optional: data points 1,3|2,5 (for math neuron)">
                 <select id="neLaw" class="demo-memory-input" style="width:auto;min-width:110px;" aria-label="law for physics neuron">
-                  <option value="">— 物理定律 —</option><option value="newton2">F = m·a</option>
+                  <option value="" data-bi="— 物理定律 —|— Physics laws —">— 物理定律 —</option><option value="newton2">F = m·a</option>
                   <option value="kinetic">Ek = ½·m·v²</option><option value="ohm">V = I·R</option>
                   <option value="massEnergy">E = m·c²</option><option value="coulomb">F = k·q₁q₂/r²</option>
                 </select>
@@ -5865,9 +5865,9 @@ var qrcode = function() {
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="把专家神经元串成有向无环图：先拟合出公式，再把该公式喂给反解，再喂给验证——每一步都用上一步的真实输出。拓扑排序执行，检测到循环依赖会拒绝，某步失败则后续跳过（不补全、不虚构）。这是确定性数据流管道，不是思维链、自主规划或 AGI；每步只调用本机已有引擎、零网络。|Chain expert neurons into a directed acyclic graph: fit a formula, feed it to inverse, then to verify — each step uses the prior step's real output. Topological execution; cycles are refused; a failed step halts downstream (no filling in, no fabrication). A deterministic dataflow pipeline — NOT chain-of-thought, autonomous planning or AGI; each step calls an existing local engine, zero network.">把专家神经元串成有向无环图：先拟合出公式，再把该公式喂给反解，再喂给验证——每一步都用上一步的真实输出。拓扑排序执行，检测到循环依赖会拒绝，某步失败则后续跳过（不补全、不虚构）。这是确定性数据流管道，不是思维链、自主规划或 AGI；每步只调用本机已有引擎、零网络。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
                   <select id="neChainPreset" class="demo-memory-input" style="width:auto;min-width:180px;" aria-label="chain preset">
-                    <option value="unary">拟合→反解→验证</option>
-                    <option value="multi">多元拟合→反解→验证</option>
-                    <option value="fork">拟合→分支→汇聚</option>
+                    <option value="unary" data-bi="拟合→反解→验证|Fit → solve → verify">拟合→反解→验证</option>
+                    <option value="multi" data-bi="多元拟合→反解→验证|Multi-fit → solve → verify">多元拟合→反解→验证</option>
+                    <option value="fork" data-bi="拟合→分支→汇聚|Fit → branch → converge">拟合→分支→汇聚</option>
                   </select>
                   <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiRunChain()" data-bi="⛓ 执行任务链|⛓ Run chain">⛓ 执行任务链</button>
                   <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiChainDemo()" data-bi="▶ 装载示例数据|▶ Load demo">▶ 装载示例数据</button>
@@ -5884,12 +5884,12 @@ var qrcode = function() {
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;" data-bi="自己添加算子节点、把它们连成依赖线、设置参数，拼成任意任务链。连线格式：某节点的输出字段 → 另一节点的输入参数；执行时仍走同一套拓扑排序、环检测与失败传播。这是确定性的图编辑工具，不会自主设计流程、不联网、不虚构结果。|Add operator nodes yourself, wire dependency edges, set parameters and assemble any chain. An edge maps one node's output field → another node's input parameter; execution still uses the same topological sort, cycle detection and failure propagation. A deterministic graph-editing tool — it does not design flows autonomously, never networks, never fabricates.">自己添加算子节点、把它们连成依赖线、设置参数，拼成任意任务链。连线格式：某节点的输出字段 → 另一节点的输入参数；执行时仍走同一套拓扑排序、环检测与失败传播。这是确定性的图编辑工具，不会自主设计流程、不联网、不虚构结果。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
                   <select id="dagOp" class="demo-memory-input" style="width:auto;min-width:150px;" aria-label="operator">
-                    <option value="fit">拟合公式</option><option value="forward">正向求值</option>
-                    <option value="inverse">反解</option><option value="verify">验证公式</option>
-                    <option value="fitMulti">多元拟合</option><option value="forwardMulti">多元正向</option>
-                    <option value="inverseMulti">多元反解</option><option value="verifyMulti">多元验证</option>
-                    <option value="dimCheck">量纲校验</option><option value="recall">知识召回</option>
-                    <option value="propagate">信号扩散</option><option value="aggregate">证据汇聚</option>
+                    <option value="fit" data-bi="拟合公式|Fit formula">拟合公式</option><option value="forward" data-bi="正向求值|Forward eval">正向求值</option>
+                    <option value="inverse" data-bi="反解|Solve inverse">反解</option><option value="verify" data-bi="验证公式|Verify formula">验证公式</option>
+                    <option value="fitMulti" data-bi="多元拟合|Multi-fit">多元拟合</option><option value="forwardMulti" data-bi="多元正向|Multi forward">多元正向</option>
+                    <option value="inverseMulti" data-bi="多元反解|Multi inverse">多元反解</option><option value="verifyMulti" data-bi="多元验证|Multi verify">多元验证</option>
+                    <option value="dimCheck" data-bi="量纲校验|Dimension check">量纲校验</option><option value="recall" data-bi="知识召回|Knowledge recall">知识召回</option>
+                    <option value="propagate" data-bi="信号扩散|Signal spread">信号扩散</option><option value="aggregate" data-bi="证据汇聚|Evidence gather">证据汇聚</option>
                   </select>
                   <button class="btn btn-secondary btn-sm" onclick="NeuralEngine.uiDagAddNode()" data-bi="＋ 添加节点|＋ Add node">＋ 添加节点</button>
                   <button class="btn btn-primary btn-sm" onclick="NeuralEngine.uiDagExecute()" data-bi="▶ 执行自拼链|▶ Run custom chain">▶ 执行自拼链</button>
@@ -5981,9 +5981,9 @@ var qrcode = function() {
                   <input type="text" id="rsCausalX" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="原因 X 名称" data-bi-ph="原因 X|Cause X">
                   <input type="text" id="rsCausalY" class="demo-memory-input" style="flex:1;min-width:80px;" placeholder="结果 Y 名称" data-bi-ph="结果 Y|Outcome Y">
                 </div>
-                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">观察数据 / observational：</div>
+                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;" data-bi="观察数据 / observational：|Observational data:">观察数据 / observational：</div>
                 <textarea id="rsCausalObs" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 40&#10;1 0 60&#10;0 1 10&#10;0 0 90" data-bi-ph="X Y 次数|X Y count"></textarea>
-                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;">干预数据 / interventional（可留空）：</div>
+                <div style="font-size:10.5px;color:var(--muted);margin:4px 0;" data-bi="干预数据 / interventional（可留空）：|Interventional data (optional):">干预数据 / interventional（可留空）：</div>
                 <textarea id="rsCausalInter" rows="2" class="demo-memory-input" style="width:100%;resize:vertical;font-size:11.5px;font-family:monospace;margin-bottom:6px;" placeholder="1 1 25&#10;1 0 75&#10;0 1 15&#10;0 0 85" data-bi-ph="X Y 次数|X Y count"></textarea>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <button class="btn btn-primary btn-sm" onclick="ReasoningEngine.uiCausal()" data-bi="▶ 运行因果|▶ Run causal">▶ 运行因果</button>
@@ -5997,7 +5997,7 @@ var qrcode = function() {
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:7px 0;" data-bi="映射 mode：linear(x→a·x+b)、sqrt(巴比伦法求√a)、cos(求 Dottie 数)、power；给定初值与容差，迭代到收敛/发散/振荡/上限。确定性数值迭代，非全局最优保证。|Map mode: linear(x→a·x+b), sqrt(Babylonian √a), cos(Dottie number), power; given seed & tolerance, iterate to convergence/divergence/oscillation/limit. Deterministic numeric iteration, no global-optimum guarantee.">映射 mode：linear(x→a·x+b)、sqrt(巴比伦法求√a)、cos(求 Dottie 数)、power；给定初值与容差，迭代到收敛/发散/振荡/上限。确定性数值迭代，非全局最优保证。</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                   <select id="rsIterMode" class="demo-memory-input" style="width:auto;min-width:110px;" aria-label="iteration mode">
-                    <option value="sqrt">sqrt · 求 √a</option><option value="linear">linear · a·x+b</option>
+                    <option value="sqrt" data-bi="sqrt · 求 √a|sqrt · compute √a">sqrt · 求 √a</option><option value="linear">linear · a·x+b</option>
                     <option value="cos">cos · Dottie</option><option value="power">power · |x|^a+b</option>
                   </select>
                   <input type="number" id="rsIterA" class="demo-memory-input" style="width:78px;" placeholder="a" data-bi-ph="a">
@@ -6143,7 +6143,7 @@ var qrcode = function() {
                 <summary style="cursor:pointer;font-size:11.5px;font-weight:600;" data-bi="③ 记录完整性 · 篡改可发现|③ Record integrity · tamper-evident">③ 记录完整性 · 篡改可发现</summary>
                 <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin:6px 0;" data-bi="本机记录逐条关联校验值，重新计算即可发现内容是否被改动。不是区块链、不涉及真实签名或确权，全程离线。|On-device records link a checksum to each entry so tampering is detectable. Not blockchain, no real signature or notarization, fully offline.">本机记录逐条关联校验值，重新计算即可发现内容是否被改动。不是区块链、不涉及真实签名或确权，全程离线。</div>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
-                  <input type="text" id="capChainInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="产物标题|脱敏摘要" data-bi-ph="承诺载荷：标题|脱敏摘要">
+                  <input type="text" id="capChainInput" class="demo-memory-input" style="flex:1;min-width:200px;" placeholder="产物标题 · 脱敏摘要" data-bi-ph="产物标题 · 脱敏摘要|Output title · redacted summary">
                   <button class="btn btn-primary btn-sm" onclick="ChainKernel.uiAppend()" data-bi="+ 追加承诺|+ Append">+ 追加承诺</button>
                   <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiVerify()" data-bi="✓ 校验整链|✓ Verify chain">✓ 校验整链</button>
                   <button class="btn btn-secondary btn-sm" onclick="ChainKernel.uiTamperDemo()" data-bi="⚠ 篡改演示|⚠ Tamper demo">⚠ 篡改演示</button>
@@ -9477,7 +9477,17 @@ function renderMemories() {
 // 全部本地，复用 GAME.memories / GAME.chatHistory / GAME.resources
 // ═══════════════════════════════════════════════════════════
 let kbCurrent = 'items';
-const CAT_LABELS = { all: '全部', knowledge: '知识', work: '工作', life: '生活', social: '社交', general: '随记' };
+// v4.53: 分类标签双语化——{zh,en}，经 kbCatLabel() 按当前语言取值，切语言随 kbRenderAll 重绘。
+const CAT_LABELS = {
+  all: { zh: '全部', en: 'All' }, knowledge: { zh: '知识', en: 'Knowledge' },
+  work: { zh: '工作', en: 'Work' }, life: { zh: '生活', en: 'Life' },
+  social: { zh: '社交', en: 'Social' }, general: { zh: '随记', en: 'Notes' }
+};
+function kbCatLabel(c) {
+  const v = CAT_LABELS[c];
+  if (!v) return String(c);
+  return (typeof bi === 'function') ? bi(v.zh, v.en) : v.zh;
+}
 
 function kbSwitch(section) {
   kbCurrent = section;
@@ -9502,12 +9512,12 @@ function kbRenderItems() {
   const countEl = document.getElementById('kbItemCount');
   if (!list) return;
 
-  // 分类筛选按钮
-  if (filter && !filter.dataset.ready) {
+  // 分类筛选按钮（v4.53: 用 kbCatLabel 双语；切语言由 setLang 清除 dataset.ready 触发重建）
+  if (filter) {
+    const activeKeep = filter.querySelector('.kb-cat-btn.active')?.dataset.cat || 'all';
     filter.innerHTML = Object.keys(CAT_LABELS).map(c =>
-      `<button class="btn btn-sm kb-cat-btn${c === 'all' ? ' active' : ''}" data-cat="${c}" onclick="kbFilterCat('${c}')">${CAT_LABELS[c]}</button>`
+      `<button class="btn btn-sm kb-cat-btn${c === activeKeep ? ' active' : ''}" data-cat="${c}" onclick="kbFilterCat('${c}')">${esc(kbCatLabel(c))}</button>`
     ).join('');
-    filter.dataset.ready = '1';
   }
   const activeCat = filter?.querySelector('.kb-cat-btn.active')?.dataset.cat || 'all';
   const q = (document.getElementById('kbSearch')?.value || '').toLowerCase().trim();
@@ -9522,15 +9532,15 @@ function kbRenderItems() {
   // 分页：每页 20 条
   const perPage = 20;
   const shown = items.slice(-perPage).reverse();
-  if (countEl) countEl.textContent = `显示 ${shown.length} / ${items.length} 条知识（本地存储，最多展示最近 ${perPage} 条）`;
+  if (countEl) countEl.textContent = bi(`显示 ${shown.length} / ${items.length} 条知识（本地存储，最多展示最近 ${perPage} 条）`, `Showing ${shown.length} / ${items.length} items (local storage, latest ${perPage} shown)`);
 
   if (!shown.length) {
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">该分类下暂无内容。去 Memory 页添加记忆吧。</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">' + esc(bi('该分类下暂无内容。去 Memory 页添加记忆吧。', 'Nothing here yet. Add a memory on the Memory page.')) + '</div>';
     return;
   }
   list.innerHTML = shown.map(m => {
     const cat = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content || '') : 'general');
-    const label = CAT_LABELS[cat] || cat;
+    const label = kbCatLabel(cat);
     const tagsSafe = (Array.isArray(m.tags) ? m.tags : []).slice(0, 4).map(t => esc(String(t))).join(', ');
     return `<div class="demo-memory-item"><span class="tag">${esc(label)}</span> ${esc(String(m.content || ''))}<span class="tag">${tagsSafe}</span></div>`;
   }).join('');
@@ -9569,9 +9579,9 @@ function kbRenderResources() {
   const countEl = document.getElementById('kbResourceCount');
   if (!list) return;
   const resources = Array.isArray(GAME.resources) ? GAME.resources : [];
-  if (countEl) countEl.textContent = `共 ${resources.length} 条资源（仅元数据，文件正文不上传）`;
+  if (countEl) countEl.textContent = bi(`共 ${resources.length} 条资源（仅元数据，文件正文不上传）`, `${resources.length} resource(s) (metadata only, file contents not uploaded)`);
   if (!resources.length) {
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">还没有资源。添加一个链接或文档元数据吧。</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">' + esc(bi('还没有资源。添加一个链接或文档元数据吧。', 'No resources yet. Add a link or document metadata.')) + '</div>';
     return;
   }
   list.innerHTML = resources.slice().reverse().map(r => {
@@ -9579,13 +9589,13 @@ function kbRenderResources() {
     const titleSafe = esc(String(r.title || ''));
     // FIX(change): href 是属性上下文，必须用 escAttr（esc 不转义引号，含 " 的链接可属性逃逸 XSS）
     const urlSafe = /^https?:\/\//i.test(String(r.url || '')) ? escAttr(r.url) : '';
-    const linkHtml = urlSafe ? `<a href="${urlSafe}" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-size:12px;">打开 ↗</a>` : '';
+    const linkHtml = urlSafe ? `<a href="${urlSafe}" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-size:12px;">${esc(bi('打开 ↗', 'Open ↗'))}</a>` : '';
     const tagsSafe = (r.tags || []).map(t => esc(String(t))).join(', ');
     // change: 资源 id 被插入 onclick 的单引号属性上下文，esc 不转义引号会属性逃逸 XSS，必须用 escAttr。
     return `<div class="demo-memory-item" style="position:relative;">
       ${icon} <strong>${titleSafe}</strong> ${linkHtml}
       <span class="tag">${tagsSafe}</span>
-      <button onclick="kbDeleteResource('${escAttr(String(r.id))}')" title="删除" style="position:absolute;top:6px;right:6px;background:transparent;border:none;color:var(--acc);cursor:pointer;font-size:14px;">✕</button>
+      <button onclick="kbDeleteResource('${escAttr(String(r.id))}')" title="${esc(bi('删除', 'Delete'))}" aria-label="${esc(bi('删除', 'Delete'))}" style="position:absolute;top:6px;right:6px;background:transparent;border:none;color:var(--acc);cursor:pointer;font-size:14px;">✕</button>
     </div>`;
   }).join('');
 }
@@ -9605,18 +9615,18 @@ function kbChatMs(time) {
 }
 function kbChatDay(time) {
   const ms = kbChatMs(time);
-  if (!ms) return '未知日期';
-  try { return new Date(ms).toISOString().slice(0, 10); } catch (e) { return '未知日期'; }
+  if (!ms) return bi('未知日期', 'Unknown date');
+  try { return new Date(ms).toISOString().slice(0, 10); } catch (e) { return bi('未知日期', 'Unknown date'); }
 }
 function kbChatStamp(time) {
   const ms = kbChatMs(time);
-  if (!ms) return '未知时间';
+  if (!ms) return bi('未知时间', 'Unknown time');
   // CHAT UX FIX: 按机主本地时区显示（原 toISOString 是 UTC，比北京时间慢 8 小时）
   try {
     const d = new Date(ms);
     const p = n => String(n).padStart(2, '0');
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  } catch (e) { return '未知时间'; }
+  } catch (e) { return bi('未知时间', 'Unknown time'); }
 }
 
 function kbRenderChats() {
@@ -9626,9 +9636,9 @@ function kbRenderChats() {
   const history = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
   const q = (document.getElementById('kbChatSearch')?.value || '').toLowerCase().trim();
   const filtered = q ? history.filter(m => String(m.content || '').toLowerCase().includes(q)) : history;
-  if (countEl) countEl.textContent = `共 ${history.length} 条对话${q ? `，匹配 ${filtered.length} 条` : ''}（本地滚动窗口，最多 50 条）`;
+  if (countEl) countEl.textContent = bi(`共 ${history.length} 条对话${q ? `，匹配 ${filtered.length} 条` : ''}（本地滚动窗口，最多 50 条）`, `${history.length} chat(s)${q ? `, ${filtered.length} matched` : ''} (local rolling window, max 50)`);
   if (!filtered.length) {
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">暂无对话记录。</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">' + esc(bi('暂无对话记录。', 'No chat history yet.')) + '</div>';
     return;
   }
   // 按天分组（change: time 兼容 ISO 字符串与数字毫秒；旧演示对话写入 Date.now() 数字，
@@ -9640,7 +9650,7 @@ function kbRenderChats() {
   });
   list.innerHTML = Object.keys(groups).sort().reverse().map(day => {
     const rows = groups[day].map(m => {
-      const who = m.role === 'user' ? '🧑 你' : '🤖 AGI';
+      const who = m.role === 'user' ? bi('🧑 你', '🧑 You') : '🤖 AGI';
       return `<div style="padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5;"><strong style="color:${m.role === 'user' ? 'var(--acc)' : 'var(--grn)'};">${who}</strong>：${esc(String(m.content || ''))}</div>`;
     }).join('');
     return `<div style="margin-bottom:12px;"><div style="font-size:12px;color:var(--muted);padding:6px 0;">📅 ${esc(day)}</div><div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;">${rows}</div></div>`;
@@ -23504,18 +23514,20 @@ const CapabilityAdapt = {
     const el = document.getElementById('capAdaptStats');
     if (!el) return;
     try {
-      const s = this.stats(), zh = (typeof bi === 'function');
+      const s = this.stats();
       // 只累计"操作计数器"白名单，排除时间戳字段(lastAt/created/version/ts)，避免把毫秒时间戳当次数累加。
       const WHITE = { cost: ['runs','landed','dfm','trace'], guard: ['runs','guard','budget','loop','halt'],
         chain: ['append','verify','tamperDetected','multisig'], compile: ['audit','compile','ingest','rejected','jobs'] };
+      const LABELS = { cost: ['成本','Cost'], guard: ['治理','Guard'], chain: ['审计链','Audit'], compile: ['编译','Compile'] };
       const parts = this.MODULES.map(function (k) {
         const st = s[k] || {}; let n = 0;
         const keys = WHITE[k] || [];
         keys.forEach(function (kk) { if (st && typeof st[kk] === 'number') n += st[kk]; });
-        const label = { cost: '成本', guard: '治理', chain: '审计链', compile: '编译' }[k] || k;
+        const pair = LABELS[k];
+        const label = pair ? bi(pair[0], pair[1]) : k;
         return label + ' ' + n;
       });
-      el.textContent = (zh ? '模块累计操作：' : 'Module ops: ') + parts.join(' · ');
+      el.textContent = bi('模块累计操作：', 'Module ops: ') + parts.join(' · ');
     } catch (e) {}
   },
 
@@ -31895,6 +31907,12 @@ function setLang(code) {
   const peerBox = document.getElementById('peerResult'); if (peerBox) peerBox.innerHTML = '';
   // change: 切语言后重绘记忆页/赚积分页的动态文案（team P2 泄漏修复）
   if (typeof renderMemories === 'function') renderMemories();
+  // v4.53: 知识库动态文案（分类标签/计数/空态/资源/对话）切语言重绘
+  if (typeof kbRenderAll === 'function') { try { kbRenderAll(); } catch (e) {} }
+  // v4.53: 认知底座/神经/推理/内核等 stats 用 bi() 渲染，切语言经 HyperPool.render 统一重绘
+  if (typeof HyperPool !== 'undefined' && typeof HyperPool.render === 'function') { try { HyperPool.render(); } catch (e) {} }
+  // v4.53: DAG 编辑器空态（尚无节点/无模板）用 bi() 渲染，切语言重绘
+  if (typeof NeuralEngine !== 'undefined' && typeof NeuralEngine._dagRefresh === 'function') { try { NeuralEngine._dagRefresh(); } catch (e) {} }
   if (typeof MemoryTheater !== 'undefined' && typeof MemoryTheater.render === 'function') { try { MemoryTheater.render(); } catch (e) {} }
   if (typeof CreatorSettlement !== 'undefined' && typeof CreatorSettlement.render === 'function') { try { CreatorSettlement.render(); } catch (e) {} }
   if (typeof renderEarn === 'function') renderEarn();
