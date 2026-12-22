@@ -11757,7 +11757,7 @@ const VideoStudio = (function () {
     if (Date.now() < _backendDownUntil || typeof fetch !== 'function') return Promise.resolve(null);
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     let timer = null;
-    if (ctl) timer = setTimeout(() => ctl.abort(), 4000);
+    if (ctl) timer = setTimeout(() => ctl.abort(), 1500);
     const init = Object.assign({ method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: String(prompt || '').slice(0, 2000), durationSec: Math.max(1, Math.min(900, Number(o.durationSec) || 5)), provider: 'auto' }) }, ctl ? { signal: ctl.signal } : {});
     return fetch(base() + '/api/generate/video', init).then(function (r) { return r.ok ? r.json() : null; })
@@ -36653,7 +36653,7 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
       jfetch('/api/generate/video', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ prompt, durationSec, provider })
-      }, 6000).then(function (j) {
+      }, 1500).then(function (j) {
         if (!j || j.ok === false) {
           const msg = (j && j.message) || (zh() ? '服务端未配置文生视频凭据' : 'No text-to-video credentials configured on the server');
           try { if (window.VideoStudio && window.VideoStudio.markBackendDown) window.VideoStudio.markBackendDown(); } catch (e) {}
