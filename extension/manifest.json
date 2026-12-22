@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "AGI Engine · 模块联动图谱插件",
+  "version": "1.0.0",
+  "description": "把 AGI Engine 的 15 模块联动图谱直接插到任意浏览器页面；只读自身静态图谱，不读取网页表单、密码或正文，不联网上传。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "插入模块联动图谱",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
