@@ -12769,7 +12769,10 @@ function armFirstResponse(pending, myGen, text, myAbort) {
   setTimeout(function () {
     try {
       if (!pending.isConnected || myGen !== chatGen) return;         // 已被新一轮/停止接管
-      if (pending.dataset && pending.dataset.fastSettled === '1') return;
+      // v4.67c 竞态守卫：停止、连发取代、settleStoppedChat 等终态都会移除 chat-pending
+      // 并可能写入 dataset.settled；守护绝不能覆盖已收敛的终态气泡，也不得污染新一轮指标。
+      if (!pending.classList.contains('chat-pending')) return;
+      if (pending.dataset && (pending.dataset.fastSettled === '1' || pending.dataset.settled === '1')) return;
       const b = pending.querySelector ? pending.querySelector('.demo-msg') : null;
       if (!b) return;
       if (String(b.dataset.raw || '').trim()) return;                 // 已有实质正文，放行
@@ -12777,7 +12780,7 @@ function armFirstResponse(pending, myGen, text, myAbort) {
       if (myAbort) { try { myAbort.abort(); } catch (e) {} }
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
-      if (pending.dataset) pending.dataset.fastSettled = '1';
+      if (pending.dataset) { pending.dataset.fastSettled = '1'; pending.dataset.settled = '1'; }
       ChatContract._mark('settledBy', 'on-device');
       ChatContract._mark('firstTextMs', ChatContract.FIRST_TEXT_MS);
       b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b);
@@ -13914,6 +13917,9 @@ function parseLengthTarget(text) {
 // 按钮永久卡"发送中"、后续所有消息被 sendChat 的 `if(chatAbort)return` 吞掉——"对话断了"。
 function abortActiveChat(opts) {
   const o = opts || {};
+  // v4.67c 竞态根治：先作废本轮代号，令所有在途回调、重试定时器与 3 秒守护定时器
+  // 立即失效；否则连发/停止/切会话后旧守护仍会覆盖已收敛终态并污染新一轮指标。
+  chatGen++;
   chatStopped = true; // 让在途 relayGenerate 循环/回调识别为停止，不再回写内容
   if (chatAbort) { try { chatAbort.abort(); } catch (e) {} }
   chatAbort = null;
@@ -27668,7 +27674,10 @@ async function relayGenerate(opt) {
     // 一次性不停输出，视觉上零加载噪音；长文完成的字数条仍由 relayDoneBar 承担。
     b.innerHTML = body + (done ? '' : '<span class="chat-cursor">▍</span>');
     try { b.dataset.raw = shown; b.dataset.reasoning = session.fullReasoning; } catch (e) {}
-    if (shown.trim() && !ChatContract.metrics().firstTextMs) ChatContract._mark('firstTextMs', Date.now() - started);
+    // v4.67c：首字耗时以「用户首次发出」为绝对起点，与 3 秒硬约束同口径（不因选道/预取而失真）。
+    if (shown.trim() && !ChatContract.metrics().firstTextMs) {
+      ChatContract._mark('firstTextMs', Date.now() - Number(window.__chatTurnStartedAt || started));
+    }
     if (shown.trim() && !ChatContract.metrics().settledBy) ChatContract._mark('settledBy', 'online');
     chatStreamLastScroll = 0; chatScroll();
   };
@@ -28396,6 +28405,8 @@ function sendChat(preset, opts) {
   // 正在生成时用户又发新消息：不再静默吞掉。先中断旧生成再发新的——
   // 否则按钮卡"发送中"、用户输入凭空消失（"对话断了"的体感来源）。
   if (chatAbort) { if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); }
+  // v4.67c：新回合开始，清除上一轮停止标志，避免 ChatIntent/意图直达分支不重置时误伤后续重试判定。
+  chatStopped = false;
   // 后台任务收尾：上一轮若有长文在小窗生成，被本轮新消息取代则标记完成，避免永久卡在"进行中"。
   if (typeof BackgroundTasks !== 'undefined' && window.__chatBgOwner) {
     try { BackgroundTasks.finishByOwner(window.__chatBgOwner, '', '',
@@ -29388,6 +29399,9 @@ const ChatIntent = (function () {
   }
 
   async function runIntent(s, d, text) {
+    // v4.67c 竞态守卫：高清书/电影等异步意图生成期间，用户可能连发新消息或切会话；
+    // 代号变化则丢弃旧结果卡，绝不串台写进新一轮对话与历史。
+    const myGen = chatGen;
     if (d.kind === 'tool') {
       const t = toolOf(d.id);
       if (!t) return null;
@@ -29433,6 +29447,7 @@ const ChatIntent = (function () {
     if (d.kind === 'book' || d.kind === 'film') {
       const r = (typeof ChatStudio !== 'undefined' && ChatStudio._bookOrFilm)
         ? await ChatStudio._bookOrFilm(d.kind, text) : B('高清引擎未就绪', 'HD engine not ready');
+      if (myGen !== chatGen) return null; // 期间已连发/切会话：旧结果卡作废
       return deliver({
         kind: d.kind, icon: d.kind === 'book' ? '📖' : '🎬', question: text,
         title: d.kind === 'book' ? B('高清书已生成', 'HD book ready') : B('高清电影已生成', 'HD film ready'),
