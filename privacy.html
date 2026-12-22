@@ -23,7 +23,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 <nav class="doc-nav">
   <a href="index.html">AGI Engine 首页</a>
   <a href="privacy.html" aria-current="page">隐私政策</a>
@@ -33,7 +33,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 </nav>
 
 <h1 id="top">隐私政策 Privacy Policy</h1>
-<p class="meta"><strong>生效日期：</strong>2026-11-27　　<strong>最后更新：</strong>2026-11-27</p>
+<p class="meta"><strong>生效日期：</strong>2026-11-27　　<strong>最后更新：</strong>2026-12-22</p>
 
 <p>AGI Engine（以下简称"本产品"）是一款在用户浏览器本地运行的单文件 PWA，定位为 AGI 数字人的记忆底座（当前交付记忆层，尚未实现 AGI 或数字人），支持 60 种语言。我们深知隐私是用户选择 AI 产品的基础，因此本政策以"数据尽量不离开你的设备"为设计原则。请在使用本产品前仔细阅读本政策。</p>
 
@@ -62,6 +62,17 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 <p><strong>法律依据：</strong>此类数据仅在<strong>你明确同意后</strong>处理（GDPR 第 6 条同意 / 中国《个人信息保护法》的单独同意）；你随时可以撤回同意。<strong>我们无法确认连接的另一端是否为真人</strong>，也不会向你显示对方的身份、头像、昵称或位置。服务端仅保存话题标签与临时令牌，<strong>不写入支付账本、不落盘到数据库、不记录你的 IP 到池记录</strong>，到期或你主动退出后立即从内存清除。</p>
 <p><strong>风险控制：</strong>加入需你的设备完成一次轻量工作量证明、并按 IP 限流，以降低批量占坑；匿名短句会过滤联系方式、仅限共同话题可见、不保留离线消息。但匿名环境<strong>无法彻底杜绝冒充</strong>，请勿在其中透露真实身份或敏感信息。</p>
 
+<h3 id="kyc">（4）实名证件核验信息（KYC，仅当你主动使用创作者结算功能时）</h3>
+<p>若你主动使用"剧场 → 创作者结算"中的实名证件上传功能，我们会处理以下信息，且以<strong>最小必要、明文不出本机</strong>为原则：</p>
+<ul>
+  <li><strong>证件号：</strong>在你的浏览器本地经 <code>SHA-256</code> 哈希后，<strong>仅传输哈希值</strong>（64 位十六进制）到我们的服务端；证件号<strong>明文不传输、不落盘、不进入日志</strong>，提交后在界面上立即从输入框清除。</li>
+  <li><strong>姓名：</strong>仅在本机用于校验输入非空，<strong>不传输、不存储</strong>。</li>
+  <li><strong>客户端标识：</strong>随提交附带你的匿名 <code>clientId</code>，用于关联提交记录。</li>
+  <li>服务端将这些信息记为一条待审核记录（提交单号 / 状态 / 时间 / 哈希），由平台运营方在鉴权审核台上核验，状态在 <code>pending → approved / rejected</code> 之间流转；审核接口需平台方专用令牌鉴权，未授权不可访问。</li>
+</ul>
+<p><strong>法律依据与自愿性：</strong>此类信息仅在你主动提交时处理，用于履行实名核验与合规义务（对应中国《个人信息保护法》关于敏感个人信息的单独同意要求）；提交即视为你同意我们为实名核验目的作上述处理。你可<strong>拒绝提交</strong>——不影响你使用本产品的其他功能。</p>
+<p><strong>重要边界（诚实声明）：</strong><strong>提交证件 ≠ 平台审核通过 ≠ 资金通道启用</strong>。证件核验与平台审核是当前产品实现的合规链条第一环，但真实资金通道（充值 / 提现 / 分成）由运营方是否配置齐全真实持牌资质决定；在资质到位前，资金通道保持关闭（fail-closed），充值与提现请求会被拒绝。我们<b>不会因你上传证件或审核通过就声称你具备提现资质</b>。本产品当前不提供虚拟货币、积分套现、无牌支付或收益承诺。</p>
+
 <h2 id="not-collect">2. 我们不收集什么</h2>
 <p>为免歧义，我们在此明确声明：</p>
 <ul>
@@ -71,6 +82,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <li><strong>不收集你的模型使用记录。</strong> 你与模型服务商之间的请求与响应，由该服务商按其隐私政策处理；我们无法访问。</li>
   <li><strong>不收集精确地理位置、通讯录、相册、设备传感器数据。</strong></li>
   <li><strong>不出售、不出租、不共享你的个人数据给第三方用于广告或营销。</strong></li>
+  <li><strong>不收集证件号明文与真实姓名。</strong> 如你使用实名核验功能，我们只接收证件号的 SHA-256 哈希、不接收明文证件号或姓名（详见第 1 节第（4）项）。</li>
 </ul>
 
 <h2 id="storage">3. 数据存储在哪里</h2>
@@ -83,6 +95,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
     <tr><td>匿名埋点事件</td><td>我们的服务端数据库</td><td>产品运营方（用于汇总统计）</td></tr>
     <tr><td>付款认领状态</td><td>我们的服务端数据库</td><td>产品运营方（用于核对付款与开通权限）</td></tr>
     <tr><td>匿名同频信号（仅主动开启时）</td><td>服务端内存（不落盘、不写支付数据库）</td><td>仅临时持有相同话题令牌的另一端；到期或退出即清除</td></tr>
+    <tr><td>实名核验记录（仅主动提交时）</td><td>服务端（仅存证件号哈希 / 提交单号 / 状态 / 时间 / clientId，不存明文证件号与姓名）</td><td>仅平台运营方在鉴权审核台按合规目的核验</td></tr>
   </tbody>
 </table>
 <p><strong>关于加密的诚实说明：</strong>应用内的工作正本目前以<strong>明文</strong>保存在你浏览器的 localStorage 中（仅你及能使用该设备的人可访问）。加密功能作用于你<strong>主动导出的备份副本</strong>：使用 Web Crypto API 的 <strong>AES-256-GCM</strong>，密钥由 <strong>PBKDF2（210,000 次迭代 + 随机盐）</strong> 从你的口令派生，口令<strong>永不存储、永不上传</strong>。静态加密工作正本尚未实现，我们不会声称已实现。若口令丢失，加密备份将无法恢复——我们无法为你重置或找回。</p>
@@ -116,6 +129,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <li>匿名埋点事件：仅保留汇总统计所需的期限；</li>
   <li>匿名同频信号：默认 10 分钟、最长 30 分钟自动过期，匿名短句 60 秒消失；仅存内存、不落盘、服务重启即清空；</li>
   <li>付款认领状态：为履行付款核对、售后与支持义务保留，并在法律要求或业务必要时按规则处理。</li>
+  <li>实名核验记录：为履行实名核验与合规义务，在必要期限内保留；其中仅含证件号哈希与审核元数据，不含证件号明文与姓名。你可联系下方邮箱请求查询或删除你的核验记录。</li>
 </ul>
 
 <h2 id="children">8. 儿童隐私</h2>
@@ -132,7 +146,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <p>© 2026 AGI Engine. 隐私优先 · 数据留在你的设备上 · 自带 API Key · PayPal 安全支付</p>
   <p>联系：<a href="mailto:fnhiq23@qq.com">fnhiq23@qq.com</a></p>
 </footer>
-</div>
-<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v169 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+<div style="text-align:center;font-size:11px;color:var(--muted);opacity:.9;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v262 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</main>
 </body>
 </html>

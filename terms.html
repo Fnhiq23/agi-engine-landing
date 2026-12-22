@@ -23,7 +23,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 <nav class="doc-nav">
   <a href="index.html">AGI Engine 首页</a>
   <a href="privacy.html">隐私政策</a>
@@ -33,7 +33,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 </nav>
 
 <h1 id="top">服务条款 Terms of Service</h1>
-<p class="meta"><strong>生效日期：</strong>2026-11-27　　<strong>最后更新：</strong>2026-11-27</p>
+<p class="meta"><strong>生效日期：</strong>2026-11-27　　<strong>最后更新：</strong>2026-12-22</p>
 
 <p>请在使用 AGI Engine（以下简称"本产品"）及购买 Pro 服务前仔细阅读本条款。使用本产品即表示你同意本条款；如不同意，请勿使用。</p>
 
@@ -50,7 +50,9 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
 <h2 id="user-data">3. 用户数据与本地存储</h2>
 <p>3.1 你的记忆、笔记与对话内容保存在你自己浏览器的 localStorage 中；导出的备份可选用本地加密（AES-256-GCM，PBKDF2 210,000 次迭代）；工作正本以明文保存于你的浏览器。口令由你设置且我们不保存，口令丢失导致的数据无法恢复由你自行承担。</p>
 <p>3.2 清理浏览器数据、更换设备或站点数据被清除可能导致本地数据丢失，<strong>你有责任自行备份</strong>。我们不对本地数据丢失承担责任。</p>
-<p>3.3 我们服务端的处理范围仅限于匿名埋点事件与付款认领状态，详见<a href="privacy.html">《隐私政策》</a>。</p>
+<p>3.3 我们服务端的处理范围仅限于匿名埋点事件与付款认领状态，以及你主动使用时提交的实名核验记录（仅证件号哈希与审核元数据），详见<a href="privacy.html">《隐私政策》</a>。</p>
+<p>3.4 <strong>实名核验（KYC）：</strong>若你使用"剧场 → 创作者结算"的实名证件上传功能，你应确保提交的证件信息<strong>真实、合法且属于你本人</strong>，并同意我们为实名核验与合规目的按<a href="privacy.html">《隐私政策》</a>处理（证件号本地哈希后传输、明文不上传、不落盘）。提交虚假、伪造或他人证件，或借此规避实名核验的，我们有权拒绝审核、暂停相关功能，并保留追究相应责任的权利。</p>
+<p>3.5 <strong>审核通过 ≠ 资金通道启用：</strong>实名核验与平台审核是当前产品实现的合规链条环节，但真实资金通道（充值 / 提现 / 分成）仅在运营方配置齐全真实持牌资质后才会启用。在资质到位前资金通道保持关闭（fail-closed），充值与提现请求会被拒绝；我们不会因你上传证件或审核通过即声称你具备提现资质或承诺任何收益。创作者结算中的分成、计税、授权、调用等当前为<strong>本机演示记账</strong>，非真实支付、无服务端账本、无跨用户结算。</p>
 
 <h2 id="payment">4. 付款与订阅</h2>
 <p>4.1 Pro 价格为 <strong>100 美元/年</strong>或 <strong>15 美元/月</strong>（或按付费页面展示价格为准），通过 PayPal 支付。</p>
@@ -65,6 +67,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <li>侵犯他人知识产权、隐私权或其他合法权益；</li>
   <li>未经授权访问、攻击或干扰任何系统、网络或服务；</li>
   <li>利用本产品从事自动化滥用、批量注册、规避付费或绕过限制的行为；</li>
+  <li>利用本产品从事虚拟货币发行兑换、积分套现、无牌支付、资金盘、拉人头或承诺收益等违反国家金融监管规定的活动；</li>
   <li>将本产品或其输出用于高风险决策（如医疗、法律、金融投资决策）而完全替代专业意见。</li>
 </ul>
 
@@ -99,7 +102,7 @@ footer.doc-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:2
   <p>© 2026 AGI Engine. 隐私优先 · 数据留在你的设备上 · 自带 API Key · PayPal 安全支付</p>
   <p>联系：<a href="mailto:fnhiq23@qq.com">fnhiq23@qq.com</a></p>
 </footer>
-</div>
-<div style="text-align:center;font-size:10px;color:var(--muted);opacity:.55;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v169 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+<div style="text-align:center;font-size:11px;color:var(--muted);opacity:.9;padding:6px 0 14px;letter-spacing:.04em;">AGI Engine · build v262 · <a href="transparency.html" style="color:inherit;">可核验</a></div>
+</main>
 </body>
 </html>
