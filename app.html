@@ -1383,6 +1383,33 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .econ-cockpit-rail-state { font-size: 9px; color: var(--muted); margin-top: 3px; }
 .econ-cockpit-rail-arrow { flex: 0 0 auto; align-self: center; padding: 0 2px; font-size: 11px; color: var(--acc); }
 .econ-cockpit-disclaimer { font-size: 10.5px; line-height: 1.6; color: var(--amb); margin-top: 10px; padding: 8px 9px; border-left: 3px solid var(--amb); background: var(--surface2); border-radius: 0 6px 6px 0; }
+/* v4.41 傻瓜式获利行动中心——今日价值清单（照着做/进度条/一键直达/完成勾选） */
+.econ-act-center { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.econ-act-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.econ-act-head .econ-act-label { font-size: 12px; font-weight: 700; color: var(--pri); }
+.econ-act-score { font-size: 11px; font-weight: 700; color: var(--grn); font-variant-numeric: tabular-nums; }
+.econ-act-meter { height: 7px; border-radius: 4px; background: var(--border); overflow: hidden; margin: 9px 0 12px; }
+.econ-act-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--pri), var(--grn)); transition: width .25s ease; }
+.econ-act-list { display: flex; flex-direction: column; gap: 7px; }
+.econ-act-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.econ-act-item.done { border-color: var(--grn); background: rgba(0,212,255,.05); }
+.econ-act-check { flex: 0 0 22px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 800; }
+.econ-act-item.done .econ-act-check { border-color: var(--grn); background: var(--grn); color: var(--bg); }
+.econ-act-body { flex: 1 1 auto; min-width: 0; }
+.econ-act-title { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.35; }
+.econ-act-item.done .econ-act-title { color: var(--muted); }
+.econ-act-prog { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.econ-act-btn { flex: 0 0 auto; }
+.econ-act-foot { font-size: 10px; color: var(--amb); line-height: 1.6; margin-top: 10px; }
+@media (max-width: 420px) {
+  .econ-act-item { flex-wrap: wrap; }
+  .econ-act-btn { width: 100%; }
+  .econ-act-title { font-size: 12px; }
+}
+@media (forced-colors: active) {
+  .econ-act-item, .econ-act-check { border: 1px solid CanvasText !important; }
+  .econ-act-meter > i { background: Highlight !important; }
+}
 @media (max-width: 420px) {
   .econ-fly-hint { display: none; }
   .econ-fly-num { font-size: 13px; }
@@ -6390,6 +6417,8 @@ var qrcode = function() {
       <div class="card econ-cockpit-card">
         <div class="card-title" data-bi="◇ 我的经济驾驶舱 · 傻瓜式变现路径|◇ My Economy Cockpit · simple path to value">◇ 我的经济驾驶舱 · 傻瓜式变现路径</div>
         <div id="econCockpit"></div>
+        <!-- v4.41 傻瓜式获利行动中心：把全部获利动作聚合成一张"照着做"的清单，普通人零思考 -->
+        <div id="earnActionCenter"></div>
       </div>
       <!-- Daily Reward -->
       <div class="card">
@@ -26461,6 +26490,91 @@ function renderEconCockpit() {
   '</div>';
 
   box.innerHTML = overview + nextHTML + pathHTML;
+  // v4.41：与驾驶舱同刷，把全部获利动作聚合成"照着做"的傻瓜式清单
+  if (typeof renderEarnActionCenter === 'function') { try { renderEarnActionCenter(snap, comp); } catch (e) {} }
+}
+
+// v4.41 傻瓜式获利行动中心——第一性原理：普通人要的不是"理解经济系统"，而是"照着清单做就能累积价值"。
+// 把散落在 memory/vault/chat/grid/social/earn 的获利动作聚合成一张带真实进度、一键直达、完成勾选的清单。
+// 诚实边界：全部为可核验的本机真实读数；清单只加速本机价值累积，非收益承诺、不虚报提现/确权。
+function renderEarnActionCenter(snapArg, compArg) {
+  var box = document.getElementById('earnActionCenter');
+  if (!box) return;
+  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+  var snap = snapArg, comp = compArg;
+  try { if (!snap && typeof CompEconomy !== 'undefined') { snap = CompEconomy.snapshot(); comp = CompEconomy.compliance(); } } catch (e) {}
+  if (!snap) return;
+
+  var c = snap.components || {}, stats = snap.stats || {};
+  var assets = (c.assets && c.assets.count) || 0;
+  var factors = (c.soul && c.soul.factors) || 0;
+  var points = Number(c.contributionPoints) || 0;
+  var mems = Number(c.memories) || 0;
+  var dialogues = Number(c.dialogues) || 0;
+  var hits = Number(stats.hits) || 0, calls = Number(stats.calls) || 0;
+  var g = (typeof GAME !== 'undefined') ? GAME : {};
+  var refs = Number(g.referrals) || 0;
+  var today = new Date().toDateString();
+  var claimed = !!g.dailyClaimed || g.lastClaimDate === today;
+  // 算力积分：本机 grid 账本 earned（真实读数，读不到记 0，不虚报）
+  var gridEarned = 0;
+  try { var gp = JSON.parse(localStorage.getItem('agi_grid_points_v1') || '{}'); gridEarned = Number(gp.earned) || 0; } catch (e) {}
+
+  // 每项：{key, icon, zh/en 标题, prog zh/en 真实进度, done, btn zh/en, act 动作}
+  // act 用 onclick 字符串（静态白名单，无用户输入拼进 JS）
+  var items = [
+    { key:'checkin', icon:'◆', zh:'每日签到领 XP', en:'Daily check-in for XP',
+      pzh:'当前：' + (claimed ? '今日已签到' : '今日还没签到'), pen:'Now: ' + (claimed ? 'claimed today' : 'not claimed today'),
+      done:claimed, bzh:'立即签到', ben:'Check in', act:'claimDailyReward()' },
+    { key:'memory', icon:'◆', zh:'记下第一条想法', en:'Store your first idea',
+      pzh:'当前：已记录 ' + mems + ' 条记忆', pen:'Now: ' + mems + ' memories stored',
+      done:mems > 0, bzh:'去记一条', ben:'Store one', act:"switchTab('memory')" },
+    { key:'mint', icon:'◇', zh:'把想法铸成凭证', en:'Mint your idea into an asset',
+      pzh:'当前：已铸造 ' + assets + ' 份凭证', pen:'Now: ' + assets + ' assets minted',
+      done:assets > 0, bzh:'去铸造', ben:'Mint', act:"switchTab('vault')" },
+    { key:'factor', icon:'✦', zh:'提取思想因子', en:'Extract idea factors',
+      pzh:'当前：已提取 ' + factors + ' 个因子', pen:'Now: ' + factors + ' factors extracted',
+      done:factors > 0, bzh:'去提取', ben:'Extract', act:"switchTab('vault')" },
+    { key:'recall', icon:'○', zh:'让对话召回你的思想', en:'Let a chat recall your ideas',
+      pzh:'当前：' + dialogues + ' 次对话 / ' + calls + ' 次凭证调用 / ' + hits + ' 次命中',
+      pen:'Now: ' + dialogues + ' chats / ' + calls + ' calls / ' + hits + ' hits',
+      done:(calls > 0 || hits > 0), bzh:'去对话', ben:'Go chat', act:"switchTab('chat')" },
+    { key:'compute', icon:'⚡', zh:'贡献一次算力赚积分', en:'Contribute compute for points',
+      pzh:'当前：累计获得 ' + gridEarned + ' 平台积分', pen:'Now: ' + gridEarned + ' platform points earned',
+      done:gridEarned > 0, bzh:'去贡献', ben:'Contribute', act:"switchTab('grid')" },
+    { key:'redeem', icon:'◈', zh:'逛积分商城兑权益', en:'Redeem perks in the points mall',
+      pzh:'当前：' + points + ' 贡献分可用', pen:'Now: ' + points + ' contribution points',
+      done:points > 0, bzh:'去兑换', ben:'Redeem', act:"switchTab('social')" },
+    { key:'invite', icon:'↗', zh:'邀请一位好友一起用', en:'Invite one friend',
+      pzh:'当前：已邀请 ' + refs + ' 位好友', pen:'Now: ' + refs + ' friends invited',
+      done:refs > 0, bzh:'去邀请', ben:'Invite', act:"switchTab('earn');setTimeout(function(){var e=document.getElementById('referralCode');if(e)e.scrollIntoView({block:'center'});},120)" }
+  ];
+
+  var doneCount = items.filter(function (it) { return it.done; }).length;
+  var pct = Math.round(doneCount / items.length * 100);
+  var meter = '<div class="econ-act-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + items.length + '" aria-valuenow="' + doneCount + '" aria-label="' + esc2(B('今日价值清单完成度', 'Value checklist progress')) + '"><i style="width:' + pct + '%"></i></div>';
+  var head = '<div class="econ-act-head">' +
+    '<span class="econ-act-label">' + esc2(B('④ 今日价值清单 · 照着做就行', '④ Today’s value checklist · just follow it')) + '</span>' +
+    '<span class="econ-act-score">' + esc2(B('已完成 ' + doneCount + '/' + items.length + ' 项', doneCount + '/' + items.length + ' done')) + '</span>' +
+  '</div>';
+  var rows = items.map(function (it) {
+    return '<div class="econ-act-item' + (it.done ? ' done' : '') + '" role="listitem">' +
+      '<span class="econ-act-check" aria-hidden="true">' + (it.done ? '✓' : '○') + '</span>' +
+      '<span class="econ-act-body">' +
+        '<span class="econ-act-title">' + esc2(it.icon) + ' ' + esc2(B(it.zh, it.en)) + (it.done ? ' ' + esc2(B('· 已完成', '· done')) : '') + '</span>' +
+        '<span class="econ-act-prog">' + esc2(B(it.pzh, it.pen)) + '</span>' +
+      '</span>' +
+      '<button type="button" class="btn btn-secondary btn-sm econ-act-btn" onclick="' + esc2(it.act) + '" ' +
+        'data-bi="' + esc2(it.bzh + '|' + it.ben) + '" data-aria-bi="' + esc2(it.bzh + '|' + it.ben) + '" aria-label="' + esc2(B(it.bzh, it.ben)) + '">' + esc2(B(it.bzh, it.ben)) + '</button>' +
+    '</div>';
+  }).join('');
+  var list = '<div class="econ-act-list" role="list" aria-label="' + esc2(B('价值行动清单', 'Value action checklist')) + '">' + rows + '</div>';
+  var foot = '<div class="econ-act-foot">' + esc2(B(
+    '这是一份本机价值累积清单：完成动作会在本机留下可核验的记录，帮助你一步步走完价值闭环。它不承诺收益、不代表账户余额、也不能提现；真实资金通道需持牌资质，当前未启用。',
+    'This is an on-device value-building checklist: completing an action leaves a verifiable local record and helps you walk through the value loop step by step. It promises no yield, is not an account balance, and cannot be withdrawn; the real payout rail requires licensed qualifications and is currently disabled.'
+  )) + '</div>';
+  box.innerHTML = '<div class="econ-act-center">' + head + meter + list + foot + '</div>';
 }
 
 // ═══════════════════════════════════════════════════════════
