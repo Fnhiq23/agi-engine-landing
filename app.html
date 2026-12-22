@@ -1527,6 +1527,24 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .sv-step-d { font-size: 10px; color: var(--muted); line-height: 1.4; }
 .sv-step-go { font-size: 10px; color: var(--pri); font-weight: 700; margin-top: 2px; }
 .sv-foot { font-size: 10px; color: var(--amb); line-height: 1.6; }
+/* v4.54 价值全景地图：把核心价值按用户价值分组，一眼看全+一键直达 */
+.value-map-card { border-color: var(--acc) !important; background: radial-gradient(120% 80% at 50% 0%, rgba(0,212,255,.08), transparent 60%), var(--surface2); }
+.value-map-head { font-size: 14px; }
+.value-map-sub { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin: 2px 0 12px; }
+.vmg { margin-bottom: 14px; }
+.vmg:last-child { margin-bottom: 0; }
+.vmg-label { font-size: 11px; font-weight: 800; color: var(--acc); letter-spacing: .3px; margin-bottom: 8px; padding-left: 2px; }
+.vmg-items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.vm-item { display: flex; flex-direction: column; gap: 4px; padding: 11px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); text-align: left; color: var(--text); cursor: pointer; transition: border-color .16s, transform .16s; min-width: 0; }
+.vm-item:hover { border-color: var(--acc); transform: translateY(-1px); }
+.vm-item:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.vm-ic { font-size: 18px; line-height: 1; color: var(--acc); }
+.vm-title { font-size: 12.5px; font-weight: 800; line-height: 1.3; }
+.vm-desc { font-size: 10.5px; color: var(--muted); line-height: 1.45; flex: 1; }
+.vm-stat { font-size: 10px; font-weight: 700; color: var(--grn); background: rgba(0,229,160,.1); border-radius: 6px; padding: 3px 7px; align-self: flex-start; font-variant-numeric: tabular-nums; }
+.vm-stat.none { color: var(--muted); background: rgba(139,155,171,.1); }
+@media (max-width: 720px) { .vmg-items { grid-template-columns: repeat(2, 1fr); } }
+@media (forced-colors: active) { .value-map-card, .vm-item { border: 1px solid CanvasText !important; } }
 .conn-panorama-card { border-color: var(--acc) !important; }
 .conn-panorama-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .conn-panorama-count { font-size: 11px; font-weight: 700; color: var(--acc); font-variant-numeric: tabular-nums; }
@@ -5235,6 +5253,16 @@ var qrcode = function() {
         </div>
         <div id="socialValueBody"></div>
       </div>
+      <!-- v4.54 价值全景地图：第一性原理——核心价值被埋在各tab的技术黑话名里，普通人看不到全貌。
+           把13个模块按"用户价值"重命名为大白话，一句人话+本机真实读数+一键直达，一眼看全平台能为你做什么。
+           只读GAME真实数据，零估算零承诺；措辞产品级中性，严守红线。 -->
+      <div class="card value-map-card" id="valueMapCard">
+        <div class="card-title value-map-head">
+          <span data-bi="◎ 一图看懂 · 这个平台能为你做什么|◎ The whole picture · what this platform does for you">◎ 一图看懂 · 这个平台能为你做什么</span>
+        </div>
+        <div class="value-map-sub" data-bi="一眼看全，点一下就到。数字都是这台设备上的真实记录，不承诺收益、不代表余额。|See it all at a glance, tap to go. Numbers are real records on this device — no income promises, not a balance.">一眼看全，点一下就到。数字都是这台设备上的真实记录，不承诺收益、不代表余额。</div>
+        <div id="valueMapBody"></div>
+      </div>
       <!-- Streak -->
       <div class="streak-display" id="streakDisplay">
         <div class="streak-fire" id="streakFire" aria-hidden="true"></div>
@@ -5480,8 +5508,8 @@ var qrcode = function() {
           <input type="file" id="memImportFile" accept=".json" style="display:none;" aria-hidden="true" onchange="importMemories(event)">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-          <button class="btn btn-secondary btn-sm" onclick="exportCommitment()" title="导出仅含 SHA-256 哈希的清单：可公开验证数据未被篡改，但不含任何正文（不碰区块链）">↗ 导出可验证承诺（仅哈希）</button>
-          <button class="btn btn-secondary btn-sm" onclick="showGraphStats()" title="查看由标签/分类构成的本地轻量图谱统计，不上传、不建图数据库">◇ 记忆图谱</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCommitment()" data-bi="↗ 导出可验证承诺（仅哈希）|↗ Export verifiable receipt (hash only)" data-bi-title="导出仅含 SHA-256 哈希的清单：可公开验证数据未被篡改，但不含任何正文（不碰区块链）|Export a list with SHA-256 hashes only: publicly verifiable that data was not tampered with, but no body text (no blockchain)" title="导出仅含 SHA-256 哈希的清单：可公开验证数据未被篡改，但不含任何正文（不碰区块链）">↗ 导出可验证承诺（仅哈希）</button>
+          <button class="btn btn-secondary btn-sm" onclick="showGraphStats()" data-bi="◇ 记忆图谱|◇ Memory graph" data-bi-title="查看由标签/分类构成的本地轻量图谱统计，不上传、不建图数据库|View lightweight on-device graph stats from tags/categories — no upload, no graph database" title="查看由标签/分类构成的本地轻量图谱统计，不上传、不建图数据库">◇ 记忆图谱</button>
         </div>
         <div id="privacyToolResult" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;"></div>
         <!-- 记忆协议层入口——开放格式/可携带/可验证擦除；折叠默认收起 -->
@@ -5506,14 +5534,14 @@ var qrcode = function() {
         <!-- 统一授权批准界面（演示；不调用 Touch ID / Secure Enclave，不接触真实凭据） -->
         <div id="authGate" hidden role="dialog" aria-modal="true" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:20px;">
           <div style="background:var(--card-bg,#141420);border:1px solid var(--pri,#7c5cff);border-radius:14px;padding:20px;max-width:460px;width:100%;line-height:1.7;font-size:13px;">
-            <div id="authGateTitle" style="font-size:16px;font-weight:700;margin-bottom:12px;">授权请求</div>
+            <div id="authGateTitle" data-bi="授权请求|Authorization request" style="font-size:16px;font-weight:700;margin-bottom:12px;">授权请求</div>
             <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin-bottom:14px;">
-              <span id="authAgentLbl" style="color:var(--muted);">请求方 Agent：</span><span id="authAgent"></span>
-              <span id="authOpLbl" style="color:var(--muted);">请求操作：</span><span id="authOp"></span>
-              <span id="authPurposeLbl" style="color:var(--muted);">用途：</span><span id="authPurpose"></span>
-              <span id="authRiskLbl" style="color:var(--muted);">风险级别：</span><span id="authRisk"></span>
-              <span id="authPreLbl" style="color:var(--muted);">预授权范围内：</span><span id="authPre"></span>
-              <span id="authEvalLbl" style="color:var(--muted);">策略评估：</span><span id="authEval"></span>
+              <span id="authAgentLbl" data-bi="请求方 Agent：|Requesting agent: " style="color:var(--muted);">请求方 Agent：</span><span id="authAgent"></span>
+              <span id="authOpLbl" data-bi="请求操作：|Requested operation: " style="color:var(--muted);">请求操作：</span><span id="authOp"></span>
+              <span id="authPurposeLbl" data-bi="用途：|Purpose: " style="color:var(--muted);">用途：</span><span id="authPurpose"></span>
+              <span id="authRiskLbl" data-bi="风险级别：|Risk: " style="color:var(--muted);">风险级别：</span><span id="authRisk"></span>
+              <span id="authPreLbl" data-bi="预授权范围内：|Within pre-authorization: " style="color:var(--muted);">预授权范围内：</span><span id="authPre"></span>
+              <span id="authEvalLbl" data-bi="策略评估：|Policy evaluation: " style="color:var(--muted);">策略评估：</span><span id="authEval"></span>
             </div>
             <div style="display:flex;gap:8px;">
               <button id="authAllow" class="btn btn-primary btn-sm" onclick="authAllowOnce()" data-bi="本次允许|Allow once">本次允许</button>
@@ -9040,6 +9068,95 @@ function renderNextStepCards() {
   }
 }
 
+// v4.54 价值全景地图：第一性原理——核心价值被埋在各tab的技术黑话名里，普通人看不到全貌。
+// 把13个模块按"用户价值"重命名为大白话，一句人话+本机真实读数+一键直达，一眼看全平台能为你做什么。
+// 只读GAME真实数据，零估算零承诺；措辞产品级中性，严守红线（不提内核/外部模型/战略/收益承诺）。
+var VALUE_MAP_GROUPS = [
+  { labelZh:'第一步 · 先聊起来', labelEn:'First step · just start talking',
+    items:[
+      { tab:'chat', ic:'◈', zh:'对话', en:'Chat', dzh:'想到就记、随问随答，像发消息一样简单', den:'Capture and ask just by chatting — as easy as sending a message',
+        stat:function(){return Number(GAME.chats)||0;}, uz:'次对话', ue:'chats' }
+    ]},
+  { labelZh:'积累 · 让它记住你', labelEn:'Build up · so it remembers you',
+    items:[
+      { tab:'memory', ic:'◈', zh:'记忆', en:'Memory', dzh:'你说过的事存本机，下次能想起你', den:'Save what you said on-device so it recalls you next time',
+        stat:function(){return (GAME.memories||[]).length;}, uz:'条已记', ue:'saved' },
+      { tab:'knowledge', ic:'▤', zh:'知识库', en:'Library', dzh:'把链接、笔记、文档收进来，需要时帮你找', den:'Collect links, notes and documents; find them when needed',
+        stat:function(){return (GAME.resources||[]).length;}, uz:'项已收录', ue:'collected' },
+      { tab:'identity', ic:'◈', zh:'身份名片', en:'Identity', dzh:'你的数字名片，随时可改可回滚', den:'Your digital persona — editable and reversible anytime',
+        stat:function(){return (GAME.myCard&&GAME.myCard.name)?1:0;}, uz:'档案已建', ue:'profile set' },
+      { tab:'vault', ic:'◈', zh:'产出库', en:'Vault', dzh:'把做好的成果存成可查找的本机资产', den:'Turn finished work into searchable on-device assets',
+        stat:function(){return (GAME.assets||[]).length;}, uz:'项资产', ue:'assets' }
+    ]},
+  { labelZh:'变值钱 · 本机记录的价值', labelEn:'Create value · from your on-device records',
+    items:[
+      { tab:'earn', ic:'◆', zh:'赚积分', en:'Earn points', dzh:'每日奖励、邀请好友，规则本机可查', den:'Daily rewards and invites — rules visible on-device',
+        stat:function(){return Number(GAME.referrals)||0;}, uz:'位已邀请', ue:'invited' },
+      { tab:'social', ic:'✦', zh:'社交裂变', en:'Social & referrals', dzh:'加好友、连服务，让连接长出价值', den:'Add friends and connect services so value grows',
+        stat:function(){return (GAME.contacts||[]).length;}, uz:'位好友', ue:'friends' },
+      { tab:'grid', ic:'⚡', zh:'算力贡献', en:'Compute', dzh:'看看这台设备能做什么，参与由你决定', den:'See what this device can do — you decide whether to join',
+        stat:function(){return Number(GAME.tasksDone)||0;}, uz:'次本机任务', ue:'on-device tasks' },
+      { tab:'theater', ic:'◈', zh:'剧场创作', en:'Theater', dzh:'用记忆写书、连载，创作与结算按合规流程', den:'Turn memories into stories — compliant creation flow',
+        stat:function(){var m=GAME.memoryTheater;return (m&&Array.isArray(m.works))?m.works.length:0;}, uz:'部作品', ue:'works' }
+    ]},
+  { labelZh:'掌控 · 你的数据你做主', labelEn:'In control · your data, your rules',
+    items:[
+      { tab:'govern', ic:'◈', zh:'治理中心', en:'Governance', dzh:'查看、导出、管理本机数据与安全设置', den:'View, export and manage on-device data and security',
+        stat:function(){return (GAME.memories||[]).length+(GAME.resources||[]).length;}, uz:'项本机数据', ue:'on-device items' },
+      { tab:'pro', ic:'★', zh:'Pro 支持', en:'Pro support', dzh:'先用免费版，觉得好用再决定要不要支持', den:'Start free, support us later if it helps you',
+        stat:function(){return GAME.isPro?1:0;}, uz:'已支持', ue:'supported', zeroLabelZh:'免费版', zeroLabelEn:'Free' },
+      { tab:'settings', ic:'◇', zh:'设置', en:'Settings', dzh:'配置语言、外观与安全选项，改完立即生效', den:'Configure language, appearance and security — applies at once',
+        stat:null }
+    ]}
+];
+
+function _vmGo(tab){
+  if (typeof switchTab==='function') switchTab(tab);
+  setTimeout(function(){
+    var el=null;
+    if (tab==='chat') el=document.getElementById('chatInput');
+    else if (tab==='earn') el=document.getElementById('referralCode');
+    else if (tab==='social') el=document.getElementById('socialValueCard');
+    else { var g=document.getElementById('mg-'+tab); el=(g&&g.nextSibling)?g.nextSibling:document.querySelector('#tab-'+tab+' .card'); }
+    if (el){ try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}
+      if (el.tagName==='INPUT'||el.tagName==='TEXTAREA'){try{el.focus();}catch(e){}} }
+  },160);
+}
+
+function renderValueMap(){
+  var body=document.getElementById('valueMapBody');
+  if(!body) return;
+  var B=(typeof bi==='function')?bi:function(z){return z;};
+  var esc2=(typeof escAttr==='function')?escAttr:function(s){return String(s==null?'':s);};
+  var html='';
+  for(var gi=0;gi<VALUE_MAP_GROUPS.length;gi++){
+    var grp=VALUE_MAP_GROUPS[gi];
+    html+='<div class="vmg">';
+    html+='<div class="vmg-label" data-bi="'+esc2(grp.labelZh+'|'+grp.labelEn)+'">'+esc2(B(grp.labelZh,grp.labelEn))+'</div>';
+    html+='<div class="vmg-items">';
+    for(var ii=0;ii<grp.items.length;ii++){
+      var it=grp.items[ii];
+      var n=null; try{ n=it.stat?Number(it.stat()):null; }catch(e){}
+      var statHTML='';
+      if(n!==null){
+        var none=(n<=0);
+        var zl=(none&&it.zeroLabelZh)?B(it.zeroLabelZh,it.zeroLabelEn):(n+' '+B(it.uz,it.ue));
+        statHTML='<span class="vm-stat'+(none?' none':'')+'" role="status">'+esc2(zl)+'</span>';
+      }
+      // 不设自定义 aria-label：按钮可访问名由内部可见文本(标题+说明+读数)自然组成，
+      // 满足 axe label-content-name-mismatch（可见文本必须包含于可访问名）。图标 aria-hidden 不参与。
+      html+='<button type="button" class="vm-item" onclick="_vmGo(\''+it.tab+'\')">'+
+        '<span class="vm-ic" aria-hidden="true">'+esc2(it.ic)+'</span>'+
+        '<span class="vm-title" data-bi="'+esc2(it.zh+'|'+it.en)+'">'+esc2(B(it.zh,it.en))+'</span>'+
+        '<span class="vm-desc" data-bi="'+esc2(it.dzh+'|'+it.den)+'">'+esc2(B(it.dzh,it.den))+'</span>'+
+        statHTML+
+        '</button>';
+    }
+    html+='</div></div>';
+  }
+  body.innerHTML=html;
+}
+
 function switchTab(tab) {
   // FIX(change): 底部导航用的是 .bottom-btn，原实现只清 .tab-btn 的 active，
   // 导致点击新 tab 后旧 tab 仍高亮（home+chat 同时 active）。两类一起清。
@@ -9059,6 +9176,7 @@ function switchTab(tab) {
   if (tab === 'home') { // v4.43 首页入口卡 + v4.46 社交价值主线随真实读数刷新
     if (typeof renderValueChecklistEntry === 'function') { try { renderValueChecklistEntry(); } catch (e) {} }
     if (typeof renderSocialValue === 'function') { try { renderSocialValue(); } catch (e) {} }
+    if (typeof renderValueMap === 'function') { try { renderValueMap(); } catch (e) {} } // v4.54 价值全景地图读数刷新
   }
   if (tab === 'memory') renderMemories();
   if (tab === 'grid' && typeof ComputeGrid !== 'undefined') { try { ComputeGrid.render(); } catch (e) {} } // v265 算力网络：硬件画像+积分面板
@@ -9456,7 +9574,7 @@ function renderMemories() {
 
   list.innerHTML = filtered.map(m => {
     const cat = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content || '') : 'general');
-    const catLabel = (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记';
+    const catLabel = (typeof kbCatLabel === 'function') ? kbCatLabel(cat) : ((typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记');
     const hashMark = m.contentHash ? ' · ✓已校验' : '';
     // FIX-XSS: tags 来自用户可导入的 JSON，必须 esc，否则 innerHTML 注入
     const tagsSafe = (Array.isArray(m.tags) ? m.tags : []).slice(0, 4).map(t => esc(String(t))).join(', ');
@@ -28331,7 +28449,7 @@ function buildPersonalContext(query, opts) {
     if (relevant.length) {
       const lines = relevant.map(function (m) {
         const cat = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content || '') : 'general');
-        const catLabel = (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记';
+        const catLabel = (typeof kbCatLabel === 'function') ? kbCatLabel(cat) : ((typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记');
         const day = (typeof kbChatDay === 'function') ? kbChatDay(m.time) : String(m.time || '').slice(0, 10);
         pushRecallCard('memory', 'memory', catLabel, m.content,
           o.lang === 'en' ? 'Your own note stored on this device; you can verify / edit / delete it.' : '你自己存在本机的记忆，可核对/修改/删除。',
@@ -29200,6 +29318,7 @@ function showApp() {
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块一眼懂引导层
   if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步
+  if (typeof renderValueMap === 'function') { try { renderValueMap(); } catch (e) {} } // v4.54 价值全景地图
   setupTabNav();
   renderBackendModeNote(); // change: 自部署后端诚实提示（不阻断、不静默检测）
   // 后台异步探测免费模型；首屏先显示中性状态，成功后再切换为"免费聊天已开启"。
@@ -31029,7 +31148,7 @@ Current date: ${new Date().toLocaleDateString()}.`;
             .map(m => {
               const cat = m.category || (typeof inferCategory === 'function' ? inferCategory(m.content || '') : 'general');
               // change 审计修复：注入中文分类标签而非原始英文键（work→工作）
-              const catLabel = (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记';
+              const catLabel = (typeof kbCatLabel === 'function') ? kbCatLabel(cat) : ((typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[cat]) ? CATEGORY_LABEL[cat] : '随记');
               // change: time 兼容数字毫秒（旧演示记忆/对话），避免 .slice() 抛错吞掉整段记忆上下文
               const day = (typeof kbChatDay === 'function') ? kbChatDay(m.time) : String(m.time || 'earlier').slice(0, 10);
               return `- [${day}][${catLabel}] ${String(m.content).slice(0, 500)}`;
@@ -31925,6 +32044,7 @@ function setLang(code) {
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块引导层双语重渲染
   if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步双语重渲染
+  if (typeof renderValueMap === 'function') { try { renderValueMap(); } catch (e) {} } // v4.54 价值全景地图双语重渲染
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
