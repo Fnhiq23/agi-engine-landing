@@ -4787,7 +4787,7 @@ var qrcode = function() {
 </head>
 <body>
 <!-- v4.31 无障碍：键盘用户首屏跳过导航直达主内容（聚焦才显示，不影响视觉布局） -->
-<a href="#main-content" class="skip-link" data-i18n="skip_to_main">跳到主内容</a>
+<a href="#main-content" class="skip-link" data-bi="跳到主内容|Skip to main content">跳到主内容</a>
 
 <!-- ═══════════════════════════════════════════════════════════
      SCREEN 1: LANDING PAGE
@@ -4921,7 +4921,7 @@ var qrcode = function() {
         <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
         <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
         <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="⚡ 智驾 智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
-        <button class="nf-obs-btn" onclick="toggleNeuralFabricPanel()" title="神经织物可观测 · 后端集群真实状态（可观测/可理解/可验证）" aria-label="神经织物可观测" data-bi="◈ 织物|◈ Fabric" style="padding:4px 10px;border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">◈ 织物</button>
+        <button class="nf-obs-btn" onclick="toggleNeuralFabricPanel()" title="神经织物可观测 · 后端集群真实状态（可观测/可理解/可验证）" aria-label="神经织物可观测" data-aria-bi="◈ 织物 神经织物可观测|◈ Fabric Neural Fabric Observability" data-bi="◈ 织物|◈ Fabric" style="padding:4px 10px;border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">◈ 织物</button>
         <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
         <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language: EN">
           <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
@@ -5095,7 +5095,7 @@ var qrcode = function() {
           </details>
           <div class="chat-stage">
             <div class="demo-chat" id="chatHistory" role="log" aria-live="polite"></div>
-            <button type="button" id="chatJumpBottom" class="chat-jump-bottom" onclick="chatJumpToBottom()" data-bi="↓ 回到底部|↓ Back to bottom" aria-label="回到底部">↓ 回到底部</button>
+            <button type="button" id="chatJumpBottom" class="chat-jump-bottom" onclick="chatJumpToBottom()" data-bi="↓ 回到底部|↓ Back to bottom" aria-label="回到底部" data-aria-bi="↓ 回到底部|↓ Back to bottom">↓ 回到底部</button>
             <div class="chat-empty" id="chatEmpty">
               <div class="chat-empty-icon" aria-hidden="true">◈</div>
               <div class="chat-empty-title" data-bi="开始一段私密对话|Start a private chat">开始一段私密对话</div>
@@ -6460,7 +6460,7 @@ var qrcode = function() {
           <label for="llmApiKey" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">API Key（只存本机，不上传）</label>
           <div style="display:flex;gap:6px;align-items:stretch;">
             <input type="password" id="llmApiKey" aria-label="API Key" placeholder="sk-..." autocomplete="off" style="flex:1;min-width:0;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
-            <button type="button" class="btn btn-secondary btn-sm pw-toggle" onclick="togglePw('llmApiKey',this)" data-bi="显示|Show" aria-label="显示密钥" style="flex:none;min-height:44px;">显示</button>
+            <button type="button" class="btn btn-secondary btn-sm pw-toggle" onclick="togglePw('llmApiKey',this)" data-bi="显示|Show" aria-label="显示密钥" data-aria-bi="显示密钥|Show key" style="flex:none;min-height:44px;">显示</button>
           </div>
         </div>
         <div style="margin-bottom:12px;">
