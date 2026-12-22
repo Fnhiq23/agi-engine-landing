@@ -34761,6 +34761,7 @@ const CreatorSettlement = {
         topups: [],          // 充值订单（合规占位）{id,amountCNY,points,status,channel,ts}
         withdrawals: [],     // 提现申请（劳务报酬+代扣个税）{id,grossCNY,taxCNY,netCNY,months,status,ts}
         taxProfile: { cumulativeIncome:0, cumulativeTax:0, months:0 }, // 本机演示：累计收入/已预扣税/连续月份
+        kycSubmission: null, // {submitId,status,decision,ts} 证件提交状态（仅哈希/元数据，无姓名/证件明文）
         stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 }
       };
     }
@@ -34908,6 +34909,71 @@ const CreatorSettlement = {
       body: JSON.stringify({ id: id })
     }).then(function (r) { return r.json(); }).catch(function () { return { ok:false, error:'network' }; });
   },
+
+  // ── 证件采集与平台审核（宪法 v4.32 / DC1–DC4）─────────────────────────
+  // 法理：KYC 实名核验是法律要求的合规环节，证件采集本身合法，不依赖资金通道启用。
+  // 安全：证件号只在本机 SHA-256 哈希后传输，明文即时从 DOM 清除、不写入 GAME、不落盘。
+  // 边界：证件提交/审核通过 ≠ 真实资金通道启用；payoutRailEnabled 仍由服务端持牌资质驱动。
+  _sha256: function (s) {
+    if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    return Promise.resolve('');
+  },
+  submitIdentity: function () {
+    var self = this;
+    var nameEl = document.getElementById('csKycName');
+    var idEl = document.getElementById('csKycId');
+    var name = (nameEl && nameEl.value || '').trim();
+    var idRaw = (idEl && idEl.value || '').trim();
+    if (!name || !idRaw) {
+      try { if (typeof vStatus === 'function') vStatus('! ' + this._bi('请填写实名与证件号','Fill in real name and ID number')); } catch (e) {}
+      return Promise.resolve({ ok:false, error:'missing' });
+    }
+    return this._sha256(idRaw).then(function (idHash) {
+      if (idEl) idEl.value = ''; // 明文即时清除，绝不留存
+      if (!idHash) return { ok:false, error:'no_crypto' };
+      var clientId = '';
+      try { clientId = String((typeof GAME !== 'undefined' && GAME.clientId) || '').slice(0,80); } catch (e) {}
+      return fetch(self._backendBase() + '/api/settlement/kyc/submit', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ idHash: idHash, clientId: clientId })
+      }).then(function (r) { return r.json(); });
+    }).then(function (r) {
+      if (r.ok && r.submitId) {
+        var s = self.ensure();
+        if (s) {
+          s.kycSubmission = { submitId:r.submitId, status:r.status || 'pending', ts:Date.now() }; // 不存姓名/证件明文
+          self._save();
+        }
+        try { if (typeof vStatus === 'function') vStatus(self._bi('证件已提交，待平台审核（提交≠可提现）','ID submitted, pending platform review (submission ≠ withdrawable)')); } catch (e) {}
+      } else {
+        try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || 'submit_failed')); } catch (e) {}
+      }
+      self.render();
+      return r;
+    }).catch(function () { try { if (typeof vStatus === 'function') vStatus('! network'); } catch (e) {} return { ok:false, error:'network' }; });
+  },
+  queryIdentity: function () {
+    var self = this;
+    var s = this.ensure();
+    var sub = s && s.kycSubmission;
+    if (!sub || !sub.submitId) return Promise.resolve({ ok:false, error:'no_submission' });
+    return fetch(this._backendBase() + '/api/settlement/kyc/status', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ submitId: sub.submitId })
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.ok && s) {
+        s.kycSubmission.status = r.status;
+        s.kycSubmission.decision = r.decision || '';
+        self._save();
+      }
+      self.render();
+      return r;
+    }).catch(function () { return { ok:false, error:'network' }; });
+  },
   // 轮询支付状态：每 2.5s 查一次，最多 40 次（100s），paid 时回调
   pollTopUp: function (orderId, onPaid, onDone) {
     var self = this, tries = 0;
@@ -35032,7 +35098,25 @@ const CreatorSettlement = {
       '<b>' + B('真实资金通道','Real payout rail') + '</b>: ' + railTxt +
       ' · ' + B('探测','Probe') + ': ' + (c.probed ? B('服务端已响应','server responded') : B('离线/未连接','offline/unreached')) +
       ' <button class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="CreatorSettlement.refresh()">' + B('↻ 重新检测','↻ Re-check') + '</button>' +
-      '<div style="color:var(--muted);margin-top:4px;">' + B('证件由平台方在服务端配置；前端仅探测状态、无法自行开启。未配置时充值为演示、提现被拒绝（fail-closed）。', 'Qualifications are configured server-side; the client only probes status and cannot enable it. When unconfigured, top-up is demo and withdrawal is refused (fail-closed).') + '</div></div>';
+      '<div style="color:var(--muted);margin-top:4px;">' + B('真实资金通道由平台方在服务端配置持牌资质；前端仅探测状态、无法自行开启。未配置时充值为演示、提现被拒绝（fail-closed）。', 'The real payout rail is driven by server-side licensed qualifications; the client only probes status and cannot enable it. When unconfigured, top-up is demo and withdrawal is refused (fail-closed).') + '</div></div>';
+    // 证件上传入口 + 平台审核（宪法 v4.32 / DC1–DC4）
+    var kyc = (s.kycSubmission || null);
+    var kycStatusTxt = !kyc ? B('未提交','Not submitted')
+      : (kyc.status === 'approved' ? B('已通过平台审核','Approved by platform')
+        : (kyc.status === 'rejected' ? B('未通过审核','Rejected') : B('待平台审核','Pending review')));
+    h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('◈ 实名证件上传与平台审核（KYC 合规链条）','◈ ID upload & platform review (KYC compliance chain)') + '</summary>' +
+      '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
+      B('实名核验是国家法律要求的合规环节。证件号仅在本机 SHA-256 哈希后传输，明文即时清除、不落盘、不进日志。提交证件 ≠ 资金通道启用。', 'Identity verification is a lawful compliance step. ID number is SHA-256 hashed on-device before transmission; plaintext is cleared immediately, never stored or logged. Submitting ID ≠ enabling payout rail.') +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+      '<input id="csKycName" type="text" class="demo-memory-input" style="width:100px;font-size:12px;padding:4px;" placeholder="' + B('实名','Real name') + '">' +
+      '<input id="csKycId" type="password" class="demo-memory-input" style="width:150px;font-size:12px;padding:4px;" placeholder="' + B('证件号(仅传哈希)','ID no. (hash only)') + '">' +
+      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.submitIdentity()">' + B('提交证件','Submit ID') + '</button></div>' +
+      '<div style="margin-top:8px;padding:6px 8px;border-left:3px solid var(--pri);">' +
+      B('审核状态','Review status') + ': <b>' + kycStatusTxt + '</b>' +
+      (kyc && kyc.submitId ? ' · ' + B('提交单号','Submit ID') + ' <span style="font-family:monospace;">' + self._esc(kyc.submitId) + '</span>' : '') +
+      (kyc && kyc.submitId ? ' <button class="btn btn-secondary btn-sm" style="margin-left:6px;" onclick="CreatorSettlement.queryIdentity()">' + B('↻ 查询审核','↻ Check review') + '</button>' : '') +
+      '</div>' +
+      '<div style="color:var(--muted);margin-top:6px;">' + B('平台审核由运营方在服务端鉴权处理；审核通过仅表示 KYC 完成，不代表已具备提现资质或资金通道已启用。', 'Platform review is handled server-side with operator authorization; approval only means KYC is complete, not that withdrawal qualifications or the payout rail are enabled.') + '</div></div></details>';
     // 充值（合规占位）
     h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('＋ 充值积分（合规占位，演示）','+ Top up points (compliance placeholder, demo)') + '</summary>' +
       '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
