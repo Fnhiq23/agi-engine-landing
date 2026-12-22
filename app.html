@@ -1444,6 +1444,12 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .econ-act-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .econ-act-head .econ-act-label { font-size: 12px; font-weight: 700; color: var(--pri); }
 .econ-act-score { font-size: 11px; font-weight: 700; color: var(--grn); font-variant-numeric: tabular-nums; }
+.econ-act-copy { margin-left: auto; }
+.ss-copy-row { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
+.ss-copy-btn { font-size: 10.5px; }
+@media (forced-colors: active) {
+  .econ-act-copy, .ss-copy-btn { border: 1px solid CanvasText !important; }
+}
 .econ-act-meter { height: 7px; border-radius: 4px; background: var(--border); overflow: hidden; margin: 9px 0 12px; }
 .econ-act-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--pri), var(--grn)); transition: width .25s ease; }
 .econ-act-list { display: flex; flex-direction: column; gap: 7px; }
@@ -26630,9 +26636,13 @@ function renderEarnActionCenter(snapArg, compArg) {
   var doneCount = items.filter(function (it) { return it.done; }).length;
   var pct = Math.round(doneCount / items.length * 100);
   var meter = '<div class="econ-act-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + items.length + '" aria-valuenow="' + doneCount + '" aria-label="' + esc2(B('今日价值清单完成度', 'Value checklist progress')) + '"><i style="width:' + pct + '%"></i></div>';
+  var copyLabel = B('复制进度', 'Copy progress');
   var head = '<div class="econ-act-head">' +
     '<span class="econ-act-label">' + esc2(B('④ 今日价值清单 · 照着做就行', '④ Today’s value checklist · just follow it')) + '</span>' +
     '<span class="econ-act-score">' + esc2(B('已完成 ' + doneCount + '/' + items.length + ' 项', doneCount + '/' + items.length + ' done')) + '</span>' +
+    '<button type="button" class="btn btn-secondary btn-sm econ-act-copy" onclick="copyValueEntryProgress(this)" ' +
+      'data-bi="' + esc2(copyLabel + '|Copy progress') + '" data-aria-bi="' + esc2(copyLabel + '|Copy progress') + '" ' +
+      'aria-label="' + esc2(copyLabel) + '">' + esc2(copyLabel) + '</button>' +
   '</div>';
   var rows = items.map(function (it) {
     return '<div class="econ-act-item' + (it.done ? ' done' : '') + '" role="listitem">' +
@@ -26728,9 +26738,15 @@ function renderSmartStart() {
     'Smart start only does real on-device actions: check-in grants local XP, the demo memory is clearly labeled and deletable, compute is only profiled locally and generates no points. It does not mint/chat for you or promise yield; a real payout rail needs licenses and is currently disabled.'
   )) + ' <button class="ss-link" type="button" onclick="switchTab(\'earn\')" data-bi="' + esc2('打开傻瓜式价值清单 →|Open the simple value checklist →') + '" data-aria-bi="' + esc2('打开傻瓜式价值清单|Open the simple value checklist') + '" aria-label="' + esc2(B('打开傻瓜式价值清单', 'Open the simple value checklist')) + '">' + esc2(B('打开傻瓜式价值清单', 'Open the simple value checklist')) + ' →</button></div>';
 
+  // v4.45 起步进度复制按钮：复制与上方进度条同源的 4 里程碑快照
+  var ssCopyLabel = B('复制起步进度', 'Copy start progress');
+  var ssCopyBtn = '<div class="ss-copy-row"><button type="button" class="btn btn-secondary btn-sm ss-copy-btn" onclick="copySmartStartProgress(this)" ' +
+    'data-bi="' + esc2(ssCopyLabel + '|Copy start progress') + '" data-aria-bi="' + esc2(ssCopyLabel + '|Copy start progress') + '" ' +
+    'aria-label="' + esc2(ssCopyLabel) + '">' + esc2(ssCopyLabel) + '</button></div>';
+
   box.innerHTML = '<div class="ss-pitch">' + B('这是一个<b>记住你想法、越用越懂你</b>的私人助手。', 'A private assistant that <b>remembers your ideas and understands you more over time</b>.') +
     ' ' + esc2(B('新人照下面三件事走就行，剩下的点「一键智能起步」。', 'Follow the three steps below, then tap “Smart start in one tap”.')) + '</div>' +
-    how + cta + meter + foot;
+    how + cta + meter + ssCopyBtn + foot;
 }
 
 // v4.42 一键智能起步：仅做诚实可自动化的动作，全部幂等；不虚构任何价值、不替用户做需真人意图的事。
@@ -26886,26 +26902,23 @@ function renderValueChecklistEntry() {
 // v4.44 一键复制进度条：复制与进度条完全同源的 X/8 真实快照 + 勾选清单 + 诚实免责。
 // 复用项目成熟的 fallbackCopy + setBi 范式（非 HTTPS/微信内也能降级复制），复制成功即时反馈。
 // 诚实边界：复制内容对外分享时不得被误认为收益凭证——明示本机真实记录/不承诺收益/不代表余额/不能提现/通道需资质未启用。
-function copyValueEntryProgress(btn) {
-  var steps = getValueEntrySteps();
-  var doneCount = steps.filter(function (s) { return s.done; }).length;
-  var total = steps.length;
+// v4.45 通用进度复制底层：三处进度条（首页/earn清单/chat起步）共用同一诚实模板 + 剪贴板降级 + 反馈。
+// 参数：btn 按钮、titleZh/titleEn 标题、items [{done,zh,en}] 进度项、footZh/footEn 诚实免责。
+// 复制内容必须与各页可见进度条一致（同源），且对外分享一律带诚实免责，避免被误读为收益凭证。
+function copyProgressSnapshot(btn, titleZh, titleEn, items, footZh, footEn) {
   var zh = (typeof bi !== 'function') || bi('中', 'EN') === '中';
+  var doneCount = items.filter(function (s) { return s.done; }).length;
+  var total = items.length;
   var lines = [];
-  lines.push(zh ? '【我的 AGI Engine 本机价值清单】' : '[My AGI Engine on-device value checklist]');
+  lines.push(zh ? titleZh : titleEn);
   lines.push(zh ? '已完成 ' + doneCount + '/' + total + ' 项' : doneCount + '/' + total + ' done');
-  steps.forEach(function (s) { lines.push((s.done ? '✓ ' : '○ ') + (zh ? s.zh : s.en)); });
-  lines.push(zh
-    ? '（本机真实记录 · 不承诺收益 · 不代表余额 · 不能提现 · 真实资金通道需持牌资质当前未启用）'
-    : '(Real on-device record · no yield promised · not a balance · cannot be withdrawn · real payout rail needs licenses and is currently disabled)');
+  items.forEach(function (s) { lines.push((s.done ? '✓ ' : '○ ') + (zh ? s.zh : s.en)); });
+  lines.push(zh ? footZh : footEn);
   var text = lines.join('\n');
   var done = function (ok) {
     if (!btn) return;
-    if (ok) {
-      setBi(btn, '已复制 ✓', 'Copied ✓');
-    } else {
-      setBi(btn, zh ? '请手动复制' : 'Copy manually', 'Copy manually');
-    }
+    if (ok) setBi(btn, '已复制 ✓', 'Copied ✓');
+    else setBi(btn, zh ? '请手动复制' : 'Copy manually', 'Copy manually');
     setTimeout(function () {
       if (!btn) return;
       var label = bi('复制进度', 'Copy progress');
@@ -26919,6 +26932,45 @@ function copyValueEntryProgress(btn) {
     else fallbackCopy(text, done);
   } catch (e) { fallbackCopy(text, done); }
   return text;
+}
+// 诚实免责模板（对外分享一致，三处复用，避免被误读为收益凭证）
+var COPY_PROGRESS_HONEST_ZH = '（本机真实记录 · 不承诺收益 · 不代表余额 · 不能提现 · 真实资金通道需持牌资质当前未启用）';
+var COPY_PROGRESS_HONEST_EN = '(Real on-device record · no yield promised · not a balance · cannot be withdrawn · real payout rail needs licenses and is currently disabled)';
+
+// v4.44 首页入口卡复制进度：委托通用底层，复制与进度条同源的 8 项价值清单快照（文本格式与 v4.44 完全一致）。
+function copyValueEntryProgress(btn) {
+  return copyProgressSnapshot(
+    btn,
+    '【我的 AGI Engine 本机价值清单】',
+    '[My AGI Engine on-device value checklist]',
+    getValueEntrySteps(),
+    COPY_PROGRESS_HONEST_ZH,
+    COPY_PROGRESS_HONEST_EN
+  );
+}
+
+// v4.45 chat 智能上手卡复制进度：复制与起步进度条同源的 4 里程碑快照（与 renderSmartStart 同字段）。
+function copySmartStartProgress(btn) {
+  var snap = null;
+  try { if (typeof CompEconomy !== 'undefined') snap = CompEconomy.snapshot(); } catch (e) {}
+  var c = (snap && snap.components) || {}, g = (typeof GAME !== 'undefined') ? GAME : {};
+  var mems = Number(c.memories) || 0, assets = ((c.assets && c.assets.count) || 0), points = Number(c.contributionPoints) || 0;
+  var today = new Date().toDateString();
+  var claimed = !!g.dailyClaimed || g.lastClaimDate === today;
+  var items = [
+    { done: claimed, zh: '已签到', en: 'Checked in' },
+    { done: mems > 0, zh: '有记忆', en: 'Has memory' },
+    { done: assets > 0, zh: '有凭证', en: 'Has asset' },
+    { done: points > 0, zh: '有贡献分', en: 'Has points' }
+  ];
+  return copyProgressSnapshot(
+    btn,
+    '【我的 AGI Engine 起步进度】',
+    '[My AGI Engine getting-started progress]',
+    items,
+    COPY_PROGRESS_HONEST_ZH,
+    COPY_PROGRESS_HONEST_EN
+  );
 }
 
 // v4.43 一键直达完整清单：复用成熟范式（切 tab + 滚动定位 + 短暂高亮），复用 gotoPointsMall 思路。
