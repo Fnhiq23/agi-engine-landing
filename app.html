@@ -1472,6 +1472,55 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
   .econ-act-item, .econ-act-check { border: 1px solid CanvasText !important; }
   .econ-act-meter > i { background: Highlight !important; }
 }
+/* v4.46 社交价值主线 + 生态连接器全景 + 通用导入 + Agent 愿景蓝图 */
+.social-value-card { border-color: var(--pri) !important; background: radial-gradient(120% 80% at 0% 0%, rgba(56,189,248,.10), transparent 60%), var(--surface2); }
+.social-value-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.social-value-score { font-size: 11px; font-weight: 700; color: var(--pri); font-variant-numeric: tabular-nums; }
+.sv-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0; }
+.sv-step { display: flex; flex-direction: column; gap: 3px; padding: 9px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); cursor: pointer; text-align: left; color: var(--text); transition: border-color .16s; }
+.sv-step:hover { border-color: var(--pri); }
+.sv-step-ic { font-size: 17px; line-height: 1; }
+.sv-step-t { font-size: 11.5px; font-weight: 700; }
+.sv-step-d { font-size: 10px; color: var(--muted); line-height: 1.4; }
+.sv-step-go { font-size: 10px; color: var(--pri); font-weight: 700; margin-top: 2px; }
+.sv-foot { font-size: 10px; color: var(--amb); line-height: 1.6; }
+.conn-panorama-card { border-color: var(--acc) !important; }
+.conn-panorama-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.conn-panorama-count { font-size: 11px; font-weight: 700; color: var(--acc); font-variant-numeric: tabular-nums; }
+.conn-search { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 7px 9px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; font-size: 12px; }
+.conn-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.conn-cat { padding: 4px 9px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface2); color: var(--muted); font-size: 11px; cursor: pointer; }
+.conn-cat[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); background: rgba(0,212,255,.08); font-weight: 700; }
+.conn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.conn-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); text-decoration: none; color: var(--text); min-width: 0; }
+.conn-item:hover { border-color: var(--acc); }
+.conn-name { font-size: 11.5px; font-weight: 700; word-break: break-word; }
+.conn-meta { font-size: 9.5px; color: var(--muted); line-height: 1.4; }
+.conn-state { font-size: 9px; color: var(--amb); font-weight: 700; margin-top: 2px; }
+.conn-empty { font-size: 12px; color: var(--muted); padding: 12px 0; text-align: center; }
+.conn-foot { font-size: 10px; color: var(--amb); line-height: 1.6; margin-top: 9px; }
+.import-value-card { border-color: var(--grn) !important; }
+.import-desc { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin-bottom: 9px; }
+.import-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
+.import-textarea { width: 100%; box-sizing: border-box; min-height: 78px; padding: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; font-size: 12px; line-height: 1.5; resize: vertical; }
+.import-result { font-size: 11px; color: var(--grn); line-height: 1.6; min-height: 16px; margin-top: 6px; }
+.import-foot { font-size: 10px; color: var(--amb); line-height: 1.6; margin-top: 8px; }
+.agent-vision-card { border-color: var(--pri) !important; background: radial-gradient(120% 80% at 100% 0%, rgba(0,229,160,.08), transparent 60%), var(--surface2); }
+.av-banner { font-size: 10px; color: var(--amb); border-left: 3px solid var(--amb); padding: 6px 9px; background: var(--surface2); border-radius: 0 6px 6px 0; line-height: 1.6; margin-bottom: 10px; }
+.av-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.av-node { padding: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+.av-node-t { font-size: 12px; font-weight: 700; color: var(--pri); margin-bottom: 4px; }
+.av-node-d { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.av-status { font-size: 9px; font-weight: 700; color: var(--amb); margin-top: 5px; display: inline-block; border: 1px solid var(--amb); border-radius: 10px; padding: 1px 7px; }
+@media (max-width: 420px) {
+  .sv-flow { grid-template-columns: 1fr 1fr; }
+  .conn-grid { grid-template-columns: 1fr 1fr; }
+  .av-grid { grid-template-columns: 1fr; }
+}
+@media (forced-colors: active) {
+  .social-value-card, .sv-step, .conn-panorama-card, .conn-item, .conn-cat, .import-value-card, .import-textarea, .agent-vision-card, .av-node { border: 1px solid CanvasText !important; }
+  .conn-cat[aria-pressed="true"] { outline: 2px solid Highlight !important; }
+}
 @media (max-width: 420px) {
   .econ-fly-hint { display: none; }
   .econ-fly-num { font-size: 13px; }
@@ -5125,6 +5174,14 @@ var qrcode = function() {
         </div>
         <div id="valueEntryBody"></div>
       </div>
+      <!-- v4.46 社交价值主线：把"记忆+社交+裂变+连接器+变现"串成普通人一眼懂的四步，社交不再藏在 tab 深处 -->
+      <div class="card social-value-card" id="socialValueCard">
+        <div class="card-title social-value-head">
+          <span data-bi="✦ 社交也能变值钱 · 四步走|✦ Social builds value too · four steps">✦ 社交也能变值钱 · 四步走</span>
+          <span class="social-value-score" id="socialValueScore"></span>
+        </div>
+        <div id="socialValueBody"></div>
+      </div>
       <!-- Streak -->
       <div class="streak-display" id="streakDisplay">
         <div class="streak-fire" id="streakFire" aria-hidden="true"></div>
@@ -6282,6 +6339,27 @@ var qrcode = function() {
           <span class="sm-hint" data-i18n="deck_magic_hint">自动选热门兴趣 → 生成话题 → 复制第一句开场白，全程不用填</span>
         </button>
         <div class="soc-deck-progress" id="socDeckProgress"></div>
+      </div>
+
+      <!-- v4.46 生态连接器全景：EXT_CONNECTORS 50 平台 11 类，分门别类+筛选+搜索。诚实标注：仅元数据/仅文档，不代登录不读账号不保管密钥 -->
+      <div class="card conn-panorama-card" id="connPanoramaCard">
+        <div class="card-title conn-panorama-head">
+          <span data-bi="⊕ 生态连接器全景 · 分门别类|⊕ Connector panorama · by category">⊕ 生态连接器全景 · 分门别类</span>
+          <span class="conn-panorama-count" id="connPanoramaCount"></span>
+        </div>
+        <div id="connPanoramaBody"></div>
+      </div>
+
+      <!-- v4.46 一键导入第三方资料→本机记忆→价值累积：通用文本/JSON，白名单清洗，诚实标注仅本机不上传不承诺收益 -->
+      <div class="card import-value-card" id="importValueCard">
+        <div class="card-title" data-bi="⬇ 把别的平台的资料带进来 · 一键导入|⬇ Bring your data from other platforms · one-tap import">⬇ 把别的平台的资料带进来 · 一键导入</div>
+        <div id="importValueBody"></div>
+      </div>
+
+      <!-- v4.46 Agent 集群生态愿景蓝图：宪法 v4.8 目标层，明确标注=愿景非已实现 -->
+      <div class="card agent-vision-card" id="agentVisionCard">
+        <div class="card-title" data-bi="◈ Agent 集群生态 · 愿景蓝图|◈ Agent swarm ecosystem · vision blueprint">◈ Agent 集群生态 · 愿景蓝图</div>
+        <div id="agentVisionBody"></div>
       </div>
 
       <!-- 积分商城 PointsMall（第一性原理 · 本机演示记账，非代币/不可兑现/零网络）——上移出折叠区，一进社交 tab 即可见 -->
@@ -8705,7 +8783,10 @@ function switchTab(tab) {
   document.documentElement.classList.toggle('chat-view', tab === 'chat');
 
   // Refresh tab content
-  if (tab === 'home' && typeof renderValueChecklistEntry === 'function') { try { renderValueChecklistEntry(); } catch (e) {} } // v4.43 首页入口卡随真实读数刷新
+  if (tab === 'home') { // v4.43 首页入口卡 + v4.46 社交价值主线随真实读数刷新
+    if (typeof renderValueChecklistEntry === 'function') { try { renderValueChecklistEntry(); } catch (e) {} }
+    if (typeof renderSocialValue === 'function') { try { renderSocialValue(); } catch (e) {} }
+  }
   if (tab === 'memory') renderMemories();
   if (tab === 'grid' && typeof ComputeGrid !== 'undefined') { try { ComputeGrid.render(); } catch (e) {} } // v265 算力网络：硬件画像+积分面板
   if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} try { if (typeof CreatorSettlement !== 'undefined') CreatorSettlement.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更 + 创作者合规结算
@@ -8727,7 +8808,13 @@ function switchTab(tab) {
   }
   if (tab === 'vault' && typeof vaultRenderAll === 'function') vaultRenderAll();
   if (tab === 'knowledge') kbRenderAll();
-  if (tab === 'social') socRenderAll();
+  if (tab === 'social') {
+    socRenderAll();
+    // v4.46 社交突出：生态连接器全景 + 通用导入 + Agent 愿景蓝图（默认可见区）
+    if (typeof renderConnPanorama === 'function') { try { renderConnPanorama(); } catch (e) {} }
+    if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
+    if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
+  }
   if (tab === 'settings' && typeof iddevInit === 'function') iddevInit(); // change: 身份与设备
   if (tab === 'govern' && typeof govRenderAll === 'function') govRenderAll(); // 治理中心
   if (tab === 'earn') renderEarn();
@@ -26987,6 +27074,244 @@ function gotoValueChecklist() {
 }
 
 // ═══════════════════════════════════════════════════════════
+// v4.46 社交价值主线 + 生态连接器全景 + 通用导入 + Agent 愿景蓝图
+// 第一性原理：普通人要的不是理解生态，而是"一进就懂怎么玩/怎么获利/怎么变现"；
+// 社交/裂变/连接器/第三方资料是价值广度来源，必须串成一眼懂的主线并诚实呈现。
+// 诚实边界：连接器仅元数据/仅文档、不代登录不读账号不保管密钥；导入仅本机不上传；
+// Agent 集群是宪法 v4.8 目标层愿景，明确标注"愿景非已实现"；零代币零资金零收益承诺。
+// ═══════════════════════════════════════════════════════════
+
+function _v46Helpers() {
+  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+  return { esc2: esc2, B: B };
+}
+
+// 首页社交价值主线：四步真实读数（好友/导入/裂变/连接器覆盖），全部来自本机真实数据。
+function renderSocialValue() {
+  var body = document.getElementById('socialValueBody');
+  var score = document.getElementById('socialValueScore');
+  if (!body) return;
+  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+  var g = (typeof GAME !== 'undefined') ? GAME : {};
+  var contacts = Array.isArray(g.contacts) ? g.contacts.length : 0;
+  var refs = Number(g.referrals) || 0;
+  var imported = 0;
+  try { imported = (Array.isArray(g.memories) ? g.memories.filter(function (m) { return m && m.source === 'import'; }).length : 0); } catch (e) {}
+  var connTotal = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS.length : 0;
+  // 四步完成度：好友>0 / 导入>0 / 裂变>0 / 看过连接器(用 localStorage 标记)
+  var seenConn = false;
+  try { seenConn = localStorage.getItem('agi_v46_conn_seen') === '1'; } catch (e) {}
+  var steps = [
+    { done: contacts > 0, ic: '◈', zh: '加个好友', en: 'Add a friend', dzh: '本机 ' + contacts + ' 位好友', den: contacts + ' on-device friend(s)', go: 'openSocial', gozh: '去添加 →', goen: 'Add now →' },
+    { done: imported > 0, ic: '⬇', zh: '导入资料', en: 'Import data', dzh: '已导入 ' + imported + ' 条记忆', den: imported + ' imported memo(s)', go: 'openImport', gozh: '去导入 →', goen: 'Import →' },
+    { done: refs > 0, ic: '✦', zh: '邀请裂变', en: 'Invite & grow', dzh: '已邀请 ' + refs + ' 位', den: refs + ' invited', go: 'openInvite', gozh: '去邀请 →', goen: 'Invite →' },
+    { done: seenConn, ic: '⊕', zh: '连接器', en: 'Connectors', dzh: '全景 ' + connTotal + ' 个平台', den: connTotal + ' platforms', go: 'openConn', gozh: '去看看 →', goen: 'Explore →' }
+  ];
+  var doneCount = steps.filter(function (s) { return s.done; }).length;
+  if (score) score.textContent = B(doneCount + '/4 步已走', doneCount + '/4 steps done');
+  var stepsHTML = steps.map(function (s) {
+    return '<button type="button" class="sv-step" onclick="' + s.go + '()">' +
+      '<span class="sv-step-ic" aria-hidden="true">' + s.ic + '</span>' +
+      '<span class="sv-step-t">' + esc2(B(s.zh, s.en)) + (s.done ? ' ✓' : '') + '</span>' +
+      '<span class="sv-step-d">' + esc2(B(s.dzh, s.den)) + '</span>' +
+      '<span class="sv-step-go">' + esc2(B(s.gozh, s.goen)) + '</span>' +
+    '</button>';
+  }).join('');
+  var foot = '<div class="sv-foot">' + esc2(B(
+    '社交、裂变、连接器与资料导入都只在本机记录真实动作，帮你把分散的价值集中起来；不承诺收益、不代表余额、不能提现。连接第三方平台需你自己在官方文档授权，本应用不代登录、不读账号、不保管密钥。',
+    'Social, invites, connectors and data import only record real on-device actions, gathering scattered value in one place; no yield promised, not a balance, cannot be withdrawn. Connecting third-party platforms requires your own authorization via official docs; this app does not log in for you, read accounts, or custody keys.'
+  )) + '</div>';
+  body.innerHTML = '<div class="value-entry-pitch">' + B('记忆是起点，<b>社交与连接让价值长出来</b>——下面四步，照着走就行。', 'Memory is the start; <b>social and connections make value grow</b> — follow these four steps.') + '</div>' +
+    '<div class="sv-flow">' + stepsHTML + '</div>' + foot;
+}
+
+function openSocial() { if (typeof switchTab === 'function') switchTab('social'); }
+function openInvite() {
+  if (typeof switchTab === 'function') switchTab('social');
+  setTimeout(function () {
+    if (typeof socJump === 'function') socJump('invite');
+    var el = document.getElementById('socInviteBox');
+    if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  }, 140);
+}
+function openImport() {
+  if (typeof switchTab === 'function') switchTab('social');
+  setTimeout(function () {
+    var el = document.getElementById('importValueCard');
+    if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} el.style.transition = 'box-shadow .4s'; el.style.boxShadow = '0 0 0 2px var(--grn)'; setTimeout(function () { el.style.boxShadow = ''; }, 1600); }
+    var ta = document.getElementById('thirdPartyImportText');
+    if (ta) { try { ta.focus(); } catch (e) {} }
+  }, 140);
+}
+function openConn() {
+  if (typeof switchTab === 'function') switchTab('social');
+  setTimeout(function () {
+    try { localStorage.setItem('agi_v46_conn_seen', '1'); } catch (e) {}
+    var el = document.getElementById('connPanoramaCard');
+    if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} el.style.transition = 'box-shadow .4s'; el.style.boxShadow = '0 0 0 2px var(--acc)'; setTimeout(function () { el.style.boxShadow = ''; }, 1600); }
+    if (typeof renderSocialValue === 'function') renderSocialValue();
+  }, 140);
+}
+
+// 生态连接器全景：EXT_CONNECTORS 50 平台按 11 类分门别类 + 分类筛选 + 搜索。诚实标注仅元数据/仅文档。
+var _connState = { cat: '全部', q: '' };
+function renderConnPanorama() {
+  var body = document.getElementById('connPanoramaBody');
+  var count = document.getElementById('connPanoramaCount');
+  if (!body) return;
+  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+  var all = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS : [];
+  var cats = [];
+  all.forEach(function (c) { var k = String(c.cat || '其他'); if (cats.indexOf(k) < 0) cats.push(k); });
+  cats.sort();
+  if (count) count.textContent = B(all.length + ' 个平台 · ' + cats.length + ' 类', all.length + ' platforms · ' + cats.length + ' categories');
+  var _connCats = ['全部'].concat(cats); // 供 onclick 按索引取，避免把分类名拼进属性（XSS 安全）
+  var catHTML = _connCats.map(function (c, idx) {
+    var label = (c === '全部') ? B('全部', 'All') : c;
+    return '<button type="button" class="conn-cat" aria-pressed="' + (_connState.cat === c ? 'true' : 'false') + '" onclick="connFilterCatIdx(' + idx + ')">' + esc2(label) + '</button>';
+  }).join('');
+  var list = all.filter(function (c) {
+    var catOk = (_connState.cat === '全部') || (String(c.cat || '') === _connState.cat);
+    var q = String(_connState.q || '').trim().toLowerCase();
+    var qOk = !q || [c.id, c.name, c.cat, c.auth, c.note].some(function (v) { return String(v == null ? '' : v).toLowerCase().indexOf(q) !== -1; });
+    return catOk && qOk;
+  });
+  var listHTML = list.length
+    ? list.map(function (c) {
+        var docs = String(c.docs || '');
+        if (!/^https?:\/\//i.test(docs)) docs = '';
+        var safeDocs = docs.replace(/"/g, '%22');
+        var inner = '<span class="conn-name">' + esc2(c.name) + '</span>' +
+          '<span class="conn-meta">' + esc2(String(c.cat || '') + ' · ' + String(c.auth || '')) + '</span>' +
+          '<span class="conn-state">' + esc2(B('仅元数据 · 未连接', 'Metadata only · not connected')) + '</span>';
+        return docs
+          ? '<a class="conn-item" href="' + safeDocs + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc2(String(c.name) + ' · ' + B('打开官方文档', 'Open official docs')) + '">' + inner + '</a>'
+          : '<div class="conn-item">' + inner + '</div>';
+      }).join('')
+    : '<div class="conn-empty">' + esc2(B('没有匹配的平台', 'No matching platforms')) + '</div>';
+  var foot = '<div class="conn-foot">' + esc2(B(
+    '这里只列真实存在平台的公开入口元数据，按类别整理方便你找到官方文档。默认全部未连接：点卡片只打开官方文档，本应用不代登录、不读取你的账号内容、不保管任何密钥。连接与授权请在你自己的账号里按官方流程完成；这里只呈现真实状态，不把未连接的能力说成已连接。',
+    'This lists public entry metadata of real platforms, grouped by category so you can find official docs. All are disconnected by default: tapping a card only opens official docs; this app does not log in for you, read your account, or custody any key. Connect and authorize in your own account via official flows; only real statuses are shown here, and disconnected capabilities are never described as connected.'
+  )) + '</div>';
+  var searchVal = esc2(String(_connState.q || ''));
+  body.innerHTML = '<input type="search" class="conn-search" id="connSearchInput" placeholder="' + esc2(B('搜索平台 / 类别 / 授权方式…', 'Search platform / category / auth…')) + '" aria-label="' + esc2(B('搜索连接器', 'Search connectors')) + '" value="' + searchVal + '" oninput="connSearchInput(this.value)">' +
+    '<div class="conn-cats" role="group" aria-label="' + esc2(B('按类别筛选', 'Filter by category')) + '">' + catHTML + '</div>' +
+    '<div class="conn-grid">' + listHTML + '</div>' + foot;
+}
+function connFilterCat(cat) { _connState.cat = cat; renderConnPanorama(); }
+function connFilterCatIdx(idx) {
+  var all = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS : [];
+  var cats = [];
+  all.forEach(function (c) { var k = String(c.cat || '其他'); if (cats.indexOf(k) < 0) cats.push(k); });
+  cats.sort();
+  var list = ['全部'].concat(cats);
+  connFilterCat(list[Math.max(0, Math.min(idx, list.length - 1))]);
+}
+function connSearchInput(q) {
+  _connState.q = q;
+  var body = document.getElementById('connPanoramaBody');
+  if (!body) return;
+  // 只重渲染列表，避免搜索框失焦：保存焦点与光标位置
+  var inp = document.getElementById('connSearchInput');
+  var pos = inp ? inp.selectionStart : null;
+  renderConnPanorama();
+  var inp2 = document.getElementById('connSearchInput');
+  if (inp2) { try { inp2.focus(); if (pos != null) inp2.setSelectionRange(pos, pos); } catch (e) {} }
+}
+
+// 一键导入第三方资料→本机记忆：通用纯文本，每行一条；白名单清洗，绝不上网、绝不承诺收益。
+function importThirdPartyText() {
+  var ta = document.getElementById('thirdPartyImportText');
+  var result = document.getElementById('importResult');
+  if (!ta) return;
+  var h = _v46Helpers(), B = h.B;
+  var raw = String(ta.value || '');
+  var lines = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 200);
+  if (!lines.length) {
+    if (result) result.textContent = B('请先粘贴要导入的文字（每行一条）。', 'Paste text to import first (one item per line).');
+    return;
+  }
+  if (typeof GAME === 'undefined' || !Array.isArray(GAME.memories)) {
+    if (result) result.textContent = B('本机记忆不可用，导入取消。', 'On-device memory unavailable; import cancelled.');
+    return;
+  }
+  // 白名单清洗：限长、去控制字符、去重、标注来源=import。复用现有 inferKind/inferCategory/redactText（若存在）。
+  var existing = {};
+  GAME.memories.forEach(function (m) { existing[String(m && m.content || '').slice(0, 120)] = true; });
+  var added = 0;
+  var now = Date.now();
+  lines.forEach(function (line, i) {
+    var content = String(line).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim().slice(0, 2000);
+    if (!content || existing[content.slice(0, 120)]) return;
+    existing[content.slice(0, 120)] = true;
+    GAME.memories.push({
+      id: 'imp_' + now + '_' + i,
+      content: content,
+      tags: [],
+      time: new Date().toISOString(),
+      kind: (typeof inferKind === 'function' ? inferKind(content) : 'text'),
+      category: (typeof inferCategory === 'function' ? inferCategory(content) : 'general'),
+      source: 'import',
+      redactedContent: (typeof redactText === 'function' ? redactText(content) : content),
+      deleted: false
+    });
+    added++;
+  });
+  try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
+  ta.value = '';
+  if (result) result.textContent = B('已把 ' + added + ' 条带到本机记忆（仅存这台设备，不上传）。', 'Brought ' + added + ' item(s) into on-device memory (stored only here, never uploaded).');
+  if (typeof renderSocialValue === 'function') renderSocialValue();
+  if (typeof renderEarnActionCenter === 'function') renderEarnActionCenter();
+  if (typeof renderValueChecklistEntry === 'function') renderValueChecklistEntry();
+}
+
+function renderImportValue() {
+  var body = document.getElementById('importValueBody');
+  if (!body) return;
+  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+  var desc = '<div class="import-desc">' + esc2(B(
+    '把你在别处的想法、笔记、清单复制粘贴进来（每行一条），一键变成这台设备上的记忆，之后就能像其它记忆一样被召回、铸造、累积价值。只在本机处理，不上传、不联网。',
+    'Copy ideas, notes or lists from elsewhere (one item per line) and turn them into on-device memories with one tap — then recall, mint and build value just like any other memory. Processed only on this device, never uploaded, no network.'
+  )) + '</div>';
+  var ta = '<label class="sr-only" for="thirdPartyImportText">' + esc2(B('粘贴第三方平台资料', 'Paste third-party platform data')) + '</label>' +
+    '<textarea class="import-textarea" id="thirdPartyImportText" placeholder="' + esc2(B('每行一条，例如：\n我关注 AI 与教育\n想做一个助老助手\n推荐列表：Notion / Obsidian…', 'One item per line, e.g.:\nI care about AI and education\nWant to build an elder-care assistant\nReading list: Notion / Obsidian…')) + '"></textarea>';
+  var btn = '<div class="import-row"><button type="button" class="btn btn-grn btn-sm" onclick="importThirdPartyText()" data-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" data-aria-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" aria-label="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '">' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="gotoValueChecklist()" data-bi="' + esc2(B('导入后怎么变现 →', 'How to build value after import →') + '|How to build value after import →') + '" data-aria-bi="' + esc2(B('导入后怎么变现', 'How to build value after import') + '|How to build value after import') + '" aria-label="' + esc2(B('导入后怎么变现', 'How to build value after import')) + '">' + esc2(B('导入后怎么变现 →', 'How to build value after import →')) + '</button></div>';
+  var result = '<div class="import-result" id="importResult" role="status" aria-live="polite"></div>';
+  var foot = '<div class="import-foot">' + esc2(B(
+    '导入只是把文字变成你的本机记忆，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。不会读取你的第三方账号，也不会把资料发给任何平台。',
+    'Import only turns text into your on-device memories; no yield promised, not a balance, cannot be withdrawn. A real payout rail needs licenses and is currently disabled. Your third-party accounts are never read and your data is never sent to any platform.'
+  )) + '</div>';
+  body.innerHTML = desc + ta + btn + result + foot;
+}
+
+// Agent 集群生态愿景蓝图：宪法 v4.8 目标层。明确标注"愿景非已实现"，只展示目标与本机现状。
+function renderAgentVision() {
+  var body = document.getElementById('agentVisionBody');
+  if (!body) return;
+  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+  var banner = '<div class="av-banner">' + esc2(B(
+    '愿景蓝图（目标层 · 非已实现）：以下是本项目的长期方向，代表"想去哪里"，不代表这些能力现在已经可用。当前只有本机记忆、社交与价值记录是真实可用的。',
+    'Vision blueprint (goal layer · NOT implemented): the following is the long-term direction — where we want to go, not capabilities available today. Only on-device memory, social and value records are real and usable today.'
+  )) + '</div>';
+  var nodes = [
+    { t: '人人 · 人机协同', en: 'Human & agent collaboration', d: '让每个人与自己的 Agent 协同工作、交流、交易；记忆留在本人设备。', den: 'Let everyone work, communicate and trade with their own agent; memory stays on the person’s device.' },
+    { t: '无边浏览器空间', en: 'Borderless space', d: '把分散的平台入口聚成一个可重新定义的协作空间，而非真正改写浏览器边界。', den: 'Gather scattered platform entries into a redefinable collaboration space — not literally rewriting browser borders.' },
+    { t: '第三方平台进驻', en: 'Third-party presence', d: '目标：各平台可作为入口进驻；现状：仅公开元数据与官方文档，未连接。', den: 'Goal: platforms may enter as entries; today: public metadata and official docs only, not connected.' },
+    { t: 'Agent 大规模接入', en: 'Agent-scale access', d: '目标：Agent 集群无缝协同人类网络与物理空间；现状：本机织物编排为雏形。', den: 'Goal: agent swarms seamlessly join human networks and physical space; today: on-device fabric orchestration is a prototype.' }
+  ];
+  var grid = '<div class="av-grid">' + nodes.map(function (n) {
+    return '<div class="av-node">' +
+      '<div class="av-node-t">' + esc2(B(n.t, n.en)) + '</div>' +
+      '<div class="av-node-d">' + esc2(B(n.d, n.den)) + '</div>' +
+      '<span class="av-status">' + esc2(B('愿景 · 未实现', 'Vision · not implemented')) + '</span>' +
+    '</div>';
+  }).join('') + '</div>';
+  body.innerHTML = banner + grid;
+}
+
+// ═══════════════════════════════════════════════════════════
 // PAYWALL
 // ═══════════════════════════════════════════════════════════
 
@@ -28465,6 +28790,11 @@ function showApp() {
   if (typeof chatRestore === 'function') chatRestore(); // 恢复历史对话与空态
   renderEarn();
   if (typeof renderValueChecklistEntry === 'function') { try { renderValueChecklistEntry(); } catch (e) {} } // v4.43 首页傻瓜式清单入口
+  // v4.46 社交价值主线 + 社交 tab 三卡（连接器全景/通用导入/Agent愿景）预渲染
+  if (typeof renderSocialValue === 'function') { try { renderSocialValue(); } catch (e) {} }
+  if (typeof renderConnPanorama === 'function') { try { renderConnPanorama(); } catch (e) {} }
+  if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
+  if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   setupTabNav();
   renderBackendModeNote(); // change: 自部署后端诚实提示（不阻断、不静默检测）
   // 后台异步探测免费模型；首屏先显示中性状态，成功后再切换为"免费聊天已开启"。
@@ -31177,6 +31507,11 @@ function setLang(code) {
   if (typeof renderEarn === 'function') renderEarn();
   if (typeof renderSmartStart === 'function') { try { renderSmartStart(); } catch (e) {} }
   if (typeof renderValueChecklistEntry === 'function') { try { renderValueChecklistEntry(); } catch (e) {} } // v4.43 首页入口卡双语重渲染
+  // v4.46 社交价值主线 + 三卡双语重渲染
+  if (typeof renderSocialValue === 'function') { try { renderSocialValue(); } catch (e) {} }
+  if (typeof renderConnPanorama === 'function') { try { renderConnPanorama(); } catch (e) {} }
+  if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
+  if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
