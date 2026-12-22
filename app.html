@@ -4917,13 +4917,13 @@ var qrcode = function() {
     </div>
     <div class="header-right">
       <div class="hdr-tools">
-        <button class="root-btn" onclick="toggleRootBrowser()" title="无边框浏览器 · 类互联网根" aria-label="无边框浏览器" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">◈ ROOT</button>
+        <button class="root-btn" onclick="toggleRootBrowser()" title="无边框浏览器 · 类互联网根" aria-label="◈ ROOT 无边框浏览器" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">◈ ROOT</button>
         <button class="mail-btn" onclick="toggleMailPanel()" title="邮箱通信 · 人机/人人/机机" aria-label="邮箱通信" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">✉ 邮箱</button>
         <button class="gov-btn" onclick="toggleGovPanel()" title="用户与Agent治理体系" aria-label="用户与Agent治理" style="padding:4px 10px;border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);border-radius:8px;cursor:pointer;font-size:12px;">⚖ 治理</button>
-        <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
+        <button class="autopilot-btn" onclick="toggleAutoPilotPanel()" title="智能自动驾驶 · 一次输入自动全流程（Ctrl/Cmd+K）" aria-label="⚡ 智驾 智能自动驾驶" style="padding:4px 10px;border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);border-radius:8px;cursor:pointer;font-size:12px;">⚡ 智驾</button>
         <button class="nf-obs-btn" onclick="toggleNeuralFabricPanel()" title="神经织物可观测 · 后端集群真实状态（可观测/可理解/可验证）" aria-label="神经织物可观测" data-bi="◈ 织物|◈ Fabric" style="padding:4px 10px;border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);border-radius:8px;cursor:pointer;font-size:12px;">◈ 织物</button>
         <button class="auth-btn" onclick="toggleAuthPanel()" title="统一授权中枢 · 四道闸+双源一致+前向失效" aria-label="统一授权中枢" style="padding:4px 10px;border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);border-radius:8px;cursor:pointer;font-size:12px;">🔐 授权</button>
-        <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language">
+        <button class="lang-btn lang-btn-sm" onclick="toggleLangMenu()" aria-label="Language: EN">
           <span class="globe-ic" aria-hidden="true"></span> <span class="lang-current">EN</span>
         </button>
       </div>
@@ -7219,7 +7219,7 @@ var qrcode = function() {
       <button class="bottom-btn" data-tab="govern">⚙<span>治理</span></button>
   </nav>
   <!-- change: 可见署名（来源标识，非技术防复制）。MIT 开源允许合法复制，此行公示权属与官方渠道。 -->
-  <div class="ip-credit">
+  <div class="ip-credit" role="contentinfo">
     AGI Engine · © 2026 Fnhiq23 · SDK/API 公开 · 官方 <a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">github.com/Fnhiq23/agi-engine-landing</a><br>
     未授权衍生版非官方版 · 付款只认 PayPal 账户 fnhiq23
   </div>
@@ -30411,6 +30411,8 @@ function setLang(code) {
   document.querySelectorAll('.lang-current').forEach(el => {
     el.textContent = el.id === 'langCurrent' ? (m ? m.name : code) : short;
   });
+  // v4.34 a11y: 短语言按钮 aria-label 同步可见缩写，满足 label-content-name-mismatch（可见文本∈可访问名）
+  document.querySelectorAll('.lang-btn-sm').forEach(b => b.setAttribute('aria-label', 'Language: ' + short));
   document.querySelectorAll('.lang-item').forEach(b => b.classList.toggle('active', b.dataset.code === code));
   document.querySelectorAll('.lang-menu').forEach(menu => menu.classList.remove('open'));
   // 聊天区单语按钮/状态文案随语言切换统一刷新（技能包名称不在 data-bi 之列，保持原文）。
