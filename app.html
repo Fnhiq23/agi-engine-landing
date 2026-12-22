@@ -794,6 +794,7 @@ body {
    .chat-shell 用 overflow:clip 避免浏览器 scroll-anchoring 把顶部入口滚出视口，展开面板限高内滚 */
 html.chat-view:not(.kb-open) #tab-chat .chat-shell { overflow: clip !important; }
 html.chat-view:not(.kb-open) #tab-chat #chatStudioBar { flex: 0 0 auto !important; }
+html.chat-view:not(.kb-open) #tab-chat #csMore { max-height: min(44dvh, 360px); overflow: auto; }
 html.chat-view:not(.kb-open) #tab-chat #csPanel { max-height: min(48dvh, 400px); overflow: auto; }
 /* 用户主动打开创作台/Agent 面板时，首启引导卡自动让位，面板与分镜帧/分享记录完整可见；收起即恢复 */
 html.cs-open #tab-chat #smartStartCard { display: none !important; }
@@ -3030,9 +3031,10 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
 #tab-chat > .cs-bar { max-width: 880px; margin: 0 auto 8px; padding: 9px 11px; }
 #tab-chat > .cs-bar .cs-bar-head { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 0; gap: 6px; }
 #tab-chat > .cs-bar .cs-bar-title { order: 1; }
-#tab-chat > .cs-bar .cs-more-btn { order: 2; margin-left: auto; }
-#tab-chat > .cs-bar .cs-min-btn { order: 3; }
-#tab-chat > .cs-bar .cs-demo-row { order: 4; flex: 1 1 100%; }
+#tab-chat > .cs-bar .cs-smart-btn { order: 2; }
+#tab-chat > .cs-bar .cs-more-btn { order: 3; margin-left: auto; }
+#tab-chat > .cs-bar .cs-min-btn { order: 4; }
+#tab-chat > .cs-bar .cs-demo-row { order: 5; flex: 1 1 100%; }
 #tab-chat > .cs-bar .cs-bar-sub { display: none; }
 .cs-demo-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cs-demo-chip {
@@ -3042,23 +3044,28 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   cursor: pointer; font-family: inherit; white-space: nowrap;
 }
 .cs-demo-chip:hover, .cs-demo-chip:focus-visible { border-color: var(--grn); box-shadow: 0 0 0 1px rgba(0,229,160,.25); }
-.cs-more-btn, .cs-min-btn {
+.cs-smart-btn, .cs-more-btn, .cs-min-btn {
   border: 1px solid var(--border); border-radius: 999px; background: var(--bg);
   color: var(--muted); font-size: 10.5px; padding: 3px 9px; min-height: 26px;
   cursor: pointer; font-family: inherit; white-space: nowrap;
 }
-.cs-more-btn:hover, .cs-more-btn:focus-visible, .cs-min-btn:hover, .cs-min-btn:focus-visible { border-color: var(--pri); color: var(--text); }
+.cs-smart-btn:hover, .cs-smart-btn:focus-visible, .cs-more-btn:hover, .cs-more-btn:focus-visible, .cs-min-btn:hover, .cs-min-btn:focus-visible { border-color: var(--pri); color: var(--text); }
 .cs-more { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
-#tab-chat #smartStartCard {
-  border-color: var(--border) !important; background: var(--surface) !important;
-  box-shadow: none !important; padding: 7px 10px !important; margin-bottom: 8px;
+#csMore #smartStartCard {
+  border: 1px dashed var(--border) !important; background: var(--surface) !important;
+  box-shadow: none !important; padding: 7px 10px !important; margin: 0 0 8px;
 }
-#tab-chat #smartStartCard .card-title { font-size: 11.5px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
-#tab-chat #smartStartCard .smart-start-quick { padding: 3px 9px !important; font-size: 10.5px !important; }
+#csMore #smartStartCard .card-title { font-size: 11.5px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+#csMore #smartStartCard .smart-start-quick { padding: 3px 9px !important; font-size: 10.5px !important; }
 @media (max-width: 720px) {
   .cs-demo-row { flex: 1 1 100%; }
   .cs-demo-chip { font-size: 11.5px; padding: 5px 10px; min-height: 30px; }
-  .cs-more-btn, .cs-min-btn { font-size: 10px; padding: 3px 8px; }
+  .cs-smart-btn, .cs-more-btn, .cs-min-btn { font-size: 10px; padding: 3px 8px; }
+}
+@media (max-width: 340px) {
+  #tab-chat > .cs-bar .cs-bar-head { gap: 4px; }
+  #tab-chat > .cs-bar .cs-bar-title { font-size: 12px; }
+  #tab-chat > .cs-bar .cs-smart-btn, #tab-chat > .cs-bar .cs-more-btn, #tab-chat > .cs-bar .cs-min-btn { font-size: 9.5px; padding: 3px 6px; }
 }
 
 /* v4.67 顶栏零重叠 + 对话页简洁：左侧可收缩、右侧固定，绝不互相压盖。
@@ -5739,10 +5746,22 @@ var qrcode = function() {
                 <button type="button" class="cs-demo-chip" data-demo-zh="把记忆做成书" data-demo-en="Turn memories into a book" data-bi="把记忆做成书|Turn memories into a book">把记忆做成书</button>
                 <button type="button" class="cs-demo-chip" data-demo-zh="2+3*4" data-demo-en="2+3*4" data-bi="2+3*4|2+3*4">2+3*4</button>
               </div>
+              <button type="button" class="cs-smart-btn" id="csSmartBtn" onclick="ChatFirst.toggleSmart()" aria-expanded="false" aria-controls="smartStartCard" data-bi="◇ 智能上手|◇ Smart start">◇ 智能上手</button>
               <button type="button" class="cs-more-btn" id="csMoreBtn" onclick="ChatFirst.toggleMore()" aria-expanded="false" aria-controls="csMore" data-bi="▾ 全部能力|▾ All abilities">▾ 全部能力</button>
               <button type="button" class="cs-min-btn" id="csMinBtn" onclick="ChatStudio.minimize()" aria-label="缩到右下角" data-aria-bi="缩到右下角|Minimize to corner" data-bi-title="缩到右下角|Minimize to corner" title="缩到右下角">↘</button>
             </div>
             <div class="cs-more" id="csMore" hidden>
+            <!-- v4.69 合并：智能上手并入按需展开区，首屏只留「一句话就能做」一张卡；能力/一键起步零丢失 -->
+            <div class="card smart-start-card" id="smartStartCard">
+              <div class="card-title smart-start-head">
+                <span data-bi="◇ 一进就懂 · 智能上手|◇ Understand in seconds · smart start">◇ 一进就懂 · 智能上手</span>
+                <span class="smart-start-head-actions">
+                  <button type="button" class="smart-start-quick" id="ssQuickStartBtn" onclick="smartStart()">⚡ 一键智能起步</button>
+                  <button type="button" class="smart-start-toggle" id="smartStartToggle" onclick="toggleSmartStart()" aria-label="收起" data-bi-title="收起|Collapse">收起</button>
+                </span>
+              </div>
+              <div id="smartStartBody"></div>
+            </div>
             <button type="button" class="cs-agent-launch" id="csAgentBar" onclick="ChatStudio.open('agent')">
               <span class="cs-agent-ic" aria-hidden="true">🤖</span>
               <span class="cs-agent-tx">
@@ -5785,17 +5804,6 @@ var qrcode = function() {
             <div class="cs-panel" id="csPanel" hidden></div>
           </div>
 
-      <!-- v4.42 智能上手驾驶舱：首启落点第一屏，普通人一进就懂怎么玩/获利/变现，一键智能起步少手动 -->
-      <div class="card smart-start-card" id="smartStartCard">
-        <div class="card-title smart-start-head">
-          <span data-bi="◇ 一进就懂 · 智能上手|◇ Understand in seconds · smart start">◇ 一进就懂 · 智能上手</span>
-          <span class="smart-start-head-actions">
-            <button type="button" class="smart-start-quick" id="ssQuickStartBtn" onclick="smartStart()">⚡ 一键智能起步</button>
-            <button type="button" class="smart-start-toggle" id="smartStartToggle" onclick="toggleSmartStart()" aria-label="收起" data-bi-title="收起|Collapse">收起</button>
-          </span>
-        </div>
-        <div id="smartStartBody"></div>
-      </div>
       <div class="card chat-card">
         <div class="card-title chat-head">
           <div class="chat-head-left">
@@ -29780,10 +29788,21 @@ const ChatFirst = (function () {
     const open = !more.hidden;
     btn.setAttribute('aria-expanded', String(open));
     btn.textContent = bi(open ? '▴ 收起能力' : '▾ 全部能力', open ? '▴ Hide abilities' : '▾ All abilities');
+    const sb = q('csSmartBtn'), sc = q('smartStartCard');
+    if (sb && sc) sb.setAttribute('aria-expanded', String(open && !sc.classList.contains('ss-collapsed')));
   }
   function showMore() { const more = q('csMore'); if (more) more.hidden = false; syncBtn(); return more; }
   function hideMore() { const more = q('csMore'); if (more) more.hidden = true; syncBtn(); }
   function toggleMore() { const more = q('csMore'); if (!more) return; if (more.hidden) showMore(); else hideMore(); }
+  // v4.69 合并：一键展开「全部能力」并直达智能上手（三件事/一键起步），再点折叠上手卡；
+  // 独立上手卡已并入 #csMore，能力零丢失、首屏只留一张卡。
+  function toggleSmart() {
+    const more = q('csMore'), sc = q('smartStartCard');
+    if (!more || !sc) return;
+    if (more.hidden) more.hidden = false;
+    if (typeof toggleSmartStart === 'function') toggleSmartStart();
+    syncBtn();
+  }
   function demo(el) {
     const inp = q('chatInput');
     if (!inp) return;
@@ -29809,7 +29828,7 @@ const ChatFirst = (function () {
     } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return { init: init, showMore: showMore, hideMore: hideMore, toggleMore: toggleMore, demo: demo };
+  return { init: init, showMore: showMore, hideMore: hideMore, toggleMore: toggleMore, toggleSmart: toggleSmart, demo: demo };
 })();
 try { window.ChatFirst = ChatFirst; } catch (e) {}
 
