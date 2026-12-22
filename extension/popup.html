@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AGI Engine · 模块联动图谱插件</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { width: 340px; margin: 0; padding: 14px; background: #0b1726; color: #e8f3ff; font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    h1 { font-size: 14px; margin: 0 0 8px; color: #7dd3fc; }
+    .stats { background: #10263e; border: 1px solid #1e3a5f; border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+    .stats b { color: #38bdf8; }
+    button { width: 100%; padding: 10px; border: 1px solid #38bdf8; border-radius: 10px; background: #38bdf8; color: #04121d; font-weight: 700; cursor: pointer; font-size: 13px; }
+    button:hover { background: #7dd3fc; }
+    .note { font-size: 11px; color: #8fb4d4; margin-top: 10px; }
+    .msg { margin-top: 8px; font-size: 12px; color: #7dd3fc; min-height: 18px; }
+    .links { display: flex; gap: 6px; margin-top: 10px; }
+    .links a { flex: 1; text-align: center; font-size: 11px; color: #7dd3fc; border: 1px solid #1e3a5f; border-radius: 8px; padding: 6px 4px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <h1>🕸 AGI Engine · 模块联动图谱</h1>
+  <div class="stats" id="stats">
+    <b>15</b> 个模块节点 · <b>15</b> 条本机真实链路<br>
+    点节点直达 / 点连线看本机真实做了什么
+  </div>
+  <button type="button" id="doInsert">▶ 把图谱插到当前页面</button>
+  <div class="msg" id="msg"></div>
+  <div class="links">
+    <a href="https://aa199405c86db004c.app.workbuddy.host/?sharecode=CPC7U5NIYZ" target="_blank" rel="noopener noreferrer">打开 AGI Engine ↗</a>
+    <a href="README.md" target="_blank" rel="noopener noreferrer">安装说明 ↗</a>
+  </div>
+  <p class="note">诚实边界：本插件只渲染自带的静态模块联动图谱，不读取当前网页的表单、密码、Cookie 或正文，不联网上传；图谱不是训练中的神经网络，不宣称 GPU 训练、外部模型或服务端算力适配。积分与作品均为本机演示记账，非代币、不可提现/转让、不承诺收益。</p>
+  <script src="popup.js"></script>
+</body>
+</html>
