@@ -4969,9 +4969,11 @@ var qrcode = function() {
   </nav>
 
   <main class="main-content" id="main-content" tabindex="-1">
+  <h1 class="sr-only" data-bi="AGI Engine · 本地优先的 AI 记忆助手|AGI Engine · Local-first AI Memory Assistant">AGI Engine · 本地优先的 AI 记忆助手</h1>
 
     <!-- TAB: HOME -->
     <section class="tab-panel active" id="tab-home">
+  <h2 class="sr-only" data-i18n="nav_home">首页</h2>
       <!-- Streak -->
       <div class="streak-display" id="streakDisplay">
         <div class="streak-fire" id="streakFire" aria-hidden="true"></div>
@@ -5049,6 +5051,7 @@ var qrcode = function() {
 
     <!-- TAB: CHAT — 人性化交互 + 手机/PC 适配 + 先聊后买 -->
     <section class="tab-panel" id="tab-chat">
+  <h2 class="sr-only" data-i18n="nav_chat">对话</h2>
       <div class="card chat-card">
         <div class="card-title chat-head">
           <div class="chat-head-left">
@@ -5175,6 +5178,7 @@ var qrcode = function() {
 
     <!-- TAB: MEMORY -->
     <section class="tab-panel" id="tab-memory">
+  <h2 class="sr-only" data-i18n="nav_memory">记忆</h2>
       <div class="card">
         <div class="card-title">Persistent Memory</div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;" data-i18n="mem_note">
@@ -5254,6 +5258,7 @@ var qrcode = function() {
 
     <!-- build · TAB: IDENTITY 身份层（数字人记忆底座的一等公民；本地优先/可编辑/可版本化/可导出/可删除） -->
     <section class="tab-panel" id="tab-identity">
+  <h2 class="sr-only" data-i18n="nav_identity">◈ 身份层</h2>
       <div class="card" style="border-color:var(--pri);">
         <div class="card-title" data-i18n="id_title">◈ 身份层 · 你的数字人格素材</div>
         <div id="idIntro" style="font-size:12.5px;color:var(--muted);line-height:1.7;" data-i18n="id_intro">这是未来数字分身的"人格内核"。当前阶段它只是本机上的结构化档案，不是数字人、不是 AGI、也不产生自主意识。你写的每一条，都是可迁移的素材。</div>
@@ -5388,6 +5393,7 @@ var qrcode = function() {
 
     <!-- TAB: KNOWLEDGE (change) -->
     <section class="tab-panel" id="tab-knowledge">
+  <h2 class="sr-only" data-i18n="nav_knowledge">▤ 知识库</h2>
       <div class="card">
         <div class="card-title">▤ 知识库</div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">
@@ -5908,6 +5914,7 @@ var qrcode = function() {
 
     <!-- TAB: VAULT — 产出物保险库（密文落盘 / 明文仅内存） -->
     <section class="tab-panel" id="tab-vault">
+  <h2 class="sr-only" data-i18n="nav_vault">◈ 保险库</h2>
       <div class="card">
         <div class="card-title" data-i18n="vault_title">◈ 产出物保险库</div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6;" data-i18n="vault_intro">本地加密保存你的产出物。口令只在本机参与密钥派生，不落盘、不上传。</div>
@@ -6077,6 +6084,7 @@ var qrcode = function() {
 
     <!-- TAB: SOCIAL (change) — 本地好友 + 主动导入 + 系统分享，绝不静默读取 -->
     <section class="tab-panel" id="tab-social">
+  <h2 class="sr-only" data-i18n="nav_social">◇ 社交</h2>
       <!-- build: 傻瓜式社交驾驶舱 —— 默认只看到三步走 + 一键破冰 -->
       <div class="soc-deck" id="socDeck">
         <div class="soc-deck-head">
@@ -6308,6 +6316,7 @@ var qrcode = function() {
 
     <!-- build · TAB: THEATER 记忆剧场（对话/图片视频→书/剧场，连载追更，版权存证，积分分润） -->
     <section class="tab-panel" id="tab-theater">
+  <h2 class="sr-only" data-bi="◈ 剧场|◈ Theater">◈ 剧场</h2>
       <div class="card">
         <div class="card-title" data-bi="◈ 记忆剧场 · 留下你的故事|◈ Memory Theater · Leave your story">◈ 记忆剧场 · 留下你的故事</div>
         <div id="theaterBox"></div>
@@ -6321,6 +6330,7 @@ var qrcode = function() {
 
     <!-- TAB: EARN (Daily Rewards + Referral) -->
     <section class="tab-panel" id="tab-earn">
+  <h2 class="sr-only" data-i18n="nav_earn">Earn</h2>
       <!-- Daily Reward -->
       <div class="card">
         <div class="card-title">Daily Rewards</div>
@@ -6365,6 +6375,7 @@ var qrcode = function() {
 
     <!-- TAB: COMPUTE GRID (v265 算力网络 · 傻瓜式硬件接入 · 平台内积分) -->
     <section class="tab-panel" id="tab-grid">
+  <h2 class="sr-only" data-bi="⚡ 算力网络|⚡ Compute Grid">⚡ 算力网络</h2>
       <div class="card">
         <div class="card-title" data-bi="⚡ 算力网络 · 本机硬件画像|⚡ Compute Grid · Device profile">⚡ 算力网络 · 本机硬件画像</div>
         <div style="font-size:11.5px;color:var(--muted);line-height:1.7;margin-bottom:12px;" data-bi="一键探测本机的真实算力（WebGPU / WebGL / CPU / 内存），傻瓜式接入共享算力网络，贡献算力可获平台内积分。|Detect this device's real compute (WebGPU / WebGL / CPU / memory) in one tap, join the shared compute network, and earn platform points for contributions.">一键探测本机的真实算力（WebGPU / WebGL / CPU / 内存），傻瓜式接入共享算力网络，贡献算力可获平台内积分。</div>
@@ -6408,6 +6419,7 @@ var qrcode = function() {
 
     <!-- TAB: SETTINGS -->
     <section class="tab-panel" id="tab-settings">
+  <h2 class="sr-only" data-i18n="nav_settings">◇ 设置</h2>
       <div class="card">
         <div class="card-title">◇ LLM Settings</div>
         <div style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;">
@@ -6752,6 +6764,7 @@ var qrcode = function() {
 
     <!-- TAB: PRO (Paywall) -->
     <section class="tab-panel" id="tab-pro">
+  <h2 class="sr-only" data-i18n="nav_pro">Pro</h2>
       <!-- WHY PAY — value-first framing -->
       <div class="why-pay">
         <div class="why-pay-title" data-i18n="pw_reason_title">Why it's worth paying</div>
@@ -6832,6 +6845,7 @@ var qrcode = function() {
     <!-- TAB: GOVERN — M03/M04/M05/M06/M08/M09/M10/M12/M19 治理中心 -->
     <!-- 纪律：全部为简体中文静态文本，不新增 data-i18n key，14 语言字典保持不变。 -->
     <section class="tab-panel" id="tab-govern">
+  <h2 class="sr-only" data-bi="治理中心|Governance Center">治理中心</h2>
       <div class="card" style="border-color:var(--pri);">
         <div class="card-title">治理中心 · 本机数据主权</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.8;">
