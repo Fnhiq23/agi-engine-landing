@@ -3061,6 +3061,30 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   .cs-more-btn, .cs-min-btn { font-size: 10px; padding: 3px 8px; }
 }
 
+/* v4.67 顶栏零重叠 + 对话页简洁：左侧可收缩、右侧固定，绝不互相压盖。
+   根因：窄屏 .header-left(logo+☰+＋) 与 .header-right(tokens+Lv+找功能+⋯) 总宽超视口，
+   两侧 flex-shrink:0 直接交叠（375px 重叠 7px、320px 重叠 11px 且溢出）。
+   修法：父子列间距 + 左侧可收；对话页窄屏隐藏等级徽章（首页/抽屉可见），收紧间距与按钮。 */
+.app-header { column-gap: 8px; }
+.header-left { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.header-right { flex: 0 0 auto; }
+@media (max-width: 520px) {
+  html.chat-view:not(.kb-open) #screen-app #levelBadge { display: none !important; }
+  html.chat-view:not(.kb-open) #screen-app .header-right { gap: 6px !important; }
+  html.chat-view:not(.kb-open) #screen-app .header-left { gap: 6px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-sess { gap: 3px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-sess-btn {
+    width: 28px !important; height: 28px !important; min-height: 28px !important; font-size: 14px !important;
+  }
+  html.chat-view:not(.kb-open) #screen-app #tokenPill { font-size: 10px !important; padding: 0 8px !important; }
+}
+@media (max-width: 360px) {
+  html.chat-view:not(.kb-open) #screen-app .app-header { padding-left: 6px !important; padding-right: 6px !important; }
+  html.chat-view:not(.kb-open) #screen-app #tokenPill { font-size: 9px !important; padding: 0 6px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-cmd-btn { width: 26px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-more { width: 26px !important; }
+}
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -8133,11 +8157,11 @@ const KernelBridge = (function () {
     }
     return attempt();
   }
-  function brainRun(q, opts) {
+  function brainRun(q, opts, timeout) {
     stat.calls++;
     if (!enabled()) { stat.fallback++; return Promise.resolve(null); }
     return relay('/api/v1/brain/run', { q: String(q || ''), opts: opts || {} },
-      function (d) { return !!(d.nodes && d.trace); }, 4500);
+      function (d) { return !!(d.nodes && d.trace); }, timeout || 4500);
   }
   // 通用对象调用（核心资产后端化第三刀）：把纯计算模块交给服务端 /api/v1/call。
   // validate 为可选结构校验函数，后端返回结构不符合预期时视为失败并继续尝试下一端点（防脏数据/桩空集）。
@@ -12692,13 +12716,40 @@ const ModuleNeuralLink = (function () {
 try { window.ModuleNeuralLink = ModuleNeuralLink; } catch (e) {}
 try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
 
-// 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
+// ═══════════════════════════════════════════════════════════════════════════
+// v4.67 对话硬约束（ChatContract）—— 不可协商，写入代码并由 E2E 强制校验：
+//   ① 1 秒换道：单通道 1 秒未吐出有效首字，立即中止并换下一个通道接话，不空转干等；
+//   ② 3 秒有效文字：发出后 3 秒内必须产出有效文字（不是"正在组织回答"的转圈占位）；
+//      若所有通道都未及回答，由本机确定性大脑基于同一上下文即时作答，联网重试保留；
+//   ③ 一次性不停输出：首字到达后持续流式输出，不回退到加载态、不反复重来；
+//   ④ 连续性：换道复用同一会话上下文 + 已生成正文/大纲与记忆卡，接话不重复、对得起上下文。
+//   诚实边界：本机即时作答明确标注为本机确定性生成，非云端大模型、不编造事实、不承诺收益。
+// ═══════════════════════════════════════════════════════════════════════════
+const ChatContract = (function () {
+  const _m = { handoffs: 0, firstTextMs: 0, settledBy: '', lastTurnAt: 0 };
+  return Object.freeze({
+    HANDOFF_MS: 1000,     // 单通道首字超时 → 换道
+    FIRST_TEXT_MS: 3000,  // 有效文字硬上限
+    CONTINUOUS_STREAM: true,
+    CONTEXT_CARRY: true,
+    status: function () {
+      return { handoffMs: this.HANDOFF_MS, firstTextMs: this.FIRST_TEXT_MS,
+        continuous: this.CONTINUOUS_STREAM, contextCarry: this.CONTEXT_CARRY };
+    },
+    // 仅内存指标（不落盘、不上传），供自检与 E2E 验证硬约束兑现
+    metrics: function () { return Object.assign({}, _m); },
+    _mark: function (k, v) { _m[k] = v; },
+    _bump: function (k) { _m[k] = (_m[k] || 0) + 1; }
+  });
+})();
+try { window.ChatContract = ChatContract; } catch (e) {}
+
+// 轻量加载态：保留骨架/转圈类名以兼容既有加载态断言，文案中性、不堆术语。
+// 骨架只是 <1 秒换道间隙的视觉占位；首字到达即整体覆盖，3 秒硬约束兜底有效文字。
 function chatDotsHtml() {
-  // v4.24 骨架屏：保留原 spinner/文案/dots（3秒守护与覆盖机制依赖这些类名），追加文本行占位。
-  // 骨架只是等待视觉占位，不预判内容；首 token 到达时 chatStreamRender 用 chatAnswerHtml 整体覆盖 .demo-msg 自然移除。
   return "<span class='chat-thinking-live' aria-live='polite'>" +
     "<span class='chat-think-spinner' aria-hidden='true'></span>" +
-    "<span class='chat-thinking-text'>" + bi('正在深度思考…', 'Thinking deeply…') + "</span>" +
+    "<span class='chat-thinking-text'>" + bi('正在接话…', 'Connecting…') + "</span>" +
     "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>" +
     "<div class='chat-skeleton' aria-hidden='true'>" +
       "<div class='chat-skeleton-line'></div>" +
@@ -12706,24 +12757,29 @@ function chatDotsHtml() {
       "<div class='chat-skeleton-line'></div>" +
     "</div>";
 }
-// 3 秒首字守护（用户："以后对话 3 秒内必须回答"）。
-// 联网首字节可能很慢；此守护在 3 秒时若气泡仍无实质正文，就把模糊的"正在深度思考…"
-// 换成明确的即时反馈，让用户 3 秒内必有可见回应（诚实措辞：只说"正在组织"，不冒充已生成）。
-// 只改显示文字、不写 dataset.raw、不落盘、不碰 abort/watchdog；真实流式首字到达时 render() 整体覆盖，守护自然失效。
-function armFirstResponse(pending, myGen) {
+// 3 秒有效文字硬守护（v4.67 升级）：不再是"已收到，正在为你组织回答"的空转文案，
+// 而是到点直接兑现一段贴合上下文的有效文字，绝不让用户空等超过 3 秒。
+// 首字流式到达时 dataset.raw 已非空，守护自然放行；兑现时作废在途请求，杜绝晚到覆盖/重复落盘。
+function armFirstResponse(pending, myGen, text, myAbort) {
   if (!pending || typeof setTimeout !== 'function') return;
   setTimeout(function () {
     try {
       if (!pending.isConnected || myGen !== chatGen) return;         // 已被新一轮/停止接管
+      if (pending.dataset && pending.dataset.fastSettled === '1') return;
       const b = pending.querySelector ? pending.querySelector('.demo-msg') : null;
       if (!b) return;
       if (String(b.dataset.raw || '').trim()) return;                 // 已有实质正文，放行
-      const dots = b.querySelector('.chat-dots');
-      if (!dots) return;                                              // 已被真实内容覆盖
-      const t = b.querySelector('.chat-thinking-text');
-      if (t) t.textContent = bi('已收到，正在为你组织回答…', 'Got it — composing your answer…');
+      chatGen++;                                                      // 作废本轮所有在途回调
+      if (myAbort) { try { myAbort.abort(); } catch (e) {} }
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      pending.classList.remove('chat-pending');
+      if (pending.dataset) pending.dataset.fastSettled = '1';
+      ChatContract._mark('settledBy', 'on-device');
+      ChatContract._mark('firstTextMs', ChatContract.FIRST_TEXT_MS);
+      b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b);
+      chatScroll(true); // 强制跟随到底，回答完整可见、不被输入框遮挡
     } catch (e) {}
-  }, 3000);
+  }, ChatContract.FIRST_TEXT_MS);
 }
 function renderThink(reasoning) {
   const raw = String(reasoning == null ? '' : reasoning).trim();
@@ -13945,21 +14001,45 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
   });
   const body = { model: DIRECT_FREE.model, messages: safe, stream: true, max_tokens: 4096 };
   DIRECT_FREE.lastCall = Date.now(); // 仅作统计，不参与限流判断
+  // v4.67 对话硬约束：1 秒首字换道，首字到达后持续输出不误杀长文。
+  let firstToken = false, idleTimer = null, firstTimer = null, timedOut = false;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const directAbort = function () { if (ctl) ctl.abort(); };
+  const armIdle = function () {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { try { directAbort(); } catch (e) {} }, 25000);
+  };
   const emit = function (content, reasoning, done) {
+    if (done) {
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+      if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    } else if (content && !firstToken) { firstToken = true; if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; } armIdle(); }
+    else if (content || reasoning) armIdle();
     if (typeof onChunk !== 'function') return;
     try { onChunk({ content: content, reasoning: reasoning, done: !!done }); } catch (e) {}
   };
+  const combinedSignal = function () {
+    if (!ctl) return signal;
+    if (signal) { try { signal.addEventListener('abort', directAbort, { once: true }); } catch (e) {} }
+    return ctl.signal;
+  };
   let res;
   try {
+    firstTimer = setTimeout(function () { timedOut = true; directAbort(); }, ChatContract.HANDOFF_MS);
     const _headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' };
     const proxied = relayProxyWrap({ proxyChannel: 'pollin' }, _headers, body);
     res = await fetch(proxied ? proxied.url : DIRECT_FREE.endpoint, {
       method: 'POST',
       headers: proxied ? proxied.headers : _headers,
       body: JSON.stringify(proxied ? proxied.body : body),
-      signal: signal
+      signal: combinedSignal()
     });
   } catch (err) {
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (timedOut || (ctl && ctl.signal.aborted && !(signal && signal.aborted))) {
+      return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
+    }
     if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
     return { error: '直连失败 / Direct connection failed：' + String((err && err.message) || err) };
   }
@@ -13985,8 +14065,10 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
         const msg = ch.message || {};
         const c = String(msg.content || '');
         const r = String(msg.reasoning_content || msg.reasoning || ch.reasoning || d.reasoning || '');
+        emit(c, r, true);
         return { content: c, reasoning: r, provider: 'pollinations-direct', direct: true, streamed: true, finishReason: '' };
       } catch (err) {
+        if (timedOut) return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
         return { error: '直连响应解析失败 / Direct response parse failed' };
       }
     }
@@ -14057,6 +14139,11 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     emit(content, reasoning, true);
     return { content: content, reasoning: reasoning, provider: 'pollinations-direct', direct: true, streamed: true, finishReason: finishReason };
   } catch (err) {
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (timedOut || (ctl && ctl.signal.aborted && !(signal && signal.aborted))) {
+      return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
+    }
     if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
     return { error: '直连失败 / Direct connection failed：' + String((err && err.message) || err) };
   }
@@ -26686,7 +26773,7 @@ async function relayBaseProbe() {
   }
   try {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 2500) : null;
+    const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 700) : null;
     const r = await fetch(cfg.url.replace(/\/$/, '') + '/health', { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     if (timer) clearTimeout(timer);
     const ok = !!r.ok;
@@ -26769,12 +26856,24 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   if (!cfg.noStream) headers['Accept'] = 'text/event-stream';
   if (cfg.authHeader) headers[cfg.authHeader] = 'Bearer ' + (cfg.apiKey || '0000000000'); // AI Horde 匿名 Bearer 占位
   else if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
-  const emit = function (c, r, done) { if (typeof onChunk === 'function') { try { onChunk({ content: c, reasoning: r, done: !!done }); } catch (e) {} } };
-  // 接口适配：连接/首字节超时竞速。上游挂起不再永久拖住整条永动链，超时按网络错误降级换道。
-  const TIMEOUT_MS = 20000;
+  // v4.67 对话硬约束：1 秒首字换道 —— 未吐出有效首字前 1 秒即中止换下一通道；
+  // 一旦首字到达，清除首字计时器，仅保留长 idle 守护，保证「一次性不停输出」不误杀长文。
+  let firstToken = false, idleTimer = null;
   const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  let timedOut = false, timer = null;
   const relayAbort = function () { if (ctl) ctl.abort(); };
+  const armIdle = function () {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { try { relayAbort(); } catch (e) {} }, 25000);
+  };
+  const emit = function (c, r, done) {
+    if (done) {
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+      if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    } else if (c && !firstToken) { firstToken = true; if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; } armIdle(); }
+    else if (c || r) armIdle();
+    if (typeof onChunk === 'function') { try { onChunk({ content: c, reasoning: r, done: !!done }); } catch (e) {} }
+  };
+  let timedOut = false, firstTimer = null;
   const combinedSignal = function () {
     if (!ctl) return signal;
     if (signal) { try { signal.addEventListener('abort', relayAbort, { once: true }); } catch (e) {} }
@@ -26782,17 +26881,17 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   };
   let res;
   try {
-    timer = setTimeout(function () { timedOut = true; relayAbort(); }, TIMEOUT_MS);
+    firstTimer = setTimeout(function () { timedOut = true; relayAbort(); }, ChatContract.HANDOFF_MS);
     // 服务端代理：启用后把请求改写发往自有 Worker（真实端点已藏服务端）。
     const proxied = relayProxyWrap(cfg, headers, body);
     res = await fetch(proxied ? proxied.url : cfg.endpoint, {
       method: 'POST', headers: proxied ? proxied.headers : headers,
       body: JSON.stringify(proxied ? proxied.body : body), signal: combinedSignal()
     });
-    if (timer) { clearTimeout(timer); timer = null; }
   } catch (err) {
-    if (timer) { clearTimeout(timer); timer = null; }
-    if (timedOut) return { error: '通道连接超时 / Channel timeout', network: true };
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (timedOut) return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
     if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
     if (err && err.name === 'AbortError') return { error: '通道连接失败 / Channel failed', network: true };
     return { error: '通道连接失败 / Channel failed：' + String((err && err.message) || err), network: true };
@@ -26821,9 +26920,13 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
       const msg = ch.message || {};
       const c = String(msg.content || '');
       const r = String(msg.reasoning_content || msg.reasoning || ch.reasoning || '');
+      if (timedOut && !c) return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
       emit(c, r, true);
       return { content: c, reasoning: r, finishReason: String(ch.finish_reason || '') };
-    } catch (err) { return { error: '通道响应解析失败 / Parse failed' }; }
+    } catch (err) {
+      if (timedOut) return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
+      return { error: '通道响应解析失败 / Parse failed' };
+    }
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -26870,6 +26973,11 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     emit(content, reasoning, true);
     return { content: content, reasoning: reasoning, finishReason: finishReason };
   } catch (err) {
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (timedOut || (ctl && ctl.signal.aborted && !(signal && signal.aborted))) {
+      return { error: '首字超时，已换道 / First-token timeout', network: true, fastHandoff: true };
+    }
     if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
     return { error: '通道读取失败 / Stream failed：' + String((err && err.message) || err) };
   }
@@ -27300,33 +27408,29 @@ const LocalBrainFallback = (function () {
       const body = '<span class="chat-stream-view">' + esc(idText).replace(/\n/g, '<br>') + '</span>';
       return { text: idText, html: body, local: true };
     }
+    // v4.67 对话硬约束：先给有效内容，不堆免责套话、不暴露机制术语；末尾仅一行诚实边界。
     const p = profile(text);
     const items = recall(text, 3);
     const lines = [];
-    lines.push(isZh ? '【本机大脑 · 保底回答】' : '[On-device brain · fallback answer]');
-    lines.push(isZh
-      ? '联网算力这一刻没能连上（超时或节点繁忙）。我不空转，先把本机大脑基于你设备上真实数据能给出的部分说清楚。'
-      : 'Network compute is unreachable right now (timeout or busy nodes). Rather than stalling, here is what your on-device brain can say from real data on this device.');
     const typeLabel = { transform: '改写 / 转换', distill: '总结 / 归纳', verify: '校验 / 审查', create: '创作 / 生成', inquiry: '检索 / 分析 / 解释' };
-    lines.push('');
     lines.push(isZh
       ? '· 任务理解：' + (typeLabel[p.type] || '一般问答') + (p.action ? '（' + p.action + '）' : '') + '。'
       : '· Task read: ' + (p.type || 'general') + (p.action ? ' (' + p.action + ')' : '') + '.');
     if (items.length) {
-      lines.push(isZh ? '· 本机找到与你这个问题相关的真实记录：' : '· Real records on this device relevant to your question:');
+      lines.push(isZh ? '· 与你这个问题相关的本机记录：' : '· Related records on this device:');
       items.forEach(function (it, i) { lines.push('  ' + (i + 1) + '. [' + (it.kind || '记录') + '] ' + it.body); });
     } else {
       lines.push(isZh
-        ? '· 本机没有找到相关已存记录，因此不编造具体事实。'
-        : '· No matching stored record on this device, so no specific facts are invented.');
+        ? '· 本机暂无相关已存记录，先不编造具体事实；下面给出可直接动手的下一步。'
+        : '· No matching stored record yet — no facts invented; here is a practical next step.');
     }
     if (p.directive) lines.push('', p.directive);
     lines.push('', isZh
-      ? '· 边界：以上由本机大脑（六阶段编排 + 本能底座 + 本机记忆召回）即时生成，未联网、未经云端核验；事实请以可核验来源为准。'
-      : '· Boundary: generated on-device (six-stage orchestration + instinct floor + local recall), offline and unverified; verify facts against checkable sources.');
+      ? '· 本机即时作答，未联网核验，重要事实请核实；可点「联网重试」获取更完整的回答。'
+      : '· Answered on-device without online verification; verify key facts, or tap "Retry online" for a fuller reply.');
     const textOut = lines.join('\n');
-    const head = '<div style="display:inline-block;font-size:10.5px;color:var(--pri);border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:2px 7px;margin-bottom:8px;">' +
-      esc(bi('◌ 本机大脑保底 · 未联网', '◌ On-device fallback · offline')) + '</div>';
+    const head = '<div style="display:inline-block;font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 7px;margin-bottom:7px;">' +
+      esc(bi('◌ 本机即时作答', '◌ On-device answer')) + '</div>';
     const body = '<span class="chat-stream-view">' + esc(textOut).replace(/\n/g, '<br>') + '</span>';
     const retry = "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;'>" +
       "<button type='button' class='chat-icon-btn' onclick='chatRegen(this)' data-bi='联网重试|Retry online'>" + esc(bi('联网重试', 'Retry online')) + '</button></div>';
@@ -27397,11 +27501,17 @@ function localBrainFallbackHtml(text, lastErr, tries, bubble) {
       "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)'>" + esc(bi('重试', 'Retry')) + '</button>';
   }
   if (bubble) {
+    // 保底卡片自带「联网重试」按钮，移除加载态气泡的 role=button/tabindex/aria-label，
+    // 避免 nested-interactive 与 label-content-name-mismatch（与结果卡同一处理口径）。
+    try {
+      bubble.removeAttribute('role'); bubble.removeAttribute('tabindex'); bubble.removeAttribute('aria-label');
+    } catch (e) {}
     try { bubble.dataset.raw = plain || bubble.textContent || ''; } catch (e) {}
     hpSettleTurn(text, plain || bubble.textContent || '',
       (bubble.closest ? bubble.closest('.chat-msg') : null),
       { source: 'on-device-fallback' });
   }
+  try { chatScroll(true); } catch (e) {} // 强制跟随到底，回答完整可见、不被输入框遮挡
   return htmlOut;
 }
 
@@ -27550,10 +27660,12 @@ async function relayGenerate(opt) {
     const body = (done && !useWindow)
       ? chatAnswerHtml(shown, session.fullReasoning)
       : '<span class="chat-stream-view">' + esc(view) + '</span>';
-    b.innerHTML = body +
-      relayStatusBar(session, seg, channels, done ? '' : 'live') +
-      (done ? '' : '<span class="chat-cursor">▍</span>');
+    // v4.67 简洁：流式期只呈现正文 + 光标，不再叠加"正在深度思考/已生成字数"状态条，
+    // 一次性不停输出，视觉上零加载噪音；长文完成的字数条仍由 relayDoneBar 承担。
+    b.innerHTML = body + (done ? '' : '<span class="chat-cursor">▍</span>');
     try { b.dataset.raw = shown; b.dataset.reasoning = session.fullReasoning; } catch (e) {}
+    if (shown.trim() && !ChatContract.metrics().firstTextMs) ChatContract._mark('firstTextMs', Date.now() - started);
+    if (shown.trim() && !ChatContract.metrics().settledBy) ChatContract._mark('settledBy', 'online');
     chatStreamLastScroll = 0; chatScroll();
   };
   const onChunk = function (chunk) {
@@ -27569,8 +27681,9 @@ async function relayGenerate(opt) {
       // 成功后粘性锁首段（prefId 优先于任务序，保持文风连续）；
       //   首段无粘性偏好时才用大脑调度序；失败换道由下方协同邻接写入 prefId。
       const orderForPick = prefId ? null : computeOrder;
-      // 普通问答的第一段：最多等 20 秒选通道；长文续写仍用完整换道窗口。
-      const pickDeadline = (!endless && seg === 0) ? 20000 : undefined;
+      // 对话硬约束：普通问答首段选道不超过 1 秒（对齐 ChatContract.HANDOFF_MS），
+      // 全部通道冷却时立即让出，由 3 秒守护兑现有效文字，绝不空等 20 秒。
+      const pickDeadline = (!endless && seg === 0) ? ChatContract.HANDOFF_MS : undefined;
       const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline, orderForPick);
       if (!ch) { if (!endless && seg === 0) lastErr = bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly'); break; }
       const segMessages = relayBuildMessages(session, seg);
@@ -27587,6 +27700,10 @@ async function relayGenerate(opt) {
         // 限流用 Retry-After 或更长冷却；网络错误短冷却。避免授权错误拖垮整条永动链。
         if (r && r.authError) {
           ch.cooldownUntil = Date.now() + 6 * 60 * 60 * 1000; // 6小时内不再尝试
+        } else if (r && r.fastHandoff) {
+          // 1 秒首字换道：短冷却让本轮内能快速轮转多个通道接话，且不计满 errors 提前放弃
+          ChatContract._bump('handoffs');
+          ch.cooldownUntil = Date.now() + 2500;
         } else {
           errors++;
           const cool = (r && r.retryAfterMs) ? r.retryAfterMs
@@ -28282,6 +28399,11 @@ function sendChat(preset, opts) {
     window.__chatBgOwner = null;
   }
   chatLastUserText = text;
+  // v4.67 每轮重置对话硬约束内存指标（不落盘、不上传）
+  try { if (typeof ChatContract !== 'undefined') {
+    ChatContract._mark('handoffs', 0); ChatContract._mark('firstTextMs', 0);
+    ChatContract._mark('settledBy', ''); ChatContract._mark('lastTurnAt', Date.now());
+  } } catch (e) {}
   // build: 记录本机交互时间，供身份层 Heartbeat 时间连续感（非后台心跳）
   if (typeof idTouchInteraction === 'function') { try { idTouchInteraction(); } catch (e) {} }
   input.value = ''; chatAutoGrow(input);
@@ -28380,7 +28502,7 @@ function sendChat(preset, opts) {
     const myGen = ++chatGen;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
-    armFirstResponse(pending, myGen); // 3秒首字守护：无实质正文时给明确即时反馈
+    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
     let acc = ''; // 流式累积正文
     const fallback = function (reason) {
       // 引擎异常：卸载关闭 L0，恢复用户文本，重走既有链路（reuseUser 避免重复追加用户气泡）。
@@ -28448,7 +28570,7 @@ function sendChat(preset, opts) {
     const myGen = ++chatGen;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
-    armFirstResponse(pending, myGen);
+    armFirstResponse(pending, myGen, text, myAbort);
     const selfFallback = function (reason) {
       if (!pending.isConnected) { chatRestoreText(text); }
       else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
@@ -28574,7 +28696,7 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
-    armFirstResponse(pending, myGen); // 3秒首字守护
+    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
     // change/N4: 内联错误并回滚，不静默失败；"停止生成"真正中断 fetch。
     Promise.resolve(LLMConnector.chat(messages, callOpts)).then(result => {
       if (!pending.isConnected || myGen !== chatGen) return; // 已被新一轮接管：旧回调彻底作废
@@ -28657,7 +28779,7 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
-    armFirstResponse(pending, myGen); // 3秒首字守护
+    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
     // 全局硬超时兜底定时器（下方 isLongTask 判定后启动，任一正常终态经 finish 清理）。
     let watchdog = null;
     const finish = function () {
@@ -28738,6 +28860,8 @@ function sendChat(preset, opts) {
     let _trustRemoteFree;
     const attemptRelay = async function () {
       if (!pending.isConnected || myGen !== chatGen) return; // 旧请求回调作废，不碰新一轮状态
+      // v4.67 对话硬约束：后端增强预取绝不能挡在首字前（总预算 900ms，超时即本地回退）。
+      const _prefetchBudget = Date.now() + 900;
       if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
         finish();
         settleStoppedChat(pending, null); // 停止即固化已生成成果（此前无条件覆盖成"已停止生成"导致产物丢失）
@@ -28746,8 +28870,8 @@ function sendChat(preset, opts) {
       // 核心资产后端化 v155：服务端优先取大脑六阶段编排；失败/关闭/超时由 KernelBridge 回退 null。
       // 该调用点在 async 局部函数内，await 零传染 sendChat 及其 6 个调用者（外部不依赖其同步返回值）。
       if (typeof _cbRemoteFree === 'undefined') {
-        _cbRemoteFree = (typeof KernelBridge !== 'undefined')
-          ? await KernelBridge.brainRun(text, { channel: 'free' })
+        _cbRemoteFree = (typeof KernelBridge !== 'undefined' && Date.now() < _prefetchBudget)
+          ? await KernelBridge.brainRun(text, { channel: 'free' }, 600)
           : null;
         // await 期间用户可能切换会话/点停止 → 二次护栏，绝不污染新一轮状态。
         if (!pending.isConnected || myGen !== chatGen) return;
@@ -28760,10 +28884,10 @@ function sendChat(preset, opts) {
       if (typeof _agentRemoteFree === 'undefined') {
         const _metaF = (typeof isMemoryMetaQuestion === 'function') ? isMemoryMetaQuestion(text) : false;
         _agentArgsFree = [text, { channel: 'free', perSub: _metaF ? 6 : 4, maxFinal: _metaF ? 8 : 5 }];
-        _agentRemoteFree = (_cbRemoteFree === null) ? null  // 大脑编排已判定后端不可达 → 短路，不再重试 call
+        _agentRemoteFree = (_cbRemoteFree === null || Date.now() >= _prefetchBudget) ? null  // 后端不可达/预算用尽 → 短路
           : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
             ? await KernelBridge.call('ResearchAgent', 'run', _agentArgsFree,
-                function (d) { return d && typeof d.count === 'number' && typeof d.text === 'string'; })
+                function (d) { return d && typeof d.count === 'number' && typeof d.text === 'string'; }, { timeout: 450 })
             : null;
         // await 后二次护栏（与第二刀一致，切会话/停止立即作废本轮）。
         if (!pending.isConnected || myGen !== chatGen) return;
@@ -28779,10 +28903,10 @@ function sendChat(preset, opts) {
           .filter(function (x) { return String(x || '').length >= 3; }).slice(0, 8);
         _evoArgsFree = [text, _evoSrcFree, { channel: 'free', lang: _evoLang, limit: 12, topN: 5, maxRounds: 3 }];
         // 后端不可达（大脑编排已判定）时短路，避免第三次 4.5s 超时叠加。
-        _evoRemoteFree = (_cbRemoteFree === null) ? null
+        _evoRemoteFree = (_cbRemoteFree === null || Date.now() >= _prefetchBudget) ? null
           : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
             ? await KernelBridge.call('CognitiveEvolution', 'run', _evoArgsFree,
-                function (d) { return d && Array.isArray(d.lines); })
+                function (d) { return d && Array.isArray(d.lines); }, { timeout: 450 })
             : null;
         // await 后二次护栏（与前刀一致，切会话/停止立即作废本轮）。
         if (!pending.isConnected || myGen !== chatGen) return;
@@ -28794,10 +28918,10 @@ function sendChat(preset, opts) {
       // 大脑本地回退时(_cbRemoteFree===null)短路——本机节点永不上传（隐私承诺：服务器不读取用户内容）。
       if (typeof _trustRemoteFree === 'undefined') {
         _trustArgsFree = [text, { channel: 'free', items: (_cbRemoteFree && _cbRemoteFree.nodes) || [] }];
-        _trustRemoteFree = (_cbRemoteFree === null) ? null
+        _trustRemoteFree = (_cbRemoteFree === null || Date.now() >= _prefetchBudget) ? null
           : (typeof KernelBridge !== 'undefined' && typeof KernelBridge.call === 'function')
             ? await KernelBridge.call('TrustKernel', 'injectForChat', _trustArgsFree,
-                function (d) { return d && typeof d.text === 'string' && typeof d.count === 'number'; })
+                function (d) { return d && typeof d.text === 'string' && typeof d.count === 'number'; }, { timeout: 450 })
             : null;
         // await 后二次护栏（与前刀一致）。
         if (!pending.isConnected || myGen !== chatGen) return;
