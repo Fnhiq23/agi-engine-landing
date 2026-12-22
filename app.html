@@ -1383,6 +1383,37 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .econ-cockpit-rail-state { font-size: 9px; color: var(--muted); margin-top: 3px; }
 .econ-cockpit-rail-arrow { flex: 0 0 auto; align-self: center; padding: 0 2px; font-size: 11px; color: var(--acc); }
 .econ-cockpit-disclaimer { font-size: 10.5px; line-height: 1.6; color: var(--amb); margin-top: 10px; padding: 8px 9px; border-left: 3px solid var(--amb); background: var(--surface2); border-radius: 0 6px 6px 0; }
+/* v4.42 智能上手驾驶舱——一进平台就懂怎么玩/获利/变现 + 一键智能起步 */
+.smart-start-card { border-color: var(--acc) !important; background: radial-gradient(120% 80% at 100% 0%, rgba(0,212,255,.10), transparent 60%), var(--surface2); }
+.smart-start-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.smart-start-toggle { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 7px; padding: 3px 9px; font-size: 11px; cursor: pointer; }
+.smart-start-toggle:hover { border-color: var(--acc); color: var(--acc); }
+.ss-pitch { font-size: 12px; color: var(--text); line-height: 1.75; margin: 4px 0 11px; }
+.ss-pitch b { color: var(--acc); }
+.ss-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 11px; }
+.ss-how-item { border: 1px solid var(--border); border-radius: 9px; padding: 9px 8px; background: var(--surface2); }
+.ss-how-ic { font-size: 16px; line-height: 1; }
+.ss-how-k { font-size: 11px; font-weight: 800; color: var(--text); margin-top: 5px; }
+.ss-how-d { font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
+.ss-cta { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid var(--grn); border-radius: 10px; background: rgba(0,229,160,.06); }
+.ss-cta-txt { flex: 1 1 auto; min-width: 0; }
+.ss-cta-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+.ss-cta-desc { font-size: 10.5px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
+.ss-cta-btn { flex: 0 0 auto; white-space: nowrap; }
+.ss-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 10px 0 8px; }
+.ss-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--grn)); transition: width .3s ease; }
+.ss-foot { font-size: 10px; color: var(--amb); line-height: 1.6; }
+.ss-link { display: inline-flex; align-items: center; gap: 4px; color: var(--acc); background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.ss-collapsed #smartStartBody { display: none; }
+@media (max-width: 420px) {
+  .ss-how { grid-template-columns: 1fr; }
+  .ss-cta { flex-wrap: wrap; }
+  .ss-cta-btn { width: 100%; }
+}
+@media (forced-colors: active) {
+  .smart-start-card, .ss-how-item, .ss-cta { border: 1px solid CanvasText !important; }
+  .ss-meter > i { background: Highlight !important; }
+}
 /* v4.41 傻瓜式获利行动中心——今日价值清单（照着做/进度条/一键直达/完成勾选） */
 .econ-act-center { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
 .econ-act-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -5133,6 +5164,14 @@ var qrcode = function() {
     <!-- TAB: CHAT — 人性化交互 + 手机/PC 适配 + 先聊后买 -->
     <section class="tab-panel" id="tab-chat">
   <h2 class="sr-only" data-i18n="nav_chat">对话</h2>
+      <!-- v4.42 智能上手驾驶舱：首启落点第一屏，普通人一进就懂怎么玩/获利/变现，一键智能起步少手动 -->
+      <div class="card smart-start-card" id="smartStartCard">
+        <div class="card-title smart-start-head">
+          <span data-bi="◇ 一进就懂 · 智能上手|◇ Understand in seconds · smart start">◇ 一进就懂 · 智能上手</span>
+          <button type="button" class="smart-start-toggle" id="smartStartToggle" onclick="toggleSmartStart()" aria-label="收起" data-bi-title="收起|Collapse">收起</button>
+        </div>
+        <div id="smartStartBody"></div>
+      </div>
       <div class="card chat-card">
         <div class="card-title chat-head">
           <div class="chat-head-left">
@@ -8642,6 +8681,8 @@ function switchTab(tab) {
     if (typeof sessUpdateTitle === 'function') sessUpdateTitle(); // 多会话：显示当前会话标题
     // 后台异步探测免费模型状态（只探测一次），失败静默降级，不阻塞切换。
     if (typeof checkFreeModelStatus === 'function') { try { checkFreeModelStatus(); } catch (e) {} }
+    // v4.42：首启落点智能上手卡随 chat tab 刷新
+    if (typeof renderSmartStart === 'function') { try { renderSmartStart(); } catch (e) {} }
   }
   if (tab === 'vault' && typeof vaultRenderAll === 'function') vaultRenderAll();
   if (tab === 'knowledge') kbRenderAll();
@@ -26577,6 +26618,148 @@ function renderEarnActionCenter(snapArg, compArg) {
   box.innerHTML = '<div class="econ-act-center">' + head + meter + list + foot + '</div>';
 }
 
+// v4.42 智能上手驾驶舱——第一性原理：普通人"一进平台就懂怎么玩/获利/变现"，且"尽量自动化少手动"。
+// 落在首启落点 chat tab 顶部：大白话讲清玩法 + 一键智能起步（自动做诚实可自动化的起步动作）+ 真人下一步直达。
+// 诚实边界：自动动作全部可核验、幂等、零虚报——签到是真实XP、示范记忆明确标注可删、算力只探测不伪造积分；
+//           不自动铸造/对话/提现，不虚构价值；变现需持牌资质如实说明。
+function renderSmartStart() {
+  var box = document.getElementById('smartStartBody');
+  if (!box) return;
+  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+  // 折叠按钮文本随语言同步（axe label-content-name-mismatch：可见文本须进可访问名）
+  var tgl = document.getElementById('smartStartToggle');
+  if (tgl) {
+    var cardEl = document.getElementById('smartStartCard');
+    var isCollapsed = cardEl && cardEl.classList.contains('ss-collapsed');
+    var tglTxt = isCollapsed ? B('展开', 'Expand') : B('收起', 'Collapse');
+    tgl.textContent = tglTxt;
+    tgl.setAttribute('aria-label', tglTxt);
+  }
+  var snap = null;
+  try { if (typeof CompEconomy !== 'undefined') snap = CompEconomy.snapshot(); } catch (e) {}
+  var c = (snap && snap.components) || {}, g = (typeof GAME !== 'undefined') ? GAME : {};
+  var mems = Number(c.memories) || 0, assets = ((c.assets && c.assets.count) || 0), points = Number(c.contributionPoints) || 0;
+  var today = new Date().toDateString();
+  var claimed = !!g.dailyClaimed || g.lastClaimDate === today;
+  var started = !!g.smartStarted;
+
+  // 大白话三件事（普通人视角：怎么玩 / 怎么获利 / 怎么变现）
+  var how = '<div class="ss-how" role="list" aria-label="' + esc2(B('三件事看懂平台', 'Three things to understand')) + '">' +
+    '<div class="ss-how-item" role="listitem"><div class="ss-how-ic" aria-hidden="true">①</div>' +
+      '<div class="ss-how-k">' + esc2(B('怎么玩', 'How to use')) + '</div>' +
+      '<div class="ss-how-d">' + esc2(B('想到什么就记下来，随时回来问它，它按本机记忆回答你。', 'Jot down ideas, ask it later — it answers from your on-device memories.')) + '</div></div>' +
+    '<div class="ss-how-item" role="listitem"><div class="ss-how-ic" aria-hidden="true">②</div>' +
+      '<div class="ss-how-k">' + esc2(B('怎么累积价值', 'How value builds')) + '</div>' +
+      '<div class="ss-how-d">' + esc2(B('把想法铸成凭证、让对话召回、贡献算力，都会在本机留下可核验记录。', 'Mint ideas, recall in chat, contribute compute — all leave verifiable local records.')) + '</div></div>' +
+    '<div class="ss-how-item" role="listitem"><div class="ss-how-ic" aria-hidden="true">③</div>' +
+      '<div class="ss-how-k">' + esc2(B('怎么变现', 'About cashing out')) + '</div>' +
+      '<div class="ss-how-d">' + esc2(B('本机可兑权益；真实资金通道需持牌资质，当前未启用，不承诺收益。', 'Redeem perks on-device; a real payout rail needs licenses and is disabled — no yield promised.')) + '</div></div>' +
+  '</div>';
+
+  // 起步进度（真实读数：4 个起步里程碑）
+  var milestones = [
+    { done: claimed, zh: '已签到', en: 'Checked in' },
+    { done: mems > 0, zh: '有记忆', en: 'Has memory' },
+    { done: assets > 0, zh: '有凭证', en: 'Has asset' },
+    { done: points > 0, zh: '有贡献分', en: 'Has points' }
+  ];
+  var mDone = milestones.filter(function (m) { return m.done; }).length;
+  var pct = Math.round(mDone / milestones.length * 100);
+  var meter = '<div class="ss-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + milestones.length + '" aria-valuenow="' + mDone + '" aria-label="' + esc2(B('起步进度', 'Getting-started progress')) + '"><i style="width:' + pct + '%"></i></div>';
+
+  // 智能起步 CTA：一键把"能安全自动做"的起步动作做完（幂等）
+  var ctaBtn;
+  if (started && claimed && mems > 0) {
+    ctaBtn = '<button type="button" class="btn btn-secondary btn-sm ss-cta-btn" onclick="switchTab(\'earn\')" ' +
+      'data-bi="' + esc2(B('查看完整价值清单 →', 'See full value checklist →') + '|' + 'See full value checklist →') + '" ' +
+      'data-aria-bi="' + esc2(B('查看完整价值清单 →', 'See full value checklist →') + '|' + 'See full value checklist →') + '" ' +
+      'aria-label="' + esc2(B('查看完整价值清单', 'See full value checklist')) + '">' + esc2(B('查看完整价值清单 →', 'See full value checklist →')) + '</button>';
+  } else {
+    ctaBtn = '<button type="button" class="btn btn-grn btn-sm ss-cta-btn" onclick="smartStart()" ' +
+      'data-bi="' + esc2(B('一键智能起步', 'Smart start in one tap') + '|' + 'Smart start in one tap') + '" ' +
+      'data-aria-bi="' + esc2(B('一键智能起步', 'Smart start in one tap') + '|' + 'Smart start in one tap') + '" ' +
+      'aria-label="' + esc2(B('一键智能起步', 'Smart start in one tap')) + '">' + esc2(B('一键智能起步', 'Smart start in one tap')) + '</button>';
+  }
+  var ctaTitle = (started && claimed && mems > 0) ? B('起步完成，继续累积价值', 'Getting started done — keep building value') : B('懒人模式：一键帮你起步', 'Lazy mode: get started in one tap');
+  var ctaDesc = (started && claimed && mems > 0)
+    ? B('你已经完成签到和第一条记忆，去价值清单看看还能做什么。', 'You have checked in and stored a first memory; see the value checklist for more.')
+    : B('自动帮你签到、建一条可删的示范记忆、探测本机算力——不虚构任何价值，之后你只需跟着清单做。', 'Auto check-in, create one deletable demo memory, detect local compute — no fabricated value; then just follow the checklist.');
+  var cta = '<div class="ss-cta">' +
+    '<span class="ss-cta-txt"><div class="ss-cta-title">' + esc2(ctaTitle) + '</div><div class="ss-cta-desc">' + esc2(ctaDesc) + '</div></span>' + ctaBtn + '</div>';
+
+  var foot = '<div class="ss-foot">' + esc2(B(
+    '智能起步只做本机真实动作：签到给的是本机 XP，示范记忆明确标注且可随时删除，算力只做本机画像探测、不生成任何积分。它不替你铸造、不替你对话、不承诺收益；真实资金通道需持牌资质，当前未启用。',
+    'Smart start only does real on-device actions: check-in grants local XP, the demo memory is clearly labeled and deletable, compute is only profiled locally and generates no points. It does not mint/chat for you or promise yield; a real payout rail needs licenses and is currently disabled.'
+  )) + ' <button class="ss-link" type="button" onclick="switchTab(\'earn\')" data-bi="' + esc2('打开傻瓜式价值清单 →|Open the simple value checklist →') + '" data-aria-bi="' + esc2('打开傻瓜式价值清单|Open the simple value checklist') + '" aria-label="' + esc2(B('打开傻瓜式价值清单', 'Open the simple value checklist')) + '">' + esc2(B('打开傻瓜式价值清单', 'Open the simple value checklist')) + ' →</button></div>';
+
+  box.innerHTML = '<div class="ss-pitch">' + B('这是一个<b>记住你想法、越用越懂你</b>的私人助手。', 'A private assistant that <b>remembers your ideas and understands you more over time</b>.') +
+    ' ' + esc2(B('新人照下面三件事走就行，剩下的点「一键智能起步」。', 'Follow the three steps below, then tap “Smart start in one tap”.')) + '</div>' +
+    how + cta + meter + foot;
+}
+
+// v4.42 一键智能起步：仅做诚实可自动化的动作，全部幂等；不虚构任何价值、不替用户做需真人意图的事。
+function smartStart() {
+  var g = (typeof GAME !== 'undefined') ? GAME : {};
+  var did = [];
+  var today = new Date().toDateString();
+  // 1) 自动签到（真实 XP，claimDailyReward 内部已幂等）
+  if (!g.dailyClaimed && g.lastClaimDate !== today) {
+    try { if (typeof claimDailyReward === 'function') claimDailyReward(); did.push('checkin'); } catch (e) {}
+  }
+  // 2) 若还没有任何记忆，建一条明确标注的示范记忆（可删、不冒充用户思想）
+  if (!Array.isArray(g.memories) || g.memories.length === 0) {
+    try {
+      var text = (typeof bi === 'function')
+        ? bi('【上手示范】这是系统帮你建立的第一条记忆，用来演示「想法能被记住、被铸造、被召回」。你可以随时在记忆页删除它，或改成你自己的想法。',
+             '[Starter demo] This is a memory created for you to demonstrate that ideas can be stored, minted and recalled. Delete it anytime or replace it with your own thought.')
+        : '【上手示范】这是系统帮你建立的第一条记忆，可随时删除或改成你自己的想法。';
+      var now = new Date().toISOString();
+      var entry = {
+        id: 'm_' + Math.random().toString(36).slice(2, 9),
+        content: String(text).slice(0, 2000),
+        tags: (typeof extractTags === 'function') ? extractTags(text) : [],
+        time: now, category: 'general',
+        kind: (typeof inferKind === 'function') ? inferKind(text) : 'text',
+        source: 'starter', starter: true, demo: true,
+        redactedContent: (typeof redactText === 'function') ? redactText(text) : String(text).slice(0, 2000)
+      };
+      if (!Array.isArray(g.memories)) g.memories = [];
+      g.memories.push(entry);
+      if (typeof contentHash === 'function') { try { contentHash(entry.redactedContent).then(function (h) { entry.contentHash = h; saveGame(); }).catch(function () {}); } catch (e) {} }
+      did.push('memory');
+    } catch (e) {}
+  }
+  // 3) 探测本机算力画像（只读，不生成积分、不虚构贡献）
+  try { if (typeof ComputeHardware !== 'undefined' && typeof ComputeHardware.reset === 'function') ComputeHardware.reset(); } catch (e) {}
+  try { if (typeof ComputeGrid !== 'undefined' && typeof ComputeGrid.render === 'function') ComputeGrid.render(); } catch (e) {}
+
+  g.smartStarted = true;
+  try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
+  try { if (typeof addXP === 'function' && did.length) addXP(10); } catch (e) {}
+  try { if (typeof log === 'function') log('success', 'smart start: ' + (did.join('+') || 'already started')); } catch (e) {}
+  // 重渲染上手卡 + 清单（若可见）+ 记忆页
+  try { if (typeof renderSmartStart === 'function') renderSmartStart(); } catch (e) {}
+  try { if (typeof renderEarn === 'function') renderEarn(); } catch (e) {}
+  try { if (typeof renderMemories === 'function') renderMemories(); } catch (e) {}
+  try { if (typeof showAchievement === 'function' && typeof bi === 'function') showAchievement('◇', bi('智能起步完成', 'Smart start done'), bi('已帮你签到并建好示范记忆，接下来跟着价值清单做就行。', 'Checked in and created a demo memory — now follow the value checklist.')); } catch (e) {}
+  return did;
+}
+
+// v4.42 折叠/展开上手卡（可访问名随语言切换）
+function toggleSmartStart() {
+  var card = document.getElementById('smartStartCard');
+  var btn = document.getElementById('smartStartToggle');
+  if (!card) return;
+  var collapsed = card.classList.toggle('ss-collapsed');
+  if (btn) {
+    var B2 = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+    var txt = collapsed ? B2('展开', 'Expand') : B2('收起', 'Collapse');
+    btn.textContent = txt;
+    btn.setAttribute('aria-label', txt);
+  }
+}
+
 // ═══════════════════════════════════════════════════════════
 // PAYWALL
 // ═══════════════════════════════════════════════════════════
@@ -30765,6 +30948,7 @@ function setLang(code) {
   if (typeof MemoryTheater !== 'undefined' && typeof MemoryTheater.render === 'function') { try { MemoryTheater.render(); } catch (e) {} }
   if (typeof CreatorSettlement !== 'undefined' && typeof CreatorSettlement.render === 'function') { try { CreatorSettlement.render(); } catch (e) {} }
   if (typeof renderEarn === 'function') renderEarn();
+  if (typeof renderSmartStart === 'function') { try { renderSmartStart(); } catch (e) {} }
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
