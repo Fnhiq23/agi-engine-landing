@@ -798,6 +798,35 @@ html.chat-view:not(.kb-open) #tab-chat #csPanel { max-height: min(48dvh, 400px);
 /* 用户主动打开创作台/Agent 面板时，首启引导卡自动让位，面板与分镜帧/分享记录完整可见；收起即恢复 */
 html.cs-open #tab-chat #smartStartCard { display: none !important; }
 html.cs-minimized #tab-chat > .cs-bar, html.cs-minimized #tab-chat #smartStartCard, html.cs-minimized #tab-chat .chat-shell { display: none; }
+/* v4.65 一旦真正开始对话，上手引导自动退场，把垂直像素还给消息区与结果卡 */
+html.chat-started #tab-chat #smartStartCard { display: none !important; }
+/* v4.65 一句话直达结果卡 + / 命令面板（按需出现，不占首屏） */
+.ci-card { margin: 2px 0 4px; padding: 10px 11px; border: 1px solid var(--pri); border-radius: 10px; background: linear-gradient(135deg, rgba(56,189,248,.08), rgba(0,229,160,.05)); font-size: 12px; line-height: 1.6; }
+.ci-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ci-head b { font-size: 12.5px; color: var(--text); }
+.ci-ic { font-size: 16px; flex: 0 0 auto; }
+.ci-tag { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--pri); font-size: 9.5px; white-space: nowrap; }
+.ci-detail { margin-top: 7px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); white-space: pre-wrap; word-break: break-word; color: var(--text); }
+.ci-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.ci-actions button { min-height: 28px; padding: 3px 9px; border: 1px solid var(--pri); border-radius: 7px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 11px; font-family: inherit; }
+.ci-actions button:hover, .ci-actions button:focus-visible { background: var(--pri); color: #04121d; }
+.ci-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 9.5px; color: var(--muted); }
+.ci-foot button { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 9.5px; font-family: inherit; padding: 2px 4px; min-height: 24px; }
+@media (max-width: 720px) {
+  .ci-card { padding: 8px 9px; font-size: 11.5px; line-height: 1.4; }
+  .ci-tag { display: none; }
+  .ci-detail { margin-top: 5px; padding: 5px 7px; font-size: 11px; }
+  .ci-actions { margin-top: 6px; gap: 4px; }
+  .ci-actions button { min-height: 26px; padding: 2px 7px; font-size: 10.5px; }
+  .ci-foot { margin-top: 5px; font-size: 9px; }
+}
+html.chat-view #tab-chat .chat-msg[data-local-action="1"] .chat-msg-meta { display: none; }
+.chat-cmd-menu { position: fixed; z-index: 1186; width: min(420px, calc(100vw - 24px)); max-height: min(260px, 46dvh); overflow: auto; padding: 6px; border: 1px solid var(--pri); border-radius: 10px; background: var(--surface2); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.chat-cmd-menu[hidden] { display: none; }
+.chat-cmd-opt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); cursor: pointer; text-align: left; font-size: 12px; font-family: inherit; }
+.chat-cmd-opt:hover, .chat-cmd-opt[aria-selected="true"] { background: rgba(56,189,248,.14); }
+.chat-cmd-opt .cc-cmd { color: var(--pri); font-weight: 700; white-space: nowrap; }
+.chat-cmd-opt .cc-desc { color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) {
   .cs-entry-grid { grid-template-columns: 1fr 1fr; }
   .cs-entry { min-height: 50px; padding: 6px 7px; }
@@ -807,7 +836,7 @@ html.cs-minimized #tab-chat > .cs-bar, html.cs-minimized #tab-chat #smartStartCa
   .cs-restore-fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (forced-colors: active) {
-  .cs-bar, .cs-entry, .cs-panel, .cs-app-card { border: 1px solid CanvasText; }
+  .cs-bar, .cs-entry, .cs-panel, .cs-app-card, .ci-card, .chat-cmd-menu { border: 1px solid CanvasText; }
   .cs-btn-primary, .cs-restore-fab { border: 2px solid CanvasText; }
 }
 .chat-tool-btn {
@@ -5779,6 +5808,8 @@ var qrcode = function() {
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="chatSendAsync()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
           </div>
+          <!-- v4.65 / 命令面板：输入 / 时按需浮出，键盘 ↑↓ Enter 直达能力，不占首屏 -->
+          <div class="chat-cmd-menu" id="chatCmdMenu" role="listbox" aria-label="快捷命令" data-bi-title="快捷命令|Quick commands" hidden></div>
           <!-- 移除输入区下方的 Enter/语音常驻提示（含双语）；快捷键与语音联网说明并入发送/语音按钮 title -->
           <!-- 工具栏收纳为紧凑一行——工具箱 + 技能，工具默认折叠为弹出网格，不再霸占主视觉 -->
           <div class="chat-extras">
@@ -8831,6 +8862,7 @@ function sessNew() {
   });
   GAME.activeSessionId = id;
   GAME.chatHistory = [];
+  try { document.documentElement.classList.remove('chat-started'); } catch (e) {}
   saveGame();
   sessRedrawChat();
   sessRenderList();
@@ -8917,6 +8949,7 @@ function sessRenderList() {
         '<span class="sess-title">' + esc(String(s.title || bi('新对话', 'New chat'))) + '</span>' +
         '<span class="sess-meta">' + esc(when) + ' · ' + cnt + ' ' + esc(bi('轮', 'turns')) + '</span>' +
       '</button>' +
+      '<button type="button" class="sess-act" onclick="chatExportSessionMd(\'' + sid + '\')" aria-label="' + escAttr(bi('导出对话', 'Export chat')) + '" title="' + escAttr(bi('导出对话', 'Export chat')) + '" data-bi-title="导出对话|Export chat">⬇</button>' +
       '<button type="button" class="sess-act" onclick="sessRename(\'' + sid + '\')" aria-label="' + escAttr(bi('重命名', 'Rename')) + '" title="' + escAttr(bi('重命名', 'Rename')) + '">✎</button>' +
       '<button type="button" class="sess-act" onclick="sessDelete(\'' + sid + '\')" aria-label="' + escAttr(bi('删除', 'Delete')) + '" title="' + escAttr(bi('删除', 'Delete')) + '">×</button>' +
     '</div>';
@@ -10748,6 +10781,11 @@ const ChatStudio = (function () {
     { id: 'calc', cat: 'tool', kw: /计算器|算数|calc|calculator/i, zh: '计算器', en: 'Calculator' },
     { id: 'card', cat: 'create', kw: /名片|简历|卡片|展示|主页|card|resume|portfolio|page/i, zh: '展示卡片', en: 'Showcase card' },
     { id: 'quiz', cat: 'study', kw: /背单词|抽认|测验|答题|quiz|flashcard|learn/i, zh: '学习卡片', en: 'Study cards' },
+    { id: 'schedule', cat: 'study', kw: /课程表|日程|排班|时间表|schedule|timetable/i, zh: '课程日程表', en: 'Schedule' },
+    { id: 'goal', cat: 'study', kw: /目标|里程碑|拆解|goal|milestone/i, zh: '目标拆解', en: 'Goal steps' },
+    { id: 'counter', cat: 'tool', kw: /计数|计数器|统计次数|counter|tally/i, zh: '计数器', en: 'Counter' },
+    { id: 'decision', cat: 'tool', kw: /抽签|随机选|帮.*决定|转盘|decision|pick|lottery/i, zh: '随机决策', en: 'Random picker' },
+    { id: 'reading', cat: 'create', kw: /读书|阅读|书摘|摘录|reading|book ?notes/i, zh: '读书笔记', en: 'Reading notes' },
     { id: 'generic', cat: 'create', kw: /.*/, zh: '我的小应用', en: 'My light app' },
   ];
   const PAL = {
@@ -10793,6 +10831,13 @@ const ChatStudio = (function () {
     if (mTitle) cfg.title = mTitle[1].trim();
     const mBtn = t.match(/(?:按钮|主按钮|button)[:：为]?\s*[「"']?([^「"'，,。\n]{1,12})/i);
     if (mBtn) cfg.btn = mBtn[1].trim();
+    if (/深色|暗色|夜间|dark/i.test(t)) cfg.dark = true;
+    if (/浅色|亮色|白天|light/i.test(t)) cfg.dark = false;
+    if (/大字号|大字|字号大|large/i.test(t)) cfg.font = 16;
+    if (/小字号|小字|字号小|small/i.test(t)) cfg.font = 12;
+    if (/圆角|圆润|round/i.test(t)) cfg.radius = 18;
+    if (/直角|方正|square/i.test(t)) cfg.radius = 4;
+    if (/导出|下载数据|export/i.test(t)) cfg.export = true;
     cfg.round = (cfg.round || 0) + 1;
     return cfg;
   }
@@ -10802,6 +10847,14 @@ const ChatStudio = (function () {
     const c = (PAL[cfg.color] || PAL.blue).pri;
     const title = esc(cfg.title || app.title);
     const btn = esc(cfg.btn || B('添加', 'Add'));
+    const fontPx = Number(cfg.font) || 14;
+    const radius = Number(cfg.radius) || 10;
+    const dark = cfg.dark === true;
+    const hasList = ['todo','habit','ledger','schedule','reading'].indexOf(app.tpl) >= 0;
+    const expRow = (cfg.export && hasList)
+      ? '<div class="row" id="csExpRow"><button onclick="exp()">' + esc(B('⬇ 导出 CSV', '⬇ Export CSV')) + '</button></div>' +
+        '<script>function exp(){var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");if(!l.length)return;var k=Object.keys(l[0]),q=s=>"\\\""+String(s==null?"":s).replace(/"/g,"\\"\\"")+"\\\"";var csv=k.join(",")+"\\n"+l.map(x=>k.map(j=>q(x[j])).join(",")).join("\\n");var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="' + esc(app.id) + '.csv";a.click();}<\/script>'
+      : '';
     const body = (function () {
       switch (app.tpl) {
         case 'todo': case 'habit':
@@ -10821,6 +10874,21 @@ const ChatStudio = (function () {
         case 'quiz':
           return '<div id="q"></div><div class="row" style="justify-content:center"><button onclick="next()">' + btn + '</button></div>' +
             '<script>var qs=["'+esc(B('问题：今天最想记住什么？','Q: what do you most want to remember today?'))+'","'+esc(B('问题：这一步的最小行动是什么？','Q: what is the smallest next action?'))+'","'+esc(B('问题：有什么值得感谢的事？','Q: what are you grateful for?'))+'"],i=0;function next(){document.getElementById("q").textContent=qs[i%qs.length];i++;}next();<\/script>';
+        case 'schedule':
+          return '<div class="row"><input id="d" placeholder="' + esc(B('星期/时段', 'Day / slot')) + '" style="flex:0 1 110px"><input id="i" placeholder="' + esc(B('安排…', 'Plan…')) + '"><button onclick="add()">' + btn + '</button></div><ul id="l"></ul>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");function r(){document.getElementById("l").innerHTML=l.map((x,i)=>"<li><b>"+x.d+"</b> <span>"+x.t+"</span> <button onclick=\'l.splice("+i+",1);s()\'>×</button></li>").join("");}function s(){try{if(G)G.setItem("cs_' + esc(app.id) + '",JSON.stringify(l));}catch(e){}r();}function add(){var d=document.getElementById("d").value.trim(),v=document.getElementById("i").value.trim();if(d||v){l.push({d:d,t:v});document.getElementById("d").value="";document.getElementById("i").value="";s();}}r();<\/script>';
+        case 'goal':
+          return '<div class="row"><input id="i" placeholder="' + esc(B('拆解一个步骤…', 'Add a step…')) + '"><button onclick="add()">' + btn + '</button></div><div id="p" class="big" style="font-size:20px;margin:6px 0"></div><ul id="l"></ul>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");function r(){var d=l.filter(x=>x.d).length;document.getElementById("p").textContent=(l.length?Math.round(d*100/l.length):0)+"%";document.getElementById("l").innerHTML=l.map((x,i)=>"<li><input type=checkbox "+(x.d?"checked":"")+" onchange=\'l["+i+"].d=!l["+i+"].d;s()\'> <span>"+x.t+"</span> <button onclick=\'l.splice("+i+",1);s()\'>×</button></li>").join("");}function s(){try{if(G)G.setItem("cs_' + esc(app.id) + '",JSON.stringify(l));}catch(e){}r();}function add(){var v=document.getElementById("i").value.trim();if(v){l.push({t:v,d:false});document.getElementById("i").value="";s();}}r();<\/script>';
+        case 'counter':
+          return '<div class="big" id="n">0</div><div class="row" style="justify-content:center"><button onclick="step(-1)">−1</button><button onclick="step(1)">+1</button><button onclick="step(0)">' + esc(B('重置', 'Reset')) + '</button></div>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),n=Number((G&&G.getItem("cs_' + esc(app.id) + '"))||0)||0;function r(){document.getElementById("n").textContent=n;}function step(k){n=k===0?0:n+k;try{if(G)G.setItem("cs_' + esc(app.id) + '",String(n));}catch(e){}r();}r();<\/script>';
+        case 'decision':
+          return '<textarea id="o" rows="5" style="width:100%;padding:9px;border:1px solid #d7e0ec;border-radius:8px;font-size:14px">' + esc(B('选项一\n选项二\n选项三', 'Option A\nOption B\nOption C')) + '</textarea><div class="row" style="justify-content:center"><button onclick="pick()">' + btn + '</button></div><div id="r" class="big" style="font-size:26px"></div>' +
+            '<script>function pick(){var a=document.getElementById("o").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);if(!a.length){document.getElementById("r").textContent="'+esc(B('先写几个选项','Write options first'))+'";return;}var b=new Uint32Array(1);if(crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else b[0]=Math.floor(Math.random()*4294967295);document.getElementById("r").textContent="'+esc(B('抽中：','Picked: '))+'"+a[b[0]%a.length];}<\/script>';
+        case 'reading':
+          return '<div class="row"><input id="b" placeholder="' + esc(B('书名', 'Book')) + '" style="flex:0 1 130px"><input id="i" placeholder="' + esc(B('摘录或想法…', 'Quote or thought…')) + '"><button onclick="add()">' + btn + '</button></div><ul id="l"></ul>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");function r(){document.getElementById("l").innerHTML=l.map((x,i)=>"<li><b>"+x.b+"</b> <span>"+x.t+"</span> <button onclick=\'l.splice("+i+",1);s()\'>×</button></li>").join("");}function s(){try{if(G)G.setItem("cs_' + esc(app.id) + '",JSON.stringify(l));}catch(e){}r();}function add(){var b=document.getElementById("b").value.trim(),v=document.getElementById("i").value.trim();if(b||v){l.push({b:b,t:v});document.getElementById("b").value="";document.getElementById("i").value="";s();}}r();<\/script>';
         default:
           return '<p contenteditable="true" style="outline:none;min-height:90px">' + esc(B('在这里写点什么，随时可改…', 'Write anything here, edit anytime…')) + '</p><div class="row"><input placeholder="' + esc(B('补一行…', 'Add a line…')) + '"><button>' + btn + '</button></div>';
       }
@@ -10834,9 +10902,9 @@ const ChatStudio = (function () {
       'li span{flex:1}li button{padding:2px 8px;background:#eef2f7;color:#556}' +
       '.big{font-size:46px;font-weight:700;text-align:center;color:' + c + ';margin:14px 0}' +
       '#sum{font-weight:700;color:' + c + ';margin-bottom:8px}' +
-      '.ft{margin-top:14px;font-size:10px;color:#889}body.dark{background:#0e1420;color:#e8f1ff}body.dark p,body.dark li{background:#162032;border-color:#26344a}body.dark input{background:#162032;color:#e8f1ff;border-color:#26344a}body.dark li button{background:#26344a;color:#cfe}</style>' +
-      '<body><h2>' + title + '</h2>' + body + '<div class="ft">' + esc(B('本机生成 · 数据只存在这台设备 · 非代币/不承诺收益', 'On-device · data stays here · not a token / no income promise')) + '</div>' +
-      '<script>try{if(parent&&parent.document&&parent.document.documentElement.classList.contains("dark"))document.body.classList.add("dark")}catch(e){}<\/script></body></html>';
+      '.ft{margin-top:14px;font-size:10px;color:#889}body{font-size:' + fontPx + 'px}button,input,li,p{border-radius:' + radius + 'px}body.dark{background:#0e1420;color:#e8f1ff}body.dark p,body.dark li{background:#162032;border-color:#26344a}body.dark input{background:#162032;color:#e8f1ff;border-color:#26344a}body.dark li button{background:#26344a;color:#cfe}</style>' +
+      '<body' + (dark ? ' class="dark"' : '') + '><h2>' + title + '</h2>' + body + expRow + '<div class="ft">' + esc(B('本机生成 · 数据只存在这台设备 · 非代币/不承诺收益', 'On-device · data stays here · not a token / no income promise')) + '</div>' +
+      '<script>try{if(!document.body.classList.contains("dark")&&parent&&parent.document&&parent.document.documentElement.classList.contains("dark"))document.body.classList.add("dark")}catch(e){}<\/script></body></html>';
   }
   function createApp(text) {
     const s = String(text || '').trim();
@@ -11117,8 +11185,13 @@ const ChatStudio = (function () {
     autoMinimize: function () { try { if (!document.documentElement.classList.contains('cs-minimized')) minimize(); } catch (e) {} },
     _buildHtml: buildHtml,
     _createApp: createApp,
+    _iterateApp: iterateApp,
     _generateDoc: generateDoc,
     _bookOrFilm: bookOrFilm,
+    _tpls: TPL,
+    _pickTpl: pickTpl,
+    _titleFrom: titleFrom,
+    _list: load,
   };
 })();
 
@@ -12862,6 +12935,7 @@ async function chatSendAsync() {
 }
 function chatInputKeydown(e) {
   if (e.key === 'Enter' && !e.shiftKey && !chatComposing && !e.isComposing && e.keyCode !== 229) {
+    if (typeof ChatCommand !== 'undefined' && ChatCommand.isOpen()) return; // v4.65 / 命令面板优先消费 Enter
     e.preventDefault(); chatSendAsync();
   }
 }
@@ -12926,6 +13000,9 @@ function fallbackCopy(text, done) {
 function chatExportText(wrap, bubble) {
   let text = bubble ? (bubble.dataset.raw || bubble.textContent || '') : '';
   if (!text) return '';
+  if (wrap && wrap.dataset && wrap.dataset.localAction === '1') {
+    return '〔本机执行 · 非 AI 生成 · 非真实收益〕\n' + text;
+  }
   const isAI = wrap && wrap.classList.contains('chat-msg-ai');
   const isDemo = String(text).startsWith('本地演示') || (bubble && String(bubble.innerHTML).includes('chat-demo-tag'));
   if (isAI && !isDemo && typeof idContentId === 'function') {
@@ -13085,8 +13162,9 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   bubble.className = 'demo-msg ' + (role === 'user' ? 'user' : 'ai');
   bubble.dataset.raw = String(raw || '');
   // 点 AI 气泡切换操作条（复制/重生成/赞踩/朗读/分享/铸造）。
-  // 排除气泡内链接与按钮，避免误触展开。
-  if (role !== 'user') {
+  // 排除气泡内链接与按钮，避免误触展开；v4.65 结果卡自带可点按钮，气泡不再设 role=button（防 nested-interactive）。
+  const isActionCard = /class="ci-card"/.test(String(html || ''));
+  if (role !== 'user' && !isActionCard) {
     bubble.setAttribute('role', 'button');
     bubble.setAttribute('tabindex', '0');
     bubble.setAttribute('aria-label', bi('点按展开消息操作', 'Tap to show message actions'));
@@ -27944,7 +28022,8 @@ function chatRenderHistoryBatch(items, fbMap, startLastQ, beforeNode) {
       ? attachHtml + (raw.length > 6000 ? '<span class="chat-stream-view">' + esc(raw) + '</span>' : esc(raw).replace(/\n/g, '<br>'))
       : renderAiHistory(raw);
     const reasoning = role === 'ai' ? String(m.reasoning || '') : '';
-    const prefix = (m.demo && role === 'ai') ? "<span class='chat-demo-tag'>" + bi('本地演示', 'Demo') + '</span> ' : '';
+    const prefix = (m.demo && role === 'ai')
+      ? "<span class='chat-demo-tag'>" + (m.localAction ? bi('本机执行', 'On-device') : bi('本地演示', 'Demo')) + '</span> ' : '';
     const wrap = appendChatMsg(role, prefix + body, m.time, raw, lastQ, reasoning, true);
     if (wrap) {
       made.push(wrap);
@@ -28170,6 +28249,7 @@ function sendChat(preset, opts) {
   if (GAME.chatDate !== today) { GAME.chatDate = today; GAME.chatsToday = 0; }
   GAME.chats++;
   GAME.chatsToday++;
+  try { document.documentElement.classList.add('chat-started'); } catch (e) {} // 开始对话后上手引导自动退场
   chatScroll(true); // 用户主动发消息：强制跟随到最新
 
   // change: BYOK 判定前置——自带 Key 的用户自己付费，不受演示额度引导打扰。
@@ -28222,6 +28302,11 @@ function sendChat(preset, opts) {
   }
   // 供 L0 失败降级重发时复用（无需用户重新附加）。
   const frozenCtx = { mmText: mmText, ctxPrefix: ctxPrefix, mmVisionContent: mmVisionContent, attachCards: attachCards };
+
+  // v4.65 一句话直达：明确可执行的意图在本机直接跑出结果卡，纯聊天零误伤继续走原通道。
+  if (typeof ChatIntent !== 'undefined' && ChatIntent.isEnabled()) {
+    if (ChatIntent.tryRun(text)) { finishTurn(); return; }
+  }
 
   if (useLocal) {
     // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
@@ -28978,6 +29063,414 @@ function chatToolBase64(input) {
     for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     return { ok: true, text: btoa(bin) };
   } catch (e) { return { ok: false, error: 'Base64 处理失败 / Base64 failed：' + String(e && e.message || e) }; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.65 一句话直达执行 · 对话即总入口
+   第一性原理：用户唯一愿意反复打字的入口就是对话输入框。把「能力」堆成首屏磁贴会挤爆
+     手机屏，而让明确可执行的意图在对话里直接跑出结果卡，既保持纯聊天零误伤，又让
+     创作/工具/图谱能力一步到位。所有执行均委托既有单一真源（ChatStudio / CHAT_TOOLS），
+     纯本机确定性、零网络、零资金承诺；卡片可一键关掉自动直达。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ChatIntent = (function () {
+  'use strict';
+  const KEY = 'agi_chat_intent_v1';
+  let enabled = true;
+  try { enabled = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : z; }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function q(id) { return document.getElementById(id); }
+  function setEnabled(v) { enabled = !!v; try { localStorage.setItem(KEY, enabled ? 'on' : 'off'); } catch (e) {} return enabled; }
+  function isEnabled() { return enabled; }
+  function toolOf(id) { return (typeof CHAT_TOOLS !== 'undefined') ? CHAT_TOOLS.find(t => t.id === id) : null; }
+
+  // 结构化工具意图：只认确定格式，绝不对自然语言做宽泛猜测（纯聊天零误伤）
+  function detectTool(s) {
+    if (/^decode\s*:/i.test(s)) return { kind: 'tool', id: 'base64', payload: s.replace(/^decode\s*:/i, '').trim() };
+    if (/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.test(s) || /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i.test(s)) return { kind: 'tool', id: 'color', payload: s };
+    if (/^\d{9,13}$/.test(s)) return { kind: 'tool', id: 'time', payload: s };
+    if (/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/.test(s)) return { kind: 'tool', id: 'time', payload: s };
+    if (/^[\[{]/.test(s) && /[\]}]$/.test(s)) { try { JSON.parse(s); return { kind: 'tool', id: 'json', payload: s }; } catch (e) {} }
+    if (/^(\d{1,3})d(\d{1,4})$/i.test(s)) return { kind: 'tool', id: 'random', payload: s };
+    const mp = s.match(/^(?:生成|来)?\s*(\d{4,64})\s*位?(?:随机)?密码/i);
+    if (mp) return { kind: 'tool', id: 'random', payload: mp[1] };
+    const um = s.match(/\b(\d+(?:\.\d+)?)\s*(mm|cm|m|km|in|ft|mi|mg|g|kg|t|oz|lb|℃|°c|℉|°f|c|f|k)\s*(?:to|=>|→|换算成|转成)\s*(mm|cm|m|km|in|ft|mi|mg|g|kg|t|oz|lb|℃|°c|℉|°f|c|f|k)\b/i);
+    if (um) return { kind: 'tool', id: 'unit', payload: s };
+    const tm = s.match(/^(统计|数一下|字数)\s*[:：]?\s*([\s\S]+)/);
+    if (tm && tm[2].trim().length > 1) return { kind: 'tool', id: 'text', payload: tm[2].trim() };
+    if (/^[\d\s+\-*/().]+$/.test(s) && /[+\-*/]/.test(s) && /\d/.test(s) && !/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) {
+      return { kind: 'tool', id: 'calc', payload: s };
+    }
+    return null;
+  }
+
+  // 创作/平台意图：必须带明确制造动词与目标品类，避免吞掉提问与闲聊
+  function detectStudio(s) {
+    const make = /(?:做个|做一个|做一款|生成|建个|建一个|造个|写个|弄个|create|make|build)/i.test(s);
+    const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
+    const hitTpl = tpls.find(t => t.id !== 'generic' && t.kw.test(s));
+    if (make && (/(?:小应用|轻应用|应用|app|小工具|网页|页面)/i.test(s) || (hitTpl && /(?:做个|做一个|做一款|生成|建个|写个|弄个|create|make|build)/i.test(s)))) {
+      return { kind: 'app', tpl: hitTpl ? hitTpl.id : 'generic' };
+    }
+    const fm = s.match(/(?:生成|导出|转成|做成|写个|来个)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv)\s*(?:文件|文档|表格)?/i);
+    if (fm) return { kind: 'file', fmt: fm[1].toLowerCase() === 'markdown' ? 'md' : fm[1].toLowerCase(), body: s };
+    if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
+    if (/(?:做成|导出|生成|出).{0,8}(?:高清书|电子书|一本书|成书|故事书|book)/i.test(s) || /把.{0,12}做成书/.test(s)) return { kind: 'book' };
+    if (/(?:做成|导出|生成|出).{0,8}(?:高清电影|电影|分镜|短片|film|storyboard)/i.test(s)) return { kind: 'film' };
+    if (/(?:让|用|通过)\s*agent.{0,20}(?:连接器|平台|帮我|办事|授权)|agent\s*(?:连接器|计划)/i.test(s)) return { kind: 'agent' };
+    if (/(?:模块联动|联动图谱|模块链路|数据流图)/.test(s)) return { kind: 'link' };
+    if (/(?:创作定价|积分订阅|给我的作品定价|有偿订阅)/.test(s)) return { kind: 'pricing' };
+    return null;
+  }
+
+  function detect(text) {
+    const s = String(text || '').trim();
+    if (!s || !enabled || s[0] === '/') return null;
+    return detectTool(s) || detectStudio(s) || null;
+  }
+
+  // 结果卡：统一轻量行动卡，按钮走事件委托，零内联拼接风险
+  function cardHtml(o) {
+    const acts = (o.actions || []).map(a =>
+      '<button type="button" data-ci-act="' + esc(a.act) + '" data-ci-val="' + esc(a.val || '') + '">' + esc(a.label) + '</button>').join('');
+    return '<div class="ci-card" data-ci-kind="' + esc(o.kind || '') + '">' +
+      '<div class="ci-head"><span class="ci-ic" aria-hidden="true">' + esc(o.icon || '✦') + '</span><b>' + esc(o.title) + '</b>' +
+      '<span class="ci-tag">' + esc(B('一句话直达 · 本机执行', 'One line · on-device')) + '</span></div>' +
+      '<div class="ci-detail">' + esc(o.detail || '').replace(/\n/g, '<br>') + '</div>' +
+      (acts ? '<div class="ci-actions">' + acts + '</div>' : '') +
+      '<div class="ci-foot">' + esc(o.honest || B('本机确定性执行 · 积分仅本机演示记账，非代币/不可提现/不承诺收益', 'On-device deterministic · demo points only, not tokens / not withdrawable / no income promise')) +
+      '<button type="button" data-ci-act="toggle_intent">' + esc(B('关闭自动直达', 'Turn off auto-run')) + '</button></div></div>';
+  }
+  function deliver(o) {
+    const iso = new Date().toISOString();
+    const plain = o.title + '\n' + (o.detail || '') + '\n' + (o.honest || '');
+    const wrap = (typeof appendChatMsg === 'function')
+      ? appendChatMsg('ai', cardHtml(o), iso, plain, o.question || '', '', false) : null;
+    if (wrap) wrap.dataset.localAction = '1';
+    try {
+      const hs = (typeof GAME !== 'undefined') ? (GAME.chatHistory || (GAME.chatHistory = [])) : null;
+      if (hs) {
+        hs.push({ role: 'user', content: String(o.question || ''), time: iso });
+        hs.push({ role: 'assistant', content: plain, time: iso, demo: true, localAction: true });
+        if (hs.length > (typeof CHAT_MSGCAP !== 'undefined' ? CHAT_MSGCAP : 400)) {
+          GAME.chatHistory = hs.slice(-(typeof CHAT_MSGCAP !== 'undefined' ? CHAT_MSGCAP : 400));
+        }
+      }
+      if (typeof saveGame === 'function') saveGame();
+      if (typeof addXP === 'function' && typeof XP !== 'undefined') addXP(XP.sendChat);
+      if (typeof updateUI === 'function') updateUI();
+      if (typeof checkAchievements === 'function') checkAchievements();
+    } catch (e) {}
+    try { if (typeof ModuleBackplane !== 'undefined') ModuleBackplane.emit('chat', 'intent:' + String(o.kind || 'run').slice(0, 16)); } catch (e) {}
+    try { document.documentElement.classList.add('chat-started'); if (typeof chatScroll === 'function') chatScroll(true); } catch (e) {}
+    window.__chatLastIntent = o.kind;
+    return o;
+  }
+  function copyText(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      else if (typeof fallbackCopy === 'function') fallbackCopy(txt, () => {});
+    } catch (e) {}
+  }
+
+  async function runIntent(s, d, text) {
+    if (d.kind === 'tool') {
+      const t = toolOf(d.id);
+      if (!t) return null;
+      let res;
+      try { res = t.run(d.payload); } catch (e) { res = { ok: false, error: String(e && e.message || e) }; }
+      return deliver({
+        kind: 'tool:' + d.id, icon: t.icon, question: text,
+        title: res && res.ok ? B('已算好 · ' + t.labelZh, 'Done · ' + t.labelEn)
+                             : B('没算成 · ' + t.labelZh, 'Could not run · ' + t.labelEn),
+        detail: res && res.ok ? String(res.text) : ('✕ ' + String((res && res.error) || '')),
+        actions: [
+          { act: 'copy_detail', label: B('复制结果', 'Copy result') },
+          { act: 'open_tools', label: B('打开工具箱', 'Open tools') }
+        ]
+      });
+    }
+    if (d.kind === 'app') {
+      const a = (typeof ChatStudio !== 'undefined' && ChatStudio._createApp) ? ChatStudio._createApp(text) : null;
+      if (!a) return null;
+      const cn = (typeof ChatStudio._tpls !== 'undefined')
+        ? (ChatStudio._tpls.find(t => t.id === a.tpl) || {}).zh || a.tpl : a.tpl;
+      return deliver({
+        kind: 'app', icon: '◈', question: text,
+        title: B('已生成可运行小应用：', 'App created: ') + (a.cfg && a.cfg.title || a.title),
+        detail: B('类型 ', 'Type ') + cn + ' · ' + B('+2 本机演示积分 · 说一句可继续优化', '+2 demo pts · refine with one more line'),
+        actions: [
+          { act: 'app_run', val: a.id, label: B('▶ 运行', '▶ Run') },
+          { act: 'app_iter', val: a.id, label: B('✎ 继续优化', '✎ Refine') },
+          { act: 'app_dl', val: a.id, label: B('⬇ 下载 HTML', '⬇ Save HTML') }
+        ]
+      });
+    }
+    if (d.kind === 'file') {
+      const r = (typeof ChatStudio !== 'undefined' && ChatStudio._generateDoc) ? ChatStudio._generateDoc(d.fmt, d.body) : '';
+      return deliver({
+        kind: 'file', icon: '▤', question: text,
+        title: B('已生成并下载 ', 'Generated & downloaded ') + d.fmt.toUpperCase(),
+        detail: r,
+        actions: [ { act: 'open_view', val: 'files', label: B('打开生成面板', 'Open generator') } ]
+      });
+    }
+    if (d.kind === 'book' || d.kind === 'film') {
+      const r = (typeof ChatStudio !== 'undefined' && ChatStudio._bookOrFilm)
+        ? await ChatStudio._bookOrFilm(d.kind, text) : B('高清引擎未就绪', 'HD engine not ready');
+      return deliver({
+        kind: d.kind, icon: d.kind === 'book' ? '📖' : '🎬', question: text,
+        title: d.kind === 'book' ? B('高清书已生成', 'HD book ready') : B('高清电影已生成', 'HD film ready'),
+        detail: String(r || ''),
+        actions: [
+          { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') },
+          { act: 'open_view', val: 'book', label: B('🎞 分镜帧与分享', '🎞 Frames & share') }
+        ]
+      });
+    }
+    const viewMap = { agent: 'agent', link: 'link', pricing: 'earn' };
+    const view = viewMap[d.kind];
+    if (view) {
+      if (typeof ChatStudio !== 'undefined' && ChatStudio.state && ChatStudio.state.view !== view) ChatStudio.open(view);
+      const titles = { agent: B('Agent 连接器面板已打开', 'Agent connector panel opened'),
+                       link: B('模块联动图谱已打开', 'Module link map opened'),
+                       pricing: B('创作定价面板已打开', 'Priced works panel opened') };
+      return deliver({
+        kind: d.kind, icon: d.kind === 'agent' ? '🤖' : (d.kind === 'link' ? '🕸' : '💰'), question: text,
+        title: titles[d.kind],
+        detail: d.kind === 'agent'
+          ? B('本页不收第三方账号密码、不代登录、不代发；仅官方授权入口直达 + 本机已标记状态与 5 步执行计划。', 'No third-party passwords, no auto-login, no auto-posting; official auth links + local marks + 5-step plan only.')
+          : B('所有读数与本机真实数据同源，可点开核对。', 'All figures come from real on-device data — tap to verify.'),
+        actions: [ { act: 'close_view', label: B('收起面板', 'Close panel') } ]
+      });
+    }
+    return null;
+  }
+
+  // 由 sendChat 在用户气泡落地后调用；未命中返回 null，纯聊天完全走原链路
+  function tryRun(text) {
+    if (!enabled) return null;
+    const s = String(text || '').trim();
+    const d = detect(s);
+    if (!d) return null;
+    return Promise.resolve(runIntent(s, d, s)).then(function (r) {
+      if (!r) window.__chatLastIntent = 'miss';
+      return r;
+    }).catch(function () { window.__chatLastIntent = 'error'; return null; });
+  }
+
+  // 结果卡按钮事件委托（一次绑定，重绘不丢）
+  function init() {
+    const hist = q('chatHistory');
+    if (!hist || hist.dataset.ciInit === '1') return;
+    hist.dataset.ciInit = '1';
+    hist.addEventListener('click', function (e) {
+      const btn = e.target.closest && e.target.closest('[data-ci-act]');
+      if (!btn) return;
+      const act = btn.dataset.ciAct, val = btn.dataset.ciVal || '';
+      const card = btn.closest('.ci-card');
+      const detailEl = card ? card.querySelector('.ci-detail') : null;
+      const detail = detailEl ? detailEl.innerText : '';
+      if (act === 'toggle_intent') {
+        setEnabled(false);
+        if (typeof socToast === 'function') socToast(B('已关闭对话自动直达，输入框继续纯聊天；输入 / 可随时手动调用能力', 'Auto-run off — chat stays pure; type / to invoke actions manually'), 'success');
+        return;
+      }
+      if (act === 'copy_detail') { copyText(detail); return; }
+      if (act === 'open_tools') {
+        const root = document.documentElement;
+        if (!root.classList.contains('tools-shown')) chatToolsShowToggle();
+        chatToolsInit();
+        const row = q('chatToolsRow'); if (row) row.hidden = false;
+        return;
+      }
+      if (act === 'open_view' || act === 'app_run' || act === 'app_iter') {
+        const view = act === 'open_view' ? val : 'apps';
+        if (typeof ChatStudio !== 'undefined') {
+          if (ChatStudio.state.view !== view) ChatStudio.open(view);
+          if (act === 'app_run') ChatStudio.runApp(val);
+          if (act === 'app_iter') ChatStudio.showIter(val);
+        }
+        return;
+      }
+      if (act === 'app_dl') { if (typeof ChatStudio !== 'undefined') ChatStudio.dlApp(val); return; }
+      if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
+      if (act === 'close_view') { if (typeof ChatStudio !== 'undefined') ChatStudio.close(); return; }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return { detect: detect, detectTool: detectTool, detectStudio: detectStudio,
+           tryRun: tryRun, cardHtml: cardHtml, isEnabled: isEnabled, setEnabled: setEnabled, init: init };
+})();
+try { window.ChatIntent = ChatIntent; } catch (e) {}
+
+/* v4.65 / 命令面板：把对话页所有能力收敛到打字即可达，零常驻 UI、键盘友好 */
+const ChatCommand = (function () {
+  'use strict';
+  let active = 0, shown = false;
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : z; }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function q(id) { return document.getElementById(id); }
+  function isOpen() { return shown; }
+  function items() {
+    const st = (typeof ChatStudio !== 'undefined') ? ChatStudio : null;
+    const base = [
+      { cmd: '/app',   desc: B('一句话做小应用', 'One sentence → an app'), run: () => openView('apps', 'csAppInput') },
+      { cmd: '/doc',   desc: B('生成文档/文件', 'Generate a file'), run: () => openView('files', 'csDocInput') },
+      { cmd: '/book',  desc: B('高清书与电影', 'HD book & film'), run: () => openView('book', 'csBookInput') },
+      { cmd: '/zone',  desc: B('轻应用专区', 'Light apps zone'), run: () => openView('zone') },
+      { cmd: '/agent', desc: B('Agent 连接器', 'Agent connector'), run: () => openView('agent') },
+      { cmd: '/earn',  desc: B('创作定价·积分订阅', 'Priced works'), run: () => openView('earn') },
+      { cmd: '/link',  desc: B('模块联动图谱', 'Module link map'), run: () => openView('link') },
+      { cmd: '/tools', desc: B('打开 8 个本机小工具', 'Open 8 local tools'), run: () => {
+          if (!document.documentElement.classList.contains('tools-shown')) chatToolsShowToggle();
+          chatToolsInit(); const row = q('chatToolsRow'); if (row) row.hidden = false;
+        } },
+      { cmd: '/find',  desc: B('全局能力搜索 Ctrl+K', 'Global search Ctrl+K'), run: () => { const b = q('hdrFindBtn'); if (b) b.click(); } },
+      { cmd: '/new',   desc: B('开启新对话', 'New chat'), run: () => { if (typeof sessNew === 'function') sessNew(); } },
+      { cmd: '/export',desc: B('导出当前对话为 Markdown', 'Export this chat as Markdown'), run: () => chatExportSessionMd() },
+      { cmd: '/intent on',  desc: B('开启一句话自动直达', 'Turn on auto one-line actions'), run: () => ChatIntent.setEnabled(true) },
+      { cmd: '/intent off', desc: B('关闭自动直达，恢复纯聊天', 'Turn off auto-run (pure chat)'), run: () => ChatIntent.setEnabled(false) },
+      { cmd: '/help',  desc: B('查看快捷命令说明', 'Show command help'), run: showHelp }
+    ];
+    if (typeof CHAT_TOOLS !== 'undefined') {
+      CHAT_TOOLS.forEach(t => base.push({ cmd: '/tool ' + t.id, desc: B(t.labelZh, t.labelEn) + ' · ' + t.hint,
+        run: (raw) => { const p = raw.slice(('/tool ' + t.id).length).trim(); if (p) ChatIntent.tryRun(p); else { chatToolsInit(); chatToolOpen(t.id); } } }));
+    }
+    if (st && st._tpls) {
+      st._tpls.filter(t => t.id !== 'generic').forEach(t => base.push({
+        cmd: '/make ' + t.id, desc: B('直接生成', 'Create now') + ' · ' + B(t.zh, t.en),
+        run: () => { const inp = q('chatInput'); if (inp) { inp.value = B('做个', 'Make a ') + B(t.zh, t.en); chatSendAsync(); } }
+      }));
+    }
+    return base;
+  }
+  function openView(v, focusId) {
+    if (typeof ChatStudio !== 'undefined') {
+      if (ChatStudio.state.view !== v) ChatStudio.open(v);
+      if (focusId) { const el = q(focusId); if (el) setTimeout(() => el.focus(), 40); }
+    }
+  }
+  function showHelp() {
+    const txt = B('/app /doc /book /zone /agent /earn /link 打开对应能力\n/tool <名称> 直接算：如 /tool calc 2+3*4\n/make <模板> 直接生成小应用：如 /make ledger\n/new 新对话 · /export 导出 · /intent off 关闭自动直达',
+      '/app /doc /book /zone /agent /earn /link open a capability\n/tool <name> run directly: /tool calc 2+3*4\n/make <tpl> create an app: /make ledger\n/new new chat · /export export · /intent off pure chat');
+    const wrap = (typeof appendChatMsg === 'function')
+      ? appendChatMsg('ai', (typeof ChatIntent !== 'undefined') ? ChatIntent.cardHtml({ kind: 'help', icon: '⌘', title: B('快捷命令', 'Quick commands'), detail: txt, honest: B('本机快捷指令 · 零网络 · 不上传输入', 'On-device shortcuts · zero network · no upload') }) : esc(txt), new Date().toISOString(), txt, '/help', '', false)
+      : null;
+    if (wrap) wrap.dataset.localAction = '1';
+  }
+  function filtered(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    const all = items();
+    if (!s || s === '/') return all.slice(0, 12);
+    const exact = all.filter(i => i.cmd.toLowerCase().includes(s) || i.desc.toLowerCase().includes(s));
+    if (exact.length) return exact.slice(0, 12);
+    // 带参数命令：按已输入的命令前缀过滤，如 "/tool calc 6*7" → "/tool calc"
+    const parts = s.split(/\s+/);
+    for (let n = parts.length - 1; n >= 1; n--) {
+      const p = parts.slice(0, n).join(' ');
+      const m = all.filter(i => i.cmd.toLowerCase() === p || i.cmd.toLowerCase().startsWith(p + ' '));
+      if (m.length) return m.slice(0, 12);
+    }
+    return [];
+  }
+  function position() {
+    const menu = q('chatCmdMenu'), input = q('chatInput');
+    if (!menu || !input) return;
+    const r = input.getBoundingClientRect();
+    const w = Math.min(420, window.innerWidth - 24);
+    menu.style.width = w + 'px';
+    menu.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+    menu.style.top = 'auto'; menu.style.bottom = 'auto';
+    if (r.top > 220) menu.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+    else menu.style.top = (r.bottom + 8) + 'px';
+  }
+  function render(raw) {
+    const menu = q('chatCmdMenu');
+    if (!menu) return;
+    const opts = filtered(raw);
+    active = Math.min(active, Math.max(0, opts.length - 1));
+    menu.innerHTML = opts.map((o, i) =>
+      '<button type="button" role="option" class="chat-cmd-opt" aria-selected="' + (i === active) + '" data-ci-cmd="' + esc(o.cmd) + '">' +
+      '<span class="cc-cmd">' + esc(o.cmd) + '</span><span class="cc-desc">' + esc(o.desc) + '</span></button>').join('') ||
+      '<div class="chat-cmd-opt" aria-disabled="true">' + esc(B('没有匹配的命令', 'No matching command')) + '</div>';
+    shown = true; menu.hidden = false; position();
+  }
+  function hide() { shown = false; const menu = q('chatCmdMenu'); if (menu) menu.hidden = true; }
+  function exec(raw) {
+    const cmd = String(raw || '').trim();
+    const low = cmd.toLowerCase(), s = low.split(/\s+/)[0];
+    const all = items();
+    // 最长前缀优先：/tool calc 6*7 → /tool calc，/make ledger → /make ledger
+    const hit = all.find(i => i.cmd.toLowerCase() === low)
+             || all.find(i => low.startsWith(i.cmd.toLowerCase() + ' '))
+             || all.find(i => i.cmd.toLowerCase() === s);
+    const input = q('chatInput');
+    if (input) input.value = '';
+    hide();
+    if (hit) { try { hit.run(cmd); } catch (e) {} }
+    else if (cmd.length > 1) { if (input) input.value = cmd.slice(1).trim(); }
+  }
+  function init() {
+    const input = q('chatInput'), menu = q('chatCmdMenu');
+    if (!input || !menu || input.dataset.ciCmd === '1') return;
+    input.dataset.ciCmd = '1';
+    input.addEventListener('input', function () {
+      const v = input.value || '';
+      if (v[0] === '/') { active = 0; render(v); } else hide();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (!shown) return;
+      const opts = filtered(input.value);
+      if (e.key === 'Escape') { e.preventDefault(); hide(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % Math.max(1, opts.length); render(input.value); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + Math.max(1, opts.length)) % Math.max(1, opts.length); render(input.value); return; }
+      if ((e.key === 'Enter' || e.key === 'Tab') && opts.length) {
+        e.preventDefault(); e.stopPropagation();
+        const v = input.value || '';
+        const picked = opts[active];
+        // 精确命令或带参数命令直接执行；前缀命中则补全，再按一次 Enter 执行
+        if (v.trim().toLowerCase() === picked.cmd.toLowerCase() || /\s/.test(v.trim())) exec(v);
+        else { input.value = picked.cmd + ' '; active = 0; render(input.value); }
+      }
+    });
+    menu.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-ci-cmd]');
+      if (!b) return;
+      exec(b.dataset.ciCmd);
+    });
+    window.addEventListener('resize', function () { if (shown) position(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return { init: init, isOpen: isOpen, hide: hide, items: items, _exec: exec };
+})();
+try { window.ChatCommand = ChatCommand; } catch (e) {}
+
+// 导出一段或当前会话为可迁移的 Markdown（本机文件，不上传）
+function chatExportSessionMd(id) {
+  try {
+    const sessions = (typeof GAME !== 'undefined' && Array.isArray(GAME.chatSessions)) ? GAME.chatSessions : [];
+    const s = id ? sessions.find(x => x && x.id === id)
+                 : sessions.find(x => x && x.id === GAME.activeSessionId);
+    const msgs = (s && Array.isArray(s.messages)) ? s.messages : ((typeof GAME !== 'undefined' && GAME.chatHistory) || []);
+    if (!msgs || !msgs.length) return;
+    const title = (s && s.title) ? s.title : bi('对话导出', 'Chat export');
+    const lines = ['# ' + title, '',
+      '> ' + bi('本机导出 · 非代币/不可提现/不承诺收益', 'Local export · not a token / not withdrawable / no income promise'), ''];
+    msgs.forEach(m => {
+      lines.push('## ' + (m.role === 'user' ? bi('我', 'Me') : bi('回答', 'Reply')) + (m.time ? ' · ' + String(m.time).slice(0, 16) : ''));
+      lines.push('');
+      lines.push(String(m.content || ''));
+      lines.push('');
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'agi-chat-' + new Date().toISOString().slice(0, 10) + '.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    if (typeof socToast === 'function') socToast(bi('已导出对话 Markdown', 'Chat exported as Markdown'), 'success');
+  } catch (e) {}
 }
 
 // ── 统一工具面板：一个面板服务 8 个工具，Esc 可关闭 ──
