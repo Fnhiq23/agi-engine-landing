@@ -11137,7 +11137,23 @@ const ChatStudio = (function () {
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'json\')">' + esc(B('{ } JSON', '{ } JSON')) + '</button>' +
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'csv\')">' + esc(B('▦ CSV 表格', '▦ CSV')) + '</button>' +
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'video\')">' + esc(B('▶ 视频（本机短片）', '▶ Video (on-device clip)')) + '</button>' +
-        '</div><div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频由本机分镜帧实时录成 WebM 短片可直接播放，非 AI 文生视频大模型，绝不冒充。', 'Pick a format to generate & download; video is a real WebM clip recorded from on-device storyboard frames, not AI text-to-video, never faked.')) + '</div>' + note;
+        '</div>' +
+        '<div class="cs-row" style="margin-top:8px;align-items:center;">' +
+        '<select id="csVideoDur" class="cs-input" style="flex:0 0 auto;" aria-label="' + esc(B('目标视频时长', 'Target video duration')) + '">' +
+        '<option value="5">' + esc(B('5 秒 · 本机短片', '5s · on-device')) + '</option>' +
+        '<option value="30">' + esc(B('30 秒 · 本机上限', '30s · on-device max')) + '</option>' +
+        '<option value="180">' + esc(B('3 分钟 · 需后端算力', '3 min · server needed')) + '</option>' +
+        '<option value="900">' + esc(B('15 分钟 · 需后端算力', '15 min · server needed')) + '</option></select>' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doVideoLong()">' + esc(B('⏱ 后台生成（缩到右下角）', '⏱ Background (corner dock)')) + '</button></div>' +
+        '<div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频由本机分镜帧实时录成 WebM 短片可直接播放，非 AI 文生视频大模型，绝不冒充。长视频可放后台右下角、继续对话。', 'Pick a format to generate & download; video is a real WebM clip recorded from on-device storyboard frames, not AI text-to-video. Long tasks run in the corner dock while you keep chatting.')) + '</div>' +
+        '<div id="csPublishBox" style="margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:8px;">' +
+        '<div style="font-size:11.5px;font-weight:700;color:var(--pri);margin-bottom:6px;">' + esc(B('📺 发布到剧场 · 创作者设定无偿 / 有偿观看', '📺 Publish to Theater · set free / paid access')) + '</div>' +
+        '<div class="cs-row">' +
+        (typeof TheaterIndex !== 'undefined' ? '<select id="csPubGenre" class="cs-input" style="flex:0 0 auto;" aria-label="' + esc(B('题材分类', 'Genre')) + '">' + TheaterIndex.GENRES.filter(function (g) { return g.id !== 'all'; }).map(function (g) { return '<option value="' + g.id + '">' + esc(B(g.zh, g.en)) + '</option>'; }).join('') + '</select>' : '') +
+        '<input id="csPubPrice" class="cs-input" type="number" min="0" max="100000" value="10" aria-label="' + esc(B('有偿积分解锁价', 'Paid price in points')) + '" style="flex:0 0 76px;">' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doPublishVideo(true)">' + esc(B('无偿发布', 'Publish free')) + '</button>' +
+        '<button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doPublishVideo(false)">' + esc(B('有偿发布', 'Publish paid')) + '</button></div>' +
+        '<div class="cs-out" id="csPubOut" style="margin-top:6px;">' + esc(B('发布后进剧场「▶ 播放专区」直接播放；书与视频共用分类、搜索与分页。', 'Published clips play in Theater "Player zone"; books and videos share categories, search & paging.')) + '</div></div>' + note;
     }
     const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
     const cur = hd ? hd.getWork() : null;
@@ -11218,6 +11234,33 @@ const ChatStudio = (function () {
       const out = q('csDocOut'); const r = generateDoc(kind, t);
       if (out) out.textContent = r;
       if (el && kind !== 'video') el.value = '';
+    },
+    // v4.71 长视频后台生成：进右下角小窗，用户可继续对话；无后端凭据时诚实降级为本机分镜短片
+    doVideoLong: function () {
+      const el = q('csDocInput'), out = q('csDocOut'), dur = q('csVideoDur');
+      const s = String(el ? el.value : '').trim();
+      if (!s) { if (out) out.textContent = B('先写一句话描述视频内容', 'Describe your video first'); return null; }
+      const sec = Math.max(1, Math.min(900, Number(dur ? dur.value : 5) || 5));
+      const label = sec >= 60 ? (sec / 60) + B(' 分钟', ' min') : sec + B(' 秒', ' s');
+      const id = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo)
+        ? BackgroundTasks.submitVideo({ title: B('视频生成 · ', 'Video · ') + label, prompt: s, durationSec: sec }) : null;
+      try { if (typeof ChatStudio.autoMinimize === 'function') ChatStudio.autoMinimize(); } catch (e) {}
+      if (out) out.textContent = B('已把视频任务放到右下角后台小窗（目标 ' + label + '），可继续对话；真·长视频需服务端文生视频凭据，不可达时自动诚实降级为本机分镜短片。', 'Video task moved to the corner dock (target ' + label + '); keep chatting. Real long video needs server credentials; falls back to an on-device storyboard clip.');
+      return id;
+    },
+    // v4.71 发布到剧场并设定无偿/有偿观看
+    doPublishVideo: function (free) {
+      const out = q('csPubOut'), g = q('csPubGenre'), p = q('csPubPrice');
+      const r = (typeof VideoStudio !== 'undefined' && VideoStudio.publishToTheater)
+        ? VideoStudio.publishToTheater({ free: !!free, price: p ? p.value : 10, genre: g ? g.value : 'other' })
+        : { ok: false, msg: B('视频引擎未就绪', 'Video engine not ready') };
+      if (out) out.textContent = r.msg;
+      try {
+        const badge = q('csEarnBadge');
+        if (badge && typeof CreatorWorks !== 'undefined') badge.textContent = B(CreatorWorks.stats().works + ' 份作品', CreatorWorks.stats().works + ' works');
+        if (typeof MemoryTheater !== 'undefined') MemoryTheater.render();
+      } catch (e) {}
+      return r;
     },
     doBookFilm: async function (kind) {
       const out = q('csBookOut'); const el = q('csBookInput');
@@ -11803,21 +11846,152 @@ const VideoStudio = (function () {
             if (typeof GAME._save === 'function') GAME._save();
           }
         } catch (e) {}
+        const store = (typeof VideoStore !== 'undefined') ? VideoStore.put('', '', r.blob, name) : null;
         const msg = B('已生成并下载真视频 ' + name + '（1280×720 WebM · ' + r.frames + ' 幕 · ' + (r.durationMs / 1000).toFixed(1) + ' 秒 · 本机确定性分镜渲染，非 AI 文生视频大模型；+3 分）',
           'Generated & downloaded real video ' + name + ' (1280×720 WebM · ' + r.frames + ' scenes · ' + (r.durationMs / 1000).toFixed(1) + ' s · on-device deterministic storyboard, not AI text-to-video; +3 pts)');
         return finish({ ok: true, source: 'local', name: name, blob: r.blob, size: r.size, frames: r.frames,
-          durationMs: r.durationMs, sourceWork: w.title, msg: msg });
+          durationMs: r.durationMs, sourceWork: w.title, clipKey: store ? store.key : '', msg: msg });
       });
     }).catch(function (e) {
       return finish({ ok: false, source: 'error', reason: String(e && e.message || e),
         msg: B('视频生成遇到错误：', 'Video generation error: ') + String(e && e.message || e) });
     });
   }
-  return { makeClip: makeClip, supported: supported, status: function () { return _last ? Object.assign({}, _last, { blob: undefined }) : null; },
+  // v4.71 发布到剧场：视频作品 + 无偿/有偿积分观看设定 + 播放专区真可播
+  function publishToTheater(opts) {
+    const o = opts || {};
+    const last = _last || {};
+    const key = o.clipKey || last.clipKey || '';
+    const rec = (typeof VideoStore !== 'undefined') ? (VideoStore.get(key) || null) : null;
+    if (!rec) return { ok: false, error: 'no-clip', msg: B('还没有可发布的视频，先生成一段', 'Generate a video first') };
+    const mt = (typeof MemoryTheater !== 'undefined') ? MemoryTheater : null;
+    if (!mt) return { ok: false, error: 'no-theater', msg: B('剧场引擎未就绪', 'Theater not ready') };
+    const free = o.free !== false;
+    const price = free ? 0 : Math.max(0, Math.min(100000, Math.round(Number(o.price) || 10)));
+    const title = String(o.title || rec.name.replace(/\.webm$/i, '') || B('我的短片', 'My clip')).slice(0, 80);
+    const r = mt.createWork({ title: title, kind: 'video', genre: o.genre || 'other',
+      desc: String(o.desc || B('本机分镜短片 · 非 AI 文生视频大模型', 'On-device storyboard clip · not AI text-to-video')).slice(0, 400),
+      free: free, price: price });
+    if (!r.ok) return { ok: false, error: r.error, msg: B('发布到剧场失败：', 'Publish failed: ') + r.error };
+    const w = r.work;
+    const ep = mt.addEpisode(w.id, { title: B('正片', 'Feature'),
+      text: B('本机分镜短片（1280×720 WebM · ' + Math.round(rec.size / 1024) + ' KB）。在播放专区可直接播放、下载；非 AI 文生视频大模型。',
+        'On-device storyboard clip (1280×720 WebM · ' + Math.round(rec.size / 1024) + ' KB). Play or download in the player zone; not AI text-to-video.'),
+      media: [{ type: 'video', name: rec.name, size: rec.size, mime: 'video/webm' }], source: 'video_studio' });
+    const epId = ep.ok ? ep.episode.id : '';
+    const linked = (typeof VideoStore !== 'undefined') ? VideoStore.put(w.id, epId, rec.blob, rec.name) : null;
+    try { mt.render(); } catch (e) {}
+    return { ok: true, work: w, episodeId: epId, url: linked ? linked.url : '',
+      msg: B('已发布到剧场《' + w.title + '》并设为' + (free ? B('无偿观看', 'free to watch') : B('有偿 ' + price + ' 积分解锁观看', 'paid · ' + price + ' pts')) + ' · 播放专区可直接播放',
+        'Published "' + w.title + '" to Theater as ' + (free ? 'free' : 'paid · ' + price + ' pts') + ' · playable in the player zone') };
+  }
+  return { makeClip: makeClip, publishToTheater: publishToTheater, supported: supported,
+    status: function () { return _last ? Object.assign({}, _last, { blob: undefined }) : null; },
     backendCooling: function () { return Date.now() < _backendDownUntil; },
     markBackendDown: function () { _backendDownUntil = Date.now() + 600000; } };
 })();
 try { window.VideoStudio = VideoStudio; } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.71 会场视频仓 VideoStore（会话内 ObjectURL，真 <video> 可播放）
+   诚实边界：浏览器 localStorage 存不下视频二进制（5MB 上限），故视频本体只驻
+   当前会话内存、可随时下载 .webm 落盘；刷新后需重新生成本机短片或选择本机视频文件。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const VideoStore = (function () {
+  const blobs = Object.create(null);   // key -> {blob,name,size,url,ts,workId,epId}
+  const byWork = Object.create(null);  // workId -> [key]
+  let seq = 0;
+  function put(workId, epId, blob, name) {
+    if (!blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+    const key = epId || ('vk_' + (++seq));
+    try { if (blobs[key] && blobs[key].url) URL.revokeObjectURL(blobs[key].url); } catch (e) {}
+    const rec = { key: key, blob: blob, name: String(name || 'clip.webm'), size: blob.size || 0,
+      url: URL.createObjectURL(blob), ts: Date.now(), workId: workId || '', epId: epId || key };
+    blobs[key] = rec;
+    if (workId) (byWork[workId] = byWork[workId] || []).push(key);
+    return rec;
+  }
+  function get(key) { return blobs[key] || null; }
+  function url(key) { const e = blobs[key]; return e ? e.url : ''; }
+  function ofWork(workId) { return (byWork[workId] || []).map(k => blobs[k]).filter(Boolean); }
+  function stats() { return { count: Object.keys(blobs).length, works: Object.keys(byWork).length }; }
+  return { put: put, get: get, url: url, ofWork: ofWork, stats: stats };
+})();
+try { window.VideoStore = VideoStore; } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.71 剧场统一分类索引 TheaterIndex（书 / 影像 / 连载 共用）
+   第一性原理：作品规模上来后，用户找一部作品的成本与"一次平铺多少"无关，
+   而与「分类维度 × 检索 × 分页按需渲染」有关。索引是纯函数、按页切片，
+   DOM 只渲染当前页（默认 12 条），上百万部也不会撑爆首屏；本机数据受
+   localStorage 容量限制，百万级需服务端分片索引，本模块即对齐该接口形态。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const TheaterIndex = (function () {
+  const GENRES = [
+    { id:'all', zh:'全部分类', en:'All genres' },
+    { id:'story', zh:'故事', en:'Story' },
+    { id:'knowledge', zh:'知识', en:'Knowledge' },
+    { id:'life', zh:'生活', en:'Life' },
+    { id:'emotion', zh:'情感', en:'Emotion' },
+    { id:'create', zh:'创作', en:'Creation' },
+    { id:'other', zh:'其他', en:'Other' }
+  ];
+  const KINDS = [
+    { id:'all', zh:'全部形式', en:'All forms' },
+    { id:'book', zh:'📖 书', en:'📖 Books' },
+    { id:'video', zh:'🎞 影像', en:'🎞 Videos' },
+    { id:'series', zh:'📺 连载', en:'📺 Series' }
+  ];
+  const ACCESS = [
+    { id:'all', zh:'全部观看', en:'All access' },
+    { id:'free', zh:'无偿', en:'Free' },
+    { id:'paid', zh:'有偿', en:'Paid' }
+  ];
+  const SORTS = [
+    { id:'new', zh:'最新', en:'Newest' },
+    { id:'hot', zh:'最热', en:'Popular' },
+    { id:'earn', zh:'分润', en:'Earnings' }
+  ];
+  function label(list, id, lang) {
+    const it = list.find(x => x.id === id) || list[0];
+    return lang === 'en' ? it.en : it.zh;
+  }
+  function inferGenre(w) {
+    if (w && w.genre && GENRES.some(g => g.id === w.genre)) return w.genre;
+    const s = String((w && w.title || '') + ' ' + (w && w.desc || '')).toLowerCase();
+    if (/(菜谱|日记|生活|旅行|做饭|日常|lif|recipe|daily)/.test(s)) return 'life';
+    if (/(知识|科普|教程|课|学|历史|数学|科学|learn|knowledge)/.test(s)) return 'knowledge';
+    if (/(爱|情感|想念|外婆|妈妈|爸爸|朋友|love|family)/.test(s)) return 'emotion';
+    if (/(故事|小说|冒险|童话|剧|story|novel)/.test(s)) return 'story';
+    if (/(创作|设计|代码|应用|画|音乐|create|design)/.test(s)) return 'create';
+    return 'other';
+  }
+  function query(works, f) {
+    const o = f || {};
+    const kw = String(o.keyword || '').trim().toLowerCase();
+    let arr = (works || []).filter(function (w) {
+      if (!w) return false;
+      if (o.kind && o.kind !== 'all' && w.kind !== o.kind) return false;
+      if (o.genre && o.genre !== 'all' && inferGenre(w) !== o.genre) return false;
+      if (o.access === 'free' && !w.free) return false;
+      if (o.access === 'paid' && w.free) return false;
+      if (kw && (String(w.title||'') + ' ' + String(w.desc||'') + ' ' + String(w.author||'')).toLowerCase().indexOf(kw) < 0) return false;
+      return true;
+    });
+    const sort = o.sort || 'new';
+    arr.sort(function (a, b) {
+      if (sort === 'hot') return ((b.stats && b.stats.views) || 0) - ((a.stats && a.stats.views) || 0) || (b.updated||0) - (a.updated||0);
+      if (sort === 'earn') return ((b.stats && b.stats.earned) || 0) - ((a.stats && a.stats.earned) || 0);
+      return (b.updated || b.created || 0) - (a.updated || a.created || 0);
+    });
+    const pageSize = Math.max(1, Math.min(120, Number(o.pageSize) || 12));
+    const total = arr.length, pages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.max(0, Math.min(pages - 1, Number(o.page) || 0));
+    return { items: arr.slice(page * pageSize, (page + 1) * pageSize), total: total, page: page, pages: pages, pageSize: pageSize };
+  }
+  return { GENRES:GENRES, KINDS:KINDS, ACCESS:ACCESS, SORTS:SORTS, label:label, inferGenre:inferGenre, query:query };
+})();
+try { window.TheaterIndex = TheaterIndex; } catch (e) {}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    v4.58 对话 → Agent 连接器编排（本机授权标记 · 随时断开 / 永久连接）
@@ -12693,8 +12867,9 @@ const CreatorWorks = (function () {
       const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
       const s = hd ? hd.state() : null;
       (s && s.works ? s.works : []).forEach(w => out.push({
-        id: 'w:' + w.id, title: w.title || B('未命名作品', 'Untitled work'), kind: 'book',
-        desc: ((w.eps || []).length) + B(' 幕 · 高清书/电影', ' scenes · HD book/film')
+        id: 'w:' + w.id, title: w.title || B('未命名作品', 'Untitled work'), kind: w.kind === 'video' ? 'video' : 'book',
+        desc: ((w.eps || []).length) + B(' 幕 · ', ' scenes · ') + (w.kind === 'video' ? B('剧场影像', 'Theater video') : B('高清书/电影', 'HD book/film')) +
+          (w.free ? B(' · 无偿', ' · free') : B(' · 有偿 ' + w.price + ' 分', ' · paid ' + w.price + ' pts'))
       }));
     } catch (e) {}
     try {
@@ -29626,6 +29801,8 @@ const ChatIntent = (function () {
         title: B('已开始生成真视频短片', 'Generating a real video clip'),
         detail: B('正在把「' + q.slice(0, 40) + '」渲染成 1920×1080 分镜帧并录成 WebM，完成后自动下载（本机确定性分镜渲染，非 AI 文生视频大模型）。', 'Rendering "' + q.slice(0, 40) + '" into 1920×1080 frames and recording a WebM clip — auto-download when ready (on-device storyboard, not AI text-to-video).'),
         actions: [
+          { act: 'publish_video', val: 'free', label: B('📺 无偿发布剧场', '📺 Publish free') },
+          { act: 'publish_video', val: 'paid', label: B('💰 有偿发布剧场', '📺 Publish paid') },
           { act: 'open_view', val: 'files', label: B('打开视频生成面板', 'Open video generator') },
           { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') }
         ]
@@ -29797,6 +29974,14 @@ const ChatIntent = (function () {
         return;
       }
       if (act === 'app_dl') { if (typeof ChatStudio !== 'undefined') ChatStudio.dlApp(val); return; }
+      if (act === 'publish_video') {
+        const r = (typeof VideoStudio !== 'undefined' && VideoStudio.publishToTheater)
+          ? VideoStudio.publishToTheater({ free: val !== 'paid', price: 10, genre: 'other' })
+          : { ok: false, msg: B('视频引擎未就绪', 'Video engine not ready') };
+        if (r && r.msg && typeof vStatus === 'function') vStatus(r.msg);
+        if (r && r.ok && typeof switchTab === 'function') switchTab('theater');
+        return;
+      }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
       if (act === 'close_view') { if (typeof ChatStudio !== 'undefined') ChatStudio.close(); return; }
       if (act === 'close_poster') { if (typeof chatClosePoster === 'function') chatClosePoster(); return; }
@@ -36629,19 +36814,30 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
     return fetch(base() + path, o).then(function (r) { return r.json(); }).finally(function () { if (timer) clearTimeout(timer); });
   }
   // v4.70 后端不可达/未配置凭据时，自动降级为本机确定性分镜短片（真 WebM），绝不干等报错
+  let _lastOpts = null; // v4.71 保留目标时长用于诚实降级说明
   function localFallback(id, prompt, cb, reason) {
     const vs = (typeof window !== 'undefined' && window.VideoStudio) ? window.VideoStudio : null;
     if (!vs || !vs.makeClip) { cb.fail(id, reason); return; }
     cb.progress(id, 15, zh() ? '服务端不可用，改由本机渲染分镜短片…' : 'Server unavailable — rendering on-device storyboard clip…');
     try {
       vs.makeClip(prompt, { download: true, onDone: function (r) {
-        if (r && r.ok) { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', r.name || '', r.msg); }
+        if (r && r.ok) {
+          const req = Math.max(0, Number(_lastOpts && _lastOpts.durationSec) || 0);
+          const actual = Number(r.durationMs || 0) / 1000;
+          const target = req >= 60 ? (req / 60) + (zh() ? ' 分钟' : ' min') : req + (zh() ? ' 秒' : 's');
+          const honest = (req > 30 && actual < req) ? (zh()
+            ? '（诚实说明：目标 ' + target + '的真·文生视频需服务端凭据；以上为本机 ' + actual.toFixed(1) + ' 秒分镜短片，可播放、可发布到剧场。）'
+            : ' (Honest: true ' + target + ' text-to-video needs server credentials; above is an on-device ' + actual.toFixed(1) + 's storyboard clip, playable and publishable to Theater.)') : '';
+          cb.progress(id, 100, zh() ? '完成' : 'Done');
+          cb.done(id, '', r.msg + honest, zh() ? '本机分镜短片 · 非 AI 文生视频大模型' : 'On-device storyboard clip · not AI text-to-video');
+        }
         else cb.fail(id, (r && r.msg) || reason);
       } });
     } catch (e) { cb.fail(id, reason); }
   }
   const adapter = {
     run: function (id, opts, cb) {
+      _lastOpts = opts || {};
       const prompt = String((opts && opts.prompt) || '').slice(0, 2000);
       const durationSec = Math.max(1, Math.min(900, Number(opts && opts.durationSec) || 5));
       const provider = String((opts && opts.provider) || 'auto').slice(0, 20);
@@ -39356,7 +39552,7 @@ const MemoryTheater = {
   DISCLAIMER: '本机演示记账 · 版权声明为本机存证非法律确权 · 积分非代币 · 不可提现/转让 · 不承诺收益 · 无服务端账本 · 无跨用户结算 · 零网络',
   TRADE_FEE: 0.10,        // 平台抽成（销毁，通胀回收阀）：解锁/打赏成交抽成
   MAX_EPISODES: 60,       // 单部作品最多章节
-  MAX_WORKS: 30,          // 最多作品数（防爆本地存储）
+  MAX_WORKS: 120,         // 本机最多作品数（防爆本地存储；配合分类索引+分页按需渲染）
   MAX_MEDIA: 40,          // 单作品媒体总数上限
 
   _bi: function (zh, en) { try { return (typeof bi === 'function') ? bi(zh, en) : zh; } catch (e) { return zh; } },
@@ -39419,6 +39615,7 @@ const MemoryTheater = {
     var price = Math.max(0, Math.min(100000, Math.round(Number(o.price) || 0)));
     var w = {
       id: this._nowId('w'), kind: ['book','video','series'].indexOf(o.kind) >= 0 ? o.kind : 'book',
+      genre: (typeof TheaterIndex !== 'undefined' && TheaterIndex.inferGenre({ title: title, desc: String(o.desc || ''), genre: o.genre })) || 'other',
       title: title, desc: String(o.desc || '').trim().slice(0, 400),
       author: String(o.author || '').trim().slice(0, 40) || this._bi('我', 'Me'),
       created: Date.now(), updated: Date.now(), cover: '',
@@ -39567,7 +39764,7 @@ const MemoryTheater = {
       v:this.VERSION, generated:Date.now(), disclaimer:this.DISCLAIMER, tradeFee:this.TRADE_FEE,
       balance:this.balance(), stats:JSON.parse(JSON.stringify(m.stats)),
       works: m.works.map(function (w) {
-        return { id:w.id, kind:w.kind, title:w.title, desc:w.desc, author:w.author, created:w.created, updated:w.updated,
+        return { id:w.id, kind:w.kind, genre:w.genre, title:w.title, desc:w.desc, author:w.author, created:w.created, updated:w.updated,
           cover:w.cover ? '[image:' + w.cover.length + 'b]' : '', price:w.price, free:w.free, unlocked:w.unlocked,
           copyright:w.copyright, stats:w.stats,
           eps: w.eps.map(function (e) { return { id:e.id, no:e.no, title:e.title, text:e.text, created:e.created, source:e.source,
@@ -39639,25 +39836,52 @@ const MemoryTheater = {
       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
       '<select id="mtKind" class="demo-memory-input" style="font-size:12px;padding:4px;" aria-label="' + B('作品类型','Work type') + '" data-aria-bi="作品类型|Work type">' +
       '<option value="book">' + B('书','Book') + '</option><option value="series">' + B('连载剧集','Series') + '</option><option value="video">' + B('影像剧场','Theater') + '</option></select>' +
-      '<label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="mtFree" checked> ' + B('免费观看','Free to watch') + '</label>' +
+      '<select id="mtGenre" class="demo-memory-input" style="font-size:12px;padding:4px;" aria-label="' + B('题材分类','Genre') + '" data-aria-bi="题材分类|Genre">' +
+      (typeof TheaterIndex !== 'undefined' ? TheaterIndex.GENRES.filter(function (g) { return g.id !== 'all'; }).map(function (g) {
+        return '<option value="' + g.id + '">' + self._esc(self._bi(g.zh, g.en)) + '</option>'; }).join('') : '<option value="other">' + B('其他','Other') + '</option>') + '</select>' +
+      '<label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="mtFree" checked> ' + B('无偿观看','Free to watch') + '</label>' +
       '<input id="mtPrice" type="number" min="0" max="100000" value="50" class="demo-memory-input" style="width:80px;font-size:12px;padding:4px;" title="' + B('积分解锁价（非真实货币）','Point-unlock price (not real money)') + '">' +
       '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiCreate()">' + B('＋ 创建','+ Create') + '</button>' +
       '</div></div></details>';
 
-    // 作品书架（追剧式列表）
-    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('▤ 我的书架（点开像追剧一样看）','▤ My shelf (open to watch episode by episode)') + '</div>';
+    // 作品书架：分门别类 + 搜索 + 排序 + 分页（书与视频统一索引，按需渲染防止大规模 DOM 爆炸）
+    var TI = (typeof TheaterIndex !== 'undefined') ? TheaterIndex : null;
+    var flt = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
+    var idx = TI ? TI.query(m.works, flt) : { items:m.works, total:m.works.length, page:0, pages:1 };
+    var enUI = self._bi('中', 'x') !== '中';
+    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('▤ 分门别类 · 书架与影库（点开像追剧一样看）','▤ Categorized shelf & video library (open to watch episode by episode)') + '</div>';
+    if (TI) {
+      function selRow(key, list, alZh, alEn) {
+        return '<select class="demo-memory-input" data-mt-filter="' + key + '" aria-label="' + self._esc(self._bi(alZh, alEn)) + '" data-aria-bi="' + self._esc(alZh + '|' + alEn) + '" onchange="MemoryTheater.uiFilter(\'' + key + '\',this.value)" style="font-size:11px;padding:3px 6px;min-height:28px;">' +
+          list.map(function (x) { return '<option value="' + x.id + '"' + (flt[key] === x.id ? ' selected' : '') + '>' + self._esc(self._bi(x.zh, x.en)) + '</option>'; }).join('') + '</select>';
+      }
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;" class="mt-filter-bar">' +
+        selRow('kind', TI.KINDS, '按形式筛选', 'Filter by form') + selRow('genre', TI.GENRES, '按题材筛选', 'Filter by genre') +
+        selRow('access', TI.ACCESS, '按观看方式筛选', 'Filter by access') + selRow('sort', TI.SORTS, '排序方式', 'Sort by') +
+        '<input id="mtSearch" class="demo-memory-input" type="search" value="' + self._esc(flt.keyword || '') + '" placeholder="' + B('搜标题/作者…','Search title/author…') + '" onchange="MemoryTheater.uiFilter(\'keyword\',this.value)" style="flex:1;min-width:110px;font-size:11px;padding:3px 8px;min-height:28px;">' +
+        '<span style="font-size:10.5px;color:var(--muted);">' + idx.total + B(' 部',' works') + '</span></div>';
+    }
     if (!m.works.length) {
       h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有作品。在上面创建第一部，或从对话生成章节。','No works yet. Create your first above, or generate episodes from a chat.') + '</div>';
+    } else if (!idx.items.length) {
+      h += '<div style="font-size:11px;color:var(--muted);">' + B('该分类下暂无作品，换个分类或清空搜索。','No works in this category — try another filter or clear the search.') + '</div>';
     } else {
-      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' + m.works.map(function (w) {
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" class="mt-shelf-grid">' + idx.items.map(function (w) {
         var on = w.id === cur;
-        var badge = w.free ? B('免费','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分解锁','pts')));
+        var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分解锁','pts')));
+        var gname = TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) : '';
         return '<button class="value-pill" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;' + (on ? 'border-color:var(--pri);' : '') + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
           '<span>' + (w.kind==='book'?'📖':w.kind==='video'?'🎞':'📺') + '</span>' +
           '<span>' + self._esc(w.title.slice(0,18)) + '</span>' +
-          '<span style="font-size:10px;color:var(--muted);">' + w.eps.length + B('幕','ep') + ' · ' + badge + '</span>' +
+          '<span style="font-size:10px;color:var(--muted);">' + gname + ' · ' + w.eps.length + B('幕','ep') + ' · ' + badge + '</span>' +
           (w.copyright ? '<span title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') + '</button>';
       }).join('') + '</div>';
+      if (idx.pages > 1) {
+        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-6px 0 12px;font-size:11px;" class="mt-pager">' +
+          '<button class="btn btn-secondary btn-sm" data-mt-page="' + Math.max(0, idx.page - 1) + '" onclick="MemoryTheater.uiPage(' + Math.max(0, idx.page - 1) + ')"' + (idx.page === 0 ? ' disabled' : '') + '>◀</button>' +
+          '<span>' + (idx.page + 1) + ' / ' + idx.pages + B(' 页',' pages') + '</span>' +
+          '<button class="btn btn-secondary btn-sm" data-mt-page="' + Math.min(idx.pages - 1, idx.page + 1) + '" onclick="MemoryTheater.uiPage(' + Math.min(idx.pages - 1, idx.page + 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>▶</button></div>';
+      }
     }
 
     // 当前作品详情
@@ -39667,7 +39891,7 @@ const MemoryTheater = {
       h += '<div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
         '<div><div style="font-size:15px;font-weight:700;">' + self._esc(w.title) + '</div>' +
-        '<div style="font-size:11px;color:var(--muted);">' + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
+        '<div style="font-size:11px;color:var(--muted);">' + (TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) + ' · ' : '') + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
         '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('⬇ 导出成书','⬇ Export book') + '</button>' +
@@ -39676,7 +39900,39 @@ const MemoryTheater = {
         '<button class="btn btn-grn btn-sm" onclick="ChatStudioHD.uiShare(\'' + w.id + '\')">' + B('↗ 分享作品 +3 分·裂变','↗ Share +3 pts · spread') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiRemove(\'' + w.id + '\')">' + B('删除','Delete') + '</button>' +
         '</div></div>';
-      // 价格设定（用户自定免费/收费）
+      // v4.71 播放专区：视频作品与含视频章节真 <video> 播放 + 无偿/有偿门禁
+      var vs = (typeof VideoStore !== 'undefined') ? VideoStore : null;
+      var vids = vs ? vs.ofWork(w.id) : [];
+      var epVids = (w.eps || []).reduce(function (acc, e) {
+        (e.media || []).forEach(function (x) { if (x.type === 'video') acc.push({ ep: e, media: x }); });
+        return acc;
+      }, []);
+      var canWatch = w.free || w.unlocked;
+      if (w.kind === 'video' || epVids.length || vids.length) {
+        h += '<div class="mt-play-zone" style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);">' +
+          '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:8px;">▶ ' + B('播放专区（本机视频 · 可直接播放 / 下载）','Player zone (on-device video · play / save)') + '</div>';
+        var shown = 0;
+        if (canWatch) {
+          vids.forEach(function (rec) {
+            shown++;
+            h += '<div style="margin-bottom:8px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">' + self._esc(rec.name) + ' · ' + Math.round(rec.size / 1024) + ' KB</div>' +
+              '<video class="mt-video" controls playsinline preload="metadata" aria-label="' + self._esc(self._bi('本机视频播放：', 'On-device video: ') + rec.name) + '" src="' + self._esc(rec.url) + '" style="width:100%;max-width:640px;max-height:360px;border-radius:8px;background:#05080f;"></video>' +
+              '<div style="margin-top:4px;"><a class="btn btn-secondary btn-sm" href="' + self._esc(rec.url) + '" download="' + self._esc(rec.name) + '">' + B('⬇ 下载视频','⬇ Save video') + '</a></div></div>';
+          });
+        } else {
+          h += '<div style="font-size:11px;color:var(--muted);padding:8px 0;">🔒 ' + B('此作品设为有偿观看，用积分解锁后即可播放。','Paid work — unlock with points to play.') + '</div>';
+        }
+        if (!shown && canWatch) {
+          h += '<div style="font-size:11px;color:var(--muted);line-height:1.6;">' + B('视频本体不写入本机 localStorage（容量上限），刷新后需重新生成或选择本机视频文件即时播放：', 'Video binaries are not stored in localStorage (size cap). After refresh, regenerate or pick a local video to play now:') + '</div>';
+        }
+        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">' +
+          '<label class="btn btn-secondary btn-sm" style="cursor:pointer;">🎞 ' + B('选择本机视频播放（本次会话）','Pick local video to play (this session)') +
+          '<input type="file" id="mtPlayerFile" accept="video/*" style="display:none;" onchange="MemoryTheater.uiPickLocalVideo(\'' + w.id + '\',event)"></label>' +
+          (epVids.length ? '<span style="font-size:10.5px;color:var(--muted);">' + epVids.length + B(' 个影像幕',' video scenes') + '</span>' : '') +
+          '<span style="font-size:10px;color:var(--muted);">' + B('本机分镜渲染/上传影像 · 非 AI 文生视频大模型','On-device storyboard / uploaded media · not AI text-to-video') + '</span>' +
+          '</div></div>';
+      }
+      // 价格设定（用户自定无偿/有偿）
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:var(--card-bg);border-radius:8px;">' +
         '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
         '<label style="font-size:11px;display:inline-flex;align-items:center;gap:3px;"><input type="checkbox" id="mtwFree" ' + (w.free?'checked':'') + ' onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')"> ' + B('免费','Free') + '</label>' +
@@ -39752,11 +40008,33 @@ const MemoryTheater = {
   },
   _current: function () { return window.__theaterCur; },
   uiSelect: function (id) { window.__theaterCur = id; this.render(); },
+  uiFilter: function (key, val) {
+    var f = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
+    f[key] = val; if (key !== 'page') f.page = 0;
+    this.render();
+  },
+  uiPage: function (n) {
+    var f = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
+    f.page = Math.max(0, Number(n) || 0);
+    this.render();
+  },
+  uiPickLocalVideo: function (id, ev) {
+    var files = Array.prototype.slice.call((ev && ev.target && ev.target.files) || []);
+    var f = files.find(function (x) { return /^video\//.test(x.type || ''); });
+    if (!f) return;
+    if (typeof VideoStore === 'undefined') return;
+    var rec = VideoStore.put(id, '', f, f.name || 'local-video');
+    var r = this.addEpisode(id, { title: this._bi('影像幕', 'Video scene'), text: '',
+      media: [{ type:'video', name: rec.name, size: f.size || 0, mime: f.type || 'video/webm' }], source: 'upload' });
+    this._toast(r, function () { return MemoryTheater._bi('已载入本机视频到播放专区（本次会话可播放）', 'Loaded local video into the player zone (this session)'); },
+      { 'max-episodes':this._bi('章节已达上限','Episode limit reached'), 'max-media':this._bi('媒体数量已达上限','Media limit reached') });
+    this.render();
+  },
   uiCreate: function () {
     var t = document.getElementById('mtTitle'), a = document.getElementById('mtAuthor'), d = document.getElementById('mtDesc'),
-      k = document.getElementById('mtKind'), f = document.getElementById('mtFree'), p = document.getElementById('mtPrice');
+      k = document.getElementById('mtKind'), g = document.getElementById('mtGenre'), f = document.getElementById('mtFree'), p = document.getElementById('mtPrice');
     var r = this.createWork({ title:(t&&t.value)||'', author:(a&&a.value)||'', desc:(d&&d.value)||'',
-      kind:(k&&k.value)||'book', free:!!(f&&f.checked), price:(p&&p.value)||0 });
+      kind:(k&&k.value)||'book', genre:(g&&g.value)||'other', free:!!(f&&f.checked), price:(p&&p.value)||0 });
     if (r.ok) window.__theaterCur = r.work.id;
     this._toast(r, function () { return MemoryTheater._bi('已创建作品：','Created: ') + r.work.title; },
       { 'max-works':this._bi('作品数量已达上限','Work limit reached') });
