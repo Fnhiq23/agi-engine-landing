@@ -1427,10 +1427,16 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .value-entry-next-d { font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 .value-entry-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 10px 0; }
 .value-entry-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--grn), var(--acc)); transition: width .3s ease; }
+.value-entry-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 2px; }
 .value-entry-cta { width: 100%; }
+.value-entry-copy { width: 100%; }
 .value-entry-foot { font-size: 10px; color: var(--amb); line-height: 1.6; margin-top: 8px; }
+@media (max-width: 420px) {
+  .value-entry-actions { grid-template-columns: 1fr; }
+  .value-entry-copy, .value-entry-cta { width: 100%; }
+}
 @media (forced-colors: active) {
-  .value-entry-card, .value-entry-next { border: 1px solid CanvasText !important; }
+  .value-entry-card, .value-entry-next, .value-entry-copy { border: 1px solid CanvasText !important; }
   .value-entry-meter > i { background: Highlight !important; }
 }
 /* v4.41 傻瓜式获利行动中心——今日价值清单（照着做/进度条/一键直达/完成勾选） */
@@ -26794,12 +26800,10 @@ function toggleSmartStart() {
 // 落地：首页第一屏放一张入口卡，用大白话讲清"今天能做什么 + 现在该做哪件"，
 // 真实读数与 v4.41 清单完全同源（CompEconomy.snapshot + GAME + grid 账本），一键直达完整清单。
 // 诚实边界：零估算零承诺，不承诺收益/不代表余额/不能提现，真实资金通道需持牌资质当前未启用。
-function renderValueChecklistEntry() {
-  var body = document.getElementById('valueEntryBody');
-  var score = document.getElementById('valueEntryScore');
-  if (!body) return;
-  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
-  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+// v4.44 入口卡进度共享数据模型——渲染进度条与"复制进度"文本共用同一函数，
+// 保证用户看到的 X/8 与复制到剪贴板的 X/8 永远一致（诚实性可直接验证；若两处漂移会破坏信任）。
+// 与 v4.41 renderEarnActionCenter 完全同源同字段。
+function getValueEntrySteps() {
   var snap = null;
   try { if (typeof CompEconomy !== 'undefined') snap = CompEconomy.snapshot(); } catch (e) {}
   var c = (snap && snap.components) || {}, stats = (snap && snap.stats) || {};
@@ -26815,9 +26819,7 @@ function renderValueChecklistEntry() {
   var claimed = !!g.dailyClaimed || g.lastClaimDate === today;
   var gridEarned = 0;
   try { var gp = JSON.parse(localStorage.getItem('agi_grid_points_v1') || '{}'); gridEarned = Number(gp.earned) || 0; } catch (e) {}
-
-  // 8 项真实状态（与 v4.41 renderEarnActionCenter 完全同源同字段）
-  var steps = [
+  return [
     { done: claimed, zh: '每天签到领 XP', en: 'Daily check-in for XP' },
     { done: mems > 0, zh: '记下第一条想法', en: 'Store your first idea' },
     { done: assets > 0, zh: '把想法铸成凭证', en: 'Mint your idea into an asset' },
@@ -26827,6 +26829,15 @@ function renderValueChecklistEntry() {
     { done: points > 0, zh: '逛积分商城兑权益', en: 'Redeem perks in the points mall' },
     { done: refs > 0, zh: '邀请一位好友', en: 'Invite one friend' }
   ];
+}
+
+function renderValueChecklistEntry() {
+  var body = document.getElementById('valueEntryBody');
+  var score = document.getElementById('valueEntryScore');
+  if (!body) return;
+  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]; }); };
+  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+  var steps = getValueEntrySteps();
   var doneCount = steps.filter(function (s) { return s.done; }).length;
   var total = steps.length;
   var pct = Math.round(doneCount / total * 100);
@@ -26857,13 +26868,57 @@ function renderValueChecklistEntry() {
     'data-bi="' + esc2(ctaLabel + '|' + 'Open full checklist · just follow it →') + '" ' +
     'data-aria-bi="' + esc2(ctaLabel + '|' + 'Open full checklist · just follow it →') + '" ' +
     'aria-label="' + esc2(ctaLabel) + '">' + esc2(ctaLabel) + '</button>';
+  // v4.44 一键复制进度条按钮：与 CTA 并排，复制的是与进度条同源的 X/8 真实快照 + 诚实免责
+  var copyLabel = B('复制进度', 'Copy progress');
+  var copyBtn = '<button type="button" class="btn btn-secondary value-entry-copy" onclick="copyValueEntryProgress(this)" ' +
+    'data-bi="' + esc2(copyLabel + '|Copy progress') + '" ' +
+    'data-aria-bi="' + esc2(copyLabel + '|Copy progress') + '" ' +
+    'aria-label="' + esc2(copyLabel) + '">' + esc2(copyLabel) + '</button>';
   var foot = '<div class="value-entry-foot">' + esc2(B(
     '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。',
     'This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.'
   )) + '</div>';
 
   body.innerHTML = '<div class="value-entry-pitch">' + B('想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>', 'Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>') + '</div>' +
-    nextHTML + meter + cta + foot;
+    nextHTML + meter + '<div class="value-entry-actions">' + copyBtn + cta + '</div>' + foot;
+}
+
+// v4.44 一键复制进度条：复制与进度条完全同源的 X/8 真实快照 + 勾选清单 + 诚实免责。
+// 复用项目成熟的 fallbackCopy + setBi 范式（非 HTTPS/微信内也能降级复制），复制成功即时反馈。
+// 诚实边界：复制内容对外分享时不得被误认为收益凭证——明示本机真实记录/不承诺收益/不代表余额/不能提现/通道需资质未启用。
+function copyValueEntryProgress(btn) {
+  var steps = getValueEntrySteps();
+  var doneCount = steps.filter(function (s) { return s.done; }).length;
+  var total = steps.length;
+  var zh = (typeof bi !== 'function') || bi('中', 'EN') === '中';
+  var lines = [];
+  lines.push(zh ? '【我的 AGI Engine 本机价值清单】' : '[My AGI Engine on-device value checklist]');
+  lines.push(zh ? '已完成 ' + doneCount + '/' + total + ' 项' : doneCount + '/' + total + ' done');
+  steps.forEach(function (s) { lines.push((s.done ? '✓ ' : '○ ') + (zh ? s.zh : s.en)); });
+  lines.push(zh
+    ? '（本机真实记录 · 不承诺收益 · 不代表余额 · 不能提现 · 真实资金通道需持牌资质当前未启用）'
+    : '(Real on-device record · no yield promised · not a balance · cannot be withdrawn · real payout rail needs licenses and is currently disabled)');
+  var text = lines.join('\n');
+  var done = function (ok) {
+    if (!btn) return;
+    if (ok) {
+      setBi(btn, '已复制 ✓', 'Copied ✓');
+    } else {
+      setBi(btn, zh ? '请手动复制' : 'Copy manually', 'Copy manually');
+    }
+    setTimeout(function () {
+      if (!btn) return;
+      var label = bi('复制进度', 'Copy progress');
+      btn.textContent = label;
+      btn.setAttribute('data-bi', '复制进度|Copy progress');
+      btn.setAttribute('aria-label', label);
+    }, 1600);
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { fallbackCopy(text, done); });
+    else fallbackCopy(text, done);
+  } catch (e) { fallbackCopy(text, done); }
+  return text;
 }
 
 // v4.43 一键直达完整清单：复用成熟范式（切 tab + 滚动定位 + 短暂高亮），复用 gotoPointsMall 思路。
