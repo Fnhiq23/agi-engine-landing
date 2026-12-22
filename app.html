@@ -12762,6 +12762,10 @@ function chatDotsHtml() {
 // 首字流式到达时 dataset.raw 已非空，守护自然放行；兑现时作废在途请求，杜绝晚到覆盖/重复落盘。
 function armFirstResponse(pending, myGen, text, myAbort) {
   if (!pending || typeof setTimeout !== 'function') return;
+  // v4.67 硬约束：3 秒从「用户首次发出」绝对截止，而非每次重走 sendChat 都重新起算；
+  // 这样首轮失败触发 selfFallback / reuseUser 重走时也绝不会突破 3 秒上限。
+  const _deadline = Number(window.__chatTurnStartedAt || 0) + ChatContract.FIRST_TEXT_MS;
+  const _wait = Math.max(0, _deadline - Date.now());
   setTimeout(function () {
     try {
       if (!pending.isConnected || myGen !== chatGen) return;         // 已被新一轮/停止接管
@@ -12779,7 +12783,7 @@ function armFirstResponse(pending, myGen, text, myAbort) {
       b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b);
       chatScroll(true); // 强制跟随到底，回答完整可见、不被输入框遮挡
     } catch (e) {}
-  }, ChatContract.FIRST_TEXT_MS);
+  }, _wait);
 }
 function renderThink(reasoning) {
   const raw = String(reasoning == null ? '' : reasoning).trim();
@@ -28399,6 +28403,8 @@ function sendChat(preset, opts) {
     window.__chatBgOwner = null;
   }
   chatLastUserText = text;
+  // v4.67 绝对 3 秒截止：仅用户真正新发一条时重置；reuseUser 重走沿用首次时刻
+  if (!(opts && opts.reuseUser)) { try { window.__chatTurnStartedAt = Date.now(); } catch (e) {} }
   // v4.67 每轮重置对话硬约束内存指标（不落盘、不上传）
   try { if (typeof ChatContract !== 'undefined') {
     ChatContract._mark('handoffs', 0); ChatContract._mark('firstTextMs', 0);
