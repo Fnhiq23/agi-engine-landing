@@ -753,6 +753,41 @@ body {
 .cs-share-log li span { color: var(--muted); }
 .cs-restore-fab { position: fixed; right: 14px; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); z-index: 1184; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border: 1px solid var(--pri); border-radius: 999px; background: var(--pri); color: #04121d; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
 .cs-restore-fab[hidden] { display: none; }
+/* v4.59 创作定价订阅 + 模块联动图谱：一眼可见双磁贴 + 模板库/作品卡/联动SVG */
+.cs-quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+.cs-quick { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+.cs-quick:hover, .cs-quick:focus-visible, .cs-quick[aria-expanded="true"] { border-color: var(--grn); box-shadow: 0 0 0 1px rgba(0,229,160,.25); }
+.cs-quick-ic { font-size: 16px; flex: 0 0 auto; }
+.cs-quick-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cs-quick-tx strong { font-size: 11px; font-weight: 700; }
+.cs-quick-tx small { font-size: 9.5px; color: var(--muted); line-height: 1.3; }
+.cs-quick-badge { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--grn); font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+.cs-tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 8px 0; }
+.cs-tpl-card { padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 11px; }
+.cs-tpl-card b { display: block; font-size: 12px; margin-bottom: 3px; }
+.cs-tpl-card .cs-tpl-meta { font-size: 10px; color: var(--muted); margin-bottom: 6px; line-height: 1.45; }
+.cs-tpl-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.cs-tpl-actions button { min-height: 28px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10.5px; }
+.cs-tpl-actions button.danger { border-color: var(--amb); color: var(--amb); }
+.cs-work-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 8px 0; }
+.cs-work-card { padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 11px; }
+.cs-work-card b { display: block; font-size: 12px; margin-bottom: 3px; }
+.cs-work-card .cs-work-meta { font-size: 10px; color: var(--muted); margin-bottom: 6px; line-height: 1.45; }
+.cs-work-card .cs-work-price { color: var(--grn); font-weight: 700; }
+.cs-work-actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.cs-work-actions input { width: 66px; min-height: 28px; padding: 2px 5px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 10.5px; }
+.cs-work-actions button { min-height: 28px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10.5px; }
+.cs-access-log ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.cs-access-log li { padding: 5px 7px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); margin-bottom: 4px; font-size: 10px; line-height: 1.5; word-break: break-all; }
+.cs-access-log li span { color: var(--muted); }
+.cs-link-svg { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+.cs-link-svg .ln { stroke: var(--pri); stroke-width: 1.3; opacity: .55; fill: none; }
+.cs-link-svg .ln.active { stroke: var(--grn); stroke-width: 2.2; opacity: 1; }
+.cs-link-svg .nd { cursor: pointer; }
+.cs-link-svg .nd rect { fill: var(--surface); stroke: var(--pri); stroke-width: 1.4; }
+.cs-link-svg .nd text { fill: var(--text); font-size: 10px; font-weight: 700; }
+.cs-link-svg .nd:hover rect, .cs-link-svg .nd:focus-visible rect { stroke: var(--grn); }
+.cs-link-detail { margin-top: 8px; font-size: 10.5px; line-height: 1.6; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
 /* v4.58 对话顶部核心价值 + Agent 连接器常驻可见：flex 固定不随聊天记录滚动，
    .chat-shell 用 overflow:clip 避免浏览器 scroll-anchoring 把顶部入口滚出视口，展开面板限高内滚 */
 html.chat-view:not(.kb-open) #tab-chat .chat-shell { overflow: clip !important; }
@@ -5497,6 +5532,18 @@ var qrcode = function() {
               <button type="button" class="cs-entry" onclick="ChatStudio.open('zone')">
                 <span class="cs-entry-ic" aria-hidden="true">🧩</span>
                 <span class="cs-entry-tx"><strong data-bi="轻应用专区|Light apps zone">轻应用专区</strong><small data-bi="分门别类 · 用出积分 · 分享裂变|By category · earn points · share">分门别类 · 用出积分 · 分享裂变</small></span>
+              </button>
+            </div>
+            <div class="cs-quick-grid" id="csQuickGrid">
+              <button type="button" class="cs-quick" id="csEarnBar" onclick="ChatStudio.open('earn')">
+                <span class="cs-quick-ic" aria-hidden="true">💰</span>
+                <span class="cs-quick-tx"><strong data-bi="我的创作定价·积分订阅|Price my works · point access">我的创作定价·积分订阅</strong><small data-bi="无偿/有偿自己定 · 读者积分解锁 · 分成与提现预览|Free or paid · readers unlock with points · revenue preview">无偿/有偿自己定 · 读者积分解锁 · 分成与提现预览</small></span>
+                <span class="cs-quick-badge" id="csEarnBadge" data-bi="0 份作品|0 works">0 份作品</span>
+              </button>
+              <button type="button" class="cs-quick" id="csLinkBar" onclick="ChatStudio.open('link')">
+                <span class="cs-quick-ic" aria-hidden="true">🕸</span>
+                <span class="cs-quick-tx"><strong data-bi="模块联动图谱|Module link map">模块联动图谱</strong><small data-bi="一眼看全模块之间真实数据流|Real data flows across modules">一眼看全模块之间真实数据流</small></span>
+                <span class="cs-quick-badge" id="csLinkBadge" data-bi="15 模块|15 modules">15 模块</span>
               </button>
             </div>
             <div class="cs-panel" id="csPanel" hidden></div>
@@ -10710,11 +10757,19 @@ const ChatStudio = (function () {
       v === 'files' ? B('生成文档 / 文件 / 视频', 'Docs / files / video') :
       v === 'book' ? B('把记忆做成书与电影', 'Book & film from memories') :
       v === 'agent' ? B('一句话让 Agent 通过连接器办事', 'One line → Agent via connector') :
+      v === 'earn' ? B('我的创作定价 · 积分订阅变现', 'Priced works · point access') :
+      v === 'link' ? B('模块联动图谱', 'Module link map') :
       B('轻应用专区', 'Light apps zone')) + '</b><button type="button" onclick="ChatStudio.close()">' + esc(B('收起', 'Close')) + '</button></div>';
     const note = '<p class="cs-note">' + esc(B('诚实边界：全部为本机确定性模板生成，不宣称 AI 自动写代码或文生视频大模型；积分是本机演示记账、非代币、不可提现/转让、不承诺收益；分享需你主动、不自动拉人、不上传你的内容。', 'Honest limits: all generated by deterministic on-device templates — no claim of AI auto-coding or text-to-video models; points are on-device demo bookkeeping, not tokens, not withdrawable/transferable, no income promise; sharing is manual, no auto-invite, no upload of your content.')) + '</p>';
 
     if (v === 'agent') {
       return head + ((typeof ChatAgentConn !== 'undefined') ? ChatAgentConn.panelHtml() : '');
+    }
+    if (v === 'earn') {
+      return head + ((typeof CreatorWorks !== 'undefined') ? CreatorWorks.panelHtml() : '');
+    }
+    if (v === 'link') {
+      return head + ((typeof ModuleNeuralLink !== 'undefined') ? ModuleNeuralLink.panelHtml() : '');
     }
 
     if (v === 'apps' || v === 'zone') {
@@ -10781,13 +10836,24 @@ const ChatStudio = (function () {
       const st = ChatAgentConn.stats();
       badge.textContent = B('已标记 ' + st.marked, st.marked + ' marked');
     }
-    document.querySelectorAll('#chatStudioBar .cs-entry, #csAgentBar').forEach(b => {
+    const eBadge = q('csEarnBadge');
+    if (eBadge && typeof CreatorWorks !== 'undefined') {
+      const ws = CreatorWorks.stats().works;
+      eBadge.textContent = B(ws + ' 份作品', ws + ' works');
+    }
+    const lBadge = q('csLinkBadge');
+    if (lBadge && typeof ModuleNeuralLink !== 'undefined') {
+      const ns = ModuleNeuralLink.stats().nodes;
+      lBadge.textContent = B(ns + ' 模块', ns + ' modules');
+    }
+    document.querySelectorAll('#chatStudioBar .cs-entry, #csAgentBar, #csEarnBar, #csLinkBar').forEach(b => {
       b.setAttribute('aria-expanded', String(!!state.view));
     });
     // v4.58 面板展开/重绘时保持创作台顶部在对话区可见，不被浏览器滚动锚定推走
     try { const sh = document.querySelector('#tab-chat .chat-shell'); if (sh && state.view) sh.scrollTop = 0; } catch (e) {}
   }
   return {
+    state: state,
     open: function (v) { state.view = (state.view === v ? null : v); state.editingId = null; render(); },
     close: function () { state.view = null; state.editingId = null; render(); },
     setCat: function (c) { state.cat = c; render(); },
@@ -11338,6 +11404,72 @@ const ChatAgentConn = (function () {
     ];
     return { platform: c ? c.id : null, target: target, action: zh() ? a.zh : a.en, scopes: a.sc, steps: steps, marked: c ? isMarked(c.id) : false };
   }
+  // v4.59 可复用的 5 步执行计划模板：内置开箱即用 + 本机自建 + 一键套用重算 + JSON 导入导出
+  const K_TPL = 'agi_agent_plan_tpl_v1';
+  const BUILTIN = [
+    { id: 'b_xhs',    zh: '汇总发小红书',   en: 'Summarize → Xiaohongshu', line: '把记忆汇总发到小红书', enLine: 'Summarize memories and publish to Xiaohongshu' },
+    { id: 'b_feishu', zh: '周计划到飞书',   en: 'Weekly plan → Feishu',    line: '把本周计划整理到飞书', enLine: 'Organize this week plan and upload to Feishu' },
+    { id: 'b_notion', zh: '笔记备份到Notion', en: 'Notes → Notion',        line: '把笔记备份到 Notion', enLine: 'Back up reading notes to Notion' },
+    { id: 'b_email',  zh: '邮箱定时提醒',   en: 'Scheduled Email',        line: '给邮箱设置定时提醒',   enLine: 'Schedule a reminder in Email' },
+    { id: 'b_weibo',  zh: '回复微博评论',   en: 'Reply on Weibo',         line: '回复微博评论',         enLine: 'Reply to Weibo comments' },
+  ];
+  function customTpls() {
+    try { const a = JSON.parse(localStorage.getItem(K_TPL) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function saveCustom(list) { try { localStorage.setItem(K_TPL, JSON.stringify(list.slice(0, 40))); } catch (e) {} }
+  function templates() {
+    return BUILTIN.map(t => ({ id: t.id, name: B(t.zh, t.en), line: B(t.line, t.enLine), builtin: true }))
+      .concat(customTpls().map(t => ({ id: t.id, name: String(t.name || '').slice(0, 40), line: String(t.line || '').slice(0, 160), builtin: false, ts: t.ts })));
+  }
+  function saveTemplate(name, line) {
+    const n = String(name || '').trim().slice(0, 40), l = String(line || '').trim().slice(0, 160);
+    if (!n || !l) return { ok: false, msg: B('请填模板名和一句话意图', 'Enter a template name and one-line intent') };
+    const p = plan(l);
+    if (!p) return { ok: false, msg: B('先写一句话意图', 'Write a one-line intent first') };
+    const list = customTpls();
+    const rec = { id: 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: n, line: l, ts: Date.now() };
+    list.unshift(rec); saveCustom(list);
+    return { ok: true, tpl: rec, steps: p.steps, msg: B('已保存可复用模板「' + n + '」（5 步计划可一键套用）', 'Saved reusable template "' + n + '" (5-step plan, one-tap reuse)') };
+  }
+  function deleteTemplate(id) {
+    const list = customTpls().filter(t => t.id !== id);
+    saveCustom(list);
+    return { ok: true, msg: B('已删除自建模板', 'Custom template deleted') };
+  }
+  function applyTemplate(id) {
+    const t = templates().find(x => x.id === id);
+    if (!t) return { ok: false, msg: B('模板不存在', 'Template not found') };
+    const inp = document.getElementById('csAgentInput'), out = document.getElementById('csAgentOut');
+    if (inp) inp.value = t.line;
+    const p = plan(t.line);
+    if (out) out.textContent = p ? B('【套用模板：' + t.name + '】\n', '[Template: ' + t.name + ']\n') + p.steps.join('\n') : '';
+    return { ok: true, tpl: t, plan: p };
+  }
+  function exportTemplates() {
+    const data = JSON.stringify({ v: 1, templates: customTpls() }, null, 2);
+    try {
+      const blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agi-agent-plan-templates.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    } catch (e) {}
+    return data;
+  }
+  function importTemplates(json) {
+    try {
+      const d = JSON.parse(String(json || '{}'));
+      const arr = Array.isArray(d) ? d : (d && Array.isArray(d.templates) ? d.templates : []);
+      const list = customTpls();
+      let added = 0;
+      arr.forEach(t => {
+        if (t && t.name && t.line && !list.some(x => x.name === t.name && x.line === t.line)) {
+          list.unshift({ id: 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: String(t.name).slice(0, 40), line: String(t.line).slice(0, 160), ts: Date.now() });
+          added++;
+        }
+      });
+      saveCustom(list);
+      return { ok: true, added: added, msg: B('已导入 ' + added + ' 个模板', 'Imported ' + added + ' template(s)') };
+    } catch (e) { return { ok: false, msg: B('模板 JSON 格式不正确', 'Invalid template JSON') }; }
+  }
   function panelHtml() {
     const st = stats();
     const head = '<p class="cs-note">' + esc(B(
@@ -11346,7 +11478,21 @@ const ChatAgentConn = (function () {
       '<div class="cs-stats">' + esc(B('目录 ', 'Catalog ')) + '<b>' + st.total + '</b>' + esc(B(' 个 · 已标记 ', ' · marked ')) + '<b>' + st.marked + '</b>' + esc(B('（永久 ', ' (persistent ')) + '<b>' + st.persistent + '</b>' + esc(B(' · 会话 ', ' · session ')) + '<b>' + st.session + '</b>' + esc(B('）', ')')) + '</div>' +
       '<div class="cs-row"><input class="cs-input" id="csAgentInput" maxlength="160" aria-label="' + esc(B('一句话说出要让 Agent 做什么，如「把这段发到小红书」', 'One line describing what the Agent should do, e.g. "post this to Xiaohongshu"')) + '" placeholder="' + esc(B('一句话说意图，如「把记忆汇总发到小红书」', 'One-line intent, e.g. "summarize memories and post to Xiaohongshu"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatAgentConn.doPlan()">' + esc(B('✦ 生成执行计划', '✦ Build action plan')) + '</button></div>' +
       '<div class="cs-out" id="csAgentOut">' + esc(B('先选下方连接器并标记授权，再写一句话看 Agent 的执行计划；标记仅代表你声明已在官方渠道自行授权，本机未核验。', 'Mark a connector below after authorizing on its official site, then write one line to preview the action plan; a mark only records your own statement, unverified on this device.')) + '</div>';
-    const cards = '<div class="cs-agent-grid">' + CATALOG.map(c => {
+    // v4.59 可复用 5 步执行计划模板
+    const tpls = templates();
+    const tplArea = '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + esc(B('◈ 5 步执行计划 · 可复用模板（一键套用，随时保存自己的）', '◈ Reusable 5-step plan templates (one-tap reuse, save your own)')) + '</div>' +
+      '<div class="cs-row"><input class="cs-input" id="csTplName" maxlength="40" aria-label="' + esc(B('给这套执行计划起个模板名', 'Name this plan template')) + '" placeholder="' + esc(B('模板名，如「每日汇总发布」', 'Template name, e.g. "Daily digest post"')) + '">' +
+      '<button type="button" class="cs-btn" onclick="ChatAgentConn.doSaveTpl()">' + esc(B('＋ 存为模板', '＋ Save template')) + '</button></div>' +
+      '<div class="cs-tpl-grid">' + tpls.map(t =>
+        '<div class="cs-tpl-card" data-tpl="' + esc(t.id) + '"><b>' + esc(t.name) + '</b>' +
+        '<div class="cs-tpl-meta">' + esc(B('示例意图：', 'Example: ')) + esc(t.line) + '</div>' +
+        '<div class="cs-tpl-actions"><button type="button" onclick="ChatAgentConn.doApplyTpl(\'' + esc(t.id) + '\')">' + esc(B('▶ 一键套用', '▶ Apply')) + '</button>' +
+        (t.builtin ? '' : '<button type="button" class="danger" onclick="ChatAgentConn.doDeleteTpl(\'' + esc(t.id) + '\')">' + esc(B('删除', 'Delete')) + '</button>') +
+        '</div></div>').join('') + '</div>' +
+      '<div class="cs-row"><button type="button" class="cs-btn" onclick="ChatAgentConn.doExportTpl()">' + esc(B('⬇ 导出模板 JSON', '⬇ Export templates')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="document.getElementById(\'csTplFile\').click()">' + esc(B('⬆ 导入模板 JSON', '⬆ Import templates')) + '</button>' +
+      '<input type="file" id="csTplFile" accept="application/json,.json" aria-label="' + esc(B('选择模板 JSON 文件导入', 'Choose a template JSON file to import')) + '" style="display:none;" onchange="ChatAgentConn.doImportTpl(this)"></div>';
+    const cards = '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + esc(B('◈ 连接器目录（默认关闭 · 官方授权直达）', '◈ Connector catalog (off by default · official auth links)')) + '</div><div class="cs-agent-grid">' + CATALOG.map(c => {
       const rec = get(c.id);
       const state = rec ? (isPersistent(c.id) ? B('永久连接标记 · 本机已标记·未核验', 'Persistent mark · marked on device, unverified') : B('会话连接标记 · 本机已标记·未核验', 'Session mark · marked on device, unverified')) : B('默认关闭 · 未标记', 'Off by default · not marked');
       return '<div class="cs-agent-card" data-conn="' + c.id + '"><b>' + esc(zh() ? c.zh : c.en) + '</b>' +
@@ -11358,7 +11504,44 @@ const ChatAgentConn = (function () {
         '<a href="' + esc(c.docs) + '" target="_blank" rel="noopener noreferrer" style="align-self:center;font-size:10px;">' + esc(B('官方授权 ↗', 'Official auth ↗')) + '</a>' +
         '</div></div>';
     }).join('') + '</div>';
-    return head + cards + '<div class="cs-row"><button type="button" class="cs-btn" onclick="ChatAgentConn.doDisconnectAll()">' + esc(B('一键断开全部连接器', 'Disconnect all connectors')) + '</button></div>';
+    return head + tplArea + cards + '<div class="cs-row"><button type="button" class="cs-btn" onclick="ChatAgentConn.doDisconnectAll()">' + esc(B('一键断开全部连接器', 'Disconnect all connectors')) + '</button></div>';
+  }
+  function doSaveTpl() {
+    const n = document.getElementById('csTplName'), inp = document.getElementById('csAgentInput'), out = document.getElementById('csAgentOut');
+    const r = saveTemplate(n ? n.value : '', inp ? inp.value : '');
+    if (out) out.textContent = r.msg;
+    if (r.ok && n) n.value = '';
+    try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    return r;
+  }
+  function doApplyTpl(id) {
+    const r = applyTemplate(id);
+    if (!r.ok) { const out = document.getElementById('csAgentOut'); if (out) out.textContent = r.msg; }
+    return r;
+  }
+  function doDeleteTpl(id) {
+    const r = deleteTemplate(id);
+    const out = document.getElementById('csAgentOut'); if (out) out.textContent = r.msg;
+    try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    return r;
+  }
+  function doExportTpl() {
+    const data = exportTemplates();
+    const out = document.getElementById('csAgentOut');
+    if (out) out.textContent = B('已导出 ' + customTpls().length + ' 个自建模板（JSON）', 'Exported ' + customTpls().length + ' custom template(s) (JSON)');
+    return data;
+  }
+  function doImportTpl(input) {
+    const f = input && input.files && input.files[0]; if (!f) return null;
+    const out = document.getElementById('csAgentOut');
+    const reader = new FileReader();
+    reader.onload = function () {
+      const r = importTemplates(String(reader.result || ''));
+      if (out) out.textContent = r.msg;
+      try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    };
+    reader.readAsText(f);
+    return true;
   }
   function doPlan() {
     const el = document.getElementById('csAgentInput');
@@ -11391,10 +11574,302 @@ const ChatAgentConn = (function () {
   return {
     CATALOG: CATALOG, stats: stats, get: get, isMarked: isMarked, isPersistent: isPersistent,
     mark: mark, disconnect: disconnect, disconnectAll: disconnectAll, plan: plan,
+    templates: templates, saveTemplate: saveTemplate, applyTemplate: applyTemplate, deleteTemplate: deleteTemplate,
+    exportTemplates: exportTemplates, importTemplates: importTemplates,
     panelHtml: panelHtml, doPlan: doPlan, doMark: doMark, doDisconnect: doDisconnect, doDisconnectAll: doDisconnectAll,
+    doSaveTpl: doSaveTpl, doApplyTpl: doApplyTpl, doDeleteTpl: doDeleteTpl, doExportTpl: doExportTpl, doImportTpl: doImportTpl,
   };
 })();
 try { window.ChatAgentConn = ChatAgentConn; } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.59 创作定价与积分订阅（本机演示记账 + 复用既有 CreatorSettlement 合规骨架）
+   用户对话生成的文档 / 书 / 电影 / 轻应用是用户创作，可自设「无偿」或「有偿 N 积分」；
+   读者用积分解锁，按既有 10% 平台 / 90% 创作者分成记本机演示流水；充值与提现复用
+   CreatorSettlement.createTopUp / requestWithdrawal / previewWithholding：
+   真实资金通道 fail-closed，未配置资质时不真充值、不真打款、不承诺收益、非代币。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const CreatorWorks = (function () {
+  const K_PRICE = 'agi_creator_works_v1';
+  const K_ACCESS = 'agi_work_access_log_v1';
+  const K_DOCS = 'agi_creator_docs_v1';
+  function zh() { return typeof bi === 'function' ? bi('中', 'x') === '中' : true; }
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (zh() ? z : e); }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function cs() { return (typeof CreatorSettlement !== 'undefined') ? CreatorSettlement : null; }
+  function read(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v != null ? v : d; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function priceMap() { const m = read(K_PRICE, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; }
+  function accessLog() { const a = read(K_ACCESS, []); return Array.isArray(a) ? a : []; }
+  function docs() { const a = read(K_DOCS, []); return Array.isArray(a) ? a : []; }
+  function balance() { const c = cs(); return c ? c.balance() : ((typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0); }
+  // 汇总全部可定价作品：剧场（高清书/电影）+ 对话轻应用 + 用户登记的对话文档
+  function works() {
+    const out = [];
+    try {
+      const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
+      const s = hd ? hd.state() : null;
+      (s && s.works ? s.works : []).forEach(w => out.push({
+        id: 'w:' + w.id, title: w.title || B('未命名作品', 'Untitled work'), kind: 'book',
+        desc: ((w.eps || []).length) + B(' 幕 · 高清书/电影', ' scenes · HD book/film')
+      }));
+    } catch (e) {}
+    try {
+      (read('agi_chat_studio_apps_v1', []) || []).forEach(a => out.push({
+        id: 'a:' + a.id, title: (a.cfg && a.cfg.title) || a.title || B('未命名小应用', 'Untitled app'), kind: 'app',
+        desc: B('对话生成轻应用 · v', 'Light app · v') + ((a.cfg && a.cfg.round) || 1)
+      }));
+    } catch (e) {}
+    docs().forEach(d => out.push({ id: 'd:' + d.id, title: String(d.title || '').slice(0, 40), kind: d.kind || 'doc', desc: B('对话生成文档', 'Chat-generated doc') }));
+    const pm = priceMap();
+    return out.map(w => Object.assign({ mode: 'free', price: 0, sub: 'once' }, pm[w.id] || {}, w));
+  }
+  function setPrice(id, mode, price) {
+    const m = mode === 'paid' ? 'paid' : 'free';
+    const p = m === 'paid' ? Math.max(1, Math.min(100000, Math.round(Number(price) || 0))) : 0;
+    const pm = priceMap(); pm[id] = { mode: m, price: p, sub: 'once', ts: Date.now() }; write(K_PRICE, pm);
+    return { ok: true, msg: m === 'paid'
+      ? B('已设为有偿 ' + p + ' 积分解锁（本机演示记账）', 'Set to paid: ' + p + ' points to unlock (on-device demo)')
+      : B('已设为无偿公开查看', 'Set to free to view') };
+  }
+  function registerDoc(title, mode, price) {
+    const t = String(title || '').trim().slice(0, 40);
+    if (!t) return { ok: false, msg: B('先给文档起个标题', 'Give the document a title first') };
+    const id = 'doc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+    const list = docs(); list.unshift({ id: id, title: t, kind: 'doc', ts: Date.now() });
+    write(K_DOCS, list.slice(0, 60));
+    const r = setPrice('d:' + id, mode, price);
+    return { ok: true, id: 'd:' + id, msg: B('已登记作品「' + t + '」并' + (mode === 'paid' ? B('设定积分价', 'set a point price') : B('设为无偿', 'set free')) + ' · ' + r.msg, 'Registered "' + t + '" · ' + (mode === 'paid' ? 'paid' : 'free')) };
+  }
+  function logAccess(ev) {
+    const a = accessLog(); a.unshift(ev); write(K_ACCESS, a.slice(0, 120));
+  }
+  function unlock(id) {
+    const w = works().find(x => x.id === id);
+    if (!w) return { ok: false, msg: B('作品不存在', 'Work not found') };
+    if (w.mode !== 'paid' || w.price <= 0) {
+      logAccess({ id: 'acc_' + Date.now().toString(36), workId: id, title: w.title, price: 0, fee: 0, share: 0, free: true, ts: Date.now() });
+      return { ok: true, free: true, msg: B('《' + w.title + '》无偿公开，可直接查看（已记一条本机访问）', '"' + w.title + '" is free to view (local access logged)') };
+    }
+    const c = cs(); if (!c) return { ok: false, msg: B('结算组件未就绪', 'Settlement module not ready') };
+    const r = c.settleContent(id, w.price);
+    if (!r.ok) return { ok: false, msg: B('积分不足：当前余额 ' + balance() + '，需 ' + w.price + ' 分（可先在本机演示充值）', 'Insufficient points: balance ' + balance() + ', need ' + w.price + ' (demo top-up available)') };
+    logAccess({ id: 'acc_' + Date.now().toString(36), workId: id, title: w.title, price: r.price, fee: r.platformFee, share: r.creatorShare, free: false, simulation: true, ts: Date.now() });
+    return { ok: true, free: false, price: r.price, fee: r.platformFee, share: r.creatorShare,
+      msg: B('已用 ' + r.price + ' 积分解锁《' + w.title + '》· 平台 ' + r.platformFee + ' 分 + 创作者 ' + r.creatorShare + ' 分（本机同一身份演示记账，非真实跨用户支付）',
+        'Unlocked "' + w.title + '" for ' + r.price + ' pts · platform ' + r.platformFee + ' + creator ' + r.creatorShare + ' (same-identity local demo, not real cross-user payment)') };
+  }
+  function topUp(cny) {
+    const c = cs(); if (!c) return { ok: false, msg: B('结算组件未就绪', 'Settlement module not ready') };
+    const r = c.createTopUp(cny);
+    return { ok: r.ok, simulation: r.simulation, order: r.order,
+      msg: r.ok ? (r.simulation
+        ? B('已生成本机演示充值单 +' + r.order.points + ' 积分（非真实付款、非真实货币；真实收单需持牌通道，当前未启用）', 'Demo top-up +' + r.order.points + ' pts (no real charge, not real money; licensed acquiring not enabled)')
+        : B('充值单已创建，等待持牌通道回调', 'Top-up order created, awaiting licensed rail callback'))
+        : B('充值未成功', 'Top-up failed') };
+  }
+  function withdrawPreview(cny, months) {
+    const c = cs(); if (!c) return { ok: false, msg: B('结算组件未就绪', 'Settlement module not ready') };
+    const p = c.previewWithholding(cny, months);
+    const r = c.requestWithdrawal(cny, months);
+    return { ok: p.ok, calc: p.calc, requested: !!r.ok, reason: r.error || '',
+      msg: B('依法代扣个税预览：劳务报酬 ' + p.calc.grossCNY + ' 元 → 预扣税 ' + p.calc.thisTax.toFixed(2) + ' 元 → 税后 ' + p.calc.netCNY.toFixed(2) + ' 元；' +
+        (r.ok ? '已提交提现申请待审' : '真实资金通道未启用（fail-closed），未入账、未打款、不承诺收益'),
+        'Lawful withholding preview: gross ' + p.calc.grossCNY + ' CNY → tax ' + p.calc.thisTax.toFixed(2) + ' → net ' + p.calc.netCNY.toFixed(2) + '; ' +
+        (r.ok ? 'withdrawal request submitted for review' : 'real payout rail disabled (fail-closed): no booking, no transfer, no income promise')) };
+  }
+  function stats() {
+    const ws = works(), log = accessLog();
+    const c = cs(), comp = c ? c.compliance() : { payoutRailEnabled: false, met: 0, total: 8 };
+    return { works: ws.length, paid: ws.filter(w => w.mode === 'paid').length, free: ws.filter(w => w.mode !== 'paid').length,
+      unlocks: log.length, balance: balance(), railOn: !!comp.payoutRailEnabled, met: comp.met, total: comp.total };
+  }
+  function accessHtml() {
+    const log = accessLog();
+    if (!log.length) return '<div class="cs-access-log">' + esc(B('还没有真实解锁记录。把作品设为无偿或有偿积分后，点「解锁查看」会在这里写入本机真实记录。', 'No unlock records yet. Set a work free or paid, then tap "Unlock" to log a real on-device record here.')) + '</div>';
+    return '<div class="cs-access-log"><div style="font-size:11px;font-weight:700;color:var(--pri);margin-top:8px;">' + esc(B('◈ 真实解锁流水（本机）', '◈ Real unlock log (on-device)')) + '</div><ul>' +
+      log.slice(0, 20).map(e => '<li>' + esc(new Date(e.ts).toLocaleString()) + ' · ' + esc(e.title) + ' · ' +
+        (e.free ? esc(B('无偿查看', 'free')) : esc(B('扣 ' + e.price + ' 分 = 平台 ' + e.fee + ' + 创作者 ' + e.share, '−' + e.price + ' pts = platform ' + e.fee + ' + creator ' + e.share))) +
+        (e.simulation ? ' <span>[' + esc(B('本机演示', 'local demo')) + ']</span>' : '') + '</li>').join('') + '</ul></div>';
+  }
+  function panelHtml() {
+    const st = stats(), ws = works();
+    const c = cs(), comp = c ? c.compliance() : { payoutRailEnabled: false, met: 0, total: 8 };
+    const head = '<div class="cs-stats">' + esc(B('可定价作品 ', 'Priced works ')) + '<b>' + st.works + '</b>' +
+      esc(B(' · 有偿 ', ' · paid ')) + '<b>' + st.paid + '</b>' + esc(B(' · 无偿 ', ' · free ')) + '<b>' + st.free + '</b>' +
+      esc(B(' · 解锁 ', ' · unlocks ')) + '<b>' + st.unlocks + '</b>' +
+      esc(B(' · 积分 ', ' · points ')) + '<b>' + st.balance + '</b>' +
+      esc(B(' · 真实资金通道 ', ' · payout rail ')) + '<b>' + (st.railOn ? esc(B('已启用', 'enabled')) : esc(B('未启用 ' + st.met + '/' + st.total, 'disabled ' + st.met + '/' + st.total))) + '</b></div>';
+    const howto = '<p class="cs-note">' + esc(B('诚实边界：对话生成的文档/书/电影/小应用都是你的本机创作；无偿或有偿积分解锁由你自己设定。积分只是本机演示记账、非代币、不可提现/转让、不承诺收益；真实「别人充值买积分看你作品 + 你依法提现」需要后端权威账本 + 身份 + 持牌支付 + 代扣个税，本版本未部署、默认关闭（fail-closed），故不虚报已可收款或提现。', 'Honest limits: docs/books/films/apps you make in chat are your on-device creations; you decide free or paid point access. Points are on-device demo bookkeeping, not tokens, not withdrawable/transferable, no income promise. Real "others top up to unlock your work + lawful creator payout" needs a backend ledger + identity + licensed payment + tax withholding, not deployed here and fail-closed by default — no false claim of live payouts.')) + '</p>';
+    const reg = '<div class="cs-row"><input class="cs-input" id="cwDocTitle" maxlength="40" aria-label="' + esc(B('把对话文档登记为可定价作品的标题', 'Title to register a chat document as a priced work')) + '" placeholder="' + esc(B('给一份对话文档起名，登记为作品', 'Name a chat document to register as a work')) + '">' +
+      '<input class="cs-input" id="cwDocPrice" type="number" min="1" max="100000" value="10" aria-label="' + esc(B('作品积分价格', 'Work price in points')) + '" style="flex:0 0 80px;">' +
+      '<button type="button" class="cs-btn" onclick="CreatorWorks.doReg(\'free\')">' + esc(B('＋ 无偿作品', '＋ Free work')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="CreatorWorks.doReg(\'paid\')">' + esc(B('＋ 有偿作品', '＋ Paid work')) + '</button></div>';
+    const list = ws.length ? '<div class="cs-work-grid">' + ws.map(w =>
+      '<div class="cs-work-card" data-work="' + esc(w.id) + '"><b>' + esc(w.title) + '</b>' +
+      '<div class="cs-work-meta">' + esc(w.desc) + ' · <span class="cs-work-price">' + (w.mode === 'paid' ? esc(B('有偿 ' + w.price + ' 积分', 'Paid · ' + w.price + ' pts')) : esc(B('无偿', 'Free'))) + '</span></div>' +
+      '<div class="cs-work-actions">' +
+      '<input type="number" min="1" max="100000" value="' + (w.price || 10) + '" aria-label="' + esc(B('积分价格', 'Price in points')) + '">' +
+      '<button type="button" onclick="CreatorWorks.doPrice(\'' + esc(w.id) + '\',\'paid\')">' + esc(B('设有偿', 'Set paid')) + '</button>' +
+      '<button type="button" onclick="CreatorWorks.doPrice(\'' + esc(w.id) + '\',\'free\')">' + esc(B('设无偿', 'Set free')) + '</button>' +
+      '<button type="button" onclick="CreatorWorks.doUnlock(\'' + esc(w.id) + '\')">' + esc(B('🔓 解锁查看', '🔓 Unlock')) + '</button>' +
+      '</div></div>').join('') + '</div>'
+      : '<div class="cs-out">' + esc(B('还没有可定价作品。去「一句话做小应用」「生成文档」或「书与电影」创作，再回来定价；也可以直接在上面登记一份对话文档。', 'No works yet. Create via "One sentence → app", "Docs / files", or "Book & film", then set a price here — or register a chat document above.')) + '</div>';
+    const reader = '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + esc(B('◈ 读者：充值买积分 → 解锁作品', '◈ Readers: top up points → unlock works')) + '</div>' +
+      '<div class="cs-row"><input class="cs-input" id="cwTopCny" type="number" min="1" max="10000" value="10" aria-label="' + esc(B('演示充值金额（元）', 'Demo top-up amount (CNY)')) + '" style="flex:0 0 90px;">' +
+      '<button type="button" class="cs-btn" onclick="CreatorWorks.doTopUp()">' + esc(B('＋ 充值积分（演示）', '＋ Top up points (demo)')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="CreatorWorks.doGoSettlement()">' + esc(B('◈ 去完整结算与证件页', '◈ Full settlement & ID page')) + '</button></div>' +
+      '<div class="cs-out" id="cwOut">' + esc(B('点作品卡片「🔓 解锁查看」即按你设定的无偿/有偿积分执行本机演示记账；真实读者付费需后端账本，本版本未部署。', 'Tap "Unlock" on any work to run on-device demo bookkeeping at your chosen free/paid price; real reader payments need a backend ledger, not deployed here.')) + '</div>';
+    const creator = '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + esc(B('◈ 创作者：分成与依法提现预览', '◈ Creator: revenue share & lawful payout preview')) + '</div>' +
+      '<div class="cs-row"><input class="cs-input" id="cwWdCny" type="number" min="1" max="100000" value="100" aria-label="' + esc(B('预览劳务报酬金额（元）', 'Preview gross remuneration (CNY)')) + '" style="flex:0 0 90px;">' +
+      '<button type="button" class="cs-btn" onclick="CreatorWorks.doWithdraw()">' + esc(B('计算个税 + 提现申请预览', 'Tax calc + payout request preview')) + '</button></div>' +
+      '<div style="font-size:10px;color:var(--muted);margin-bottom:8px;">' + esc(B('平台 10% / 创作者 90% · 合规就绪 ' + comp.met + '/' + comp.total + ' · 真实资金通道' + (comp.payoutRailEnabled ? '已启用' : '未启用') + '。依法提现按劳务报酬累计预扣个税，当前仅公式预览，不打款。', 'Platform 10% / creator 90% · compliance ' + comp.met + '/' + comp.total + ' · payout rail ' + (comp.payoutRailEnabled ? 'enabled' : 'disabled') + '. Lawful withholding formula preview only; no transfer.')) + '</div>';
+    return head + howto + '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + esc(B('◈ 我的创作：无偿 / 有偿自己定', '◈ My works: you choose free or paid')) + '</div>' + reg + list + reader + creator + accessHtml();
+  }
+  return {
+    works: works, stats: stats, setPrice: setPrice, registerDoc: registerDoc, unlock: unlock,
+    topUp: topUp, withdrawPreview: withdrawPreview, accessLog: accessLog, panelHtml: panelHtml,
+    doPrice: function (id, mode) {
+      const card = document.querySelector('#csPanel .cs-work-card[data-work="' + id + '"]');
+      const inp = card ? card.querySelector('input[type=number]') : null;
+      const r = setPrice(id, mode, inp ? inp.value : 10);
+      const out = document.getElementById('cwOut'); if (out) out.textContent = r.msg;
+      try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+      return r;
+    },
+    doReg: function (mode) {
+      const t = document.getElementById('cwDocTitle'), p = document.getElementById('cwDocPrice');
+      const r = registerDoc(t ? t.value : '', mode, p ? p.value : 10);
+      const out = document.getElementById('cwOut'); if (out) out.textContent = r.msg;
+      if (r.ok && t) t.value = '';
+      try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+      return r;
+    },
+    doUnlock: function (id) {
+      const r = unlock(id);
+      const out = document.getElementById('cwOut'); if (out) out.textContent = r.msg;
+      try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+      return r;
+    },
+    doTopUp: function () {
+      const el = document.getElementById('cwTopCny');
+      const r = topUp(el ? el.value : 10);
+      const out = document.getElementById('cwOut'); if (out) out.textContent = r.msg;
+      try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+      return r;
+    },
+    doWithdraw: function () {
+      const el = document.getElementById('cwWdCny');
+      const r = withdrawPreview(el ? el.value : 100, 1);
+      const out = document.getElementById('cwOut'); if (out) out.textContent = r.msg;
+      return r;
+    },
+    doGoSettlement: function () {
+      try { ChatStudio.close(); switchTab('theater'); const box = document.getElementById('settlementBox'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      return true;
+    },
+  };
+})();
+try { window.CreatorWorks = CreatorWorks; } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.59 模块联动图谱（本机真实数据流可视化，把散落的模块一条条连起来）
+   只展示浏览器内真实可调用的 数据/作品/积分/计划 流向，点节点直达、点链路看真相；
+   不宣称神经网络训练、GPU 训练或外部模型；服务端算力适配与模型训练本版本未部署。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ModuleNeuralLink = (function () {
+  function zh() { return typeof bi === 'function' ? bi('中', 'x') === '中' : true; }
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (zh() ? z : e); }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  const NODES = [
+    { id: 'home',      zh: '首页全景',   en: 'Home map',    act: "switchTab('home')" },
+    { id: 'chat',      zh: '对话入口',   en: 'Chat entry',  act: "switchTab('chat')" },
+    { id: 'memory',    zh: '记忆',       en: 'Memory',      act: "switchTab('memory')" },
+    { id: 'knowledge', zh: '知识库',     en: 'Knowledge',   act: "switchTab('knowledge')" },
+    { id: 'theater',   zh: '记忆剧场',   en: 'Theater',     act: "switchTab('theater')" },
+    { id: 'apps',      zh: '一句话应用', en: 'Light apps',  act: "switchTab('chat');ChatStudio.open('apps')" },
+    { id: 'files',     zh: '文档文件',   en: 'Docs & files',act: "switchTab('chat');ChatStudio.open('files')" },
+    { id: 'book',      zh: '高清书/电影', en: 'HD book/film',act: "switchTab('chat');ChatStudio.open('book')" },
+    { id: 'agent',     zh: '5步模板/Agent', en: 'Plan/Agent', act: "switchTab('chat');ChatStudio.open('agent')" },
+    { id: 'pricing',   zh: '创作定价',   en: 'Priced works',act: "switchTab('chat');ChatStudio.open('earn')" },
+    { id: 'vault',     zh: '资产保险箱', en: 'Vault',       act: "switchTab('vault')" },
+    { id: 'social',    zh: '社交裂变',   en: 'Social',      act: "switchTab('social')" },
+    { id: 'grid',      zh: '算力网格',   en: 'Compute grid',act: "switchTab('grid')" },
+    { id: 'earn',      zh: '收益结算',   en: 'Settlement',  act: "switchTab('theater')" },
+    { id: 'govern',    zh: '本机治理',   en: 'Governance',  act: "switchTab('govern')" },
+  ];
+  const LINKS = [
+    { f: 'chat', t: 'apps', zh: '对话一句话 → 生成可运行单文件轻应用，可反复迭代', en: 'Chat one line → runnable light app, refine anytime' },
+    { f: 'chat', t: 'files', zh: '对话生成可下载的 Markdown/HTML/JSON/CSV', en: 'Chat → downloadable Markdown/HTML/JSON/CSV' },
+    { f: 'chat', t: 'book', zh: '对话成书/成片，1920×1080 分镜帧真生成', en: 'Chat → HD book/film with real 1920×1080 frames' },
+    { f: 'chat', t: 'agent', zh: '一句话生成可复用 5 步连接器执行计划模板', en: 'Chat → reusable 5-step connector plan templates' },
+    { f: 'chat', t: 'pricing', zh: '对话产物登记为作品，自设无偿/有偿积分', en: 'Chat outputs registered as free/paid point works' },
+    { f: 'memory', t: 'chat', zh: '本机记忆按相关性召回，透明展示参考片段', en: 'On-device memory recalled into chat, sources shown' },
+    { f: 'knowledge', t: 'memory', zh: '知识条目沉淀进本机记忆，可检索可导出', en: 'Knowledge distilled into local memory' },
+    { f: 'vault', t: 'memory', zh: '记忆可导出 AES-256-GCM 加密副本', en: 'Memory exportable as AES-256-GCM encrypted copy' },
+    { f: 'grid', t: 'chat', zh: '算力节点由你自选，对话链路不经过本项目服务器', en: 'You choose compute nodes; chat does not route via our server' },
+    { f: 'apps', t: 'theater', zh: '轻应用与剧场作品同存本机，入口互通', en: 'Light apps & theater works share local storage' },
+    { f: 'book', t: 'theater', zh: '高清书/电影与剧场共用作品与章节，双向直达', en: 'HD book/film share works & scenes with Theater' },
+    { f: 'agent', t: 'social', zh: '连接器目录指向官方授权；分享带推荐码可再裂变', en: 'Connector catalog links to official auth; shares carry referral codes' },
+    { f: 'pricing', t: 'earn', zh: '解锁按平台 10% / 创作者 90% 记入结算演示账本', en: 'Unlock split 10% platform / 90% creator into demo ledger' },
+    { f: 'social', t: 'earn', zh: '真实分享记录与裂变积分读数同源', en: 'Real share records and referral points share one source' },
+    { f: 'govern', t: 'vault', zh: '本机数据主权、授权审计与一键内置凭证清单', en: 'On-device sovereignty, audit & built-in credential list' },
+  ];
+  let active = -1;
+  function coords(i) { return { x: 20 + (i % 5) * 145, y: 22 + Math.floor(i / 5) * 92 }; }
+  function center(id) { const i = NODES.findIndex(n => n.id === id); const c = coords(i); return { x: c.x + 59, y: c.y + 18 }; }
+  function stats() {
+    const cw = (typeof CreatorWorks !== 'undefined') ? CreatorWorks.stats() : { works: 0, balance: 0, railOn: false };
+    const ac = (typeof ChatAgentConn !== 'undefined') ? ChatAgentConn.stats() : { marked: 0 };
+    const tpl = (typeof ChatAgentConn !== 'undefined') ? ChatAgentConn.templates().length : 0;
+    const fs = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD.fissionStats() : { shares: 0 };
+    return { nodes: NODES.length, links: LINKS.length, works: cw.works, templates: tpl, marked: ac.marked, shares: fs.shares, points: cw.balance, railOn: cw.railOn };
+  }
+  function svgHtml() {
+    const paths = LINKS.map((l, i) => {
+      const a = center(l.f), b = center(l.t);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + (a.x === b.x ? 0 : (i % 2 ? 12 : -12));
+      return '<path class="ln' + (active === i ? ' active' : '') + '" d="M' + a.x + ' ' + a.y + ' Q' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" onclick="ModuleNeuralLink.showLink(' + i + ')"><title>' + esc(B(l.zh, l.en)) + '</title></path>';
+    }).join('');
+    const nodes = NODES.map((n, i) => {
+      const c = coords(i);
+      return '<g class="nd" role="button" tabindex="0" transform="translate(' + c.x + ',' + c.y + ')" onclick="ModuleNeuralLink.go(\'' + n.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();ModuleNeuralLink.go(\'' + n.id + '\');}" aria-label="' + esc(B('打开' + (zh() ? n.zh : n.en), 'Open ' + n.en)) + '">' +
+        '<rect width="118" height="36" rx="8"/><text x="59" y="22" text-anchor="middle">' + esc(B(n.zh, n.en)) + '</text></g>';
+    }).join('');
+    return '<svg class="cs-link-svg" viewBox="0 0 720 290" role="group" aria-label="' + esc(B('本机模块联动图谱', 'On-device module link map')) + '">' + paths + nodes + '</svg>';
+  }
+  function panelHtml() {
+    const st = stats();
+    const detail = active >= 0 && LINKS[active]
+      ? esc(LINKS[active].f + ' → ' + LINKS[active].t + '：' + B(LINKS[active].zh, LINKS[active].en))
+      : esc(B('点任一节点直达模块，点任一连线查看这条链路在本机真实做了什么。', 'Tap a node to jump in, or tap a link to see what it really does on this device.'));
+    return '<div class="cs-stats">' + esc(B('模块 ', 'Modules ')) + '<b>' + st.nodes + '</b>' +
+      esc(B(' · 真实链路 ', ' · real links ')) + '<b>' + st.links + '</b>' +
+      esc(B(' · 作品 ', ' · works ')) + '<b>' + st.works + '</b>' +
+      esc(B(' · 模板 ', ' · templates ')) + '<b>' + st.templates + '</b>' +
+      esc(B(' · 已标记连接器 ', ' · marked ')) + '<b>' + st.marked + '</b>' +
+      esc(B(' · 分享 ', ' · shares ')) + '<b>' + st.shares + '</b>' +
+      esc(B(' · 积分 ', ' · points ')) + '<b>' + st.points + '</b></div>' +
+      svgHtml() +
+      '<div class="cs-link-detail" id="csLinkDetail">' + detail + '</div>' +
+      '<div class="cs-cat-row" style="margin-top:8px;">' + LINKS.map((l, i) =>
+        '<button type="button" class="cs-cat' + (active === i ? ' active' : '') + '" onclick="ModuleNeuralLink.showLink(' + i + ')">' + esc(l.f + ' → ' + l.t) + '</button>').join('') + '</div>' +
+      '<p class="cs-note">' + esc(B('诚实边界：这是本机模块联动可视化，连线只表示浏览器内真实可调用的数据/作品/积分/计划流；不是训练中的神经网络，不宣称 GPU 训练、外部模型或服务端算力适配。真实服务端适配与集群模型训练本版本未部署，各模块数据只存本机，不上传。', 'Honest limits: this is an on-device module link map — lines show real callable data/work/points/plan flows inside the browser. It is not a training neural network and makes no claim of GPU training, external models, or server-side compute adaptation; those server capabilities are not deployed here. Module data stays on this device.')) + '</p>';
+  }
+  function showLink(i) {
+    active = (i === active) ? -1 : i;
+    try { if (typeof ChatStudio !== 'undefined' && ChatStudio.state && ChatStudio.state.view === 'link') ChatStudio.render(); } catch (e) {}
+    return active;
+  }
+  function go(id) {
+    const n = NODES.find(x => x.id === id); if (!n) return false;
+    try { eval(n.act); } catch (e) {}
+    return true;
+  }
+  return { NODES: NODES, LINKS: LINKS, stats: stats, svgHtml: svgHtml, panelHtml: panelHtml, showLink: showLink, go: go };
+})();
+try { window.ModuleNeuralLink = ModuleNeuralLink; } catch (e) {}
+try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
 
 // 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
 function chatDotsHtml() {
