@@ -1344,11 +1344,29 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .value-node { border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; background: var(--surface2); margin-bottom: 7px; }
 .value-node .vn-k { font-size: 12px; font-weight: 700; color: var(--pri); }
 .value-node .vn-v { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 3px; }
+/* v4.39 正循环飞轮 + 价值流动时间线（本机真实价值可视化） */
+.econ-flywheel { display: flex; gap: 4px; align-items: stretch; flex-wrap: nowrap; }
+.econ-fly-step { position: relative; flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 2px 6px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface2); }
+.econ-fly-num { font-size: 15px; font-weight: 800; color: var(--pri); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.econ-fly-k { font-size: 10.5px; font-weight: 700; color: var(--text); margin-top: 3px; }
+.econ-fly-hint { font-size: 9px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.econ-fly-arrow { position: absolute; right: -9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--acc); z-index: 2; background: var(--bg); padding: 0 1px; }
+.econ-feed { display: flex; flex-direction: column; gap: 5px; }
+.econ-feed-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); font-size: 11px; }
+.econ-feed-ic { flex: 0 0 20px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--surface); color: var(--pri); font-size: 11px; }
+.econ-feed-label { flex: 1 1 auto; color: var(--text); font-weight: 600; min-width: 0; }
+.econ-feed-sig { flex: 0 0 auto; color: var(--muted); font-family: monospace; font-size: 9.5px; cursor: help; }
+.econ-feed-time { flex: 0 0 auto; color: var(--muted); font-size: 9.5px; }
+@media (max-width: 420px) {
+  .econ-fly-hint { display: none; }
+  .econ-fly-num { font-size: 13px; }
+  .econ-feed-sig { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .radar-sweep { animation: none; background: conic-gradient(from 0deg, rgba(0,212,255,.28), rgba(0,212,255,0) 70deg); }
 }
 @media (forced-colors: active) {
-  .contact-card, .context-chip, .privacy-note, .topic-chip, .topic-card, .match-row, .value-node, .radar-orbit { border: 1px solid CanvasText !important; }
+  .contact-card, .context-chip, .privacy-note, .topic-chip, .topic-card, .match-row, .value-node, .radar-orbit, .econ-fly-step, .econ-feed-item { border: 1px solid CanvasText !important; }
   .contact-avatar { border: 1px solid CanvasText !important; }
   .radar-sweep { display: none !important; }
 }
@@ -33854,39 +33872,123 @@ const CompEconomy = {
     return true;
   },
 
-  // 渲染：把统一总账与合规状态注入价值网络卡片（复用现有 .value-node 样式）
+  // 渲染：把统一总账 + 正循环飞轮 + 价值流动时间线注入价值网络卡片（复用现有 .value-node 样式）
+  // v4.39：把被埋在 snapshot.events 里的真实价值事件流水可视化——飞轮转动的证据链，用户可见可审计。
   renderLedger: function () {
     var s = this.snapshot(), comp = this.compliance();
     if (!s) return '';
+    var self = this;
     var c = s.components;
     var pill = function (k, v) {
-      return '<span class="value-pill">' + CompEconomy._esc(k) + ' ' + CompEconomy._esc(String(v)) + '</span>';
+      return '<span class="value-pill">' + self._esc(k) + ' ' + self._esc(String(v)) + '</span>';
     };
+    // 事件类型 → 双语标签（白名单映射，未知类型中性标签；图标为纯装饰 aria-hidden）
+    var kindLabel = function (kind, source) {
+      var map = {
+        'mint|asset':       ['◆ 铸造凭证', '◆ Minted asset'],
+        'mint|mall-list':   ['◇ 上架思想', '◇ Listed idea'],
+        'call|asset':       ['▷ 凭证调用', '▷ Asset call'],
+        'hit|soul':         ['✦ 因子命中', '✦ Factor hit'],
+        'spend|mall':       ['◎ 商城兑换', '◎ Mall redeem'],
+        'spend|theater':    ['▤ 剧场消费', '▤ Theater spend'],
+        'spend|settlement': ['¥ 结算记账', '¥ Settlement book']
+      };
+      var pair = map[String(kind) + '|' + String(source)] || ['· 价值事件', '· Value event'];
+      return self._bi(pair[0], pair[1]);
+    };
+    // 相对时间（本机时间，纯展示）
+    var relTime = function (ts) {
+      var d = Date.now() - (Number(ts) || 0);
+      if (!isFinite(d) || d < 0) d = 0;
+      var m = Math.floor(d / 60000);
+      if (m < 1) return self._bi('刚刚', 'just now');
+      if (m < 60) return self._bi(m + ' 分钟前', m + ' min ago');
+      var h = Math.floor(m / 60);
+      if (h < 24) return self._bi(h + ' 小时前', h + ' h ago');
+      return self._bi(Math.floor(h / 24) + ' 天前', Math.floor(h / 24) + ' d ago');
+    };
+
+    // ── 正循环飞轮闭环：每一步都取本机真实读数，不做任何估算或承诺 ──
+    var spendCount = (s.events || []).filter(function (e) { return e.kind === 'spend'; }).length;
+    var proFlag = ((c.proDays || 0) > 0) ? 1 : 0;
+    var flySteps = [
+      { k: self._bi('产出', 'Create'),  v: (c.memories || 0) + (c.dialogues || 0), hint: self._bi('记忆/对话', 'memories/chats') },
+      { k: self._bi('铸造', 'Mint'),    v: (c.assets && c.assets.count) || 0,       hint: self._bi('凭证', 'assets') },
+      { k: self._bi('因子', 'Factors'), v: (c.soul && c.soul.factors) || 0,         hint: self._bi('思想因子', 'idea factors') },
+      { k: self._bi('命中', 'Hits'),    v: (s.stats && s.stats.hits) || 0,          hint: self._bi('对话召回', 'recalled') },
+      { k: self._bi('贡献', 'Points'),  v: c.contributionPoints || 0,              hint: self._bi('贡献分', 'points') },
+      { k: self._bi('权益', 'Perks'),   v: spendCount + proFlag,                   hint: self._bi('兑换/权益', 'redeemed/perks') }
+    ];
+    var flyHTML = '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:8px;">' +
+      self._esc(self._bi('◇ 正循环飞轮 · 你的思想如何越用越值钱（本机可核验）', '◇ Virtuous flywheel · how your ideas grow in value (on-device, verifiable)')) + '</div>' +
+      '<div class="econ-flywheel" role="list" aria-label="' + self._esc(self._bi('价值正循环六步', 'Six-step value flywheel')) + '">' +
+      flySteps.map(function (st, i) {
+        return '<div class="econ-fly-step" role="listitem">' +
+          '<div class="econ-fly-num">' + self._esc(String(st.v)) + '</div>' +
+          '<div class="econ-fly-k">' + self._esc(st.k) + '</div>' +
+          '<div class="econ-fly-hint">' + self._esc(st.hint) + '</div>' +
+          (i < flySteps.length - 1 ? '<span class="econ-fly-arrow" aria-hidden="true">→</span>' : '') +
+          '</div>';
+      }).join('') +
+      '</div>' +
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:7px;">' +
+      self._esc(self._bi('每一步都来自本机真实记录；这只是价值记账，不代表真实货币、收益或提现。', 'Every step comes from real on-device records; this is value bookkeeping only, not real money, yield, or withdrawal.')) +
+      '</div></div>';
+
+    // ── 价值流动时间线：把被埋在快照里的 events 呈现出来（飞轮转动的证据链）──
+    var evs = (s.events || []).slice(0, 8);
+    var feedHTML = '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:8px;">' +
+      self._esc(self._bi('◇ 价值流动 · 最近记录', '◇ Value flow · recent activity')) + '</div>';
+    if (!evs.length) {
+      feedHTML += '<div style="text-align:center;color:var(--muted);padding:12px 8px;font-size:11.5px;line-height:1.7;">' +
+        self._esc(self._bi('还没有价值流动记录。铸造第一份思想资产，或让对话命中已有因子，飞轮就转起来了。', 'No value flow yet. Mint your first idea asset, or let a chat recall an existing factor, and the flywheel starts turning.')) +
+        '</div>' +
+        '<div style="text-align:center;margin-top:6px;">' +
+        '<button class="btn btn-secondary btn-sm" onclick="switchTab(\'vault\')" data-bi="去铸造第一份思想资产 →|Mint your first idea asset →">' +
+        self._esc(self._bi('去铸造第一份思想资产 →', 'Mint your first idea asset →')) + '</button></div>';
+    } else {
+      feedHTML += '<div class="econ-feed" role="list" aria-label="' + self._esc(self._bi('价值事件流水', 'Value event feed')) + '">' +
+        evs.map(function (e) {
+          var label = kindLabel(e.kind, e.source);
+          var sig = self._esc(String(e.sig || '').slice(0, 8));
+          var when = self._esc(relTime(e.ts));
+          return '<div class="econ-feed-item" role="listitem">' +
+            '<span class="econ-feed-ic" aria-hidden="true">' + self._esc(label.slice(0, 1)) + '</span>' +
+            '<span class="econ-feed-label">' + self._esc(label) + '</span>' +
+            '<span class="econ-feed-sig" title="' + self._esc(self._bi('可核验签名（本机确定性哈希，非交易凭证）', 'Verifiable signature (on-device deterministic hash, not a transaction receipt)')) + '">#' + sig + '</span>' +
+            '<span class="econ-feed-time">' + when + '</span>' +
+            '</div>';
+        }).join('') + '</div>';
+    }
+    feedHTML += '</div>';
+
     var head = '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);">' +
       '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:7px;">' +
-      this._esc(this._bi('◇ 我的组件经济总账（本机 · 可核验）', '◇ My component economy ledger (on-device · verifiable)')) + '</div>' +
+      self._esc(self._bi('◇ 我的组件经济总账（本机 · 可核验）', '◇ My component economy ledger (on-device · verifiable)')) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      pill(this._bi('凭证', 'Assets'), c.assets.count) +
-      pill(this._bi('因子', 'Factors'), c.soul.factors) +
-      pill(this._bi('调用', 'Calls'), s.stats.calls) +
-      pill(this._bi('命中', 'Hits'), s.stats.hits) +
-      pill(this._bi('贡献分', 'Points'), c.contributionPoints) +
-      pill(this._bi('记忆', 'Memories'), c.memories) +
+      pill(self._bi('凭证', 'Assets'), c.assets.count) +
+      pill(self._bi('因子', 'Factors'), c.soul.factors) +
+      pill(self._bi('调用', 'Calls'), s.stats.calls) +
+      pill(self._bi('命中', 'Hits'), s.stats.hits) +
+      pill(self._bi('贡献分', 'Points'), c.contributionPoints) +
+      pill(self._bi('记忆', 'Memories'), c.memories) +
       '</div>' +
       '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:7px;">' +
-      this._esc(this.DISCLAIMER) + '</div>' +
+      self._esc(self.DISCLAIMER) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
       '<button class="btn btn-secondary btn-sm" onclick="CompEconomy.uiExport()" data-bi="⬇ 导出总账 .json|⬇ Export ledger .json">' +
-      this._bi('⬇ 导出总账 .json', '⬇ Export ledger .json') + '</button>' +
+      self._bi('⬇ 导出总账 .json', '⬇ Export ledger .json') + '</button>' +
       '<button class="btn btn-secondary btn-sm" onclick="CompEconomy.reset()" data-bi="清零视图|Reset view">' +
-      this._bi('清零视图', 'Reset view') + '</button>' +
+      self._bi('清零视图', 'Reset view') + '</button>' +
       '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:8px;">' +
-      this._esc(this._bi(
+      self._esc(self._bi(
         '代币/跨用户经济体就绪度：' + comp.met + '/' + comp.total + ' 项法定前提已满足；当前未发行、不可提现、不承诺收益。',
         'Token/cross-user economy readiness: ' + comp.met + '/' + comp.total + ' statutory prerequisites met; nothing issued, no withdrawal, no yield promise.'
       )) + '</div></div>';
-    return head;
+    return head + flyHTML + feedHTML;
   },
 
   uiExport: function () {
