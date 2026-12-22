@@ -693,7 +693,8 @@ body {
 .cs-bar-sub { font-size: 10.5px; color: var(--muted); flex: 1 1 auto; }
 .cs-min-btn { min-width: 30px; min-height: 30px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--muted); cursor: pointer; font-size: 13px; }
 .cs-min-btn:hover, .cs-min-btn:focus-visible { border-color: var(--pri); color: var(--pri); }
-.cs-entry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.cs-entry-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (max-width: 720px) { .cs-entry-grid { grid-template-columns: repeat(2, 1fr); } }
 .cs-entry { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
 .cs-entry:hover, .cs-entry:focus-visible, .cs-entry[aria-expanded="true"] { border-color: var(--pri); box-shadow: 0 0 0 1px rgba(56,189,248,.25); }
 .cs-entry-ic { font-size: 20px; flex: 0 0 auto; }
@@ -725,8 +726,40 @@ body {
 .cs-out { margin-top: 8px; font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); max-height: 180px; overflow: auto; }
 .cs-stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); margin-bottom: 8px; }
 .cs-stats b { color: var(--grn); }
+/* v4.58 对话顶部 Agent 连接器入口 + 高清分镜帧画廊 + 真实分享记录 */
+.cs-agent-launch { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; margin: 0 0 7px; padding: 8px 10px; border: 1px solid var(--pri); border-radius: 10px; background: linear-gradient(135deg, rgba(56,189,248,.16), rgba(0,229,160,.09)); color: var(--text); cursor: pointer; text-align: left; }
+.cs-agent-launch:hover, .cs-agent-launch:focus-visible { box-shadow: 0 0 0 1px var(--pri); }
+.cs-agent-launch .cs-agent-ic { font-size: 20px; flex: 0 0 auto; }
+.cs-agent-launch .cs-agent-tx { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.cs-agent-launch strong { font-size: 12px; font-weight: 700; }
+.cs-agent-launch small { font-size: 10px; color: var(--muted); line-height: 1.35; }
+.cs-agent-badge { flex: 0 0 auto; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--pri); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.cs-agent-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 8px 0; }
+.cs-agent-card { padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 11px; }
+.cs-agent-card b { display: block; font-size: 12px; margin-bottom: 3px; }
+.cs-agent-state { font-size: 10px; color: var(--muted); margin-bottom: 6px; line-height: 1.4; }
+.cs-agent-state.marked { color: var(--grn); }
+.cs-agent-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.cs-agent-actions button { min-height: 28px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10.5px; }
+.cs-agent-actions button.danger { border-color: var(--amb); color: var(--amb); }
+.cs-frames-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+.cs-frame-item { padding: 6px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+.cs-frame-item img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: #081020; }
+.cs-frame-item .cs-frame-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px; font-size: 10px; color: var(--muted); }
+.cs-frame-item .cs-frame-meta button { min-height: 26px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10px; }
+.cs-share-log { margin-top: 8px; font-size: 10.5px; line-height: 1.6; }
+.cs-share-log ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.cs-share-log li { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); margin-bottom: 5px; word-break: break-all; }
+.cs-share-log li span { color: var(--muted); }
 .cs-restore-fab { position: fixed; right: 14px; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); z-index: 1184; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border: 1px solid var(--pri); border-radius: 999px; background: var(--pri); color: #04121d; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
 .cs-restore-fab[hidden] { display: none; }
+/* v4.58 对话顶部核心价值 + Agent 连接器常驻可见：flex 固定不随聊天记录滚动，
+   .chat-shell 用 overflow:clip 避免浏览器 scroll-anchoring 把顶部入口滚出视口，展开面板限高内滚 */
+html.chat-view:not(.kb-open) #tab-chat .chat-shell { overflow: clip !important; }
+html.chat-view:not(.kb-open) #tab-chat #chatStudioBar { flex: 0 0 auto !important; }
+html.chat-view:not(.kb-open) #tab-chat #csPanel { max-height: min(48dvh, 400px); overflow: auto; }
+/* 用户主动打开创作台/Agent 面板时，首启引导卡自动让位，面板与分镜帧/分享记录完整可见；收起即恢复 */
+html.cs-open #tab-chat #smartStartCard { display: none !important; }
 html.cs-minimized #tab-chat .chat-shell { display: none; }
 @media (max-width: 720px) {
   .cs-entry-grid { grid-template-columns: 1fr 1fr; }
@@ -2236,7 +2269,7 @@ html.chat-view:not(.kb-open) #tab-chat .chat-shell {
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  overflow: hidden !important;
+  overflow: clip !important; /* v4.58: 阻止滚动锚定把对话顶部创作台/Agent入口滚出视口 */
 }
 html.chat-view:not(.kb-open) #tab-chat .chat-stage {
   display: flex !important;
@@ -5437,9 +5470,17 @@ var qrcode = function() {
           <div class="cs-bar" id="chatStudioBar">
             <div class="cs-bar-head">
               <span class="cs-bar-title" data-bi="✦ 一句话就能做|✦ Make it in one sentence">✦ 一句话就能做</span>
-              <span class="cs-bar-sub" data-bi="本机生成 · 可反复改 · 越用越顺手|On-device · refine anytime · gets handier">本机生成 · 可反复改 · 越用越顺手</span>
+              <span class="cs-bar-sub" data-bi="三块核心价值 + Agent 连接器 · 一眼可见|3 core values + Agent connector · visible at a glance">三块核心价值 + Agent 连接器 · 一眼可见</span>
               <button type="button" class="cs-min-btn" id="csMinBtn" onclick="ChatStudio.minimize()" aria-label="缩到右下角" data-aria-bi="缩到右下角|Minimize to corner" data-bi-title="缩到右下角|Minimize to corner" title="缩到右下角">↘</button>
             </div>
+            <button type="button" class="cs-agent-launch" id="csAgentBar" onclick="ChatStudio.open('agent')">
+              <span class="cs-agent-ic" aria-hidden="true">🤖</span>
+              <span class="cs-agent-tx">
+                <strong data-bi="一句话让 Agent 通过连接器帮你办第三方平台的事|One line → Agent plans third-party actions via connector">一句话让 Agent 通过连接器帮你办第三方平台的事</strong>
+                <small data-bi="官方授权 · 随时断开 · 也可永久连接标记｜本页不收密码|Official auth · disconnect anytime · or keep a persistent mark｜no password here">官方授权 · 随时断开 · 也可永久连接标记｜本页不收密码</small>
+              </span>
+              <span class="cs-agent-badge" id="csAgentBadge" data-bi="已标记 0|0 marked">已标记 0</span>
+            </button>
             <div class="cs-entry-grid" id="csEntryGrid">
               <button type="button" class="cs-entry" onclick="ChatStudio.open('apps')">
                 <span class="cs-entry-ic" aria-hidden="true">◈</span>
@@ -10668,8 +10709,13 @@ const ChatStudio = (function () {
       v === 'apps' ? B('一句话生成小应用', 'One sentence → an app') :
       v === 'files' ? B('生成文档 / 文件 / 视频', 'Docs / files / video') :
       v === 'book' ? B('把记忆做成书与电影', 'Book & film from memories') :
+      v === 'agent' ? B('一句话让 Agent 通过连接器办事', 'One line → Agent via connector') :
       B('轻应用专区', 'Light apps zone')) + '</b><button type="button" onclick="ChatStudio.close()">' + esc(B('收起', 'Close')) + '</button></div>';
     const note = '<p class="cs-note">' + esc(B('诚实边界：全部为本机确定性模板生成，不宣称 AI 自动写代码或文生视频大模型；积分是本机演示记账、非代币、不可提现/转让、不承诺收益；分享需你主动、不自动拉人、不上传你的内容。', 'Honest limits: all generated by deterministic on-device templates — no claim of AI auto-coding or text-to-video models; points are on-device demo bookkeeping, not tokens, not withdrawable/transferable, no income promise; sharing is manual, no auto-invite, no upload of your content.')) + '</p>';
+
+    if (v === 'agent') {
+      return head + ((typeof ChatAgentConn !== 'undefined') ? ChatAgentConn.panelHtml() : '');
+    }
 
     if (v === 'apps' || v === 'zone') {
       const list = load();
@@ -10716,16 +10762,30 @@ const ChatStudio = (function () {
       '<div class="cs-cat-row">' +
       '<button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doBookFilm(\'book\')">' + esc(B('📖 导出高清书 +2', '📖 Export HD book +2')) + '</button>' +
       '<button type="button" class="cs-btn" onclick="ChatStudio.doBookFilm(\'film\')">' + esc(B('🎬 导出高清电影 +3', '🎬 Export HD film +3')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="ChatStudio.doFrames()">' + esc(B('🎞 真生成分镜帧', '🎞 Render storyboard frames')) + '</button>' +
       '<button type="button" class="cs-btn" onclick="ChatStudio.doShare()">' + esc(B('↗ 分享作品就 +3 分·裂变', '↗ Share +3 pts · spread')) + '</button>' +
       '<button type="button" class="cs-btn" onclick="ChatStudio.openTheater()">' + esc(B('◈ 去剧场看书架', '◈ Open theater shelf')) + '</button>' +
-      '</div><div class="cs-out" id="csBookOut">' + esc(B('与记忆剧场深度关联：一句话即建剧场作品并写首幕，或直接导出剧场当前作品。高清书=1200×1600 高清封面 + A4 印刷级排版（打印即得高清 PDF）；高清电影=1920×1080 逐幕高清帧 + 影厅播放/录 WebM。分享作品就有 +3 本机积分、带推荐码，别人打开后也能再分享形成裂变。', 'Deeply linked with Memory Theater: one line creates a work & opening scene. HD book = 1200×1600 cover + A4 print layout; HD film = 1920×1080 scenes + player/WebM. Sharing earns +3 local pts and carries a referral code so others can re-share to spread.')) + '</div>' +
+      '</div><div class="cs-out" id="csBookOut">' + esc(B('与记忆剧场深度关联：一句话即建剧场作品并写首幕，或直接导出剧场当前作品。高清书=1200×1600 高清封面 + A4 印刷级排版（打印即得高清 PDF）；高清电影=1920×1080 逐幕高清帧 + 影厅播放/录 WebM。点「真生成分镜帧」当场用画布渲染 1920×1080 PNG 并可逐帧下载；分享作品带推荐码，别人打开后也能再分享形成裂变，下方记录真实分享动作。', 'Deeply linked with Memory Theater: one line creates a work & opening scene. HD book = 1200×1600 cover + A4 print layout; HD film = 1920×1080 scenes + player/WebM. Tap "Render storyboard frames" to draw real 1920×1080 PNGs and download each; shares carry a referral code so others can re-share to spread, with real share records below.')) + '</div>' +
+      '<div class="cs-frames-grid" id="csFramesOut">' + (hd && hd.framesHtml ? hd.framesHtml() : '') + '</div>' +
+      '<div class="cs-share-log" id="csShareLog">' + (hd && hd.shareLogHtml ? hd.shareLogHtml() : '') + '</div>' +
       '<p class="cs-note">' + esc(fs.honest) + '</p>' + note;
   }
   function render() {
     const p = q('csPanel'); if (!p) return;
     p.hidden = !state.view;
+    document.documentElement.classList.toggle('cs-open', !!state.view);
     if (state.view) p.innerHTML = panelHtml();
     const f = q('csRestoreFab'); if (f) f.hidden = !document.documentElement.classList.contains('cs-minimized');
+    const badge = q('csAgentBadge');
+    if (badge && typeof ChatAgentConn !== 'undefined') {
+      const st = ChatAgentConn.stats();
+      badge.textContent = B('已标记 ' + st.marked, st.marked + ' marked');
+    }
+    document.querySelectorAll('#chatStudioBar .cs-entry, #csAgentBar').forEach(b => {
+      b.setAttribute('aria-expanded', String(!!state.view));
+    });
+    // v4.58 面板展开/重绘时保持创作台顶部在对话区可见，不被浏览器滚动锚定推走
+    try { const sh = document.querySelector('#tab-chat .chat-shell'); if (sh && state.view) sh.scrollTop = 0; } catch (e) {}
   }
   return {
     open: function (v) { state.view = (state.view === v ? null : v); state.editingId = null; render(); },
@@ -10780,6 +10840,18 @@ const ChatStudio = (function () {
         stats.textContent = B('剧场作品 ', 'Theater works ') + fs.works + B(' · 章节 ', ' · scenes ') + fs.episodes +
           B(' · 分享 ', ' · shares ') + fs.shares + B(' · 本机积分 ', ' · local pts ') + fs.points;
       }
+      const log = q('csShareLog');
+      if (log) log.innerHTML = hd.shareLogHtml();
+    },
+    doFrames: async function () {
+      const out = q('csBookOut'); const gal = q('csFramesOut');
+      const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
+      if (!hd) return;
+      if (out) out.textContent = B('正在逐幕渲染 1920×1080 高清分镜帧…', 'Rendering 1920×1080 HD storyboard frames…');
+      const r = await hd.renderGallery();
+      if (out) out.textContent = r.msg;
+      if (gal) gal.innerHTML = hd.framesHtml();
+      try { hd.markTheater(r.work, 'frames'); } catch (e) {}
     },
     openTheater: function () {
       try { switchTab('theater'); const box = q('theaterBox'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
@@ -11016,33 +11088,112 @@ const ChatStudioHD = (function () {
   function markTheater(w, kind) {
     try { const m = mt(); if (m && m.record) m.record('hd_' + kind, 0, w.id, 'hd-' + kind + ':' + w.title); } catch (e) {}
   }
+  // v4.58 真实分享记录：只在真实调起系统分享/复制/打开推荐链接时写入，绝不编造
+  const SHARE_LOG_K = 'agi_share_log_v1';
+  let _frames = [], _thumbs = [];
+  function thumbOf(src) {
+    return new Promise(resolve => {
+      const im = new Image();
+      im.onload = function () {
+        try {
+          const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+          c.getContext('2d').drawImage(im, 0, 0, 480, 270);
+          resolve(c.toDataURL('image/jpeg', 0.82));
+        } catch (e) { resolve(src); }
+      };
+      im.onerror = function () { resolve(src); };
+      im.src = src;
+    });
+  }
+  function shareLog() {
+    try { const a = JSON.parse(localStorage.getItem(SHARE_LOG_K) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function recordShare(entry) {
+    if (!entry || !entry.channel) return;
+    const list = shareLog();
+    list.unshift(Object.assign({ ts: Date.now() }, entry));
+    try { localStorage.setItem(SHARE_LOG_K, JSON.stringify(list.slice(0, 60))); } catch (e) {}
+  }
+  function shareLogHtml() {
+    const list = shareLog();
+    const head = '<div class="cs-stats">' + esc(B('📋 真实分享记录 ', '📋 Real share records ')) + '<b>' + list.length + '</b>' + esc(B(' 条（本机真实操作 · 跨用户结算未部署）', ' (on-device real actions · cross-user settlement not deployed)')) + '</div>';
+    if (!list.length) return head + '<div class="cs-out">' + esc(B('还没有真实分享记录。点「分享作品」真正调起系统分享或复制链接后，这里会如实记下时间、作品、渠道与推荐码；不编造。', 'No real share records yet. After you actually open system share or copy a share link, time, work, channel and referral code appear here — nothing fabricated.')) + '</div>';
+    const items = list.slice(0, 8).map(e => {
+      const ch = e.channel === 'system_share' ? B('系统分享', 'System share') : e.channel === 'clipboard' ? B('复制链接', 'Link copied') : e.channel === 'referral_visit' ? B('打开推荐链接', 'Referral link opened') : B('手动复制', 'Manual copy');
+      const when = new Date(e.ts).toLocaleString();
+      return '<li><b>' + esc(e.workTitle || B('作品', 'Work')) + '</b> · ' + esc(ch) + ' · ' + esc(when) +
+        (e.ref ? ' · ref=' + esc(e.ref) : '') + '<br><span>' + esc(e.url || '') + '</span></li>';
+    }).join('');
+    return head + '<ul>' + items + '</ul>';
+  }
+  function visitFromLink() {
+    try {
+      const u = new URL(location.href);
+      const ref = u.searchParams.get('ref'), work = u.searchParams.get('work');
+      if (!ref && !work) return;
+      const key = 'agi_share_visit_' + (ref || '') + '_' + (work || '');
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      recordShare({ channel: 'referral_visit', ref: ref || '', workId: work || '', workTitle: work || B('推荐链接', 'Referral link'), url: location.href.split('#')[0] });
+    } catch (e) {}
+  }
   // 作品分享到第三方 + 别人可再分享（裂变）+ 本机演示分润记账，绝不承诺收益
   function shareWork(id) {
     const w = getWork(id); if (!w) return { ok: false, msg: B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first') };
     try { const m = mt(); if (m && m.record) m.record('share', 0, w.id, 'share-work:' + w.title); } catch (e) {}
-    pts(3, 'share_work');
     const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
     const url = location.href.split('?')[0] + '?ref=' + ref + '&work=' + encodeURIComponent(w.id);
     const text = B('我用 AGI Engine 把记忆做成了《' + w.title + '》，你也来写一部：', 'I turned my memories into "' + w.title + '" on AGI Engine — make your own: ') + url;
-    // 别人打开此链接后同样可一键分享该作品 → 形成裂变（本机演示，不自动拉人、不跨用户结算）
-    let how = B('已复制作品分享文案（含推荐码，别人打开后也能再分享，形成裂变；+3 本机演示积分）', 'Share text copied (with referral code; others can re-share to spread; +3 demo pts)');
+    const entry = { channel: '', workId: w.id, workTitle: w.title, url: url, ref: ref };
+    let how = B('浏览器不支持系统分享/复制，未记录分享（不虚报）', 'Neither system share nor clipboard available — not recorded (no fabrication)');
     try {
-      if (navigator.share) { navigator.share({ title: w.title, text: text, url: url }).catch(() => {}); how = B('已调起系统分享（含推荐码，别人可再分享形成裂变；+3 本机演示积分）', 'System share opened (with referral code; others can re-share; +3 demo pts)'); }
-      else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      if (navigator.share) {
+        entry.channel = 'system_share';
+        navigator.share({ title: w.title, text: text, url: url }).catch(() => {});
+        how = B('已调起系统分享（含推荐码，真实分享记录已登记；+3 本机演示积分）', 'System share opened (with referral code; recorded; +3 demo pts)');
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        entry.channel = 'clipboard';
+        navigator.clipboard.writeText(text).catch(() => {});
+        how = B('已复制作品分享文案（含推荐码，真实分享记录已登记；+3 本机演示积分）', 'Share text copied (with referral code; recorded; +3 demo pts)');
+      }
     } catch (e) {}
+    if (entry.channel) { recordShare(entry); pts(3, 'share_work'); }
     return { ok: true, url: url, msg: how };
   }
   // 裂变与创业变现路径的真实本机读数（不估算、不承诺）
   function fissionStats() {
     const s = state(); const works = s.works || [];
-    const ledger = (s.ledger || []).filter(e => e && e.kind === 'share');
+    const logs = shareLog().filter(e => e && e.channel !== 'referral_visit');
     return {
       works: works.length,
       episodes: works.reduce((a, w) => a + ((w.eps || []).length), 0),
-      shares: ledger.length,
+      shares: logs.length,
       points: (typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0,
       honest: B('本机演示记账：分享可带推荐码、别人打开后可再分享形成裂变；真实跨用户结算与收款需后端权威账本 + 身份 + 支付 + 资质，本版本未部署，故不承诺收益、不可提现、不可转让。', 'On-device demo bookkeeping: shares carry a referral code and others can re-share to spread; real cross-user settlement & payouts need a backend ledger + identity + payments + licensing, not deployed here — no income promise, not withdrawable or transferable.')
     };
+  }
+  // v4.58 真生成高清分镜帧：Canvas 逐幕渲染 1920×1080 PNG，画廊展示 + 逐帧下载
+  function framesHtml() {
+    if (!_frames.length) return '';
+    return _frames.map((src, i) =>
+      '<div class="cs-frame-item"><img src="' + esc(_thumbs[i] || src) + '" alt="' + esc(B('第 ' + (i + 1) + ' 幕高清分镜帧', 'Scene ' + (i + 1) + ' HD storyboard frame')) + '">' +
+      '<div class="cs-frame-meta"><span>' + esc(B('第 ' + (i + 1) + ' 幕 · 1920×1080 PNG', 'Scene ' + (i + 1) + ' · 1920×1080 PNG')) + '</span>' +
+      '<button type="button" onclick="ChatStudioHD.downloadFrame(' + i + ')">' + esc(B('⬇ 下载真 PNG', '⬇ Save PNG')) + '</button></div></div>').join('');
+  }
+  async function renderGallery(id) {
+    const w = getWork(id); if (!w) return { ok: false, msg: B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first'), work: null };
+    _frames = await renderFrames(w);
+    _thumbs = [];
+    for (const s of _frames) _thumbs.push(await thumbOf(s));
+    return { ok: true, count: _frames.length, work: w, msg: B('已真生成 ' + _frames.length + ' 张 1920×1080 高清分镜帧（画布逐幕渲染，可逐帧下载 PNG；非 AI 文生视频大模型）', 'Rendered ' + _frames.length + ' real 1920×1080 HD storyboard frames (canvas-rendered, downloadable as PNG; not AI text-to-video)') };
+  }
+  function downloadFrame(i) {
+    const src = _frames[i]; if (!src) return false;
+    try {
+      const a = document.createElement('a'); a.href = src; a.download = 'hd-storyboard-frame-' + (i + 1) + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) {}
+    return true;
   }
   return {
     state: state,
@@ -11055,6 +11206,15 @@ const ChatStudioHD = (function () {
     createFromLine: createFromLine,
     shareWork: shareWork,
     fissionStats: fissionStats,
+    markTheater: markTheater,
+    shareLog: shareLog,
+    shareLogHtml: shareLogHtml,
+    recordShare: recordShare,
+    visitFromLink: visitFromLink,
+    framesHtml: framesHtml,
+    renderGallery: renderGallery,
+    downloadFrame: downloadFrame,
+    frames: function () { return _frames.slice(); },
     uiShare: function (id) {
       const r = shareWork(id);
       try { if (typeof vStatus === 'function') vStatus(r.msg); } catch (e) {}
@@ -11088,6 +11248,153 @@ const ChatStudioHD = (function () {
   };
 })();
 try { window.ChatStudioHD = ChatStudioHD; } catch (e) {}
+try { ChatStudioHD.visitFromLink(); } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.58 对话 → Agent 连接器编排（本机授权标记 · 随时断开 / 永久连接）
+   第一性原理：用户要"对话当入口，一句话让 Agent 通过连接器去第三方平台执行意图，
+     随时可断开也可永久连接"。纯浏览器页不能、也绝不应该收集第三方账号密码代登录：
+     那等于凭据收集/钓鱼，且违反平台条款。真正可用的安全路径 = 平台官方 OAuth +
+     用户自行在官方渠道授权 + 服务端代理；本版本未部署该服务端。
+   因此本机可交付闭环：连接器目录 + 本机"已标记·未核验"状态机（会话标记/永久标记/
+     一键断开）+ 一句话生成可执行意图的步骤计划 + 官方授权入口直达。
+     不收集密码、不保存令牌、不代登录、不代发、不读他人账号、零自动上传。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ChatAgentConn = (function () {
+  const K_PERM = 'agi_agent_conn_perm_v1';   // 永久连接标记（本机记住，随时可断）
+  const K_SESS = 'agi_agent_conn_sess_v1';   // 会话连接标记（关闭页面即失效）
+  const CATALOG = [
+    { id: 'xhs',    zh: '小红书',   en: 'Xiaohongshu', cat: 'content', docs: 'https://open.xiaohongshu.com/' },
+    { id: 'douyin', zh: '抖音',     en: 'Douyin',      cat: 'video',   docs: 'https://open.douyin.com/' },
+    { id: 'wechat', zh: '微信',     en: 'WeChat',      cat: 'chat',    docs: 'https://developers.weixin.qq.com/' },
+    { id: 'channels', zh: '视频号', en: 'WeChat Channels', cat: 'video', docs: 'https://developers.weixin.qq.com/doc/' },
+    { id: 'weibo',  zh: '微博',     en: 'Weibo',       cat: 'content', docs: 'https://open.weibo.com/' },
+    { id: 'bili',   zh: '哔哩哔哩', en: 'Bilibili',    cat: 'video',   docs: 'https://open.bilibili.com/' },
+    { id: 'zhihu',  zh: '知乎',     en: 'Zhihu',       cat: 'content', docs: 'https://www.zhihu.com/' },
+    { id: 'email',  zh: '邮箱',     en: 'Email',       cat: 'chat',    docs: 'https://developers.google.com/gmail/api' },
+    { id: 'github', zh: 'GitHub',   en: 'GitHub',      cat: 'dev',     docs: 'https://github.com/settings/tokens' },
+    { id: 'notion', zh: 'Notion',   en: 'Notion',      cat: 'work',    docs: 'https://www.notion.so/my-integrations' },
+    { id: 'feishu', zh: '飞书',     en: 'Feishu',      cat: 'work',    docs: 'https://open.feishu.cn/' },
+    { id: 'x',      zh: 'X / 推特', en: 'X / Twitter', cat: 'content', docs: 'https://developer.x.com/' },
+  ];
+  const ACTS = [
+    { kw: /发布|发一条|发到|发去|分享到|po文|post|publish|share/i, zh: '发布内容', en: 'Publish content', sc: ['content.write'] },
+    { kw: /汇总|整理|读取|看看|抓取|统计|summarize|read|fetch|collect/i, zh: '读取并汇总', en: 'Read & summarize', sc: ['content.read'] },
+    { kw: /回复|评论|私信|reply|comment|message/i, zh: '回复互动', en: 'Reply & interact', sc: ['content.read', 'content.write'] },
+    { kw: /上传|备份|同步|upload|backup/i, zh: '上传备份', en: 'Upload & back up', sc: ['file.write'] },
+    { kw: /定时|排期|提醒|schedule|remind/i, zh: '定时排期', en: 'Schedule', sc: ['content.write'] },
+  ];
+  function zh() { return typeof bi === 'function' ? bi('中', 'x') === '中' : true; }
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (zh() ? z : e); }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function read(k) { try { const o = JSON.parse(localStorage.getItem(k) || sessionStorage.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function write(k, o) { try { if (k === K_SESS) sessionStorage.setItem(k, JSON.stringify(o)); else localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+  function perm() { return read(K_PERM); }
+  function sess() { return read(K_SESS); }
+  function get(id) {
+    const p = perm()[id], s = sess()[id];
+    return p || s ? Object.assign({}, s || {}, p || {}) : null;
+  }
+  function isMarked(id) { return !!get(id); }
+  function isPersistent(id) { return !!perm()[id]; }
+  function mark(id, persistent) {
+    const item = CATALOG.find(c => c.id === id);
+    if (!item) return { ok: false, msg: B('连接器不存在', 'Connector not found') };
+    const rec = { marked: true, ts: Date.now(), target: item.zh };
+    const p = perm(), s = sess();
+    if (persistent) { p[id] = rec; delete s[id]; write(K_PERM, p); write(K_SESS, s); }
+    else { s[id] = rec; delete p[id]; write(K_SESS, s); write(K_PERM, p); }
+    return { ok: true, msg: persistent
+      ? B('已永久标记「' + item.zh + '」· 本机已标记·未核验（随时可断开；本页不存密码/令牌）', 'Persistent mark set for ' + item.en + ' · marked on device, unverified (disconnect anytime; no password/token stored)')
+      : B('已会话标记「' + item.zh + '」· 本机已标记·未核验（关闭页面即失效，随时可断开）', 'Session mark set for ' + item.en + ' · marked on device, unverified (ends on close; disconnect anytime)') };
+  }
+  function disconnect(id) {
+    const item = CATALOG.find(c => c.id === id);
+    const p = perm(), s = sess();
+    delete p[id]; delete s[id]; write(K_PERM, p); write(K_SESS, s);
+    return { ok: true, msg: B('已断开「' + (item ? item.zh : id) + '」连接器标记', 'Disconnected ' + (item ? item.en : id) + ' mark') };
+  }
+  function disconnectAll() {
+    write(K_PERM, {}); write(K_SESS, {});
+    return { ok: true, msg: B('已断开全部连接器标记', 'All connector marks disconnected') };
+  }
+  function stats() {
+    const p = perm(), s = sess();
+    return { total: CATALOG.length, marked: Object.keys(p).length + Object.keys(s).length, persistent: Object.keys(p).length, session: Object.keys(s).length };
+  }
+  function plan(text) {
+    const t = String(text || '').trim();
+    if (!t) return null;
+    const c = CATALOG.find(x => new RegExp(x.zh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '|' + x.id + '|' + x.en.split(' / ')[0], 'i').test(t)) || null;
+    const a = ACTS.find(x => x.kw.test(t)) || { zh: '执行一句话意图', en: 'Carry out one-line intent', sc: ['action.plan'] };
+    const target = c ? (zh() ? c.zh : c.en) : B('未指定平台（先选一个连接器）', 'No platform specified (pick a connector first)');
+    const steps = [
+      B('① 识别目标：' + target, '① Identify target: ' + target),
+      B('② 拆解意图：' + (zh() ? a.zh : a.en), '② Parse intent: ' + a.en),
+      B('③ 检查连接器状态：' + (c && isMarked(c.id) ? (isPersistent(c.id) ? B('永久标记·未核验', 'persistent mark · unverified') : B('会话标记·未核验', 'session mark · unverified')) : B('未标记（需你先在官方渠道授权）', 'not marked (authorize via official channel first)')),
+        '③ Check connector: ' + (c && isMarked(c.id) ? 'marked on device · unverified' : 'not marked (official authorization needed)')),
+      B('④ 所需权限：' + a.sc.join(' / ') + '（最小权限）', '④ Required scopes: ' + a.sc.join(' / ') + ' (least privilege)'),
+      B('⑤ 执行状态：未真实执行——本版本无服务端 OAuth 代理，不代登录、不代发、不读他人账号', '⑤ Execution: not actually run — no server-side OAuth proxy in this version; no login, posting, or reading others\' accounts'),
+    ];
+    return { platform: c ? c.id : null, target: target, action: zh() ? a.zh : a.en, scopes: a.sc, steps: steps, marked: c ? isMarked(c.id) : false };
+  }
+  function panelHtml() {
+    const st = stats();
+    const head = '<p class="cs-note">' + esc(B(
+      '诚实与安全边界：本页不设、不收集、不保存任何第三方账号密码或令牌，也不代登录、不代发、不读取他人账号。真正"登录后由 Agent 执行第三方平台指令"需平台官方 OAuth 授权 + 服务端代理与资质，本版本未部署。这里提供：官方授权入口直达 + 本机「已标记·未核验」连接器状态（会话标记 / 永久连接标记 / 随时一键断开）+ 一句话生成步骤计划预览。',
+      'Honest & safety boundary: this page has no password or token field, never collects or stores third-party credentials, and never logs in, posts, or reads others\' accounts. Real "authorized Agent actions on third-party platforms" require official platform OAuth plus a server-side proxy and licensing, not deployed here. What works now: direct links to official authorization + on-device "marked, unverified" connector state (session / persistent / one-click disconnect) + one-line action plan preview.')) + '</p>' +
+      '<div class="cs-stats">' + esc(B('目录 ', 'Catalog ')) + '<b>' + st.total + '</b>' + esc(B(' 个 · 已标记 ', ' · marked ')) + '<b>' + st.marked + '</b>' + esc(B('（永久 ', ' (persistent ')) + '<b>' + st.persistent + '</b>' + esc(B(' · 会话 ', ' · session ')) + '<b>' + st.session + '</b>' + esc(B('）', ')')) + '</div>' +
+      '<div class="cs-row"><input class="cs-input" id="csAgentInput" maxlength="160" aria-label="' + esc(B('一句话说出要让 Agent 做什么，如「把这段发到小红书」', 'One line describing what the Agent should do, e.g. "post this to Xiaohongshu"')) + '" placeholder="' + esc(B('一句话说意图，如「把记忆汇总发到小红书」', 'One-line intent, e.g. "summarize memories and post to Xiaohongshu"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatAgentConn.doPlan()">' + esc(B('✦ 生成执行计划', '✦ Build action plan')) + '</button></div>' +
+      '<div class="cs-out" id="csAgentOut">' + esc(B('先选下方连接器并标记授权，再写一句话看 Agent 的执行计划；标记仅代表你声明已在官方渠道自行授权，本机未核验。', 'Mark a connector below after authorizing on its official site, then write one line to preview the action plan; a mark only records your own statement, unverified on this device.')) + '</div>';
+    const cards = '<div class="cs-agent-grid">' + CATALOG.map(c => {
+      const rec = get(c.id);
+      const state = rec ? (isPersistent(c.id) ? B('永久连接标记 · 本机已标记·未核验', 'Persistent mark · marked on device, unverified') : B('会话连接标记 · 本机已标记·未核验', 'Session mark · marked on device, unverified')) : B('默认关闭 · 未标记', 'Off by default · not marked');
+      return '<div class="cs-agent-card" data-conn="' + c.id + '"><b>' + esc(zh() ? c.zh : c.en) + '</b>' +
+        '<div class="cs-agent-state' + (rec ? ' marked' : '') + '">' + esc(state) + '</div>' +
+        '<div class="cs-agent-actions">' +
+        '<button type="button" onclick="ChatAgentConn.doMark(\'' + c.id + '\',false)">' + esc(B('会话连接', 'Session mark')) + '</button>' +
+        '<button type="button" onclick="ChatAgentConn.doMark(\'' + c.id + '\',true)">' + esc(B('永久连接', 'Persistent')) + '</button>' +
+        '<button type="button" class="danger" onclick="ChatAgentConn.doDisconnect(\'' + c.id + '\')">' + esc(B('断开', 'Disconnect')) + '</button>' +
+        '<a href="' + esc(c.docs) + '" target="_blank" rel="noopener noreferrer" style="align-self:center;font-size:10px;">' + esc(B('官方授权 ↗', 'Official auth ↗')) + '</a>' +
+        '</div></div>';
+    }).join('') + '</div>';
+    return head + cards + '<div class="cs-row"><button type="button" class="cs-btn" onclick="ChatAgentConn.doDisconnectAll()">' + esc(B('一键断开全部连接器', 'Disconnect all connectors')) + '</button></div>';
+  }
+  function doPlan() {
+    const el = document.getElementById('csAgentInput');
+    const out = document.getElementById('csAgentOut');
+    const r = plan(el ? el.value : '');
+    if (out) out.textContent = r ? r.steps.join('\n') : B('先写一句话，如「把记忆汇总发到小红书」', 'Write one line first, e.g. "summarize memories and post to Xiaohongshu"');
+    return r;
+  }
+  function doMark(id, persistent) {
+    const r = mark(id, persistent);
+    try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    const out = document.getElementById('csAgentOut');
+    if (out) out.textContent = r.msg;
+    return r;
+  }
+  function doDisconnect(id) {
+    const r = disconnect(id);
+    try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    const out = document.getElementById('csAgentOut');
+    if (out) out.textContent = r.msg;
+    return r;
+  }
+  function doDisconnectAll() {
+    const r = disconnectAll();
+    try { if (typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+    const out = document.getElementById('csAgentOut');
+    if (out) out.textContent = r.msg;
+    return r;
+  }
+  return {
+    CATALOG: CATALOG, stats: stats, get: get, isMarked: isMarked, isPersistent: isPersistent,
+    mark: mark, disconnect: disconnect, disconnectAll: disconnectAll, plan: plan,
+    panelHtml: panelHtml, doPlan: doPlan, doMark: doMark, doDisconnect: doDisconnect, doDisconnectAll: doDisconnectAll,
+  };
+})();
+try { window.ChatAgentConn = ChatAgentConn; } catch (e) {}
 
 // 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
 function chatDotsHtml() {
