@@ -1403,6 +1403,16 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .econ-cockpit-next-title { font-size: 13px; font-weight: 800; color: var(--text); }
 .econ-cockpit-next-desc { font-size: 11px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
 .econ-cockpit-next-btn { flex: 0 0 auto; white-space: nowrap; }
+/* v4.51 照着做·下一步：独立类名，避免与经济驾驶舱的 econ-cockpit-* 选择器串扰 */
+.ns-label { font-size: 12px; font-weight: 700; color: var(--pri); margin-bottom: 9px; }
+.ns-next { display: flex; align-items: center; gap: 11px; padding: 11px; border: 1px solid var(--grn); border-radius: 10px; background: var(--surface2); }
+.ns-next-ic { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--grn); color: var(--bg); font-size: 17px; font-weight: 800; }
+.ns-next-body { flex: 1 1 auto; min-width: 0; }
+.ns-next-title { font-size: 13px; font-weight: 800; color: var(--text); }
+.ns-next-desc { font-size: 11px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+.ns-next-btn { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 420px) { .ns-next { flex-wrap: wrap; } .ns-next-btn { width: 100%; } }
+@media (forced-colors: active) { .ns-next { border: 1px solid CanvasText !important; } }
 .econ-cockpit-rail { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
 .econ-cockpit-rail-step { position: relative; flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 3px; border: 1px dashed var(--border); border-radius: 9px; background: var(--surface2); }
 .econ-cockpit-rail-step:not(:last-child)::after { content: '→'; position: absolute; right: -9px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--acc); z-index: 2; }
@@ -8907,6 +8917,125 @@ function renderModuleGuides() {
   }
 }
 
+// v4.51 照着做·下一步——把 earn 已验证的"傻瓜式诊断"下沉到三个最需要的高频模块。
+// 第一性原理：引导层只解决"这模块干嘛的"，到达核心区后仍是功能平铺墙/空态只说"暂无"。
+// 普通人真正缺的是"现在就做这一件"的确定性诊断 + 一键直达。全部读本机真实字段，零编造零承诺。
+var NEXT_STEP_DEFS = [
+  { mod:'memory', tab:'memory',
+    diagnose: function () {
+      var n = (GAME.memories || []).length;
+      if (n === 0) return { ic:'◆', zh:'记下第一条记忆', en:'Store your first memory',
+        dzh:'你的想法从这里起步。写一条只有你知道的事，它就是一切价值的原材料。',
+        den:'Your ideas start here. Write one thing only you know — it is the raw material for everything.',
+        bzh:'去记一条 →', ben:'Store one →', focus:'memInput' };
+      return { ic:'◇', zh:'问我的记忆', en:'Ask my memory',
+        dzh:'你已记下 ' + n + ' 条。在搜索框输入一个问题，看看这台设备记得什么。',
+        den:'You have ' + n + ' saved. Type a question in the search box to see what this device recalls.',
+        bzh:'去提问 →', ben:'Ask now →', focus:'memSearch' };
+    } },
+  { mod:'knowledge', tab:'knowledge',
+    diagnose: function () {
+      var res = (GAME.resources || []).length;
+      var items = 0; try { items = (typeof KB !== 'undefined' && KB.items) ? KB.items.length : 0; } catch (e) {}
+      if (res === 0 && items === 0) return { ic:'▤', zh:'添加第一条知识', en:'Add your first note',
+        dzh:'把一条想法、链接或笔记收进来，之后就能在本机查找和整理。',
+        den:'Add one idea, link or note so you can find and organize it on-device later.',
+        bzh:'去添加 →', ben:'Add now →', focus:'kbAdd' };
+      return { ic:'○', zh:'搜索你的知识', en:'Search your knowledge',
+        dzh:'你已收录内容。在搜索框输入关键词，立刻定位到那条笔记。',
+        den:'You have content saved. Type a keyword in the search box to find that note instantly.',
+        bzh:'去搜索 →', ben:'Search →', focus:'kbSearch' };
+    } },
+  { mod:'grid', tab:'grid',
+    diagnose: function () {
+      var done = Number(GAME.tasksDone) || 0;
+      if (done === 0) return { ic:'⚡', zh:'跑一次本机算力任务', en:'Run one on-device task',
+        dzh:'点一下，让这台设备完成一次真实的本机计算，贡献会记入本机账本。',
+        den:'Tap once to let this device finish a real on-device task; the contribution is recorded in the local ledger.',
+        bzh:'去运行 →', ben:'Run now →', focus:'gridRunBtn' };
+      return { ic:'◈', zh:'看看贡献账本', en:'View contribution ledger',
+        dzh:'你已完成 ' + done + ' 次本机任务。往下看看积分与贡献是怎么记下来的。',
+        den:'You have finished ' + done + ' on-device tasks. Scroll to see how points and contributions are recorded.',
+        bzh:'去看账本 →', ben:'View ledger →', focus:'gridLedger' };
+    } },
+  { mod:'vault', tab:'vault',
+    diagnose: function () {
+      var n = (GAME.assets || []).length;
+      if (n === 0) return { ic:'◇', zh:'新建第一件产出物', en:'Create your first output',
+        dzh:'把做好的成果整理成一件可查找的本机产出物，之后能累积成你的资产。',
+        den:'Organize a finished result into a searchable on-device output, which can build into your assets.',
+        bzh:'去新建 →', ben:'Create →', focus:'vaultTitle', action:'vaultOpenEditor' };
+      return { ic:'◈', zh:'查看我的资产', en:'View my assets',
+        dzh:'你已有 ' + n + ' 件本机产出物。往下看看它们和累积的资产。',
+        den:'You have ' + n + ' on-device outputs. Scroll to see them and your accumulated assets.',
+        bzh:'去看资产 →', ben:'View assets →', focus:'vaultTitle' };
+    } },
+  { mod:'theater', tab:'theater',
+    diagnose: function () {
+      var works = (GAME.memoryTheater && Array.isArray(GAME.memoryTheater.works)) ? GAME.memoryTheater.works.length : 0;
+      if (works === 0) return { ic:'◈', zh:'写第一部作品', en:'Write your first work',
+        dzh:'用你的记忆写一段故事或连载。创作与结算都按合规流程，如实标注。',
+        den:'Turn a memory into a story or series. Creation and settlement follow compliant, honestly labelled flows.',
+        bzh:'去创作 →', ben:'Create →', focus:'mtKind' };
+      return { ic:'▤', zh:'继续你的作品', en:'Continue your work',
+        dzh:'你已有 ' + works + ' 部作品。往下打开书架，继续写下一章。',
+        den:'You have ' + works + ' works. Open the shelf below and write the next chapter.',
+        bzh:'去看书架 →', ben:'View shelf →', focus:'mtKind' };
+    } }
+];
+
+function _nsGo(mod) {
+  var def = null;
+  for (var i=0;i<NEXT_STEP_DEFS.length;i++){ if (NEXT_STEP_DEFS[i].mod===mod){ def=NEXT_STEP_DEFS[i]; break; } }
+  if (!def) return;
+  if (typeof switchTab === 'function') switchTab(def.tab);
+  setTimeout(function () {
+    var step = def.diagnose();
+    var el = document.getElementById(step.focus);
+    if (el) {
+      try { el.scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) {}
+      if (step.action && typeof window[step.action] === 'function') { try { window[step.action](); } catch (e) {} }
+      else if (step.focus === 'gridRunBtn') { try { el.click(); } catch (e) {} }
+      else if (el.tagName === 'INPUT') { try { el.focus(); } catch (e) {} }
+      else if (step.focus === 'kbAdd') { try { kbSwitch('resources'); } catch (e) {} var r=document.getElementById('kb-resources'); if(r){try{r.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}} }
+      else { try { el.scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) {} }
+    }
+  }, 160);
+}
+
+function renderNextStepCards() {
+  var B = (typeof bi === 'function') ? bi : function (z) { return z; };
+  var esc2 = (typeof escAttr === 'function') ? escAttr : function (s) { return String(s == null ? '' : s); };
+  for (var i=0;i<NEXT_STEP_DEFS.length;i++) {
+    var def = NEXT_STEP_DEFS[i];
+    var panel = document.getElementById('tab-' + def.tab);
+    if (!panel) continue;
+    var step; try { step = def.diagnose(); } catch (e) { continue; }
+    var el = document.getElementById('ns-' + def.mod);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'card'; el.id = 'ns-' + def.mod;
+      el.style.borderColor = 'var(--grn)';
+      var guide = document.getElementById('mg-' + def.tab);
+      if (guide && guide.nextSibling) panel.insertBefore(el, guide.nextSibling);
+      else panel.insertBefore(el, panel.firstChild);
+    }
+    el.innerHTML =
+      '<div class="ns-label">' + esc2(B('照着做 · 下一步（根据你的真实进度）', 'Do this next · based on your real progress')) + '</div>' +
+      '<div class="ns-next">' +
+        '<span class="ns-next-ic" aria-hidden="true">' + esc2(step.ic) + '</span>' +
+        '<div class="ns-next-body">' +
+          '<div class="ns-next-title" data-bi="' + esc2(step.zh + '|' + step.en) + '">' + esc2(B(step.zh, step.en)) + '</div>' +
+          '<div class="ns-next-desc" data-bi="' + esc2(step.dzh + '|' + step.den) + '">' + esc2(B(step.dzh, step.den)) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-grn btn-sm ns-next-btn" onclick="_nsGo(\'' + def.mod + '\')" ' +
+        'data-bi="' + esc2(B(step.bzh, step.ben) + '|' + step.ben) + '" ' +
+        'data-aria-bi="' + esc2(B(step.bzh, step.ben) + '|' + step.ben) + '" ' +
+        'aria-label="' + esc2(B(step.bzh, step.ben)) + '">' + esc2(B(step.bzh, step.ben)) + '</button>' +
+      '</div>';
+  }
+}
+
 function switchTab(tab) {
   // FIX(change): 底部导航用的是 .bottom-btn，原实现只清 .tab-btn 的 active，
   // 导致点击新 tab 后旧 tab 仍高亮（home+chat 同时 active）。两类一起清。
@@ -8920,6 +9049,7 @@ function switchTab(tab) {
 
   // v4.49 引导读数随切 tab 刷新，保证"本机真实读数"不过期（新增后切回来即更新）。
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} }
+  if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步随切tab诊断刷新
 
   // Refresh tab content
   if (tab === 'home') { // v4.43 首页入口卡 + v4.46 社交价值主线随真实读数刷新
@@ -29035,6 +29165,7 @@ function showApp() {
   if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块一眼懂引导层
+  if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步
   setupTabNav();
   renderBackendModeNote(); // change: 自部署后端诚实提示（不阻断、不静默检测）
   // 后台异步探测免费模型；首屏先显示中性状态，成功后再切换为"免费聊天已开启"。
@@ -31753,6 +31884,7 @@ function setLang(code) {
   if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块引导层双语重渲染
+  if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步双语重渲染
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
