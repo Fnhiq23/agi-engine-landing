@@ -1516,6 +1516,9 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .social-value-card { border-color: var(--pri) !important; background: radial-gradient(120% 80% at 0% 0%, rgba(56,189,248,.10), transparent 60%), var(--surface2); }
 .social-value-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .social-value-score { font-size: 11px; font-weight: 700; color: var(--pri); font-variant-numeric: tabular-nums; }
+.social-value-copy { margin-left: auto; font-size: 10.5px; }
+@media (max-width: 420px) { .social-value-copy { width: 100%; margin-left: 0; } }
+@media (forced-colors: active) { .social-value-copy { border: 1px solid CanvasText !important; } }
 .sv-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0; }
 .sv-step { display: flex; flex-direction: column; gap: 3px; padding: 9px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); cursor: pointer; text-align: left; color: var(--text); transition: border-color .16s; }
 .sv-step:hover { border-color: var(--pri); }
@@ -5228,6 +5231,7 @@ var qrcode = function() {
         <div class="card-title social-value-head">
           <span data-bi="✦ 社交也能变值钱 · 四步走|✦ Social builds value too · four steps">✦ 社交也能变值钱 · 四步走</span>
           <span class="social-value-score" id="socialValueScore"></span>
+          <button type="button" class="btn btn-secondary btn-sm social-value-copy" onclick="copySocialValueProgress(this)" data-bi="复制进度|Copy progress" data-aria-bi="复制进度|Copy progress" aria-label="复制进度">复制进度</button>
         </div>
         <div id="socialValueBody"></div>
       </div>
@@ -27357,11 +27361,8 @@ function _v46Helpers() {
 }
 
 // 首页社交价值主线：四步真实读数（好友/导入/裂变/连接器覆盖），全部来自本机真实数据。
-function renderSocialValue() {
-  var body = document.getElementById('socialValueBody');
-  var score = document.getElementById('socialValueScore');
-  if (!body) return;
-  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+// v4.52: 四步数据抽成共享函数——渲染与「复制进度」共用同一数据源，保证用户看到的 X/4 与复制到剪贴板的 X/4 永远一致（同源防漂移）。
+function getSocialValueSteps() {
   var g = (typeof GAME !== 'undefined') ? GAME : {};
   var contacts = Array.isArray(g.contacts) ? g.contacts.length : 0;
   var refs = Number(g.referrals) || 0;
@@ -27370,12 +27371,33 @@ function renderSocialValue() {
   var connTotal = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS.length : 0;
   var connDone = (typeof _connDoneIds === 'function') ? _connDoneIds().length : 0;
   // 四步完成度：好友>0 / 导入>0 / 裂变>0 / 连接器本机已标记>0（真实本机动作，未核验）
-  var steps = [
+  return [
     { done: contacts > 0, ic: '◈', zh: '加个好友', en: 'Add a friend', dzh: '本机 ' + contacts + ' 位好友', den: contacts + ' on-device friend(s)', go: 'openSocial', gozh: '去添加 →', goen: 'Add now →' },
     { done: imported > 0, ic: '⬇', zh: '导入资料', en: 'Import data', dzh: '已导入 ' + imported + ' 条记忆', den: imported + ' imported memo(s)', go: 'openImport', gozh: '去导入 →', goen: 'Import →' },
     { done: refs > 0, ic: '✦', zh: '邀请裂变', en: 'Invite & grow', dzh: '已邀请 ' + refs + ' 位', den: refs + ' invited', go: 'openInvite', gozh: '去邀请 →', goen: 'Invite →' },
     { done: connDone > 0, ic: '⊕', zh: '连接器', en: 'Connectors', dzh: '本机已连 ' + connDone + '/' + connTotal + '（未核验）', den: connDone + '/' + connTotal + ' marked on device (unverified)', go: 'openConn', gozh: '去看看 →', goen: 'Explore →' }
   ];
+}
+
+// v4.52 社交四步进度一键复制：委托通用底层，复制与四步展示同源 + 诚实免责（避免被误读为收益凭证/已接入第三方）。
+function copySocialValueProgress(btn) {
+  var steps = getSocialValueSteps();
+  return copyProgressSnapshot(
+    btn,
+    '【我的 AGI Engine 社交价值进度】',
+    '[My AGI Engine social value progress]',
+    steps,
+    COPY_PROGRESS_HONEST_ZH,
+    COPY_PROGRESS_HONEST_EN
+  );
+}
+
+function renderSocialValue() {
+  var body = document.getElementById('socialValueBody');
+  var score = document.getElementById('socialValueScore');
+  if (!body) return;
+  var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
+  var steps = getSocialValueSteps();
   var doneCount = steps.filter(function (s) { return s.done; }).length;
   if (score) score.textContent = B(doneCount + '/4 步已走', doneCount + '/4 steps done');
   var stepsHTML = steps.map(function (s) {
@@ -39963,8 +39985,10 @@ function govMaybeFirstRunBanner() {
     box.id = 'govInlineNotice';
     box.className = 'gov-inline-notice';
     box.setAttribute('role', 'status');
-    box.innerHTML = '<span><strong>首次使用必读</strong>：Key 加密存本机 · 记忆只在本机检索 · 连接器需逐项授权 · 恢复码只显示一次。</span>' +
-      '<button type="button" class="gov-inline-open">查看治理中心 →</button>' +
+    // v4.52: 双语化——data-bi 供 setLang→applyChatLabels 统一刷新；首次插入用 bi() 按当前语言渲染。
+    box.innerHTML = '<span><strong data-bi="首次使用必读|Read first">' + bi('首次使用必读', 'Read first') + '</strong>' +
+      '<span data-bi="：Key 加密存本机 · 记忆只在本机检索 · 连接器需逐项授权 · 恢复码只显示一次。|: Key encrypted on this device · memory searched locally only · connectors need per-item authorization · recovery code shown once.">' + bi('：Key 加密存本机 · 记忆只在本机检索 · 连接器需逐项授权 · 恢复码只显示一次。', ': Key encrypted on this device · memory searched locally only · connectors need per-item authorization · recovery code shown once.') + '</span></span>' +
+      '<button type="button" class="gov-inline-open" data-bi="查看治理中心 →|View governance center →">' + bi('查看治理中心 →', 'View governance center →') + '</button>' +
       '<button type="button" class="gov-inline-close" aria-label="关闭 / Close">×</button>';
     host.insertBefore(box, host.firstChild);
     localStorage.setItem('agi_gov_onboard_seen', '1');
