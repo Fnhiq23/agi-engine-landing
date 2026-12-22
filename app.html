@@ -2921,6 +2921,50 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy #chatStopBtn::before {
 html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   flex: 1 1 auto !important; min-width: 0 !important;
 }
+/* v4.62 全局能力入口：顶栏轻量「⌕ 找功能」，窄屏收成图标 */
+.hdr-cmd-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 5px; height: 30px; padding: 0 9px; flex-shrink: 0;
+  border: 1px solid var(--border, #222e3b);
+  background: var(--surface2, #141b24);
+  color: var(--text, #e8eef4);
+  border-radius: 8px; cursor: pointer; font-size: 11.5px; line-height: 1;
+  white-space: nowrap;
+}
+.hdr-cmd-btn:hover { border-color: var(--pri, #38bdf8); color: var(--pri, #38bdf8); }
+.hdr-cmd-btn:focus-visible { outline: 2px solid var(--pri, #38bdf8); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .hdr-cmd-btn { width: 32px; padding: 0; font-size: 0; }
+  .hdr-cmd-btn::before { content: '⌕'; font-size: 16px; line-height: 1; }
+}
+@media (max-width: 360px) {
+  .app-header { padding-left: 8px; padding-right: 8px; }
+  .header-right { gap: 4px; }
+  .hdr-cmd-btn { width: 28px; }
+  .hdr-more { width: 28px; }
+  .token-pill { font-size: 9px; padding: 3px 5px; }
+  .level-badge { font-size: 9px; padding: 2px 5px; }
+}
+/* v4.62 模块分层：进入只留核心，其余能力按需展开，能力一个不少 */
+.mp-more-bar { margin: 14px 0 6px; display: flex; justify-content: center; }
+.mp-more-btn {
+  width: 100%; max-width: 620px; padding: 11px 16px;
+  border: 1px dashed var(--border, #2a3948);
+  background: var(--surface2, #141b24);
+  color: var(--text, #e8eef4);
+  border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit;
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  transition: border-color .16s ease, background .16s ease;
+}
+.mp-more-btn:hover { border-color: var(--pri, #38bdf8); background: rgba(56, 189, 248, .06); }
+.mp-more-btn:focus-visible { outline: 2px solid var(--pri, #38bdf8); outline-offset: 2px; }
+.mp-more-sub { color: var(--muted, #8b9bab); font-size: 11.5px; }
+.mp-more-btn[aria-expanded="true"] { border-style: solid; border-color: var(--pri, #38bdf8); }
+.mp-spotlight { animation: mpSpot 1.7s ease; }
+@keyframes mpSpot {
+  0%, 100% { box-shadow: none; }
+  20%, 65% { box-shadow: 0 0 0 2px var(--pri, #38bdf8); }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -5369,6 +5413,7 @@ var qrcode = function() {
       <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge" role="button" tabindex="0" onclick="showLevelInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showLevelInfo();}" title="点击查看等级说明">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
+      <button type="button" class="hdr-cmd-btn" id="hdrFindBtn" onclick="openCmdPalette()" data-bi="⌕ 找功能|⌕ Find" data-aria-bi="找功能，快捷键 Ctrl 或 Command 加 K|Find a feature, Ctrl or Command plus K" aria-label="找功能，快捷键 Ctrl 或 Command 加 K" title="⌕ 找功能 · Ctrl/⌘+K">⌕ 找功能</button>
       <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" aria-expanded="false" aria-controls="hdrDrawer" title="模块总览 / All modules">⋯</button>
       <!-- 抽屉节点放在 header 之外（backdrop-filter 会创建包含块，限制 fixed 定位） -->
     </div>
@@ -5395,7 +5440,8 @@ var qrcode = function() {
             <button type="button" onclick="drawerGo('fabric')" style="border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);" data-bi="◈ 织物|◈ Fabric">◈ 织物</button>
             <button type="button" onclick="drawerGo('auth')" style="border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);">🔐 授权</button>
           </div>
-          <div class="hdr-drawer-grid" style="margin-top:9px;grid-template-columns:1fr;">
+          <div class="hdr-drawer-grid" style="margin-top:9px;grid-template-columns:1fr 1fr;">
+            <button type="button" onclick="drawerGo('find')" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);" data-bi="⌕ 找功能|⌕ Find">⌕ 找功能</button>
             <button type="button" onclick="drawerGo('lang')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);" data-bi="🌐 语言 / Language|🌐 语言 / Language">🌐 语言 / Language</button>
           </div>
         </div>
@@ -7678,7 +7724,7 @@ var qrcode = function() {
       <!-- 合规技术内核：本机确定性算子集合（分层调度/任务协作/本地视图/规则进化/聚合复算/可验证计算） -->
       <div class="card">
         <div class="card-title" data-bi="◈ 零度合规算子|◈ ZeroPoint operators">◈ 零度合规算子</div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。|Compliant technical skeleton of the ZeroPoint blueprint: zero-cost tiered scheduling, Agora task collaboration, local account view, deterministic evolution, federated aggregation, PoC verifiable compute. Token issuance / NFT trading / staking profit-share / valuation hype are NOT implemented per law and compliance requirements.">零度智链蓝图中可合规落地的技术骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.8;margin-bottom:9px;" data-bi="本机可合规落地的能力骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。|Compliant on-device capability skeleton: zero-cost tiered scheduling, Agora task collaboration, local account view, deterministic evolution, federated aggregation, PoC verifiable compute. Token issuance / NFT trading / staking profit-share / valuation hype are NOT implemented per law and compliance requirements.">本机可合规落地的能力骨架：零成本分层调度、Agora 任务协作、账户资产化本机视图、确定性自进化、联邦聚合复算、PoC 可验证计算。代币发行/NFT交易/质押分润/估值宣传依法律与合规要求一律不实现。</div>
         <div style="font-size:11px;color:var(--amb);line-height:1.8;margin-bottom:10px;" data-bi="诚实边界：全部为确定性本机算子、零网络；不是DePIN/区块链/智能合约，不发行或交易任何代币/NFT/权益，不确权、不可提现、不承诺收益；自进化非AI意识、PoC非区块链证明。|Honest boundary: all deterministic on-device operators, zero network; not DePIN/blockchain/smart contract; no token/NFT/equity issuance or trading, no title, funds are not withdrawable, no yield promise; self-evolution is not AI consciousness, PoC is not blockchain proof.">诚实边界：全部为确定性本机算子、零网络；不是DePIN/区块链/智能合约，不发行或交易任何代币/NFT/权益，不确权、不可提现、不承诺收益；自进化非AI意识、PoC非区块链证明。</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button class="btn btn-secondary btn-sm" onclick="zpSchedule()" data-bi="分层调度|Tiered schedule">分层调度</button>
@@ -12451,10 +12497,17 @@ const ModuleNeuralLink = (function () {
   function svgHtml() { MG.active = active; return MG.svgHtml('ModuleNeuralLink', 'cs-link-svg'); }
   function panelHtml() {
     const st = stats();
+    const bp = (typeof ModuleBackplane !== 'undefined') ? ModuleBackplane.status() : null;
+    const bpRow = bp
+      ? '<div class="cs-stats" data-bp-status>' + esc(B('◈ 底板闭环 · ', '◈ Backplane loop · ')) +
+        '<b>' + bp.connectedTabs + '/' + bp.tabs + '</b>' + esc(B(' 模块接入 · ', ' modules · ')) +
+        '<b>' + bp.links + '</b>' + esc(B(' 条链路 · 本机真实事件 ', ' links · real local events ')) +
+        '<b>' + bp.events + '</b>' + esc(B(' 次 · 已激活 ', ' · active links ')) + '<b>' + bp.activeLinks + '</b></div>'
+      : '';
     const detail = active >= 0 && LINKS[active]
       ? esc(LINKS[active].f + ' → ' + LINKS[active].t + '：' + B(LINKS[active].zh, LINKS[active].en))
       : esc(B('点任一节点直达模块，点任一连线查看这条链路在本机真实做了什么。', 'Tap a node to jump in, or tap a link to see what it really does on this device.'));
-    return '<div class="cs-stats">' + esc(B('模块 ', 'Modules ')) + '<b>' + st.nodes + '</b>' +
+    return bpRow + '<div class="cs-stats">' + esc(B('模块 ', 'Modules ')) + '<b>' + st.nodes + '</b>' +
       esc(B(' · 真实链路 ', ' · real links ')) + '<b>' + st.links + '</b>' +
       esc(B(' · 作品 ', ' · works ')) + '<b>' + st.works + '</b>' +
       esc(B(' · 模板 ', ' · templates ')) + '<b>' + st.templates + '</b>' +
@@ -34357,7 +34410,7 @@ function drawerGo(which) {
   var act = {
     root: 'toggleRootBrowser', mail: 'toggleMailPanel', gov: 'toggleGovPanel',
     auto: 'toggleAutoPilotPanel', fabric: 'toggleNeuralFabricPanel',
-    auth: 'toggleAuthPanel', lang: 'toggleLangMenu'
+    auth: 'toggleAuthPanel', lang: 'toggleLangMenu', find: 'openCmdPalette'
   }[which];
   if (act && typeof window[act] === 'function') window[act]();
 }
@@ -46281,7 +46334,7 @@ function ampPolicyAudit() {
     });
     return p;
   }
-  var CMDS = [
+  var BASE_CMDS = [
     { label: '⚡ 自动发现规律', hint: 'fit_model', run: function () { doCmdIntent('帮我发现数据的规律'); } },
     { label: '⚡ 预测走势', hint: 'predict', run: function () { doCmdIntent('预测未来走势'); } },
     { label: '🔍 检索与理解', hint: 'retrieve', run: function () { doCmdIntent('检索相关资料并理解'); } },
@@ -46289,18 +46342,24 @@ function ampPolicyAudit() {
     { label: '⚖ 打开治理体系', hint: 'gov', run: function () { closeCmdPalette(); if (window.openGovPanel) window.openGovPanel(); } },
     { label: '◈ 打开多任务协同工作区', hint: 'root', run: function () { closeCmdPalette(); if (window.openRootBrowser) window.openRootBrowser(); } },
     { label: '⚙ 打开设置', hint: 'settings', run: function () { closeCmdPalette(); if (typeof switchTab === 'function') switchTab('settings'); } },
+    { label: '◈ 查看全链条闭环', hint: 'backplane', run: function () { closeCmdPalette(); if (window.ModuleBackplane) window.ModuleBackplane.openMap(); } },
   ];
+  // v4.62 能力泛化：动态并入 13 模块的全部能力索引（ModuleTidy.cmds），一个入口触达全部
+  function allCmds() {
+    var extra = (window.ModuleTidy && typeof window.ModuleTidy.cmds === 'function') ? window.ModuleTidy.cmds() : [];
+    return BASE_CMDS.concat(extra);
+  }
   function renderCmdList() {
     var q = ((document.getElementById('cmdInput') || {}).value || '').trim().toLowerCase();
     var list = document.getElementById('cmdList');
     if (!list) return;
-    var matched = CMDS.filter(function (c) { return !q || (c.label + c.hint).toLowerCase().indexOf(q) >= 0; });
+    var matched = allCmds().filter(function (c) { return !q || (c.label + ' ' + c.hint + ' ' + (c.search || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 30);
     list.innerHTML = matched.map(function (c, i) {
-      return '<div data-cmd="' + i + '" data-sel="' + (i === 0 ? 1 : 0) + '" style="padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;' +
-        (i === 0 ? 'background:var(--surface2,#141b24);' : '') + '"><span>' + c.label + '</span><span style="color:var(--muted,#8b9bab);font-size:11px;">' + c.hint + '</span></div>';
+      return '<div data-cmd="' + i + '" data-sel="' + (i === 0 ? 1 : 0) + '" style="padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;' +
+        (i === 0 ? 'background:var(--surface2,#141b24);' : '') + '"><span>' + c.label + '</span><span style="color:var(--muted,#8b9bab);font-size:11px;white-space:nowrap;">' + c.hint + '</span></div>';
     }).join('') || '<div style="padding:14px;color:var(--muted,#8b9bab);font-size:12px;">无匹配命令，回车将按自然语言意图自动执行</div>';
     Array.prototype.forEach.call(list.querySelectorAll('[data-cmd]'), function (node) {
-      node.onclick = function () { CMDS[+node.getAttribute('data-cmd')].run(); };
+      node.onclick = function () { matched[+node.getAttribute('data-cmd')].run(); };
     });
   }
   function doCmdIntent(intent) {
@@ -46312,7 +46371,7 @@ function ampPolicyAudit() {
   }
   function execCmd() {
     var q = ((document.getElementById('cmdInput') || {}).value || '').trim().toLowerCase();
-    var matched = CMDS.filter(function (c) { return q && (c.label + c.hint).toLowerCase().indexOf(q) >= 0; });
+    var matched = allCmds().filter(function (c) { return q && (c.label + ' ' + c.hint + ' ' + (c.search || '')).toLowerCase().indexOf(q) >= 0; });
     if (matched.length) { matched[0].run(); return; }
     if (q) doCmdIntent(document.getElementById('cmdInput').value.trim());
   }
@@ -47283,6 +47342,310 @@ function ampPolicyAudit() {
              registry: hub && hub.__reg ? true : false, governance: hub && hub.__gov ? true : false };
   };
 })();
+
+/* ==================== v4.62 模块分层骨架 ModuleTidy ====================
+   第一性原理：能力更泛化 ≠ 界面更拥挤。进入只留核心，其余能力按需展开，
+   配合全局「⌕ 找功能」直达任意模块的任意能力；不删任何功能、不改业务逻辑。
+   ====================================================================== */
+const ModuleTidy = (function () {
+  'use strict';
+  const KEY = 'agi_mp_exp_v1';
+  const ALL_TABS = ['home','chat','memory','identity','knowledge','vault','social','theater','earn','grid','settings','pro','govern'];
+  const TIDY = {
+    home:     { core: [0,1,2,3] },
+    vault:    { core: [0,1,2,3] },
+    identity: { core: [0,1,2,3] },
+    social:   { core: [0,1] },
+    earn:     { core: [0,1,2] },
+    grid:     { core: [0,1,2,3] },
+    settings: { core: [0,1,2,3] },
+    pro:      { core: [0,1,2,3] },
+    govern:   { core: [0,1,2,3] }
+  };
+  const NAMES = {
+    home:['首页','Home'], chat:['对话','Chat'], memory:['记忆','Memory'],
+    identity:['身份层','Identity'], knowledge:['知识库','Knowledge'], vault:['保险库','Vault'],
+    social:['社交','Social'], theater:['剧场','Theater'], earn:['赚积分','Earn'],
+    grid:['算力网络','Compute'], settings:['设置','Settings'], pro:['Pro','Pro'], govern:['治理中心','Governance']
+  };
+  // 少数模块的能力集中在单张大卡内，再按内部子块分层（保险库的 5 个高级工具卡）
+  const INNER = { vault: { from: 15 } };
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : z; }
+  function loadExp() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveExp(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  let exp = loadExp(), built = false, cmdCache = null;
+  function isFloat(el) {
+    const cs = getComputedStyle(el);
+    return cs.position === 'fixed' || cs.position === 'absolute' || /mask|overlay|modal|toast|fab/i.test(el.className || '');
+  }
+  function innerBig(panel) {
+    let best = null, max = -1;
+    Array.prototype.slice.call(panel.children).forEach(function (el) {
+      if (el.hasAttribute('data-mp-bar') || el.hasAttribute('data-mp-backplane')) return;
+      const n = el.querySelectorAll('*').length;
+      if (n > max) { max = n; best = el; }
+    });
+    return best;
+  }
+  function syncLabels() {
+    Object.keys(TIDY).forEach(function (tab) {
+      const panel = document.getElementById('tab-' + tab);
+      if (!panel) return;
+      const n = panel.querySelectorAll('[data-mp-sec="1"]').length;
+      const btn = panel.querySelector('[data-mp-toggle="' + tab + '"]');
+      if (!btn) return;
+      const lb = btn.querySelector('.mp-more-label'), sub = btn.querySelector('.mp-more-sub');
+      if (lb) lb.textContent = exp[tab] === true
+        ? B('▴ 收起更多能力', '▴ Hide more capabilities')
+        : B('▾ 更多能力（' + n + ' 项）', '▾ More capabilities (' + n + ')');
+      if (sub) sub.textContent = exp[tab] === true ? '' : B('按需展开，能力一个不少', 'Expand as needed, nothing removed');
+    });
+  }
+  function sync(tab) {
+    if (!TIDY[tab]) return; // 未声明分层的模块保持原样，不折叠任何内容
+    const panel = document.getElementById('tab-' + tab);
+    if (!panel) return;
+    const open = exp[tab] === true;
+    panel.classList.toggle('mp-expanded', open);
+    // 按元素身份动态判定次级区：延迟挂载的卡片也能被正确收纳，不靠固定索引
+    const secs = [];
+    Array.prototype.slice.call(panel.children).forEach(function (el) {
+      if (el.hasAttribute('data-mp-core') || el.hasAttribute('data-mp-bar') ||
+          el.hasAttribute('data-mp-backplane') || el.classList.contains('sr-only') || isFloat(el)) return;
+      el.setAttribute('data-mp-sec', '1');
+      secs.push(el);
+    });
+    if (INNER[tab]) {
+      const big = innerBig(panel);
+      if (big) Array.prototype.slice.call(big.children).forEach(function (el, idx) {
+        if (idx < INNER[tab].from || el.hasAttribute('data-mp-bar') || el.hasAttribute('data-mp-core')) return;
+        el.setAttribute('data-mp-sec', '1');
+        secs.push(el);
+      });
+    }
+    secs.forEach(function (el) { el.hidden = !open; });
+    let bar = panel.querySelector('[data-mp-bar="' + tab + '"]');
+    if (secs.length && !bar) {
+      bar = document.createElement('div');
+      bar.className = 'mp-more-bar';
+      bar.setAttribute('data-mp-bar', tab);
+      bar.innerHTML = '<button type="button" class="mp-more-btn" data-mp-toggle="' + tab + '" aria-expanded="false" aria-controls="tab-' + tab + '"><span class="mp-more-label"></span><span class="mp-more-sub"></span></button>';
+      bar.querySelector('button').addEventListener('click', function () { setExpanded(tab, !(exp[tab] === true)); });
+      secs[0].parentNode.insertBefore(bar, secs[0]);
+    }
+    const btn = panel.querySelector('[data-mp-toggle="' + tab + '"]');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    syncLabels();
+    if (window.ModuleBackplane && typeof window.ModuleBackplane.syncBar === 'function') window.ModuleBackplane.syncBar(tab, open);
+  }
+  function setExpanded(tab, open) { exp[tab] = !!open; saveExp(exp); sync(tab); return !!open; }
+  function build() {
+    if (built) return; built = true;
+    Object.keys(TIDY).forEach(function (tab) {
+      const panel = document.getElementById('tab-' + tab);
+      if (!panel) return;
+      const core = TIDY[tab].core;
+      Array.prototype.slice.call(panel.children).forEach(function (el, idx) {
+        if (core.indexOf(idx) >= 0) el.setAttribute('data-mp-core', '1');
+      });
+    });
+    ALL_TABS.forEach(function (t) { try { sync(t); } catch (e) {} });
+  }
+  function jumpTo(tab, el) {
+    if (window.closeCmdPalette) window.closeCmdPalette();
+    if (typeof switchTab === 'function') switchTab(tab);
+    if (el && el.getAttribute && el.getAttribute('data-mp-sec') === '1') setExpanded(tab, true);
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+    if (el && el.classList) {
+      el.classList.remove('mp-spotlight'); void el.offsetWidth; el.classList.add('mp-spotlight');
+      setTimeout(function () { el.classList.remove('mp-spotlight'); }, 1800);
+    }
+  }
+  function pushCmd(out, nm, tab, el) {
+    let title = '';
+    const h = el.querySelector('.card-title, h3, h4, .sec-title, .module-guide-title');
+    if (h) title = (h.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!title) {
+      const line = (el.textContent || '').split('\n').map(function (s) { return s.trim(); })
+        .find(function (s) { return s.length >= 3 && s.length <= 42; });
+      if (line) title = line;
+    }
+    title = (title || '').replace(/\s+/g, ' ').trim();
+    if (!title || title.length > 46) return;
+    const target = el;
+    const searchText = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+    out.push({ label: nm + ' › ' + title, hint: tab, search: searchText, run: function () { jumpTo(tab, target); } });
+  }
+  function cmds() {
+    if (cmdCache) return cmdCache;
+    const out = [];
+    ALL_TABS.forEach(function (tab) {
+      const panel = document.getElementById('tab-' + tab);
+      if (!panel) return;
+      const nm = NAMES[tab] ? B(NAMES[tab][0], NAMES[tab][1]) : tab;
+      out.push({ label: '◈ ' + B('进入', 'Open') + ' ' + nm, hint: B('模块', 'module'), run: function () {
+        if (window.closeCmdPalette) window.closeCmdPalette();
+        if (typeof switchTab === 'function') switchTab(tab);
+      } });
+      let c = 0;
+      Array.prototype.slice.call(panel.children).forEach(function (el) {
+        if (c >= 24 || isFloat(el) || el.hasAttribute('data-mp-bar') || el.hasAttribute('data-mp-backplane') || el.classList.contains('sr-only')) return;
+        pushCmd(out, nm, tab, el); c++;
+      });
+      if (INNER[tab]) {
+        const big = innerBig(panel);
+        if (big) Array.prototype.slice.call(big.children).forEach(function (el) {
+          if (el.hasAttribute('data-mp-sec')) pushCmd(out, nm, tab, el);
+        });
+      }
+    });
+    cmdCache = out;
+    return out;
+  }
+  function stats() {
+    const r = {};
+    ALL_TABS.forEach(function (t) {
+      const p = document.getElementById('tab-' + t);
+      r[t] = p ? { secondary: p.querySelectorAll('[data-mp-sec="1"]').length, expanded: exp[t] === true,
+        visible: Array.prototype.slice.call(p.children).filter(function (e) { return !e.hidden && getComputedStyle(e).display !== 'none'; }).length } : null;
+    });
+    return r;
+  }
+  function init() {
+    build();
+    if (typeof window.switchTab === 'function' && !window.switchTab.__mpWrapped) {
+      const orig = window.switchTab;
+      const wrapped = function (tab) { const r = orig.apply(this, arguments); sync(tab); return r; };
+      wrapped.__mpWrapped = true; window.switchTab = wrapped;
+    }
+    if (typeof window.setLang === 'function' && !window.setLang.__mpWrapped) {
+      const origL = window.setLang;
+      const wrappedL = function () {
+        const r = origL.apply(this, arguments);
+        cmdCache = null; syncLabels();
+        if (window.ModuleBackplane && typeof window.ModuleBackplane.syncLabels === 'function') window.ModuleBackplane.syncLabels();
+        return r;
+      };
+      wrappedL.__mpWrapped = true; window.setLang = wrappedL;
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return { TIDY: TIDY, ALL_TABS: ALL_TABS, NAMES: NAMES, init: init, build: build, sync: sync, syncLabels: syncLabels,
+           setExpanded: setExpanded, cmds: cmds, jumpTo: jumpTo, stats: stats };
+})();
+try { window.ModuleTidy = ModuleTidy; } catch (e) {}
+
+/* ==================== v4.62 神经网络底板 ModuleBackplane ====================
+   把 13 个前端模块底层挂在同一条本机事件联动底板上：真实点击动作沿声明式链路
+   向下游传递并记入本机闭环账本，与 ModuleNeuralLink 图谱同源、可观测可核验。
+   诚实边界：这是浏览器内确定性事件联动总线，不是训练中的神经网络，不宣称 GPU
+   训练、外部模型或服务端算力；事件只存本机元数据（时间/模块/动作/链路），不含正文。
+   ========================================================================== */
+const ModuleBackplane = (function () {
+  'use strict';
+  const KEY = 'agi_bp_events_v1', CNT = 'agi_bp_counts_v1';
+  const B = function (z, e) { return typeof bi === 'function' ? bi(z, e) : z; };
+  const TABS = ['home','chat','memory','identity','knowledge','vault','social','theater','earn','grid','settings','pro','govern'];
+  // 与 AgiComponents.ModuleGraph 15 链路同源，补支撑模块闭环边；13/13 模块全部接入
+  const LINKS = [
+    { f:'home', t:'chat',      zh:'首页直达对话', en:'Home → Chat' },
+    { f:'chat', t:'apps',      zh:'一句话生成轻应用', en:'Chat → light app' },
+    { f:'chat', t:'files',     zh:'生成文档与文件', en:'Chat → docs & files' },
+    { f:'chat', t:'book',      zh:'成书与高清电影', en:'Chat → HD book/film' },
+    { f:'chat', t:'agent',     zh:'5 步执行计划模板', en:'Chat → 5-step plan' },
+    { f:'chat', t:'pricing',   zh:'创作定价与订阅', en:'Chat → priced works' },
+    { f:'chat', t:'identity',  zh:'对话沉淀风格档案', en:'Chat → identity profile' },
+    { f:'memory', t:'chat',    zh:'记忆召回供对话', en:'Memory → Chat' },
+    { f:'knowledge', t:'memory', zh:'知识沉淀进记忆', en:'Knowledge → Memory' },
+    { f:'vault', t:'memory',   zh:'加密副本可回到记忆', en:'Vault → Memory' },
+    { f:'grid', t:'chat',      zh:'自选算力通道供对话', en:'Compute → Chat' },
+    { f:'apps', t:'theater',   zh:'轻应用与剧场同存本机', en:'Apps → Theater' },
+    { f:'book', t:'theater',   zh:'高清作品与剧场双向直达', en:'Book/film → Theater' },
+    { f:'agent', t:'social',   zh:'连接器官方授权与分享', en:'Plan → Social' },
+    { f:'pricing', t:'earn',   zh:'解锁按 10/90 记入演示账本', en:'Pricing → demo ledger' },
+    { f:'social', t:'earn',    zh:'真实分享记录与积分同源', en:'Social → Earn' },
+    { f:'theater', t:'knowledge', zh:'作品沉淀为可检索资料', en:'Theater → Knowledge' },
+    { f:'earn', t:'pro',       zh:'贡献支持 Pro 权益', en:'Earn → Pro' },
+    { f:'pro', t:'vault',      zh:'加密备份与更大本地空间', en:'Pro → Vault' },
+    { f:'identity', t:'chat',  zh:'身份口径注入对话', en:'Identity → Chat' },
+    { f:'settings', t:'grid',  zh:'通道与偏好连接算力画像', en:'Settings → Compute' },
+    { f:'govern', t:'vault',   zh:'数据主权与授权审计', en:'Governance → Vault' }
+  ];
+  let events = [], counts = {}, lastStamp = 0;
+  try { events = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { events = []; }
+  try { counts = JSON.parse(localStorage.getItem(CNT) || '{}') || {}; } catch (e) { counts = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(events.slice(-200))); localStorage.setItem(CNT, JSON.stringify(counts)); } catch (e) {} }
+  function outs(tab) { return LINKS.filter(function (l) { return l.f === tab; }); }
+  function emit(tab, action) {
+    if (TABS.indexOf(tab) < 0) return null;
+    const o = outs(tab);
+    const rec = { t: Date.now(), from: tab, act: String(action || '').slice(0, 24), to: o.map(function (l) { return l.t; }) };
+    events.push(rec); if (events.length > 200) events = events.slice(-200);
+    o.forEach(function (l) { const k = l.f + '→' + l.t; counts[k] = (counts[k] || 0) + 1; });
+    save();
+    return rec;
+  }
+  function syncBar(tab, open) {
+    const panel = document.getElementById('tab-' + tab);
+    if (!panel) return;
+    let bar = panel.querySelector('[data-mp-backplane]');
+    const n = outs(tab).length;
+    if (!n) return;
+    if (open === undefined) {
+      try { open = (JSON.parse(localStorage.getItem('agi_mp_exp_v1') || '{}') || {})[tab] === true; } catch (e) { open = false; }
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.setAttribute('data-mp-backplane', '1');
+      bar.style.cssText = 'margin:14px 0 2px;text-align:center;font-size:11.5px;';
+      bar.innerHTML = '<button type="button" class="mp-bp-btn" onclick="ModuleBackplane.openMap()" style="border:0;background:none;color:var(--muted,#8b9bab);cursor:pointer;font-size:11.5px;font-family:inherit;padding:6px 10px;"></button>';
+      panel.appendChild(bar);
+    }
+    bar.hidden = !open;
+    const b = bar.querySelector('button');
+    if (b) b.textContent = B('◈ 底板链路 · 本模块接通 ' + n + ' 条下游链路 · 查看全链条闭环 →',
+                             '◈ Backplane · ' + n + ' downstream links · see full loop →');
+  }
+  function syncLabels() { TABS.forEach(syncBar); }
+  function openMap() {
+    if (window.setHdrDrawer) window.setHdrDrawer(false);
+    try { if (typeof ChatStudio !== 'undefined' && ChatStudio.open) ChatStudio.open('link'); }
+    catch (e) { try { if (window.ModuleNeuralLink) switchTab('chat'); } catch (e2) {} }
+  }
+  function status() {
+    const connected = TABS.filter(function (t) { return LINKS.some(function (l) { return l.f === t || l.t === t; }); });
+    return { tabs: TABS.length, connectedTabs: connected.length, links: LINKS.length,
+             events: events.length, activeLinks: Object.keys(counts).length, last: events[events.length - 1] || null };
+  }
+  function pulse(tab) {
+    try {
+      const svg = document.getElementById('cs-link-svg');
+      if (svg) svg.setAttribute('data-bp-last', tab);
+    } catch (e) {}
+  }
+  function init() {
+    TABS.forEach(syncBar);
+    document.addEventListener('click', function (e) {
+      if (document.getElementById('screen-app') && document.getElementById('screen-app').classList.contains('active') === false) return;
+      const panel = e.target.closest && e.target.closest('.tab-panel.active');
+      if (!panel || !/^tab-([a-z]+)$/.test(panel.id)) return;
+      const tab = panel.id.slice(4);
+      if (e.target.closest('[data-mp-bar], [data-mp-backplane], .hdr-drawer, .tab-nav, .bottom-nav')) return;
+      const btn = e.target.closest('button, [role="button"]');
+      if (!btn) return;
+      const now = Date.now();
+      if (now - lastStamp < 220) return;
+      const txt = (btn.innerText || btn.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+      if (!txt || txt.length > 40) return;
+      lastStamp = now;
+      emit(tab, txt);
+      pulse(tab);
+    }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return { LINKS: LINKS, TABS: TABS, emit: emit, outs: outs, status: status, syncBar: syncBar, syncLabels: syncLabels, openMap: openMap, pulse: pulse };
+})();
+try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
 
 </script>
 
