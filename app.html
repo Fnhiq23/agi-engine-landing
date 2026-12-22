@@ -8837,7 +8837,7 @@ var MODULE_GUIDES = [
   { tab:'pro',      ic:'★', zh:'Pro · 更多本地空间与支持', en:'Pro · more local space & support',
     dzh:'先用免费版，觉得好用再决定要不要支持。你的记忆始终留在自己的设备。',
     den:'Start free, decide later if you want to support us. Your memories always stay on your own device.',
-    stat: function(){ return GAME.isPro ? 1 : 0; }, unitZh:'当前已启用', unitEn:'currently on', act:'goPro' },
+    stat: null, act:'goPro' }, // v4.50：Pro 引导卡精简为"说明+按钮"两项，去掉语义不清的读数徽标
   { tab:'govern',   ic:'◈', zh:'治理 · 你的数据你做主', en:'Governance · your data, your rules',
     dzh:'查看、导出、管理本机数据与安全设置，所有操作由你掌控、可随时中止。',
     den:'View, export and manage on-device data and security settings — you stay in control, stop anytime.',
