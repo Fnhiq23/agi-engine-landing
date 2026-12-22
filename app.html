@@ -950,6 +950,36 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
   margin-bottom: 14px;
 }
 
+/* v4.49 统一模块引导层：每个模块顶部"一眼懂"——大白话 + 本机真实读数 + 下一步一键直达 */
+.module-guide {
+  background: linear-gradient(135deg, rgba(0,229,160,.08), rgba(0,229,160,.02));
+  border: 1px solid rgba(0,229,160,.35); border-radius: 16px;
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.module-guide-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.module-guide-ic {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:32px; height:32px; flex:0 0 32px; border-radius:10px;
+  background: rgba(0,229,160,.15); color: var(--grn); font-size:16px; font-weight:800;
+}
+.module-guide-tt { font-size:15px; font-weight:800; color:var(--txt,#e8eef5); line-height:1.3; }
+.module-guide-pitch { font-size:12.5px; color:var(--muted); line-height:1.65; margin-bottom:10px; }
+.module-guide-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.module-guide-stat {
+  font-size:11px; color:var(--grn); font-weight:700;
+  background:rgba(0,229,160,.1); border-radius:8px; padding:5px 9px;
+}
+.module-guide-stat.none { color:var(--muted); background:rgba(139,155,171,.1); }
+@media (max-width: 420px) {
+  .module-guide { padding:12px; }
+  .module-guide-foot { gap:8px; }
+  .module-guide-stat { font-size:10.5px; }
+}
+@media (forced-colors: active) {
+  .module-guide { border:1px solid CanvasText !important; background:transparent !important; }
+  .module-guide-ic { border:1px solid CanvasText !important; }
+}
+
 /* Metrics */
 .metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
 .metric-card {
@@ -8780,6 +8810,103 @@ function gotoPointsMall() {
   }, 120);
 }
 
+// v4.49 统一模块引导层：九个模块顶部"一眼懂"——大白话讲清这里干嘛的 + 本机真实读数 + 下一步一键直达。
+// 第一性原理：首页/聊天/社交/获利已有傻瓜式引导，其余模块功能齐全但"入口即术语"，普通人不知道能做什么。
+// 只读本机真实数据(GAME/memories/assets/resources)，零估算零承诺；措辞产品级中性，严守红线。
+var MODULE_GUIDES = [
+  { tab:'memory',   ic:'◈', zh:'记忆 · 你说过的事，帮你记住', en:'Memory · we remember what you said',
+    dzh:'把重要的事、想法、偏好存到这台设备，下次对话能想起你。只在本机，别人看不到。',
+    den:'Save what matters — ideas, notes, preferences — on this device, so next time we remember you. On-device only, private.',
+    stat: function(){ return (GAME.memories||[]).length; }, unitZh:'条已记住', unitEn:'saved', act:'goMemoryAdd' },
+  { tab:'knowledge',ic:'▤', zh:'知识库 · 你的资料整理箱', en:'Library · your material organizer',
+    dzh:'把文档、链接、笔记收进来，需要时帮你查找和推理。资料只留在本机。',
+    den:'Collect documents, links and notes; find and reason over them when needed. Everything stays on-device.',
+    stat: function(){ return (GAME.resources||[]).length; }, unitZh:'项已收录', unitEn:'collected', act:'goKnowledgeAdd' },
+  { tab:'grid',     ic:'⚡', zh:'算力 · 看看这台设备能做什么', en:'Compute · what this device can do',
+    dzh:'了解本设备的算力画像，把空闲能力记录下来。是否参与由你决定，平台不擅自调度。',
+    den:'See this device’s compute profile and record spare capacity. You decide whether to take part — nothing is scheduled for you.',
+    stat: function(){ return (GAME.tasksDone||0); }, unitZh:'次本机任务', unitEn:'on-device tasks', act:'goGridProfile' },
+  { tab:'identity', ic:'◈', zh:'身份 · 你的数字名片', en:'Identity · your digital persona',
+    dzh:'管理你的身份档案、偏好与一致性，可随时修改与回滚。默认只在本机。',
+    den:'Manage your persona, preferences and consistency — editable and reversible, on-device by default.',
+    stat: function(){ return GAME.myCard && GAME.myCard.name ? 1 : 0; }, unitZh:'档案已建', unitEn:'profile set', act:'goIdentity' },
+  { tab:'vault',    ic:'◈', zh:'产出库 · 把成果存成资产', en:'Vault · turn output into assets',
+    dzh:'把做好的技能、作品、成果整理成可查找的本机资产，随时取用。',
+    den:'Organize finished skills, works and results into searchable on-device assets, ready anytime.',
+    stat: function(){ return (GAME.assets||[]).length; }, unitZh:'项本机资产', unitEn:'on-device assets', act:'goVault' },
+  { tab:'pro',      ic:'★', zh:'Pro · 更多本地空间与支持', en:'Pro · more local space & support',
+    dzh:'先用免费版，觉得好用再决定要不要支持。你的记忆始终留在自己的设备。',
+    den:'Start free, decide later if you want to support us. Your memories always stay on your own device.',
+    stat: function(){ return GAME.isPro ? 1 : 0; }, unitZh:'当前已启用', unitEn:'currently on', act:'goPro' },
+  { tab:'govern',   ic:'◈', zh:'治理 · 你的数据你做主', en:'Governance · your data, your rules',
+    dzh:'查看、导出、管理本机数据与安全设置，所有操作由你掌控、可随时中止。',
+    den:'View, export and manage on-device data and security settings — you stay in control, stop anytime.',
+    stat: function(){ return (GAME.memories||[]).length + (GAME.resources||[]).length; }, unitZh:'项本机数据', unitEn:'on-device items', act:'goGovern' },
+  { tab:'theater',  ic:'◈', zh:'剧场 · 把记忆写成作品', en:'Theater · turn memory into stories',
+    dzh:'用你的记忆写书、连载、剧场作品，创作与结算都按合规流程，如实标注。',
+    den:'Turn memories into books, series and scripts. Creation and settlement follow compliant flows, stated honestly.',
+    stat: function(){ var m=GAME.memoryTheater; return (m&&Array.isArray(m.works))?m.works.length:0; }, unitZh:'部作品', unitEn:'works', act:'goTheater' },
+  { tab:'settings', ic:'◇', zh:'设置 · 按你的方式配置', en:'Settings · configure your way',
+    dzh:'配置模型、网关与安全选项，语言与外观也在这里。改完立即生效、只存本机。',
+    den:'Configure models, gateways and security, plus language and appearance. Changes apply at once, stored on-device.',
+    stat: null, act:'goSettings' }
+];
+
+function _mgGo(id) {
+  var g = null;
+  for (var i=0;i<MODULE_GUIDES.length;i++){ if (MODULE_GUIDES[i].act===id){ g=MODULE_GUIDES[i]; break; } }
+  if (!g) return;
+  if (typeof switchTab === 'function') switchTab(g.tab);
+  setTimeout(function () {
+    var panel = document.getElementById('tab-' + g.tab);
+    if (!panel) return;
+    // 跳到引导卡之后的第一个功能卡，滚动并短暂高亮——复用 openConn 的成熟范式。
+    var cards = panel.querySelectorAll('.card, .paywall-card, .soc-deck');
+    var target = null;
+    for (var j=0;j<cards.length;j++){ if (!cards[j].closest('.module-guide')) { target = cards[j]; break; } }
+    if (target) {
+      try { target.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) {}
+      target.style.transition = 'box-shadow .4s'; target.style.boxShadow = '0 0 0 2px var(--grn)';
+      setTimeout(function(){ target.style.boxShadow=''; }, 1600);
+    }
+  }, 140);
+}
+
+function renderModuleGuides() {
+  // 局部别名：B=双语选择、esc2=属性安全转义（全局为 bi/escAttr，esc2 是其它函数内的局部名）
+  var B = (typeof bi === 'function') ? bi : function (z) { return z; };
+  var esc2 = (typeof escAttr === 'function') ? escAttr : function (s) { return String(s == null ? '' : s); };
+  for (var i=0;i<MODULE_GUIDES.length;i++) {
+    var g = MODULE_GUIDES[i];
+    var panel = document.getElementById('tab-' + g.tab);
+    if (!panel) continue;
+    var el = document.getElementById('mg-' + g.tab);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'module-guide'; el.id = 'mg-' + g.tab;
+      var srOnly = panel.querySelector('.sr-only');
+      if (srOnly && srOnly.nextSibling) panel.insertBefore(el, srOnly.nextSibling);
+      else panel.insertBefore(el, panel.firstChild);
+    }
+    var statHTML = '';
+    if (g.stat) {
+      var n = 0; try { n = Number(g.stat()) || 0; } catch (e) {}
+      var none = (n <= 0);
+      statHTML = '<span class="module-guide-stat' + (none ? ' none' : '') + '" role="status">' +
+        esc2(B((none ? '尚未开始 · ' : '本机 ') + n + ' ' + g.unitZh, (none ? 'Not started · ' : 'On-device ') + n + ' ' + g.unitEn)) + '</span>';
+    }
+    el.innerHTML =
+      '<div class="module-guide-head"><span class="module-guide-ic" aria-hidden="true">' + esc2(g.ic) + '</span>' +
+      '<span class="module-guide-tt" data-bi="' + esc2(g.zh + '|' + g.en) + '">' + esc2(B(g.zh, g.en)) + '</span></div>' +
+      '<div class="module-guide-pitch" data-bi="' + esc2(g.dzh + '|' + g.den) + '">' + esc2(B(g.dzh, g.den)) + '</div>' +
+      '<div class="module-guide-foot">' + statHTML +
+      '<button type="button" class="btn btn-grn btn-sm" onclick="_mgGo(\'' + g.act + '\')" ' +
+      'data-bi="' + esc2(B('去看看 →', 'Explore →') + '|Explore →') + '" ' +
+      'data-aria-bi="' + esc2(B('去看看 →', 'Explore →') + '|Explore →') + '" ' +
+      'aria-label="' + esc2(B('去看看 →', 'Explore →')) + '">' + esc2(B('去看看 →', 'Explore →')) + '</button></div>';
+  }
+}
+
 function switchTab(tab) {
   // FIX(change): 底部导航用的是 .bottom-btn，原实现只清 .tab-btn 的 active，
   // 导致点击新 tab 后旧 tab 仍高亮（home+chat 同时 active）。两类一起清。
@@ -8790,6 +8917,9 @@ function switchTab(tab) {
   // 对话页单视口自洽——仅 chat tab 激活时挂 chat-view，
   // 让 app 屏锁满一屏、只有消息流滚动（键盘弹起时由 :not(.kb-open) 自动让位）。
   document.documentElement.classList.toggle('chat-view', tab === 'chat');
+
+  // v4.49 引导读数随切 tab 刷新，保证"本机真实读数"不过期（新增后切回来即更新）。
+  if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} }
 
   // Refresh tab content
   if (tab === 'home') { // v4.43 首页入口卡 + v4.46 社交价值主线随真实读数刷新
@@ -28904,6 +29034,7 @@ function showApp() {
   if (typeof renderConnPanorama === 'function') { try { renderConnPanorama(); } catch (e) {} }
   if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
+  if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块一眼懂引导层
   setupTabNav();
   renderBackendModeNote(); // change: 自部署后端诚实提示（不阻断、不静默检测）
   // 后台异步探测免费模型；首屏先显示中性状态，成功后再切换为"免费聊天已开启"。
@@ -31621,6 +31752,7 @@ function setLang(code) {
   if (typeof renderConnPanorama === 'function') { try { renderConnPanorama(); } catch (e) {} }
   if (typeof renderImportValue === 'function') { try { renderImportValue(); } catch (e) {} }
   if (typeof renderAgentVision === 'function') { try { renderAgentVision(); } catch (e) {} }
+  if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块引导层双语重渲染
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
