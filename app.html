@@ -686,6 +686,60 @@ body {
   border-radius: 12px; background: var(--surface2);
 }
 .chat-tools-grid[hidden] { display: none; }
+/* ── v4.57 对话创作台：三块核心价值一眼可见 ── */
+.cs-bar { margin: 0 0 8px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(135deg, rgba(56,189,248,.07), rgba(0,229,160,.05)); }
+.cs-bar-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.cs-bar-title { font-size: 12.5px; font-weight: 700; color: var(--pri); }
+.cs-bar-sub { font-size: 10.5px; color: var(--muted); flex: 1 1 auto; }
+.cs-min-btn { min-width: 30px; min-height: 30px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--muted); cursor: pointer; font-size: 13px; }
+.cs-min-btn:hover, .cs-min-btn:focus-visible { border-color: var(--pri); color: var(--pri); }
+.cs-entry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.cs-entry { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+.cs-entry:hover, .cs-entry:focus-visible, .cs-entry[aria-expanded="true"] { border-color: var(--pri); box-shadow: 0 0 0 1px rgba(56,189,248,.25); }
+.cs-entry-ic { font-size: 20px; flex: 0 0 auto; }
+.cs-entry-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cs-entry-tx strong { font-size: 12px; font-weight: 700; }
+.cs-entry-tx small { font-size: 10px; color: var(--muted); line-height: 1.35; }
+.cs-panel { margin-top: 9px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.cs-panel[hidden] { display: none; }
+.cs-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cs-panel-head b { font-size: 12.5px; color: var(--pri); flex: 1 1 auto; }
+.cs-panel-head button { min-height: 30px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); cursor: pointer; }
+.cs-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.cs-input { flex: 1 1 180px; min-width: 0; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 12px; }
+.cs-btn { min-height: 34px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 12px; }
+.cs-btn-primary { background: var(--pri); color: #04121d; border-color: var(--pri); font-weight: 700; }
+.cs-btn:hover, .cs-btn:focus-visible { border-color: var(--pri); }
+.cs-note { font-size: 10px; color: var(--amb); line-height: 1.6; margin: 8px 0 0; padding: 7px 9px; border-left: 3px solid var(--amb); background: rgba(255,184,77,.08); border-radius: 0 6px 6px 0; }
+.cs-cat-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+.cs-cat { min-height: 28px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; font-size: 11px; }
+.cs-cat.active, .cs-cat[aria-pressed="true"] { border-color: var(--pri); color: var(--pri); }
+.cs-app-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.cs-app-card { padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 11px; }
+.cs-app-card b { display: block; font-size: 12px; margin-bottom: 3px; }
+.cs-app-card .cs-app-meta { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+.cs-app-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.cs-app-actions button { min-height: 28px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 10.5px; }
+.cs-preview { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.cs-preview iframe { width: 100%; height: 220px; border: 0; display: block; background: #fff; }
+.cs-out { margin-top: 8px; font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); max-height: 180px; overflow: auto; }
+.cs-stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); margin-bottom: 8px; }
+.cs-stats b { color: var(--grn); }
+.cs-restore-fab { position: fixed; right: 14px; bottom: calc(140px + env(safe-area-inset-bottom, 0px)); z-index: 1184; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border: 1px solid var(--pri); border-radius: 999px; background: var(--pri); color: #04121d; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.cs-restore-fab[hidden] { display: none; }
+html.cs-minimized #tab-chat .chat-shell { display: none; }
+@media (max-width: 720px) {
+  .cs-entry-grid { grid-template-columns: 1fr 1fr; }
+  .cs-entry { min-height: 50px; padding: 6px 7px; }
+  .cs-entry-tx strong { font-size: 11px; }
+  .cs-entry-tx small { font-size: 9.5px; }
+  .cs-app-grid { grid-template-columns: 1fr; }
+  .cs-restore-fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (forced-colors: active) {
+  .cs-bar, .cs-entry, .cs-panel, .cs-app-card { border: 1px solid CanvasText; }
+  .cs-btn-primary, .cs-restore-fab { border: 2px solid CanvasText; }
+}
 .chat-tool-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   min-height: 58px; padding: 6px 4px;
@@ -5379,6 +5433,33 @@ var qrcode = function() {
             <button type="button" class="chat-hint-link" data-action="goto-settings" data-bi="去设置 →|Settings →">去设置 →</button>
             <span class="chat-data-notice" id="chatDataNotice"></span>
           </div>
+          <!-- v4.57 对话创作台：三块核心价值一眼可见、一键直达（一句话生成轻应用 / 文档文件视频 / 成书电影 + 自动缩小右下角） -->
+          <div class="cs-bar" id="chatStudioBar">
+            <div class="cs-bar-head">
+              <span class="cs-bar-title" data-bi="✦ 一句话就能做|✦ Make it in one sentence">✦ 一句话就能做</span>
+              <span class="cs-bar-sub" data-bi="本机生成 · 可反复改 · 越用越顺手|On-device · refine anytime · gets handier">本机生成 · 可反复改 · 越用越顺手</span>
+              <button type="button" class="cs-min-btn" id="csMinBtn" onclick="ChatStudio.minimize()" aria-label="缩到右下角" data-aria-bi="缩到右下角|Minimize to corner" data-bi-title="缩到右下角|Minimize to corner" title="缩到右下角">↘</button>
+            </div>
+            <div class="cs-entry-grid" id="csEntryGrid">
+              <button type="button" class="cs-entry" onclick="ChatStudio.open('apps')">
+                <span class="cs-entry-ic" aria-hidden="true">◈</span>
+                <span class="cs-entry-tx"><strong data-bi="一句话做小应用|One sentence → an app">一句话做小应用</strong><small data-bi="生成可运行轻应用 · 不停优化迭代|Run a light app · refine forever">生成可运行轻应用 · 不停优化迭代</small></span>
+              </button>
+              <button type="button" class="cs-entry" onclick="ChatStudio.open('files')">
+                <span class="cs-entry-ic" aria-hidden="true">▤</span>
+                <span class="cs-entry-tx"><strong data-bi="生成文档 / 文件 / 视频|Docs / files / video">生成文档 / 文件 / 视频</strong><small data-bi="一句话出文件 · 可下载|One line → downloadable file">一句话出文件 · 可下载</small></span>
+              </button>
+              <button type="button" class="cs-entry" onclick="ChatStudio.open('book')">
+                <span class="cs-entry-ic" aria-hidden="true">📖</span>
+                <span class="cs-entry-tx"><strong data-bi="把记忆做成书与电影|Turn memories into a book & film">把记忆做成书与电影</strong><small data-bi="导出成书 · 分镜短片|Export a book · storyboard film">导出成书 · 分镜短片</small></span>
+              </button>
+              <button type="button" class="cs-entry" onclick="ChatStudio.open('zone')">
+                <span class="cs-entry-ic" aria-hidden="true">🧩</span>
+                <span class="cs-entry-tx"><strong data-bi="轻应用专区|Light apps zone">轻应用专区</strong><small data-bi="分门别类 · 用出积分 · 分享裂变|By category · earn points · share">分门别类 · 用出积分 · 分享裂变</small></span>
+              </button>
+            </div>
+            <div class="cs-panel" id="csPanel" hidden></div>
+          </div>
           <!-- 本机目标（诚实版）：由你记录和管理，不在后台执行、不替你办事（宪法第四/六条） -->
           <details class="local-goals-panel" style="margin:0 0 6px;font-size:11px;color:var(--muted);">
             <summary style="cursor:pointer;padding:4px 2px;" data-bi="◎ 本机目标（由你管理，不在后台执行）|◎ Local goals (managed by you, no background execution)">◎ 本机目标（由你管理，不在后台执行）</summary>
@@ -6644,6 +6725,8 @@ var qrcode = function() {
       <!-- build · v4.12 创作者合规结算（充值/分成/提现骨架，真实资金通道默认关闭） -->
       <div class="card">
         <div class="card-title" data-bi="◈ 创作者结算 · 合规就绪骨架|◈ Creator Settlement · Compliance-ready skeleton">◈ 创作者结算 · 合规就绪骨架</div>
+        <!-- v4.57 免责式声明：真实资金通道默认关闭、仅本机演示记账，与 earn 免责对齐 -->
+        <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。|Honest limits: this settlement area is a compliance-ready skeleton, fail-closed by default, on-device demo bookkeeping only — no claim of withdrawability, no income promise. Real rails open only after server-side verification; creator share is taxed as labour remuneration. Not virtual currency, not cash-out, not unlicensed payment, not a Ponzi scheme.">诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。</div>
         <div id="settlementBox"></div>
       </div>
     </section>
@@ -6651,6 +6734,8 @@ var qrcode = function() {
     <!-- TAB: EARN (Daily Rewards + Referral) -->
     <section class="tab-panel" id="tab-earn">
   <h2 class="sr-only" data-i18n="nav_earn">Earn</h2>
+      <!-- v4.57 免责式声明：经济页各项分润/积分均为本机演示记账，真实资金通道默认关闭，不承诺收益 -->
+      <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：本页积分、分润与推荐奖励均为本机演示记账，非真实货币、非代币、不可提现、不可转让、不承诺收益、无跨用户结算；真实资金通道由服务端证件驱动、默认关闭，资质达标前不虚报已可提现。|Honest limits: points, royalties and referral rewards here are on-device demo bookkeeping — not real money, not tokens, not withdrawable or transferable, no income promise, no cross-user settlement. Real payment rails are driven by server-side verification and off by default; no claim of withdrawability before qualification.">诚实边界：本页积分、分润与推荐奖励均为本机演示记账，非真实货币、非代币、不可提现、不可转让、不承诺收益、无跨用户结算；真实资金通道由服务端证件驱动、默认关闭，资质达标前不虚报已可提现。</div>
       <!-- v4.40 傻瓜式经济驾驶舱：把分散在多个 tab 的经济能力聚合成"一眼看懂→下一步→一键行动→变现路径透明" -->
       <div class="card econ-cockpit-card">
         <div class="card-title" data-bi="◇ 我的经济驾驶舱 · 傻瓜式变现路径|◇ My Economy Cockpit · simple path to value">◇ 我的经济驾驶舱 · 傻瓜式变现路径</div>
@@ -7507,6 +7592,10 @@ var qrcode = function() {
     </div>
   </div>
 
+  <!-- v4.57 对话缩小到右下角后的恢复悬浮球 -->
+  <button type="button" class="cs-restore-fab" id="csRestoreFab" onclick="ChatStudio.restore()" aria-label="展开对话" data-aria-bi="展开对话|Expand chat" data-bi-title="展开对话|Expand chat" title="展开对话" hidden>
+    <span aria-hidden="true">💬</span><span class="cs-restore-tx" data-bi="继续对话|Resume chat">继续对话</span>
+  </button>
   <!-- 后台任务小窗：长文/视频/文件生成退到后台，用户可继续对话 -->
   <div class="bgt-fab" id="bgtFab" role="button" tabindex="0" aria-label="后台任务" title="后台任务"
        onclick="BackgroundTasks.toggle()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();BackgroundTasks.toggle();}">
@@ -9216,6 +9305,7 @@ function switchTab(tab) {
   }
   // v4.55: 切 tab 后深度模块动态渲染出的中文文案补 data-bi 标注（60语言一并覆盖）
   if (typeof applyDeepI18n === 'function') applyDeepI18n();
+  if (typeof ChatStudio !== 'undefined' && typeof ChatStudio.render === 'function') { try { ChatStudio.render(); } catch (e) {} }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -10349,6 +10439,655 @@ function applyDeepI18n() {
     }
   } catch (e) {}
 }
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.57 对话创作台 ChatStudio（第一性原理：对话框的核心价值一眼可见、一句话可达）
+   三块核心价值：
+     ① 代码系统 · 一句话生成轻应用（可运行/不停迭代优化/轻应用专区分门别类/
+        使用与分享得本机积分/一键分享第三方=推荐本平台裂变）
+     ② 生成文档 / 各种文件 / 视频（复用 BackgroundTasks，本机确定性模板生成真实可下载文件）
+     ③ 成书与电影（成书直达 MemoryTheater；电影=本机确定性分镜短片）+ 自动缩小到右下角
+   诚实边界：全部本机确定性规则生成，不宣称 AI 自动写代码/文生视频大模型；
+     积分为本机演示记账、非代币、不可提现/转让、不承诺收益；零自动上传、分享需用户主动。
+   60 语言：所有文案走 B(zh,en)/data-bi，非中文系诚实回退英文。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ChatStudio = (function () {
+  const K = 'agi_chat_studio_apps_v1';
+  const CATS = [
+    { id: 'all',    zh: '全部',     en: 'All' },
+    { id: 'tool',   zh: '效率工具', en: 'Tools' },
+    { id: 'life',   zh: '生活记录', en: 'Life' },
+    { id: 'study',  zh: '学习成长', en: 'Study' },
+    { id: 'create', zh: '创作表达', en: 'Create' },
+  ];
+  // 模板定义：关键词 -> 分类 + 可运行单文件 HTML 生成器（纯本机确定性、零外链）
+  const TPL = [
+    { id: 'todo', cat: 'tool', kw: /待办|清单|to-?do|任务|事项|todo|checklist/i, zh: '待办清单', en: 'To-do list' },
+    { id: 'ledger', cat: 'life', kw: /记账|账本|花销|开销|预算|ledger|expense|budget/i, zh: '记账本', en: 'Expense log' },
+    { id: 'pomodoro', cat: 'tool', kw: /番茄|计时|倒计时|专注|pomodoro|timer|focus/i, zh: '番茄钟', en: 'Focus timer' },
+    { id: 'habit', cat: 'life', kw: /习惯|打卡|坚持|habit|streak|track/i, zh: '习惯打卡', en: 'Habit tracker' },
+    { id: 'note', cat: 'create', kw: /笔记|备忘|便签|note|memo|journal/i, zh: '随手笔记', en: 'Quick notes' },
+    { id: 'calc', cat: 'tool', kw: /计算器|算数|calc|calculator/i, zh: '计算器', en: 'Calculator' },
+    { id: 'card', cat: 'create', kw: /名片|简历|卡片|展示|主页|card|resume|portfolio|page/i, zh: '展示卡片', en: 'Showcase card' },
+    { id: 'quiz', cat: 'study', kw: /背单词|抽认|测验|答题|quiz|flashcard|learn/i, zh: '学习卡片', en: 'Study cards' },
+    { id: 'generic', cat: 'create', kw: /.*/, zh: '我的小应用', en: 'My light app' },
+  ];
+  const PAL = {
+    blue:  { pri: '#38bdf8', name: '海蓝 / Ocean' },
+    green: { pri: '#00e5a0', name: '青绿 / Mint' },
+    amber: { pri: '#ffb84d', name: '暖橙 / Amber' },
+    rose:  { pri: '#ff6b6b', name: '珊瑚 / Rose' },
+  };
+  let state = { view: null, cat: 'all', activeId: null, editingId: null };
+
+  function zh() { return typeof bi === 'function' ? bi('中', 'x') === '中' : true; }
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (zh() ? z : e); }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function q(id) { return document.getElementById(id); }
+  function toast(z, e) { try { if (typeof showAchievement === 'function') showAchievement('✦', B(z, e), B('本机演示记账 · 非代币 · 不可提现', 'On-device demo · not a token · not withdrawable')); } catch (err) {} }
+  function load() {
+    try { const a = JSON.parse(localStorage.getItem(K) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function save(list) { try { localStorage.setItem(K, JSON.stringify(list.slice(0, 60))); } catch (e) {} }
+  function points(delta, reason) {
+    try {
+      if (typeof GAME === 'undefined') return;
+      GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + delta);
+      if (typeof GAME._save === 'function') GAME._save();
+      if (typeof Analytics !== 'undefined' && Analytics.track) Analytics.track('cs_points', { delta: delta, reason: reason });
+    } catch (e) {}
+  }
+  function pickTpl(text) { const s = String(text || ''); return TPL.find(t => t.kw.test(s)) || TPL[TPL.length - 1]; }
+  function titleFrom(text, tpl) {
+    const s = String(text || '').trim().replace(/\s+/g, ' ');
+    const cut = s.length > 18 ? s.slice(0, 18) + '…' : s;
+    return cut || (zh() ? tpl.zh : tpl.en);
+  }
+  // 用追加指令做确定性"迭代优化"：改配色 / 改标题 / 改主按钮文案
+  function applyIter(base, instr) {
+    const t = String(instr || '');
+    const cfg = Object.assign({}, base.cfg || {});
+    if (/蓝|blue|海/i.test(t)) cfg.color = 'blue';
+    if (/绿|mint|青|green/i.test(t)) cfg.color = 'green';
+    if (/橙|黄|amber|暖/i.test(t)) cfg.color = 'amber';
+    if (/红|粉|rose|珊瑚/i.test(t)) cfg.color = 'rose';
+    const mTitle = t.match(/(?:改(?:名为|标题为|叫)|标题(?:叫|为|[:：])?|rename|title[:：]?)\s*[叫为「"']?\s*([^「"'，,。\n]{2,20})/i);
+    if (mTitle) cfg.title = mTitle[1].trim();
+    const mBtn = t.match(/(?:按钮|主按钮|button)[:：为]?\s*[「"']?([^「"'，,。\n]{1,12})/i);
+    if (mBtn) cfg.btn = mBtn[1].trim();
+    cfg.round = (cfg.round || 0) + 1;
+    return cfg;
+  }
+  // 生成真实可运行的单文件 HTML（内联样式+脚本，零外链、零网络、sandbox 友好）
+  function buildHtml(app) {
+    const cfg = app.cfg || {};
+    const c = (PAL[cfg.color] || PAL.blue).pri;
+    const title = esc(cfg.title || app.title);
+    const btn = esc(cfg.btn || B('添加', 'Add'));
+    const body = (function () {
+      switch (app.tpl) {
+        case 'todo': case 'habit':
+          return '<div class="row"><input id="i" placeholder="' + esc(B('输入一项…', 'Add an item…')) + '"><button onclick="add()">' + btn + '</button></div><ul id="l"></ul>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");function r(){document.getElementById("l").innerHTML=l.map((x,i)=>"<li><input type=checkbox "+(x.d?"checked":"")+" onchange=\'l["+i+"].d=!l["+i+"].d;s()\'> <span>"+x.t+"</span> <button onclick=\'l.splice("+i+",1);s()\'>×</button></li>").join("");}function s(){try{if(G)G.setItem("cs_' + esc(app.id) + '",JSON.stringify(l));}catch(e){}r();}function add(){var v=document.getElementById("i").value.trim();if(v){l.push({t:v,d:false});document.getElementById("i").value="";s();}}r();<\/script>';
+        case 'ledger':
+          return '<div class="row"><input id="a" placeholder="' + esc(B('用途', 'Item')) + '"><input id="v" type="number" placeholder="¥"><button onclick="add()">' + btn + '</button></div><div id="sum"></div><ul id="l"></ul>' +
+            '<script>var G=function(){try{return localStorage;}catch(e){return null;}}(),l=JSON.parse((G&&G.getItem("cs_' + esc(app.id) + '"))||"[]");function r(){var t=l.reduce((s,x)=>s+x.v,0);document.getElementById("sum").textContent="'+esc(B('合计 ¥','Total ¥'))+'"+t.toFixed(2);document.getElementById("l").innerHTML=l.map((x,i)=>"<li>"+x.a+" · ¥"+x.v.toFixed(2)+" <button onclick=\'l.splice("+i+",1);s()\'>×</button></li>").join("");}function s(){try{if(G)G.setItem("cs_' + esc(app.id) + '",JSON.stringify(l));}catch(e){}r();}function add(){var a=document.getElementById("a").value.trim(),v=parseFloat(document.getElementById("v").value)||0;if(a){l.push({a:a,v:v});document.getElementById("a").value="";document.getElementById("v").value="";s();}}r();<\/script>';
+        case 'pomodoro':
+          return '<div class="big" id="t">25:00</div><div class="row" style="justify-content:center"><button onclick="go()">' + btn + '</button><button onclick="rst()">' + esc(B('重置', 'Reset')) + '</button></div>' +
+            '<script>var s=1500,id=null;function p(){var m=Math.floor(s/60),x=s%60;document.getElementById("t").textContent=(m<10?"0":"")+m+":"+(x<10?"0":"")+x;}function go(){if(id){clearInterval(id);id=null;return;}id=setInterval(()=>{if(s>0){s--;p();}else{clearInterval(id);id=null;}},1000);}function rst(){clearInterval(id);id=null;s=1500;p();}p();<\/script>';
+        case 'calc':
+          return '<input id="e" placeholder="2+3*4" style="font-size:18px;text-align:right"><div class="row" style="justify-content:center"><button onclick="run()">' + btn + '</button></div><div id="o" class="big"></div>' +
+            '<script>function run(){var v=document.getElementById("e").value.trim();if(!/^[0-9+\\-*/().\\s]+$/.test(v)){document.getElementById("o").textContent="'+esc(B('仅数字与运算符','Digits only'))+'";return;}try{document.getElementById("o").textContent=Function("return ("+v+")")();}catch(e){document.getElementById("o").textContent="ERR";}}<\/script>';
+        case 'card':
+          return '<h2>' + title + '</h2><p contenteditable="true" style="outline:none">' + esc(B('点这里写下你的介绍、作品或一句话…', 'Click to write your intro or one line…')) + '</p>';
+        case 'quiz':
+          return '<div id="q"></div><div class="row" style="justify-content:center"><button onclick="next()">' + btn + '</button></div>' +
+            '<script>var qs=["'+esc(B('问题：今天最想记住什么？','Q: what do you most want to remember today?'))+'","'+esc(B('问题：这一步的最小行动是什么？','Q: what is the smallest next action?'))+'","'+esc(B('问题：有什么值得感谢的事？','Q: what are you grateful for?'))+'"],i=0;function next(){document.getElementById("q").textContent=qs[i%qs.length];i++;}next();<\/script>';
+        default:
+          return '<p contenteditable="true" style="outline:none;min-height:90px">' + esc(B('在这里写点什么，随时可改…', 'Write anything here, edit anytime…')) + '</p><div class="row"><input placeholder="' + esc(B('补一行…', 'Add a line…')) + '"><button>' + btn + '</button></div>';
+      }
+    })();
+    return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>*{box-sizing:border-box}body{margin:0;padding:18px;font-family:system-ui,-apple-system,sans-serif;background:#f6f8fb;color:#12213a}' +
+      'h2{margin:0 0 12px;font-size:18px;color:' + c + '}p{font-size:14px;line-height:1.6;background:#fff;padding:12px;border-radius:10px;border:1px solid #e4eaf2}' +
+      '.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}input{flex:1;min-width:80px;padding:9px 10px;border:1px solid #d7e0ec;border-radius:8px;font-size:14px}' +
+      'button{padding:9px 14px;border:0;border-radius:8px;background:' + c + ';color:#04121d;font-weight:700;cursor:pointer}' +
+      'ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;gap:8px;background:#fff;padding:9px 11px;border-radius:8px;border:1px solid #e4eaf2;margin-bottom:6px;font-size:14px}' +
+      'li span{flex:1}li button{padding:2px 8px;background:#eef2f7;color:#556}' +
+      '.big{font-size:46px;font-weight:700;text-align:center;color:' + c + ';margin:14px 0}' +
+      '#sum{font-weight:700;color:' + c + ';margin-bottom:8px}' +
+      '.ft{margin-top:14px;font-size:10px;color:#889}body.dark{background:#0e1420;color:#e8f1ff}body.dark p,body.dark li{background:#162032;border-color:#26344a}body.dark input{background:#162032;color:#e8f1ff;border-color:#26344a}body.dark li button{background:#26344a;color:#cfe}</style>' +
+      '<body><h2>' + title + '</h2>' + body + '<div class="ft">' + esc(B('本机生成 · 数据只存在这台设备 · 非代币/不承诺收益', 'On-device · data stays here · not a token / no income promise')) + '</div>' +
+      '<script>try{if(parent&&parent.document&&parent.document.documentElement.classList.contains("dark"))document.body.classList.add("dark")}catch(e){}<\/script></body></html>';
+  }
+  function createApp(text) {
+    const s = String(text || '').trim();
+    if (!s) return null;
+    const tpl = pickTpl(s);
+    const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const app = { id: id, tpl: tpl.id, cat: tpl.cat, title: titleFrom(s, tpl),
+      cfg: { title: titleFrom(s, tpl), color: 'blue', round: 1 }, created: Date.now(), uses: 0, shares: 0 };
+    app.html = buildHtml(app);
+    const list = load(); list.unshift(app); save(list);
+    points(2, 'create_app');
+    toast('已生成可运行小应用 +2 分', 'App created +2 pts');
+    return app;
+  }
+  function iterateApp(id, instr) {
+    const list = load(); const app = list.find(a => a.id === id);
+    if (!app) return null;
+    const t = String(instr || '').trim();
+    if (!t) return app;
+    app.cfg = applyIter(app, t);
+    app.html = buildHtml(app);
+    save(list);
+    points(1, 'iterate_app');
+    toast('已按你的话优化一版 +1 分', 'Refined +1 pt');
+    return app;
+  }
+  function useApp(id) {
+    const list = load(); const app = list.find(a => a.id === id);
+    if (!app) return;
+    app.uses = (app.uses || 0) + 1; save(list);
+    points(1, 'use_app');
+    toast('使用一次 +1 分', 'Used +1 pt');
+  }
+  function shareApp(id) {
+    const list = load(); const app = list.find(a => a.id === id);
+    if (!app) return;
+    app.shares = (app.shares || 0) + 1; save(list);
+    points(3, 'share_app');
+    const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
+    const url = location.href.split('?')[0] + (ref ? '?ref=' + ref : '');
+    const text = B('我用一句话做了「' + app.title + '」，你也来试试：', 'I made "' + app.title + '" in one sentence — try it: ') + url;
+    try {
+      if (navigator.share) navigator.share({ title: 'AGI Engine', text: text, url: url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('分享文案已复制 +3 分', 'Share text copied +3 pts')).catch(() => {});
+      else toast('已记录分享 +3 分', 'Share recorded +3 pts');
+    } catch (e) {}
+    toast('分享即推荐本平台 · +3 分', 'Sharing also recommends this app · +3 pts');
+  }
+  function downloadFile(name, content, mime) {
+    try {
+      const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    } catch (e) {}
+  }
+  function generateDoc(kind, text) {
+    const s = String(text || '').trim();
+    if (!s) return B('先写一句话或一段内容', 'Write a line first');
+    const stamp = new Date().toISOString().slice(0, 10);
+    const title = s.length > 20 ? s.slice(0, 20) : s;
+    let name, content, mime;
+    if (kind === 'json') {
+      name = 'agi-' + stamp + '.json'; mime = 'application/json;charset=utf-8';
+      content = JSON.stringify({ title: title, content: s, created: stamp, note: B('本机生成 · 非代币/不承诺收益', 'On-device · not a token / no income promise') }, null, 2);
+    } else if (kind === 'csv') {
+      name = 'agi-' + stamp + '.csv'; mime = 'text/csv;charset=utf-8';
+      content = 'field,value\n' + '"' + B('内容', 'Content') + '","' + s.replace(/"/g, '""') + '"\n"created","' + stamp + '"\n';
+    } else if (kind === 'html') {
+      name = 'agi-' + stamp + '.html'; mime = 'text/html;charset=utf-8';
+      content = '<!doctype html><html lang="zh"><meta charset="utf-8"><title>' + esc(title) + '</title><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.7"><h1>' + esc(title) + '</h1><p>' + esc(s).replace(/\n/g, '<br>') + '</p><hr><small>' + esc(B('本机生成 · 不承诺收益', 'On-device · no income promise')) + '</small></body></html>';
+    } else if (kind === 'video') {
+      const id = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo) ? BackgroundTasks.submitVideo({ title: B('视频生成', 'Video generation'), prompt: s }) : null;
+      return id ? B('已建视频任务（框架占位：真·文生视频需后端算力与凭据，未调用生成模型；详见右下角后台任务）', 'Video task created (framework placeholder: real text-to-video needs backend compute/credentials; no external model called — see corner task list)')
+        : B('视频生成需后端算力，当前未配置，绝不冒充已生成', 'Video generation needs backend compute; not configured, never faked');
+    } else {
+      name = 'agi-' + stamp + '.md'; mime = 'text/markdown;charset=utf-8';
+      content = '# ' + title + '\n\n' + s + '\n\n---\n' + B('本机生成 · 非代币/不承诺收益', 'On-device · not a token / no income promise') + '\n';
+    }
+    const fid = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitFile) ? BackgroundTasks.submitFile({ title: B('生成 ' + kind.toUpperCase(), 'Generate ' + kind.toUpperCase()), resultText: B('已生成可下载文件：', 'Generated downloadable file: ') + name }) : null;
+    downloadFile(name, content, mime);
+    points(1, 'gen_file');
+    return B('已生成并下载 ' + name + '（本机确定性模板，非 AI 创作；+1 分）', 'Generated & downloaded ' + name + ' (on-device template, not AI-authored; +1 pt)');
+  }
+  // 成书与电影：成书直达 MemoryTheater；电影=本机确定性分镜短片 HTML
+  // v4.57 高清书与高清电影：与记忆剧场深度关联，共用同一份作品/章节数据
+  async function bookOrFilm(kind, text) {
+    if (typeof ChatStudioHD === 'undefined') return B('高清引擎未就绪', 'HD engine not ready');
+    const r = await ChatStudioHD.fromLine(text || '', kind === 'film' ? 'film' : 'book');
+    return r;
+  }
+  function minimize() {
+    document.documentElement.classList.add('cs-minimized');
+    const f = q('csRestoreFab'); if (f) f.hidden = false;
+    try { switchTab('chat'); } catch (e) {}
+    return true;
+  }
+  function restore() {
+    document.documentElement.classList.remove('cs-minimized');
+    const f = q('csRestoreFab'); if (f) f.hidden = true;
+  }
+  function panelHtml() {
+    const v = state.view;
+    const head = '<div class="cs-panel-head"><b>' + esc(
+      v === 'apps' ? B('一句话生成小应用', 'One sentence → an app') :
+      v === 'files' ? B('生成文档 / 文件 / 视频', 'Docs / files / video') :
+      v === 'book' ? B('把记忆做成书与电影', 'Book & film from memories') :
+      B('轻应用专区', 'Light apps zone')) + '</b><button type="button" onclick="ChatStudio.close()">' + esc(B('收起', 'Close')) + '</button></div>';
+    const note = '<p class="cs-note">' + esc(B('诚实边界：全部为本机确定性模板生成，不宣称 AI 自动写代码或文生视频大模型；积分是本机演示记账、非代币、不可提现/转让、不承诺收益；分享需你主动、不自动拉人、不上传你的内容。', 'Honest limits: all generated by deterministic on-device templates — no claim of AI auto-coding or text-to-video models; points are on-device demo bookkeeping, not tokens, not withdrawable/transferable, no income promise; sharing is manual, no auto-invite, no upload of your content.')) + '</p>';
+
+    if (v === 'apps' || v === 'zone') {
+      const list = load();
+      const cats = '<div class="cs-cat-row">' + CATS.map(c => '<button type="button" class="cs-cat' + (state.cat === c.id ? ' active' : '') + '" aria-pressed="' + (state.cat === c.id) + '" onclick="ChatStudio.setCat(\'' + c.id + '\')">' + esc(B(c.zh, c.en)) + '</button>').join('') + '</div>';
+      const shown = state.cat === 'all' ? list : list.filter(a => a.cat === state.cat);
+      const cards = shown.length ? '<div class="cs-app-grid">' + shown.map(a =>
+        '<div class="cs-app-card"><b>' + esc(a.cfg && a.cfg.title || a.title) + '</b>' +
+        '<div class="cs-app-meta">' + esc((CATS.find(c => c.id === a.cat) || CATS[0]).zh) + ' · v' + (a.cfg && a.cfg.round || 1) + ' · ' + esc(B('用 ' + (a.uses || 0) + ' 次 · 分享 ' + (a.shares || 0) + ' 次', (a.uses || 0) + ' uses · ' + (a.shares || 0) + ' shares')) + '</div>' +
+        '<div class="cs-app-actions">' +
+        '<button type="button" onclick="ChatStudio.runApp(\'' + esc(a.id) + '\')">' + esc(B('▶ 运行', '▶ Run')) + '</button>' +
+        '<button type="button" onclick="ChatStudio.showIter(\'' + esc(a.id) + '\')">' + esc(B('✎ 再优化', '✎ Refine')) + '</button>' +
+        '<button type="button" onclick="ChatStudio.shareApp(\'' + esc(a.id) + '\')">' + esc(B('↗ 分享+3', '↗ Share +3')) + '</button>' +
+        '<button type="button" onclick="ChatStudio.dlApp(\'' + esc(a.id) + '\')">' + esc(B('⬇ 下载', '⬇ Save')) + '</button>' +
+        '</div></div>').join('') + '</div>'
+        : '<div class="cs-out">' + esc(B('还没有小应用。上面一句话就能做一个，比如「做个记账本」或「做个待办清单」。', 'No light apps yet. Type one sentence above, e.g. "make an expense log" or "make a to-do list".')) + '</div>';
+      const stats = '<div class="cs-stats">' + esc(B('已做 ', 'Created ')) + '<b>' + list.length + '</b> ' + esc(B('个 · 本机积分 ', ' · on-device points ')) + '<b>' + ((typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0) + '</b>' + esc(B('（非代币/不可提现）', ' (not a token / not withdrawable)')) + '</div>';
+      const form = '<div class="cs-row"><input class="cs-input" id="csAppInput" maxlength="120" aria-label="' + esc(B('一句话描述想要的小应用', 'Describe your light app in one sentence')) + '" placeholder="' + esc(B('一句话说想要什么，如「做个习惯打卡」', 'One sentence, e.g. "make a habit tracker"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doCreate()">' + esc(B('✦ 生成应用 +2', '✦ Create +2')) + '</button></div>';
+      const iter = state.editingId ? '<div class="cs-row"><input class="cs-input" id="csIterInput" maxlength="120" aria-label="' + esc(B('迭代优化指令', 'Refinement instruction')) + '" placeholder="' + esc(B('怎么改？如「换成绿色，标题叫我的清单」', 'How to refine? e.g. "green, rename to My List"')) + '"><button type="button" class="cs-btn" onclick="ChatStudio.doIter()">' + esc(B('✎ 优化一版 +1', '✎ Refine +1')) + '</button></div>' : '';
+      const preview = state.activeId ? '<div class="cs-preview"><iframe sandbox="allow-scripts allow-forms" title="' + esc(B('小应用预览', 'Light app preview')) + '" srcdoc="' + esc((list.find(a => a.id === state.activeId) || {}).html || '') + '"></iframe></div>' : '';
+      return head + stats + form + iter + cats + cards + preview + note;
+    }
+    if (v === 'files') {
+      return head +
+        '<div class="cs-row"><input class="cs-input" id="csDocInput" maxlength="800" aria-label="' + esc(B('要变成文件的内容', 'Content to turn into a file')) + '" placeholder="' + esc(B('写一句话或一段话，一键变成文件…', 'Write a line or paragraph to turn into a file…')) + '"></div>' +
+        '<div class="cs-cat-row">' +
+        '<button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doDoc(\'md\')">' + esc(B('▤ Markdown', '▤ Markdown')) + '</button>' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'html\')">' + esc(B('◇ 网页 HTML', '◇ Web page')) + '</button>' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'json\')">' + esc(B('{ } JSON', '{ } JSON')) + '</button>' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'csv\')">' + esc(B('▦ CSV 表格', '▦ CSV')) + '</button>' +
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'video\')">' + esc(B('▶ 视频（占位）', '▶ Video (placeholder)')) + '</button>' +
+        '</div><div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频为框架占位，真·文生视频需后端算力，绝不冒充。', 'Pick a format to generate & download; video is a framework placeholder — real text-to-video needs backend compute, never faked.')) + '</div>' + note;
+    }
+    const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
+    const cur = hd ? hd.getWork() : null;
+    const s = hd ? hd.state() : { works: [] };
+    const fs = hd ? hd.fissionStats() : { works: 0, episodes: 0, shares: 0, points: 0, honest: '' };
+    const shelf = '<div class="cs-stats">' + esc(B('剧场作品 ', 'Theater works ')) + '<b>' + fs.works + '</b>' +
+      esc(B(' · 章节 ', ' · scenes ')) + '<b>' + fs.episodes + '</b>' +
+      esc(B(' · 分享 ', ' · shares ')) + '<b>' + fs.shares + '</b>' +
+      esc(B(' · 本机积分 ', ' · local pts ')) + '<b>' + fs.points + '</b>' +
+      (cur ? esc(B(' · 当前《', ' · current «') + cur.title + (zh() ? '》' : '»')) : '') + '</div>';
+    return head + shelf +
+      '<div class="cs-row"><input class="cs-input" id="csBookInput" maxlength="120" aria-label="' + esc(B('一句话主题（留空则用当前剧场作品）', 'One-line theme (blank = current theater work)')) + '" placeholder="' + esc(B('一句话主题，留空则直接用剧场当前作品', 'One-line theme, or blank to use current theater work')) + '"></div>' +
+      '<div class="cs-cat-row">' +
+      '<button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doBookFilm(\'book\')">' + esc(B('📖 导出高清书 +2', '📖 Export HD book +2')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="ChatStudio.doBookFilm(\'film\')">' + esc(B('🎬 导出高清电影 +3', '🎬 Export HD film +3')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="ChatStudio.doShare()">' + esc(B('↗ 分享作品就 +3 分·裂变', '↗ Share +3 pts · spread')) + '</button>' +
+      '<button type="button" class="cs-btn" onclick="ChatStudio.openTheater()">' + esc(B('◈ 去剧场看书架', '◈ Open theater shelf')) + '</button>' +
+      '</div><div class="cs-out" id="csBookOut">' + esc(B('与记忆剧场深度关联：一句话即建剧场作品并写首幕，或直接导出剧场当前作品。高清书=1200×1600 高清封面 + A4 印刷级排版（打印即得高清 PDF）；高清电影=1920×1080 逐幕高清帧 + 影厅播放/录 WebM。分享作品就有 +3 本机积分、带推荐码，别人打开后也能再分享形成裂变。', 'Deeply linked with Memory Theater: one line creates a work & opening scene. HD book = 1200×1600 cover + A4 print layout; HD film = 1920×1080 scenes + player/WebM. Sharing earns +3 local pts and carries a referral code so others can re-share to spread.')) + '</div>' +
+      '<p class="cs-note">' + esc(fs.honest) + '</p>' + note;
+  }
+  function render() {
+    const p = q('csPanel'); if (!p) return;
+    p.hidden = !state.view;
+    if (state.view) p.innerHTML = panelHtml();
+    const f = q('csRestoreFab'); if (f) f.hidden = !document.documentElement.classList.contains('cs-minimized');
+  }
+  return {
+    open: function (v) { state.view = (state.view === v ? null : v); state.editingId = null; render(); },
+    close: function () { state.view = null; state.editingId = null; render(); },
+    setCat: function (c) { state.cat = c; render(); },
+    doCreate: function () {
+      const el = q('csAppInput'); const t = el ? el.value : '';
+      const a = createApp(t);
+      if (a) { state.activeId = a.id; state.editingId = a.id; if (el) el.value = ''; render(); }
+    },
+    showIter: function (id) { state.editingId = id; state.activeId = id; render(); const el = q('csIterInput'); if (el) el.focus(); },
+    doIter: function () {
+      const el = q('csIterInput'); const t = el ? el.value : '';
+      if (state.editingId && t.trim()) { iterateApp(state.editingId, t); if (el) el.value = ''; render(); }
+    },
+    runApp: function (id) { state.activeId = id; useApp(id); render(); },
+    shareApp: function (id) { shareApp(id); render(); },
+    dlApp: function (id) {
+      const a = load().find(x => x.id === id);
+      if (a) { downloadFile((a.cfg && a.cfg.title || a.title).replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '.html', a.html, 'text/html;charset=utf-8'); toast('已下载 HTML 文件', 'HTML downloaded'); }
+    },
+    doDoc: function (kind) {
+      const el = q('csDocInput'); const t = el ? el.value : '';
+      const out = q('csDocOut'); const r = generateDoc(kind, t);
+      if (out) out.textContent = r;
+      if (el && kind !== 'video') el.value = '';
+    },
+    doBookFilm: async function (kind) {
+      const out = q('csBookOut'); const el = q('csBookInput');
+      if (out) out.textContent = B('正在高清渲染…', 'Rendering in HD…');
+      const r = await bookOrFilm(kind, el ? el.value : '');
+      if (out) out.textContent = r;
+      if (el) el.value = '';
+      // 只刷新读数行，不重绘整个面板（否则会冲掉刚写入的结果文案）
+      const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
+      const stats = document.querySelector('#csPanel .cs-stats');
+      if (stats && hd) {
+        const fs = hd.fissionStats();
+        stats.textContent = B('剧场作品 ', 'Theater works ') + fs.works + B(' · 章节 ', ' · scenes ') + fs.episodes +
+          B(' · 分享 ', ' · shares ') + fs.shares + B(' · 本机积分 ', ' · local pts ') + fs.points;
+      }
+    },
+    doShare: function () {
+      const out = q('csBookOut');
+      const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
+      if (!hd) return;
+      const r = hd.shareWork();
+      if (out) out.textContent = r.msg;
+      const stats = document.querySelector('#csPanel .cs-stats');
+      if (stats) {
+        const fs = hd.fissionStats();
+        stats.textContent = B('剧场作品 ', 'Theater works ') + fs.works + B(' · 章节 ', ' · scenes ') + fs.episodes +
+          B(' · 分享 ', ' · shares ') + fs.shares + B(' · 本机积分 ', ' · local pts ') + fs.points;
+      }
+    },
+    openTheater: function () {
+      try { switchTab('theater'); const box = q('theaterBox'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    },
+    minimize: minimize,
+    restore: restore,
+    render: render,
+    // 供长文后台任务自动缩小调用（用户可随时点右下角恢复）
+    autoMinimize: function () { try { if (!document.documentElement.classList.contains('cs-minimized')) minimize(); } catch (e) {} },
+    _buildHtml: buildHtml,
+    _createApp: createApp,
+    _generateDoc: generateDoc,
+    _bookOrFilm: bookOrFilm,
+  };
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.57 高清书与高清电影 · 与记忆剧场（MemoryTheater）深度关联
+   第一性原理：用户要"书与视频是高清的，与剧场模块深度关链"——不是对话框里孤立
+     生成粗糙占位，而是共用剧场同一份作品/章节数据，双向入口、高清渲染、回写剧场。
+   高清实现（纯本机 Canvas / 浏览器打印，零外链、零外部模型）：
+     · 高清封面 1200×1600 PNG · 高清分镜帧 1920×1080 PNG
+     · 高清书 = A4 印刷级 HTML（高清封面 + 目录 + 分页 + 高清原图 + 浏览器打印高清 PDF）
+     · 高清电影 = 全屏高清影厅 HTML（逐幕高清帧 + 播放控制 + 下载高清帧 + MediaRecorder 录 WebM）
+   诚实边界：本机确定性分镜渲染，非 AI 文生视频大模型；版权存证为本机时间戳+哈希非法律确权；
+     不承诺收益、不可提现、积分本机演示记账；零自动上传。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ChatStudioHD = (function () {
+  function zh() { return typeof bi === 'function' ? bi('中', 'x') === '中' : true; }
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (zh() ? z : e); }
+  function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function q(id) { return document.getElementById(id); }
+  function mt() { return (typeof MemoryTheater !== 'undefined') ? MemoryTheater : null; }
+  function state() {
+    const m = mt(); if (!m || typeof GAME === 'undefined') return { works: [] };
+    try { return m.ensure() || { works: [] }; } catch (e) { return { works: [] }; }
+  }
+  function pts(n, reason) {
+    try {
+      if (typeof GAME !== 'undefined') {
+        GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + n);
+        if (typeof GAME._save === 'function') GAME._save();
+      }
+      if (typeof Analytics !== 'undefined' && Analytics.track) Analytics.track('cs_hd', { delta: n, reason: reason });
+    } catch (e) {}
+  }
+  function dl(name, content, mime) {
+    try {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) {}
+  }
+  // Canvas 文字自动换行
+  function wrap(ctx, text, maxW) {
+    const lines = []; const paras = String(text || '').split('\n');
+    for (const p of paras) {
+      let cur = '';
+      for (const ch of p) {
+        if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; }
+        else cur += ch;
+      }
+      lines.push(cur);
+    }
+    return lines;
+  }
+  // 高清封面 1200×1600 PNG
+  function coverPng(w) {
+    try {
+      const c = document.createElement('canvas'); c.width = 1200; c.height = 1600;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 1200, 1600);
+      g.addColorStop(0, '#0a1426'); g.addColorStop(.55, '#10223a'); g.addColorStop(1, '#07101c');
+      x.fillStyle = g; x.fillRect(0, 0, 1200, 1600);
+      // 装饰光晕
+      const r = x.createRadialGradient(900, 340, 40, 900, 340, 520);
+      r.addColorStop(0, 'rgba(56,189,248,.28)'); r.addColorStop(1, 'rgba(56,189,248,0)');
+      x.fillStyle = r; x.fillRect(0, 0, 1200, 1600);
+      x.strokeStyle = 'rgba(56,189,248,.35)'; x.lineWidth = 3; x.strokeRect(56, 56, 1088, 1488);
+      x.fillStyle = '#38bdf8'; x.font = '600 30px system-ui'; x.textAlign = 'center';
+      x.fillText('AGI ENGINE · ' + B('记忆成书', 'MEMORY BOOK'), 600, 190);
+      x.fillStyle = '#f0f7ff'; x.font = '700 76px system-ui';
+      const tl = wrap(x, w.title, 940).slice(0, 5);
+      let y = 660 - (tl.length - 1) * 50;
+      for (const ln of tl) { x.fillText(ln, 600, y); y += 100; }
+      x.fillStyle = '#9fb6d0'; x.font = '400 34px system-ui';
+      x.fillText((w.desc || '').slice(0, 46), 600, y + 80);
+      x.fillStyle = '#00e5a0'; x.font = '600 32px system-ui';
+      x.fillText(B('作者', 'By') + ' ' + (w.author || '我') + ' · ' + (w.eps || []).length + B(' 幕', ' scenes'), 600, 1360);
+      x.fillStyle = '#6b829c'; x.font = '400 24px system-ui';
+      x.fillText(new Date().toISOString().slice(0, 10) + ' · ' + B('本机高清生成 · 非法律确权 · 不承诺收益', 'On-device HD · not legal title · no income promise'), 600, 1460);
+      return c.toDataURL('image/png');
+    } catch (e) { return ''; }
+  }
+  // 高清分镜帧 1920×1080 PNG
+  function framePng(w, ep, idx, total) {
+    try {
+      const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 1920, 1080);
+      const pal = [['#081020', '#12263f'], ['#101826', '#263046'], ['#0a1820', '#123a38'], ['#180f22', '#2d1b3d']];
+      const p = pal[idx % pal.length]; g.addColorStop(0, p[0]); g.addColorStop(1, p[1]);
+      x.fillStyle = g; x.fillRect(0, 0, 1920, 1080);
+      const r = x.createRadialGradient(1520, 240, 30, 1520, 240, 700);
+      r.addColorStop(0, 'rgba(0,229,160,.20)'); r.addColorStop(1, 'rgba(0,229,160,0)');
+      x.fillStyle = r; x.fillRect(0, 0, 1920, 1080);
+      x.fillStyle = 'rgba(255,255,255,.12)'; x.font = '600 26px system-ui'; x.textAlign = 'left';
+      x.fillText('AGI ENGINE · ' + B('记忆影像', 'MEMORY FILM'), 80, 88);
+      x.textAlign = 'right'; x.fillText((idx + 1) + ' / ' + total, 1840, 88);
+      x.textAlign = 'left';
+      x.fillStyle = '#38bdf8'; x.font = '700 70px system-ui';
+      x.fillText((ep.no || (idx + 1)) + '. ' + (ep.title || ''), 80, 210);
+      // 正文（高清大字，自动换行，最多 12 行）
+      x.fillStyle = '#eaf3ff'; x.font = '400 40px system-ui';
+      const lines = wrap(x, ep.text || '', 1760).slice(0, 12);
+      let y = 320;
+      for (const ln of lines) { x.fillText(ln, 80, y); y += 62; }
+      // 若有高清图片附件，画右下角缩略
+      const img = (ep.media || []).find(m => m && m.dataUrl && m.dataUrl.startsWith('data:image'));
+      if (img) {
+        try {
+          const im = new Image(); im.src = img.dataUrl;
+          // 同步路径下用 Image 无法保证立刻绘制，交给调用方异步重绘；此处不阻塞
+        } catch (e) {}
+      }
+      x.fillStyle = '#7790ab'; x.font = '400 24px system-ui';
+      x.fillText(B('本机高清分镜渲染 · 非 AI 文生视频大模型 · 不承诺收益/不可提现', 'On-device HD storyboard · not AI text-to-video · no income promise / not withdrawable'), 80, 1020);
+      return c.toDataURL('image/png');
+    } catch (e) { return ''; }
+  }
+  // 异步版分镜帧：把第一张高清图片绘入右侧
+  function framePngAsync(w, ep, idx, total) {
+    return new Promise(resolve => {
+      const base = framePng(w, ep, idx, total);
+      const img = (ep.media || []).find(m => m && m.dataUrl && m.dataUrl.startsWith('data:image'));
+      if (!img) return resolve(base);
+      const im = new Image();
+      im.onload = function () {
+        // 重绘并嵌入高清图片
+        const c2 = document.createElement('canvas'); c2.width = 1920; c2.height = 1080;
+        const x2 = c2.getContext('2d');
+        const tmp = new Image(); tmp.onload = function () {
+          // 直接以 base 为底再叠加高清图片
+          const bg = new Image();
+          bg.onload = function () {
+            x2.drawImage(bg, 0, 0);
+            const maxW = 620, maxH = 620, sc = Math.min(maxW / im.width, maxH / im.height, 1);
+            const dw = im.width * sc, dh = im.height * sc;
+            x2.drawImage(im, 1920 - dw - 80, 1080 - dh - 120, dw, dh);
+            resolve(c2.toDataURL('image/png'));
+          }; bg.onerror = () => resolve(base); bg.src = base;
+        }; tmp.onerror = () => resolve(base); tmp.src = base;
+      };
+      im.onerror = function () { resolve(base); };
+      im.src = img.dataUrl;
+    });
+  }
+  // 当前或指定作品
+  function getWork(id) {
+    const s = state();
+    const wid = id || (window.__theaterCur && s.works.some(w => w.id === window.__theaterCur) ? window.__theaterCur : (s.works[0] && s.works[0].id));
+    return s.works.find(w => w.id === wid) || null;
+  }
+  // 从一句话一键建剧场作品并把对话/记忆写成第一幕（深度关联剧场）
+  function createFromLine(text) {
+    const m = mt(); if (!m) return null;
+    const s = String(text || '').trim();
+    if (!s) return null;
+    const title = s.length > 24 ? s.slice(0, 24) + '…' : s;
+    const r = m.createWork({ title: title, kind: 'book', desc: s.slice(0, 120), free: true });
+    if (!r || !r.ok) return null;
+    // 把本机记忆/对话作为首幕写入剧场（零 LLM、零上传）
+    const mems = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories : [];
+    const body = mems.slice(0, 6).map(x => '· ' + String(x && x.text || '').trim()).filter(x => x.length > 3).join('\n') || s;
+    m.addEpisode(r.work.id, { title: B('开篇', 'Opening'), text: B('主题：', 'Theme: ') + s + '\n\n' + body, source: 'chat' });
+    try { m.record('hd_create', 0, r.work.id, 'hd-book-from-line'); } catch (e) {}
+    pts(2, 'hd_create');
+    return r.work;
+  }
+  // 高清书 HTML（A4 印刷级 + 高清封面 + 目录 + 高清原图 + 打印 PDF）
+  function bookHtml(w) {
+    if (!w) return '';
+    const cover = coverPng(w);
+    const toc = (w.eps || []).map((e, i) => '<li>' + esc(e.no + '. ' + e.title) + '</li>').join('');
+    const eps = (w.eps || []).map(e => {
+      const media = (e.media || []).map(x => x.dataUrl && x.dataUrl.startsWith('data:image')
+        ? '<figure><img src="' + esc(x.dataUrl) + '" alt="' + esc(x.name) + '"><figcaption>' + esc(x.name) + '</figcaption></figure>'
+        : (x.type === 'video' ? '<p class="attach">🎞 ' + esc(x.name) + '（影像附件，本机保存）</p>' : '')).join('');
+      return '<section class="ep"><h2>' + esc(e.no + '. ' + e.title) + '</h2><div class="body">' + esc(e.text).replace(/\n/g, '<br>') + '</div>' + media + '</section>';
+    }).join('');
+    const cr = w.copyright ? '<p class="cr">© ' + esc(w.copyright.owner) + ' · ' + esc(w.copyright.hash) + ' · ' + new Date(w.copyright.ts).toLocaleString() + '（本机时间戳+内容哈希，非法律著作权登记）</p>' : '';
+    const disc = (mt() && mt().DISCLAIMER) ? esc(mt().DISCLAIMER) : esc(B('本机演示记账 · 非法律确权 · 不承诺收益', 'On-device demo · not legal title · no income promise'));
+    return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(w.title) + '</title>' +
+      '<style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;color:#152238;line-height:1.9;margin:0;background:#f4f6fa}' +
+      '.page{max-width:860px;margin:0 auto;background:#fff;padding:48px 56px;box-shadow:0 4px 30px rgba(0,0,0,.08)}' +
+      '.cover{text-align:center;page-break-after:always;padding:20px 0}.cover img{width:100%;max-width:560px;border-radius:12px;display:block;margin:0 auto}' +
+      'h1{font-size:34px;color:#0c1e35;margin:26px 0 8px}.sub{color:#5d7290;font-size:15px}.toc{page-break-after:always}.toc h2{color:#38bdf8;font-size:22px}' +
+      '.toc ol{font-size:15px;line-height:2.2}.ep{page-break-before:always;padding-top:10px}.ep h2{color:#0e7490;font-size:24px;border-bottom:2px solid #38bdf8;padding-bottom:8px}' +
+      '.body{font-size:16px;white-space:normal;margin-top:18px}figure{margin:20px 0;text-align:center}figure img{max-width:100%;border-radius:8px;image-rendering:auto}figcaption{font-size:12px;color:#7b8aa0}' +
+      '.attach{font-size:13px;color:#5d7290;padding:8px;border:1px solid #e2e8f0;border-radius:6px}.cr{font-size:11px;color:#7b8aa0}footer{margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:11px;color:#8899ac}' +
+      '@media print{body{background:#fff}.page{box-shadow:none;padding:0;max-width:none}.cover img{max-width:420px}}' +
+      '</style></head><body><div class="page"><header class="cover">' + (cover ? '<img src="' + cover + '" alt="高清封面">' : '') +
+      '<h1>' + esc(w.title) + '</h1><p class="sub">' + esc(w.desc) + '</p><p class="sub">' + esc(B('作者', 'By') + ' ' + (w.author || '我')) + ' · ' + (w.eps || []).length + esc(B(' 幕', ' scenes')) + '</p>' + cr + '</header>' +
+      '<section class="toc"><h2>' + esc(B('目录', 'Contents')) + '</h2><ol>' + toc + '</ol></section>' + eps +
+      '<footer>' + disc + ' · ' + esc(B('由 AGI Engine 本机高清生成，浏览器「打印 / 另存为 PDF」即得高清电子书。', 'HD book generated on-device by AGI Engine; use Print / Save as PDF for a high-resolution ebook.')) + '</footer></div></body></html>';
+  }
+  // 高清电影 HTML（全屏高清影厅 + 逐幕高清帧 + 播放 + 下载高清帧 + 录制 WebM）
+  function filmHtml(w, frames) {
+    const title = esc(w.title);
+    const data = JSON.stringify(frames);
+    return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' · ' + esc(B('高清影厅', 'HD Theater')) + '</title>' +
+      '<style>*{box-sizing:border-box}body{margin:0;background:#05080f;color:#e8f1ff;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}' +
+      'img{width:100%;max-width:1280px;height:auto;aspect-ratio:16/9;object-fit:contain;border:1px solid #1e3350;border-radius:10px;background:#0a1426}' +
+      '.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}button{padding:9px 15px;border:1px solid #2b4669;border-radius:8px;background:#101e33;color:#e8f1ff;cursor:pointer;font-size:13px}' +
+      'button:hover{border-color:#38bdf8}.meta{font-size:12px;color:#8aa4c2}.ft{position:fixed;bottom:10px;font-size:10.5px;color:#6b829c;text-align:center;padding:0 12px}</style></head><body>' +
+      '<div class="meta">' + title + ' · ' + esc(B('高清分镜影厅', 'HD storyboard theater')) + '</div>' +
+      '<img id="f" alt="高清分镜帧">' +
+      '<div class="bar"><button onclick="prev()">◀ ' + esc(B('上一幕', 'Prev')) + '</button><button onclick="play()">' + esc(B('▶ 自动播放', '▶ Autoplay')) + '</button><button onclick="next()">' + esc(B('下一幕', 'Next')) + ' ▶</button>' +
+      '<button onclick="saveFrame()">⬇ ' + esc(B('下载高清帧', 'Save HD frame')) + '</button><button onclick="rec()">● ' + esc(B('录制 WebM', 'Record WebM')) + '</button></div>' +
+      '<div class="ft">' + esc(B('本机高清分镜渲染 · 非 AI 文生视频大模型 · 不承诺收益/不可提现', 'On-device HD storyboard · not AI text-to-video · no income promise / not withdrawable')) + '</div>' +
+      '<script>var F=' + data + ',i=0,t=null;function show(){document.getElementById("f").src=F[i];}function next(){i=(i+1)%F.length;show();}function prev(){i=(i-1+F.length)%F.length;show();}' +
+      'function play(){if(t){clearInterval(t);t=null;return;}t=setInterval(next,6000);}function saveFrame(){var a=document.createElement("a");a.href=F[i];a.download="hd-frame-"+(i+1)+".png";a.click();}' +
+      'function rec(){try{var c=document.createElement("canvas");c.width=1920;c.height=1080;var x=c.getContext("2d"),s=c.captureStream(10),r=new MediaRecorder(s,{mimeType:"video/webm"}),ch=[];r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(ch,{type:"video/webm"}));a.download="hd-film.webm";a.click();};' +
+      'var j=0;r.start();var iv=setInterval(()=>{if(j>=F.length){clearInterval(iv);r.stop();return;}var im=new Image();im.onload=()=>{x.drawImage(im,0,0,1920,1080);};im.src=F[j];j++;},1500);}catch(e){alert("'+esc(B('当前浏览器不支持 WebM 录制，可用「下载高清帧」保存 1080P 画面。', 'WebM recording unsupported; use Save HD frame for 1080P PNG.'))+'");}}show();<\/script></body></html>';
+  }
+  async function renderFrames(w) {
+    const eps = (w.eps || []).length ? w.eps : [{ no: 1, title: w.title, text: w.desc || B('把记忆写成第一幕。', 'Write memory as scene one.'), media: [] }];
+    const out = [];
+    for (let i = 0; i < eps.length; i++) out.push(await framePngAsync(w, eps[i], i, eps.length));
+    return out;
+  }
+  function markTheater(w, kind) {
+    try { const m = mt(); if (m && m.record) m.record('hd_' + kind, 0, w.id, 'hd-' + kind + ':' + w.title); } catch (e) {}
+  }
+  // 作品分享到第三方 + 别人可再分享（裂变）+ 本机演示分润记账，绝不承诺收益
+  function shareWork(id) {
+    const w = getWork(id); if (!w) return { ok: false, msg: B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first') };
+    try { const m = mt(); if (m && m.record) m.record('share', 0, w.id, 'share-work:' + w.title); } catch (e) {}
+    pts(3, 'share_work');
+    const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
+    const url = location.href.split('?')[0] + '?ref=' + ref + '&work=' + encodeURIComponent(w.id);
+    const text = B('我用 AGI Engine 把记忆做成了《' + w.title + '》，你也来写一部：', 'I turned my memories into "' + w.title + '" on AGI Engine — make your own: ') + url;
+    // 别人打开此链接后同样可一键分享该作品 → 形成裂变（本机演示，不自动拉人、不跨用户结算）
+    let how = B('已复制作品分享文案（含推荐码，别人打开后也能再分享，形成裂变；+3 本机演示积分）', 'Share text copied (with referral code; others can re-share to spread; +3 demo pts)');
+    try {
+      if (navigator.share) { navigator.share({ title: w.title, text: text, url: url }).catch(() => {}); how = B('已调起系统分享（含推荐码，别人可再分享形成裂变；+3 本机演示积分）', 'System share opened (with referral code; others can re-share; +3 demo pts)'); }
+      else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    } catch (e) {}
+    return { ok: true, url: url, msg: how };
+  }
+  // 裂变与创业变现路径的真实本机读数（不估算、不承诺）
+  function fissionStats() {
+    const s = state(); const works = s.works || [];
+    const ledger = (s.ledger || []).filter(e => e && e.kind === 'share');
+    return {
+      works: works.length,
+      episodes: works.reduce((a, w) => a + ((w.eps || []).length), 0),
+      shares: ledger.length,
+      points: (typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0,
+      honest: B('本机演示记账：分享可带推荐码、别人打开后可再分享形成裂变；真实跨用户结算与收款需后端权威账本 + 身份 + 支付 + 资质，本版本未部署，故不承诺收益、不可提现、不可转让。', 'On-device demo bookkeeping: shares carry a referral code and others can re-share to spread; real cross-user settlement & payouts need a backend ledger + identity + payments + licensing, not deployed here — no income promise, not withdrawable or transferable.')
+    };
+  }
+  return {
+    state: state,
+    coverPng: coverPng,
+    framePng: framePng,
+    bookHtml: bookHtml,
+    filmHtml: filmHtml,
+    renderFrames: renderFrames,
+    getWork: getWork,
+    createFromLine: createFromLine,
+    shareWork: shareWork,
+    fissionStats: fissionStats,
+    uiShare: function (id) {
+      const r = shareWork(id);
+      try { if (typeof vStatus === 'function') vStatus(r.msg); } catch (e) {}
+      try { if (r.ok && typeof ChatStudio !== 'undefined') ChatStudio.render(); } catch (e) {}
+      return r;
+    },
+    exportBook: async function (id) {
+      const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
+      dl((w.title || 'memory-book').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD.html', bookHtml(w), 'text/html;charset=utf-8');
+      markTheater(w, 'book'); pts(2, 'hd_book');
+      return B('已从剧场《' + w.title + '》导出高清书（1200×1600 高清封面 + A4 印刷级排版，浏览器打印即得高清 PDF；+2 分）', 'Exported HD book from "' + w.title + '" (1200×1600 cover + A4 print layout; +2 pts)');
+    },
+    exportFilm: async function (id) {
+      const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
+      const frames = await renderFrames(w);
+      dl((w.title || 'memory-film').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD-Film.html', filmHtml(w, frames), 'text/html;charset=utf-8');
+      markTheater(w, 'film'); pts(3, 'hd_film');
+      return B('已从剧场《' + w.title + '》导出高清电影（1920×1080 逐幕高清帧 + 影厅播放/录 WebM；本机分镜渲染非 AI 文生视频；+3 分）', 'Exported HD film from "' + w.title + '" (1920×1080 scenes + player/WebM; on-device storyboard, not AI text-to-video; +3 pts)');
+    },
+    // 对话一键成书/成片：从一句话建剧场作品 -> 高清导出（深度关联）
+    fromLine: async function (text, kind) {
+      let w = getWork();
+      if (!w || (text && String(text).trim())) {
+        const created = createFromLine(text);
+        if (created) w = created;
+      }
+      if (!w) return B('先写一句话，或去剧场建一部作品', 'Write a line or create a work in Theater first');
+      if (kind === 'film') return await this.exportFilm(w.id);
+      return this.exportBook(w.id);
+    },
+  };
+})();
+try { window.ChatStudioHD = ChatStudioHD; } catch (e) {}
 
 // 深度思考加载态：类 DeepSeek 的「正在深度思考…」文案 + 呼吸动效；不暴露通道/供应商。
 function chatDotsHtml() {
@@ -32092,6 +32831,7 @@ function setLang(code) {
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} } // v4.49 九模块引导层双语重渲染
   if (typeof renderNextStepCards === 'function') { try { renderNextStepCards(); } catch (e) {} } // v4.51 照着做·下一步双语重渲染
   if (typeof renderValueMap === 'function') { try { renderValueMap(); } catch (e) {} } // v4.54 价值全景地图双语重渲染
+  if (typeof ChatStudio !== 'undefined' && typeof ChatStudio.render === 'function') { try { ChatStudio.render(); } catch (e) {} } // v4.57 对话创作台双语重渲染
   if (typeof updateUI === 'function') updateUI();
   if (typeof renderMemoryEcho === 'function') renderMemoryEcho();
   // 保险库为 JS 动态渲染，切语言后重绘列表/授权/图谱/技能选择器
@@ -36315,6 +37055,9 @@ const MemoryTheater = {
         '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('⬇ 导出成书','⬇ Export book') + '</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportBook(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('📖 高清书','📖 HD book') + '</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportFilm(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('🎬 高清电影','🎬 HD film') + '</button>' +
+        '<button class="btn btn-grn btn-sm" onclick="ChatStudioHD.uiShare(\'' + w.id + '\')">' + B('↗ 分享作品 +3 分·裂变','↗ Share +3 pts · spread') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiRemove(\'' + w.id + '\')">' + B('删除','Delete') + '</button>' +
         '</div></div>';
       // 价格设定（用户自定免费/收费）
