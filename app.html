@@ -3026,6 +3026,41 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   #csAgentBar small { font-size: 9px; line-height: 1.2; }
 }
 
+/* v4.66 小学生都会玩的对话入口：首屏只有「一句话 + 3 个一点即发的例子」，专业入口按需展开 */
+#tab-chat > .cs-bar { max-width: 880px; margin: 0 auto 8px; padding: 9px 11px; }
+#tab-chat > .cs-bar .cs-bar-head { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 0; gap: 6px; }
+#tab-chat > .cs-bar .cs-bar-title { order: 1; }
+#tab-chat > .cs-bar .cs-more-btn { order: 2; margin-left: auto; }
+#tab-chat > .cs-bar .cs-min-btn { order: 3; }
+#tab-chat > .cs-bar .cs-demo-row { order: 4; flex: 1 1 100%; }
+#tab-chat > .cs-bar .cs-bar-sub { display: none; }
+.cs-demo-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cs-demo-chip {
+  border: 1px solid var(--pri); border-radius: 999px;
+  background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(0,229,160,.08));
+  color: var(--text); font-size: 12px; font-weight: 600; padding: 5px 12px; min-height: 30px;
+  cursor: pointer; font-family: inherit; white-space: nowrap;
+}
+.cs-demo-chip:hover, .cs-demo-chip:focus-visible { border-color: var(--grn); box-shadow: 0 0 0 1px rgba(0,229,160,.25); }
+.cs-more-btn, .cs-min-btn {
+  border: 1px solid var(--border); border-radius: 999px; background: var(--bg);
+  color: var(--muted); font-size: 10.5px; padding: 3px 9px; min-height: 26px;
+  cursor: pointer; font-family: inherit; white-space: nowrap;
+}
+.cs-more-btn:hover, .cs-more-btn:focus-visible, .cs-min-btn:hover, .cs-min-btn:focus-visible { border-color: var(--pri); color: var(--text); }
+.cs-more { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+#tab-chat #smartStartCard {
+  border-color: var(--border) !important; background: var(--surface) !important;
+  box-shadow: none !important; padding: 7px 10px !important; margin-bottom: 8px;
+}
+#tab-chat #smartStartCard .card-title { font-size: 11.5px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+#tab-chat #smartStartCard .smart-start-quick { padding: 3px 9px !important; font-size: 10.5px !important; }
+@media (max-width: 720px) {
+  .cs-demo-row { flex: 1 1 100%; }
+  .cs-demo-chip { font-size: 11.5px; padding: 5px 10px; min-height: 30px; }
+  .cs-more-btn, .cs-min-btn { font-size: 10px; padding: 3px 8px; }
+}
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -5675,8 +5710,15 @@ var qrcode = function() {
             <div class="cs-bar-head">
               <span class="cs-bar-title" data-bi="✦ 一句话就能做|✦ Make it in one sentence">✦ 一句话就能做</span>
               <span class="cs-bar-sub" data-bi="三块核心价值 + Agent 连接器 · 一眼可见|3 core values + Agent connector · visible at a glance">三块核心价值 + Agent 连接器 · 一眼可见</span>
+              <div class="cs-demo-row" id="csDemoRow" role="group" data-bi-title="点一下就自动写出来|Tap to make it" title="点一下就自动写出来">
+                <button type="button" class="cs-demo-chip" data-demo-zh="做个记账本" data-demo-en="Make a ledger" data-bi="做个记账本|Make a ledger">做个记账本</button>
+                <button type="button" class="cs-demo-chip" data-demo-zh="把记忆做成书" data-demo-en="Turn memories into a book" data-bi="把记忆做成书|Turn memories into a book">把记忆做成书</button>
+                <button type="button" class="cs-demo-chip" data-demo-zh="2+3*4" data-demo-en="2+3*4" data-bi="2+3*4|2+3*4">2+3*4</button>
+              </div>
+              <button type="button" class="cs-more-btn" id="csMoreBtn" onclick="ChatFirst.toggleMore()" aria-expanded="false" aria-controls="csMore" data-bi="▾ 全部能力|▾ All abilities">▾ 全部能力</button>
               <button type="button" class="cs-min-btn" id="csMinBtn" onclick="ChatStudio.minimize()" aria-label="缩到右下角" data-aria-bi="缩到右下角|Minimize to corner" data-bi-title="缩到右下角|Minimize to corner" title="缩到右下角">↘</button>
             </div>
+            <div class="cs-more" id="csMore" hidden>
             <button type="button" class="cs-agent-launch" id="csAgentBar" onclick="ChatStudio.open('agent')">
               <span class="cs-agent-ic" aria-hidden="true">🤖</span>
               <span class="cs-agent-tx">
@@ -5686,34 +5728,35 @@ var qrcode = function() {
               <span class="cs-agent-badge" id="csAgentBadge" data-bi="已标记 0|0 marked">已标记 0</span>
             </button>
             <div class="cs-entry-grid" id="csEntryGrid">
-              <button type="button" class="cs-entry" onclick="ChatStudio.open('apps')">
+              <button type="button" class="cs-entry" data-cs-short="小应用|Apps" onclick="ChatStudio.open('apps')">
                 <span class="cs-entry-ic" aria-hidden="true">◈</span>
                 <span class="cs-entry-tx"><strong data-bi="一句话做小应用|One sentence → an app">一句话做小应用</strong><small data-bi="生成可运行轻应用 · 不停优化迭代|Run a light app · refine forever">生成可运行轻应用 · 不停优化迭代</small></span>
               </button>
-              <button type="button" class="cs-entry" onclick="ChatStudio.open('files')">
+              <button type="button" class="cs-entry" data-cs-short="文件|Files" onclick="ChatStudio.open('files')">
                 <span class="cs-entry-ic" aria-hidden="true">▤</span>
                 <span class="cs-entry-tx"><strong data-bi="生成文档 / 文件 / 视频|Docs / files / video">生成文档 / 文件 / 视频</strong><small data-bi="一句话出文件 · 可下载|One line → downloadable file">一句话出文件 · 可下载</small></span>
               </button>
-              <button type="button" class="cs-entry" onclick="ChatStudio.open('book')">
+              <button type="button" class="cs-entry" data-cs-short="成书|Book" onclick="ChatStudio.open('book')">
                 <span class="cs-entry-ic" aria-hidden="true">📖</span>
                 <span class="cs-entry-tx"><strong data-bi="把记忆做成书与电影|Turn memories into a book & film">把记忆做成书与电影</strong><small data-bi="导出成书 · 分镜短片|Export a book · storyboard film">导出成书 · 分镜短片</small></span>
               </button>
-              <button type="button" class="cs-entry" onclick="ChatStudio.open('zone')">
+              <button type="button" class="cs-entry" data-cs-short="专区|Zone" onclick="ChatStudio.open('zone')">
                 <span class="cs-entry-ic" aria-hidden="true">🧩</span>
                 <span class="cs-entry-tx"><strong data-bi="轻应用专区|Light apps zone">轻应用专区</strong><small data-bi="分门别类 · 用出积分 · 分享裂变|By category · earn points · share">分门别类 · 用出积分 · 分享裂变</small></span>
               </button>
             </div>
             <div class="cs-quick-grid" id="csQuickGrid">
-              <button type="button" class="cs-quick" id="csEarnBar" onclick="ChatStudio.open('earn')">
+              <button type="button" class="cs-quick" id="csEarnBar" data-cs-short="定价|Pricing" onclick="ChatStudio.open('earn')">
                 <span class="cs-quick-ic" aria-hidden="true">💰</span>
                 <span class="cs-quick-tx"><strong data-bi="我的创作定价·积分订阅|Price my works · point access">我的创作定价·积分订阅</strong><small data-bi="无偿/有偿自己定 · 读者积分解锁 · 分成与提现预览|Free or paid · readers unlock with points · revenue preview">无偿/有偿自己定 · 读者积分解锁 · 分成与提现预览</small></span>
                 <span class="cs-quick-badge" id="csEarnBadge" data-bi="0 份作品|0 works">0 份作品</span>
               </button>
-              <button type="button" class="cs-quick" id="csLinkBar" onclick="ChatStudio.open('link')">
+              <button type="button" class="cs-quick" id="csLinkBar" data-cs-short="图谱|Map" onclick="ChatStudio.open('link')">
                 <span class="cs-quick-ic" aria-hidden="true">🕸</span>
                 <span class="cs-quick-tx"><strong data-bi="模块联动图谱|Module link map">模块联动图谱</strong><small data-bi="一眼看全模块之间真实数据流|Real data flows across modules">一眼看全模块之间真实数据流</small></span>
                 <span class="cs-quick-badge" id="csLinkBadge" data-bi="15 模块|15 modules">15 模块</span>
               </button>
+            </div>
             </div>
             <div class="cs-panel" id="csPanel" hidden></div>
           </div>
@@ -5776,7 +5819,7 @@ var qrcode = function() {
             <div class="chat-empty" id="chatEmpty">
               <div class="chat-empty-icon" aria-hidden="true">◈</div>
               <div class="chat-empty-title" data-bi="开始一段私密对话|Start a private chat">开始一段私密对话</div>
-              <div class="chat-empty-sub" data-bi="记忆只在本机 · 试试这样问|Memory stays on this device · try asking">记忆只在本机 · 试试这样问</div>
+              <div class="chat-empty-sub" data-bi="点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device">点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备</div>
               <div class="chat-suggestions">
                 <button type="button" class="chat-suggest" onclick="chatUseSuggest(0)"><span class="chat-suggest-ic" aria-hidden="true">◇</span><span data-bi="总结我最近的记忆|Summarize my recent memories">总结我最近的记忆</span></button>
                 <button type="button" class="chat-suggest" onclick="chatUseSuggest(1)"><span class="chat-suggest-ic" aria-hidden="true">✎</span><span data-bi="制定本周学习计划|Make this week's study plan">制定本周学习计划</span></button>
@@ -11110,7 +11153,11 @@ const ChatStudio = (function () {
   }
   return {
     state: state,
-    open: function (v) { state.view = (state.view === v ? null : v); state.editingId = null; render(); },
+    open: function (v) {
+      state.view = (state.view === v ? null : v); state.editingId = null;
+      if (state.view && typeof ChatFirst !== 'undefined' && ChatFirst.showMore) ChatFirst.showMore();
+      render();
+    },
     close: function () { state.view = null; state.editingId = null; render(); },
     setCat: function (c) { state.cat = c; render(); },
     doCreate: function () {
@@ -13167,7 +13214,6 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   if (role !== 'user' && !isActionCard) {
     bubble.setAttribute('role', 'button');
     bubble.setAttribute('tabindex', '0');
-    bubble.setAttribute('aria-label', bi('点按展开消息操作', 'Tap to show message actions'));
     bubble.addEventListener('click', function (e) {
       if (e.target.closest('a, button, input, select, textarea, summary, details')) return;
       wrap.classList.toggle('actions-open');
@@ -13181,6 +13227,11 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
   const thinkHtml = renderThink(reasoning);
   bubble.dataset.reasoning = String(reasoning || '');
   bubble.innerHTML = (thinkHtml && !String(html).includes('class="chat-think"')) ? thinkHtml + html : html;
+  // 可访问名必须包含可见正文（含历史恢复的「本机执行」标签），否则触发 label-content-name-mismatch。
+  if (role !== 'user' && !isActionCard) {
+    const vis = (bubble.textContent || '').replace(/\s+/g, ' ').trim();
+    bubble.setAttribute('aria-label', (vis ? vis + ' · ' : '') + bi('点按展开消息操作', 'Tap to show message actions'));
+  }
   const meta = document.createElement('div');
   meta.className = 'chat-msg-meta';
   const stamp = kbChatStamp(timeISO || new Date().toISOString());
@@ -13815,12 +13866,18 @@ function abortActiveChat(opts) {
         try { settleStoppedChat(node, null); } catch (e) {}
       } else if (!o.silent) {
         const b = node.querySelector('.demo-msg');
-        if (b) b.innerHTML = bi('已停止生成', 'Generation stopped');
+        if (b) {
+          b.innerHTML = bi('已停止生成', 'Generation stopped');
+          b.removeAttribute('aria-label'); b.removeAttribute('role'); b.removeAttribute('tabindex');
+        }
       } else {
         // silent 中断（连发/切会话）时若气泡仍是转圈 spinner，给一个明确终态，
         // 否则首条气泡永久停在"正在深度思考…"。不落盘、不编造内容，只清 UI 指示。
         const b = node.querySelector('.demo-msg');
-        if (b && b.querySelector('.chat-dots')) b.innerHTML = bi('已由新消息取代', 'Superseded by a newer message');
+        if (b && b.querySelector('.chat-dots')) {
+          b.innerHTML = bi('已由新消息取代', 'Superseded by a newer message');
+          b.removeAttribute('aria-label'); b.removeAttribute('role'); b.removeAttribute('tabindex');
+        }
       }
       node.classList.remove('chat-pending');
     });
@@ -28306,6 +28363,8 @@ function sendChat(preset, opts) {
   // v4.65 一句话直达：明确可执行的意图在本机直接跑出结果卡，纯聊天零误伤继续走原通道。
   if (typeof ChatIntent !== 'undefined' && ChatIntent.isEnabled()) {
     if (ChatIntent.tryRun(text)) { finishTurn(); return; }
+  } else {
+    window.__chatLastIntent = (typeof ChatIntent !== 'undefined' && !ChatIntent.isEnabled()) ? 'off' : 'chat';
   }
 
   if (useLocal) {
@@ -29123,10 +29182,35 @@ const ChatIntent = (function () {
     return null;
   }
 
+  // 本机操作意图：只认明确祈使句，提问与闲聊一律不吞
+  function detectOps(s) {
+    let m = s.match(/^(?:请|帮我|帮)?\s*(?:记住|记一下|记条记忆|记下|存一条记忆|保存记忆|remember)\s*[:：]?\s*(.{2,200})$/i);
+    if (m) return { kind: 'op_mem', text: m[1].trim() };
+    m = s.match(/^(?:请|帮我|帮)?\s*(?:加个目标|添加目标|新建目标|记个目标|add goal)\s*[:：]?\s*(.{2,80})$/i);
+    if (m) return { kind: 'op_goal', text: m[1].trim() };
+    if (/^(?:导出|下载)(?:当前)?(?:对话|聊天)(?:为)?(?:md|markdown|markdown文件)?[。！!]?$/i.test(s)) return { kind: 'op_export' };
+    if (/^(?:我的|查看|看看)?(?:本机)?(?:积分|点数|贡献分)(?:有多少|是多少)?[？?。！!]?$/i.test(s)) return { kind: 'op_points' };
+    if (/^(?:打开|生成|分享)?(?:我的)?(?:分享)?海报[。！!]?$/i.test(s)) return { kind: 'op_poster' };
+    if (/^(?:开个|新建|开启|开始)?(?:一段)?新对话[。！!]?$/i.test(s)) return { kind: 'op_new' };
+    return null;
+  }
+  // 连续对话闭环：刚做过小应用时，一句明确的修改指令直接迭代同一个应用
+  const LAST_KEY = 'agi_chat_last_app_v1';
+  function setLastApp(id) { try { localStorage.setItem(LAST_KEY, String(id || '')); } catch (e) {} }
+  function getLastApp() { try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } }
+  function detectIter(s) {
+    if (s.length > 60 || /[?？]$/.test(s)) return null;
+    const id = getLastApp();
+    if (!id || typeof ChatStudio === 'undefined' || !ChatStudio._list) return null;
+    if (!ChatStudio._list().some(a => a && a.id === id)) return null;
+    if (!/(?:换成|改为|改成|换色|深色|浅色|暗色|大字号|字号|圆角|标题叫|命名为|导出数据|导出CSV|加个|去掉|再优化|优化一下|调整)/i.test(s)) return null;
+    return { kind: 'iterate', id: id };
+  }
+
   function detect(text) {
     const s = String(text || '').trim();
     if (!s || !enabled || s[0] === '/') return null;
-    return detectTool(s) || detectStudio(s) || null;
+    return detectTool(s) || detectStudio(s) || detectOps(s) || detectIter(s) || null;
   }
 
   // 结果卡：统一轻量行动卡，按钮走事件委托，零内联拼接风险
@@ -29193,6 +29277,7 @@ const ChatIntent = (function () {
     if (d.kind === 'app') {
       const a = (typeof ChatStudio !== 'undefined' && ChatStudio._createApp) ? ChatStudio._createApp(text) : null;
       if (!a) return null;
+      setLastApp(a.id);
       const cn = (typeof ChatStudio._tpls !== 'undefined')
         ? (ChatStudio._tpls.find(t => t.id === a.tpl) || {}).zh || a.tpl : a.tpl;
       return deliver({
@@ -29228,6 +29313,82 @@ const ChatIntent = (function () {
         ]
       });
     }
+    if (d.kind === 'iterate') {
+      const a = (typeof ChatStudio !== 'undefined' && ChatStudio._iterateApp) ? ChatStudio._iterateApp(d.id, text) : null;
+      if (!a) return null;
+      setLastApp(a.id);
+      return deliver({
+        kind: 'iterate', icon: '✎', question: text,
+        title: B('已按你的话改好：', 'Refined: ') + ((a.cfg && a.cfg.title) || a.title),
+        detail: B('还是同一个小应用 · 已更新本机版本 · 可以继续说下一句', 'Same app, new version on this device · say another line to keep refining'),
+        actions: [
+          { act: 'app_run', val: a.id, label: B('▶ 运行', '▶ Run') },
+          { act: 'app_iter', val: a.id, label: B('✎ 继续优化', '✎ Refine') },
+          { act: 'app_dl', val: a.id, label: B('⬇ 下载 HTML', '⬇ Save HTML') }
+        ]
+      });
+    }
+    if (String(d.kind || '').indexOf('op_') === 0) {
+      const g = (typeof GAME !== 'undefined') ? GAME : {};
+      if (d.kind === 'op_mem') {
+        const now = new Date().toISOString();
+        const entry = { id: Date.now(), content: d.text, tags: (typeof extractTags === 'function' ? extractTags(d.text) : []),
+          time: now, encrypted: true, kind: (typeof inferKind === 'function' ? inferKind(d.text) : ''),
+          category: (typeof inferCategory === 'function' ? inferCategory(d.text) : ''), source: 'chat',
+          redactedContent: (typeof redactText === 'function' ? redactText(d.text) : d.text) };
+        if (!Array.isArray(g.memories)) g.memories = [];
+        g.memories.push(entry);
+        if (typeof saveGame === 'function') saveGame();
+        if (typeof renderMemories === 'function') renderMemories();
+        if (typeof addXP === 'function' && typeof XP !== 'undefined') addXP(XP.addMemory);
+        return deliver({
+          kind: 'op_mem', icon: '◇', question: text,
+          title: B('已记在本机：', 'Remembered on this device: ') + d.text.slice(0, 40),
+          detail: B('记忆只留在这台设备 · 想看可点「打开记忆」', 'Memory stays on this device · tap to view'),
+          actions: [ { act: 'open_tab', val: 'memory', label: B('打开记忆', 'Open memories') } ]
+        });
+      }
+      if (d.kind === 'op_goal') {
+        const list = (typeof goalEnsure === 'function') ? goalEnsure() : (g.localGoals || (g.localGoals = []));
+        list.unshift({ id: (typeof goalId === 'function' ? goalId() : ('g_' + Date.now())), title: d.text, steps: [], createdAt: new Date().toISOString(), done: false });
+        if (typeof saveGame === 'function') saveGame();
+        if (typeof goalRender === 'function') goalRender();
+        return deliver({
+          kind: 'op_goal', icon: '◎', question: text,
+          title: B('已记为本机目标：', 'Local goal added: ') + d.text.slice(0, 40),
+          detail: B('由你自己勾选进度 · 不在后台自动执行、不发消息、不下单', 'You check off progress · no background execution, no messages, no purchases'),
+          actions: [ { act: 'open_tab', val: 'chat', label: B('留在对话', 'Stay in chat') } ]
+        });
+      }
+      if (d.kind === 'op_export') {
+        chatExportSessionMd();
+        return deliver({ kind: 'op_export', icon: '⬇', question: text,
+          title: B('已导出当前对话为 Markdown', 'Current chat exported as Markdown'),
+          detail: B('本机文件下载 · 不上传、不含密钥', 'On-device download · no upload, no keys'),
+          actions: [ { act: 'open_tab', val: 'chat', label: B('留在对话', 'Stay in chat') } ] });
+      }
+      if (d.kind === 'op_points') {
+        const pts = Number(g.contributionPoints) || 0;
+        return deliver({ kind: 'op_points', icon: '✦', question: text,
+          title: B('本机演示积分：', 'On-device demo points: ') + pts,
+          detail: B('仅本机演示记账 · 非代币、不可提现/转让、不承诺收益', 'Demo bookkeeping only · not a token, not withdrawable/transferable, no income promise'),
+          actions: [ { act: 'open_tab', val: 'earn', label: B('去看看', 'View') } ] });
+      }
+      if (d.kind === 'op_poster') {
+        chatOpenPoster();
+        return deliver({ kind: 'op_poster', icon: '↗', question: text,
+          title: B('分享海报已打开', 'Share poster opened'),
+          detail: B('分享由你主动决定 · 不自动拉人、不上传你的内容', 'You decide whether to share · no auto-invite, no upload of your content'),
+          actions: [ { act: 'close_poster', label: B('收起海报', 'Close poster') } ] });
+      }
+      if (d.kind === 'op_new') {
+        sessNew();
+        return deliver({ kind: 'op_new', icon: '＋', question: text,
+          title: B('已开启新对话', 'New chat started'),
+          detail: B('旧对话仍在本机会话列表里，可随时切回', 'Previous chats remain in the local chat list'),
+          actions: [ { act: 'open_tab', val: 'chat', label: B('开始聊', 'Start chatting') } ] });
+      }
+    }
     const viewMap = { agent: 'agent', link: 'link', pricing: 'earn' };
     const view = viewMap[d.kind];
     if (view) {
@@ -29249,6 +29410,7 @@ const ChatIntent = (function () {
 
   // 由 sendChat 在用户气泡落地后调用；未命中返回 null，纯聊天完全走原链路
   function tryRun(text) {
+    window.__chatLastIntent = enabled ? 'chat' : 'off';
     if (!enabled) return null;
     const s = String(text || '').trim();
     const d = detect(s);
@@ -29285,6 +29447,7 @@ const ChatIntent = (function () {
         return;
       }
       if (act === 'open_view' || act === 'app_run' || act === 'app_iter') {
+        if (act === 'app_iter') setLastApp(val);
         const view = act === 'open_view' ? val : 'apps';
         if (typeof ChatStudio !== 'undefined') {
           if (ChatStudio.state.view !== view) ChatStudio.open(view);
@@ -29296,11 +29459,14 @@ const ChatIntent = (function () {
       if (act === 'app_dl') { if (typeof ChatStudio !== 'undefined') ChatStudio.dlApp(val); return; }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
       if (act === 'close_view') { if (typeof ChatStudio !== 'undefined') ChatStudio.close(); return; }
+      if (act === 'close_poster') { if (typeof chatClosePoster === 'function') chatClosePoster(); return; }
+      if (act === 'open_tab') { if (typeof switchTab === 'function') switchTab(val); return; }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return { detect: detect, detectTool: detectTool, detectStudio: detectStudio,
-           tryRun: tryRun, cardHtml: cardHtml, isEnabled: isEnabled, setEnabled: setEnabled, init: init };
+  return { detect: detect, detectTool: detectTool, detectStudio: detectStudio, detectOps: detectOps, detectIter: detectIter,
+           tryRun: tryRun, cardHtml: cardHtml, isEnabled: isEnabled, setEnabled: setEnabled,
+           setLastApp: setLastApp, getLastApp: getLastApp, init: init };
 })();
 try { window.ChatIntent = ChatIntent; } catch (e) {}
 
@@ -29329,6 +29495,17 @@ const ChatCommand = (function () {
       { cmd: '/find',  desc: B('全局能力搜索 Ctrl+K', 'Global search Ctrl+K'), run: () => { const b = q('hdrFindBtn'); if (b) b.click(); } },
       { cmd: '/new',   desc: B('开启新对话', 'New chat'), run: () => { if (typeof sessNew === 'function') sessNew(); } },
       { cmd: '/export',desc: B('导出当前对话为 Markdown', 'Export this chat as Markdown'), run: () => chatExportSessionMd() },
+      { cmd: '/memory',desc: B('记住一句话（如 /memory 记住：买牛奶）', 'Remember a line (e.g. /memory Remember: buy milk)'), run: (raw) => {
+          const p = raw.slice('/memory'.length).trim();
+          if (p) ChatIntent.tryRun(p); else switchTab('memory');
+        } },
+      { cmd: '/goal',  desc: B('加个本机目标（如 /goal 学完一章）', 'Add a local goal (e.g. /goal finish a chapter)'), run: (raw) => {
+          const p = raw.slice('/goal'.length).trim();
+          if (p) ChatIntent.tryRun(p);
+          else { switchTab('chat'); const el = q('goalTitleInput'); if (el) setTimeout(() => el.focus(), 40); }
+        } },
+      { cmd: '/points',desc: B('查看本机演示积分', 'View on-device demo points'), run: () => ChatIntent.tryRun(B('我的积分', 'My points')) },
+      { cmd: '/poster',desc: B('打开分享海报', 'Open share poster'), run: () => ChatIntent.tryRun(B('分享海报', 'Share poster')) },
       { cmd: '/intent on',  desc: B('开启一句话自动直达', 'Turn on auto one-line actions'), run: () => ChatIntent.setEnabled(true) },
       { cmd: '/intent off', desc: B('关闭自动直达，恢复纯聊天', 'Turn off auto-run (pure chat)'), run: () => ChatIntent.setEnabled(false) },
       { cmd: '/help',  desc: B('查看快捷命令说明', 'Show command help'), run: showHelp }
@@ -29352,15 +29529,15 @@ const ChatCommand = (function () {
     }
   }
   function showHelp() {
-    const txt = B('/app /doc /book /zone /agent /earn /link 打开对应能力\n/tool <名称> 直接算：如 /tool calc 2+3*4\n/make <模板> 直接生成小应用：如 /make ledger\n/new 新对话 · /export 导出 · /intent off 关闭自动直达',
-      '/app /doc /book /zone /agent /earn /link open a capability\n/tool <name> run directly: /tool calc 2+3*4\n/make <tpl> create an app: /make ledger\n/new new chat · /export export · /intent off pure chat');
+    const txt = B('输入 / 或 @ 打开全部能力（也可直接说一句话）\n/app /doc /book /zone /agent /earn /link 打开对应能力\n/tool <名称> 直接算：如 /tool calc 2+3*4\n/make <模板> 直接生成小应用：如 /make ledger\n/memory 记住一句话 · /goal 加个目标 · /points 查看积分\n/new 新对话 · /export 导出 · /intent off 关闭自动直达',
+      'Type / or @ to open all abilities (or just say one sentence)\n/app /doc /book /zone /agent /earn /link open a capability\n/tool <name> run directly: /tool calc 2+3*4\n/make <tpl> create an app: /make ledger\n/memory remember a line · /goal add a goal · /points view points\n/new new chat · /export export · /intent off pure chat');
     const wrap = (typeof appendChatMsg === 'function')
       ? appendChatMsg('ai', (typeof ChatIntent !== 'undefined') ? ChatIntent.cardHtml({ kind: 'help', icon: '⌘', title: B('快捷命令', 'Quick commands'), detail: txt, honest: B('本机快捷指令 · 零网络 · 不上传输入', 'On-device shortcuts · zero network · no upload') }) : esc(txt), new Date().toISOString(), txt, '/help', '', false)
       : null;
     if (wrap) wrap.dataset.localAction = '1';
   }
   function filtered(raw) {
-    const s = String(raw || '').trim().toLowerCase();
+    const s = String(raw || '').trim().replace(/^@/, '/').toLowerCase();
     const all = items();
     if (!s || s === '/') return all.slice(0, 12);
     const exact = all.filter(i => i.cmd.toLowerCase().includes(s) || i.desc.toLowerCase().includes(s));
@@ -29398,7 +29575,7 @@ const ChatCommand = (function () {
   }
   function hide() { shown = false; const menu = q('chatCmdMenu'); if (menu) menu.hidden = true; }
   function exec(raw) {
-    const cmd = String(raw || '').trim();
+    const cmd = String(raw || '').trim().replace(/^@/, '/');
     const low = cmd.toLowerCase(), s = low.split(/\s+/)[0];
     const all = items();
     // 最长前缀优先：/tool calc 6*7 → /tool calc，/make ledger → /make ledger
@@ -29417,7 +29594,7 @@ const ChatCommand = (function () {
     input.dataset.ciCmd = '1';
     input.addEventListener('input', function () {
       const v = input.value || '';
-      if (v[0] === '/') { active = 0; render(v); } else hide();
+      if (v[0] === '/' || v[0] === '@') { active = 0; render(v.replace(/^@/, '/')); } else hide();
     });
     input.addEventListener('keydown', function (e) {
       if (!shown) return;
@@ -29445,6 +29622,51 @@ const ChatCommand = (function () {
   return { init: init, isOpen: isOpen, hide: hide, items: items, _exec: exec };
 })();
 try { window.ChatCommand = ChatCommand; } catch (e) {}
+
+/* v4.66 小学生都会玩的对话入口：3 个示范胶囊一点即发，专业入口按需展开。
+   单一真源仍是输入框：示范胶囊只是把一句话填进输入框并发送，不绕开对话链路。 */
+const ChatFirst = (function () {
+  'use strict';
+  function q(id) { return document.getElementById(id); }
+  function isEn() { return !/^zh/i.test(String((typeof AGI_LANG !== 'undefined' ? AGI_LANG : (document.documentElement.lang || 'zh-CN')))); }
+  function syncBtn() {
+    const more = q('csMore'), btn = q('csMoreBtn');
+    if (!more || !btn) return;
+    const open = !more.hidden;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = bi(open ? '▴ 收起能力' : '▾ 全部能力', open ? '▴ Hide abilities' : '▾ All abilities');
+  }
+  function showMore() { const more = q('csMore'); if (more) more.hidden = false; syncBtn(); return more; }
+  function hideMore() { const more = q('csMore'); if (more) more.hidden = true; syncBtn(); }
+  function toggleMore() { const more = q('csMore'); if (!more) return; if (more.hidden) showMore(); else hideMore(); }
+  function demo(el) {
+    const inp = q('chatInput');
+    if (!inp) return;
+    const en = isEn();
+    inp.value = String(en ? (el.dataset.demoEn || el.textContent) : (el.dataset.demoZh || el.textContent));
+    inp.focus();
+    if (typeof chatSendAsync === 'function') chatSendAsync();
+    try { if (typeof ModuleBackplane !== 'undefined') ModuleBackplane.emit('chat', 'first:demo'); } catch (e) {}
+  }
+  function init() {
+    const row = q('csDemoRow');
+    if (row && row.dataset.cfInit !== '1') {
+      row.dataset.cfInit = '1';
+      row.addEventListener('click', function (e) {
+        const b = e.target.closest && e.target.closest('.cs-demo-chip');
+        if (b) demo(b);
+      });
+    }
+    syncBtn();
+    try {
+      const mo = new MutationObserver(function () { syncBtn(); });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return { init: init, showMore: showMore, hideMore: hideMore, toggleMore: toggleMore, demo: demo };
+})();
+try { window.ChatFirst = ChatFirst; } catch (e) {}
 
 // 导出一段或当前会话为可迁移的 Markdown（本机文件，不上传）
 function chatExportSessionMd(id) {
