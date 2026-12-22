@@ -11052,9 +11052,14 @@ const ChatStudio = (function () {
       name = 'agi-' + stamp + '.html'; mime = 'text/html;charset=utf-8';
       content = '<!doctype html><html lang="zh"><meta charset="utf-8"><title>' + esc(title) + '</title><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.7"><h1>' + esc(title) + '</h1><p>' + esc(s).replace(/\n/g, '<br>') + '</p><hr><small>' + esc(B('本机生成 · 不承诺收益', 'On-device · no income promise')) + '</small></body></html>';
     } else if (kind === 'video') {
-      const id = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo) ? BackgroundTasks.submitVideo({ title: B('视频生成', 'Video generation'), prompt: s }) : null;
-      return id ? B('已建视频任务（框架占位：真·文生视频需后端算力与凭据，未调用生成模型；详见右下角后台任务）', 'Video task created (framework placeholder: real text-to-video needs backend compute/credentials; no external model called — see corner task list)')
-        : B('视频生成需后端算力，当前未配置，绝不冒充已生成', 'Video generation needs backend compute; not configured, never faked');
+      if (typeof VideoStudio !== 'undefined' && VideoStudio.makeClip) {
+        VideoStudio.makeClip(s, { onDone: function (r) {
+          const out = document.getElementById('csDocOut');
+          if (out) out.textContent = r.msg;
+        } });
+        return B('正在本机渲染分镜短片并生成 WebM，完成后自动下载（本机确定性分镜渲染，非 AI 文生视频大模型）…', 'Rendering on-device storyboard clip → WebM, auto-download when ready (on-device deterministic, not AI text-to-video)…');
+      }
+      return B('视频引擎未就绪', 'Video engine not ready');
     } else {
       name = 'agi-' + stamp + '.md'; mime = 'text/markdown;charset=utf-8';
       content = '# ' + title + '\n\n' + s + '\n\n---\n' + B('本机生成 · 非代币/不承诺收益', 'On-device · not a token / no income promise') + '\n';
@@ -11131,8 +11136,8 @@ const ChatStudio = (function () {
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'html\')">' + esc(B('◇ 网页 HTML', '◇ Web page')) + '</button>' +
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'json\')">' + esc(B('{ } JSON', '{ } JSON')) + '</button>' +
         '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'csv\')">' + esc(B('▦ CSV 表格', '▦ CSV')) + '</button>' +
-        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'video\')">' + esc(B('▶ 视频（占位）', '▶ Video (placeholder)')) + '</button>' +
-        '</div><div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频为框架占位，真·文生视频需后端算力，绝不冒充。', 'Pick a format to generate & download; video is a framework placeholder — real text-to-video needs backend compute, never faked.')) + '</div>' + note;
+        '<button type="button" class="cs-btn" onclick="ChatStudio.doDoc(\'video\')">' + esc(B('▶ 视频（本机短片）', '▶ Video (on-device clip)')) + '</button>' +
+        '</div><div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频由本机分镜帧实时录成 WebM 短片可直接播放，非 AI 文生视频大模型，绝不冒充。', 'Pick a format to generate & download; video is a real WebM clip recorded from on-device storyboard frames, not AI text-to-video, never faked.')) + '</div>' + note;
     }
     const hd = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD : null;
     const cur = hd ? hd.getWork() : null;
@@ -11482,8 +11487,11 @@ const ChatStudioHD = (function () {
       '<div class="ft">' + esc(B('本机高清分镜渲染 · 非 AI 文生视频大模型 · 不承诺收益/不可提现', 'On-device HD storyboard · not AI text-to-video · no income promise / not withdrawable')) + '</div>' +
       '<script>var F=' + data + ',i=0,t=null;function show(){document.getElementById("f").src=F[i];}function next(){i=(i+1)%F.length;show();}function prev(){i=(i-1+F.length)%F.length;show();}' +
       'function play(){if(t){clearInterval(t);t=null;return;}t=setInterval(next,6000);}function saveFrame(){var a=document.createElement("a");a.href=F[i];a.download="hd-frame-"+(i+1)+".png";a.click();}' +
-      'function rec(){try{var c=document.createElement("canvas");c.width=1920;c.height=1080;var x=c.getContext("2d"),s=c.captureStream(10),r=new MediaRecorder(s,{mimeType:"video/webm"}),ch=[];r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(ch,{type:"video/webm"}));a.download="hd-film.webm";a.click();};' +
-      'var j=0;r.start();var iv=setInterval(()=>{if(j>=F.length){clearInterval(iv);r.stop();return;}var im=new Image();im.onload=()=>{x.drawImage(im,0,0,1920,1080);};im.src=F[j];j++;},1500);}catch(e){alert("'+esc(B('当前浏览器不支持 WebM 录制，可用「下载高清帧」保存 1080P 画面。', 'WebM recording unsupported; use Save HD frame for 1080P PNG.'))+'");}}show();<\/script></body></html>';
+      'function rec(){try{var c=document.createElement("canvas");c.width=1280;c.height=720;var x=c.getContext("2d"),s=c.captureStream(30),r=new MediaRecorder(s,{mimeType:"video/webm"}),ch=[],imgs=[],t0=Date.now(),ms=1600,end=ms*F.length,timer=null;' +
+      'r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{if(timer)clearInterval(timer);var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(ch,{type:"video/webm"}));a.download="hd-film.webm";a.click();};' +
+      'var left=F.length;F.forEach((src,k)=>{var im=new Image();im.onload=()=>{imgs[k]=im;if(--left===0)start();};im.onerror=()=>{if(--left===0)start();};im.src=src;});' +
+      'function start(){r.start(250);timer=setInterval(()=>{var el=Date.now()-t0,k=Math.min(F.length-1,Math.floor(el/ms));x.fillStyle="#081020";x.fillRect(0,0,1280,720);if(imgs[k])x.drawImage(imgs[k],0,0,1280,720);x.fillStyle="rgba(0,229,160,.9)";x.fillRect(0,714,1280*Math.min(1,el/end),6);if(el>=end){r.stop();return;}},33);}' +
+      '}catch(e){alert("'+esc(B('当前浏览器不支持 WebM 录制，可用「下载高清帧」保存 1080P 画面。', 'WebM recording unsupported; use Save HD frame for 1080P PNG.'))+'");}}show();<\/script></body></html>';
   }
   async function renderFrames(w) {
     const eps = (w.eps || []).length ? w.eps : [{ no: 1, title: w.title, text: w.desc || B('把记忆写成第一幕。', 'Write memory as scene one.'), media: [] }];
@@ -11655,6 +11663,161 @@ const ChatStudioHD = (function () {
 })();
 try { window.ChatStudioHD = ChatStudioHD; } catch (e) {}
 try { ChatStudioHD.visitFromLink(); } catch (e) {}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.70 本机真视频短片 VideoStudio（第一性原理：点「视频」就要真的拿到能播放的
+   视频文件，而不是等 20 秒报 technical error）。
+   真实链路：一句话 → 剧场作品 + 1920×1080 逐幕高清分镜帧 → canvas.captureStream
+   + MediaRecorder 当场录成 1280×720 WebM 并下载；有真实后端文生视频适配器且可达时
+   优先走后端（短超时 + 失败冷却），否则零等待降级为本机确定性分镜短片。
+   诚实边界：本机短片是确定性分镜渲染，不是 AI 文生视频大模型；不上传、不冒充。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const VideoStudio = (function () {
+  let _last = null;
+  let _backendDownUntil = 0; // 后端不可达冷却：避免每次点视频都白等超时
+  function B(z, e) { return typeof bi === 'function' ? bi(z, e) : (/^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'zh-CN')) ? z : e); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  function mime() {
+    if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement === 'undefined'
+      || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return '';
+    const list = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (let i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+    }
+    return '';
+  }
+  function supported() { return !!mime(); }
+  function dl(name, blob) {
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return true;
+    } catch (e) { return false; }
+  }
+  // 将高清分镜帧按时间轴录成真 WebM（1280×720，15fps，进度条 + 幕标 + 诚实角标）
+  function recordFrames(frames, w, opts) {
+    const o = opts || {}, mt = mime();
+    if (!mt || !frames || !frames.length) return Promise.resolve({ ok: false, reason: 'unsupported' });
+    return new Promise(resolve => {
+      const W = 1280, H = 720, FPS = 30, FRAME_MS = Math.max(700, Math.min(4000, Number(o.frameMs) || 1600));
+      const totalMs = frames.length * FRAME_MS;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      let rec;
+      try { rec = new MediaRecorder(c.captureStream(FPS), { mimeType: mt, videoBitsPerSecond: 1800000 }); }
+      catch (e) { return resolve({ ok: false, reason: 'recorder-init' }); }
+      const chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = function () { resolve({ ok: false, reason: 'recorder-error' }); };
+      rec.onstop = function () {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        resolve({ ok: blob.size > 0, blob: blob, size: blob.size, frames: frames.length, durationMs: totalMs, mime: mt });
+      };
+      const imgs = []; let loaded = 0, began = false;
+      function begin() {
+        if (began) return; began = true;
+        const t0 = Date.now();
+        let iv = null;
+        const origStop = rec.stop.bind(rec);
+        rec.stop = function () { if (iv) { clearInterval(iv); iv = null; } origStop(); };
+        try { rec.start(250); } catch (e) { return resolve({ ok: false, reason: 'recorder-start' }); }
+        // 连续绘制循环：每 33ms 重绘（进度条连续推进），保证 captureStream 持续产出真帧，
+        // 而不是静态 canvas 只被编码成 1 帧的假视频。
+        const tick = function () {
+          const el = Date.now() - t0;
+          const idx = Math.min(frames.length - 1, Math.floor(el / FRAME_MS));
+          const im = imgs[idx];
+          x.fillStyle = '#081020'; x.fillRect(0, 0, W, H);
+          if (im) x.drawImage(im, 0, 0, W, H);
+          x.fillStyle = 'rgba(0,229,160,.92)'; x.fillRect(0, H - 6, W * Math.min(1, el / totalMs), 6);
+          x.fillStyle = 'rgba(8,16,32,.74)'; x.fillRect(0, H - 54, W, 48);
+          x.textAlign = 'left'; x.fillStyle = '#eaf3ff'; x.font = '600 20px system-ui';
+          x.fillText((w && w.title ? w.title : B('本机短片', 'On-device clip')) + ' · ' + (idx + 1) + '/' + frames.length, 24, H - 23);
+          x.textAlign = 'right'; x.fillStyle = '#8aa4c2'; x.font = '400 13px system-ui';
+          x.fillText(B('本机分镜短片 · 非 AI 文生视频', 'On-device storyboard · not AI text-to-video'), W - 24, H - 23);
+          if (el >= totalMs) { try { rec.stop(); } catch (e) {} return; }
+        };
+        tick();
+        iv = setInterval(tick, 33);
+      }
+      frames.forEach(function (src, i) {
+        const im = new Image();
+        im.onload = function () { imgs[i] = im; if (++loaded === frames.length) begin(); };
+        im.onerror = function () { imgs[i] = null; if (++loaded === frames.length) begin(); };
+        im.src = src;
+      });
+    });
+  }
+  // 后端真实文生视频可用性短探测（默认不可用时不阻塞，失败后 10 分钟冷却）
+  function tryBackend(prompt, opts) {
+    const o = opts || {};
+    const base = function () { return (typeof window !== 'undefined' && window.AGI_BACKEND_BASE) ? window.AGI_BACKEND_BASE : 'https://agi-gateway.gewu-quote.workers.dev'; };
+    if (Date.now() < _backendDownUntil || typeof fetch !== 'function') return Promise.resolve(null);
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timer = null;
+    if (ctl) timer = setTimeout(() => ctl.abort(), 4000);
+    const init = Object.assign({ method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt: String(prompt || '').slice(0, 2000), durationSec: Math.max(1, Math.min(900, Number(o.durationSec) || 5)), provider: 'auto' }) }, ctl ? { signal: ctl.signal } : {});
+    return fetch(base() + '/api/generate/video', init).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (timer) clearTimeout(timer); return j && j.ok !== false && j.videoUrl ? j : null; })
+      .catch(function () { if (timer) clearTimeout(timer); _backendDownUntil = Date.now() + 600000; return null; });
+  }
+  // 主入口：一句话 → 真视频文件（后端优先，本机分镜短片零等待兜底）
+  function makeClip(text, opts) {
+    const o = opts || {}, s = String(text || '').trim();
+    let w = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD.getWork() : null;
+    if (!w || s) {
+      const created = (typeof ChatStudioHD !== 'undefined') ? ChatStudioHD.createFromLine(s || B('我的一段记忆', 'A memory of mine')) : null;
+      if (created) w = created;
+    }
+    const finish = function (r) {
+      _last = Object.assign({}, r, { text: s, ts: Date.now() });
+      if (typeof o.onDone === 'function') { try { o.onDone(_last); } catch (e) {} }
+      return _last;
+    };
+    return tryBackend(s || (w && w.title), o).then(function (bj) {
+      if (bj && bj.videoUrl) {
+        const a = document.createElement('a'); a.href = bj.videoUrl;
+        a.download = 'agi-video-' + Date.now() + '.mp4';
+        document.body.appendChild(a); a.click(); a.remove();
+        return finish({ ok: true, source: 'backend', provider: bj.provider || 'backend', url: bj.videoUrl,
+          msg: B('已调用服务端文生视频生成并下载（' + (bj.provider || 'backend') + '）。', 'Server text-to-video generated and downloaded (' + (bj.provider || 'backend') + ').') });
+      }
+      if (!supported() || !w) {
+        return finish({ ok: false, source: 'none', reason: 'unsupported',
+          msg: B('当前浏览器不支持 WebM 录制，可点「🎞 真生成分镜帧」导出 1920×1080 PNG，或在「导出高清电影」影厅里播放。', 'WebM recording unsupported here — use "Render storyboard frames" for 1920×1080 PNG or open the HD film theater.') });
+      }
+      return (typeof ChatStudioHD !== 'undefined' ? ChatStudioHD.renderFrames(w) : Promise.resolve([])).then(function (frames) {
+        return recordFrames(frames, w, o);
+      }).then(function (r) {
+        if (!r.ok) return finish({ ok: false, source: 'local', reason: r.reason,
+          msg: B('视频录制未成功，可点「🎞 真生成分镜帧」导出高清 PNG。', 'Video recording failed; use "Render storyboard frames" for HD PNGs.') });
+        const name = 'agi-clip-' + String(w.title || 'story').replace(/[^\w\u4e00-\u9fff-]+/g, '_').slice(0, 24) + '.webm';
+        if (o.download !== false) dl(name, r.blob);
+        try {
+          ChatStudioHD.markTheater(w, 'video');
+          if (typeof GAME !== 'undefined') {
+            GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + 3);
+            if (typeof GAME._save === 'function') GAME._save();
+          }
+        } catch (e) {}
+        const msg = B('已生成并下载真视频 ' + name + '（1280×720 WebM · ' + r.frames + ' 幕 · ' + (r.durationMs / 1000).toFixed(1) + ' 秒 · 本机确定性分镜渲染，非 AI 文生视频大模型；+3 分）',
+          'Generated & downloaded real video ' + name + ' (1280×720 WebM · ' + r.frames + ' scenes · ' + (r.durationMs / 1000).toFixed(1) + ' s · on-device deterministic storyboard, not AI text-to-video; +3 pts)');
+        return finish({ ok: true, source: 'local', name: name, blob: r.blob, size: r.size, frames: r.frames,
+          durationMs: r.durationMs, sourceWork: w.title, msg: msg });
+      });
+    }).catch(function (e) {
+      return finish({ ok: false, source: 'error', reason: String(e && e.message || e),
+        msg: B('视频生成遇到错误：', 'Video generation error: ') + String(e && e.message || e) });
+    });
+  }
+  return { makeClip: makeClip, supported: supported, status: function () { return _last ? Object.assign({}, _last, { blob: undefined }) : null; },
+    backendCooling: function () { return Date.now() < _backendDownUntil; },
+    markBackendDown: function () { _backendDownUntil = Date.now() + 600000; } };
+})();
+try { window.VideoStudio = VideoStudio; } catch (e) {}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    v4.58 对话 → Agent 连接器编排（本机授权标记 · 随时断开 / 永久连接）
@@ -29325,6 +29488,7 @@ const ChatIntent = (function () {
     if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
     if (/(?:做成|导出|生成|出).{0,8}(?:高清书|电子书|一本书|成书|故事书|book)/i.test(s) || /把.{0,12}做成书/.test(s)) return { kind: 'book' };
     if (/(?:做成|导出|生成|出).{0,8}(?:高清电影|电影|分镜|短片|film|storyboard)/i.test(s)) return { kind: 'film' };
+    if (/(?:生成|做|来|出|录|拍|create|make).{0,14}(?:视频|片子|webm|video)/i.test(s)) return { kind: 'video', body: s };
     if (/(?:让|用|通过)\s*agent.{0,20}(?:连接器|平台|帮我|办事|授权)|agent\s*(?:连接器|计划)/i.test(s)) return { kind: 'agent' };
     if (/(?:模块联动|联动图谱|模块链路|数据流图)/.test(s)) return { kind: 'link' };
     if (/(?:创作定价|积分订阅|给我的作品定价|有偿订阅)/.test(s)) return { kind: 'pricing' };
@@ -29451,6 +29615,29 @@ const ChatIntent = (function () {
         detail: r,
         actions: [ { act: 'open_view', val: 'files', label: B('打开生成面板', 'Open generator') } ]
       });
+    }
+    if (d.kind === 'video') {
+      const vs = (typeof VideoStudio !== 'undefined') ? VideoStudio : null;
+      if (!vs) return null;
+      // 对话硬约束 CR2：先即时交付有效文字卡（不阻塞首字），再异步录成真 WebM 并自动下载
+      const q = d.body || text;
+      const card = deliver({
+        kind: 'video', icon: '▶', question: text,
+        title: B('已开始生成真视频短片', 'Generating a real video clip'),
+        detail: B('正在把「' + q.slice(0, 40) + '」渲染成 1920×1080 分镜帧并录成 WebM，完成后自动下载（本机确定性分镜渲染，非 AI 文生视频大模型）。', 'Rendering "' + q.slice(0, 40) + '" into 1920×1080 frames and recording a WebM clip — auto-download when ready (on-device storyboard, not AI text-to-video).'),
+        actions: [
+          { act: 'open_view', val: 'files', label: B('打开视频生成面板', 'Open video generator') },
+          { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') }
+        ]
+      });
+      vs.makeClip(q, { onDone: function (r) {
+        if (myGen !== chatGen || !r || !r.msg) return; // 期间已连发/切会话：不串台
+        try {
+          if (typeof appendChatMsg === 'function') appendChatMsg('ai', esc(r.msg), new Date().toISOString(), r.msg, '', '', false);
+          if (typeof chatScroll === 'function') chatScroll(true);
+        } catch (e) {}
+      } });
+      return card;
     }
     if (d.kind === 'book' || d.kind === 'film') {
       const r = (typeof ChatStudio !== 'undefined' && ChatStudio._bookOrFilm)
@@ -35632,7 +35819,7 @@ const BackgroundTasks = (function () {
   function submitVideo(opts) {
     opts = opts || {};
     const id = add({ kind: 'video', title: opts.title || (zh() ? '视频生成' : 'Video generation'),
-      note: zh() ? '真·文生视频需后端算力，当前为框架占位。' : 'Real text-to-video needs backend compute; framework placeholder.' });
+      note: zh() ? '服务端文生视频不可用时自动降级为本机分镜短片（真 WebM）。' : 'Falls back to an on-device storyboard WebM clip when server text-to-video is unavailable.' });
     const ad = (typeof window !== 'undefined' && window.BG_ADAPTERS && window.BG_ADAPTERS.video) ? window.BG_ADAPTERS.video : null;
     if (ad && typeof ad.run === 'function') {
       try { ad.run(id, { prompt: opts.prompt || '', durationSec: opts.durationSec || 900 }, { progress: progress, done: done, fail: fail }); }
@@ -36441,19 +36628,36 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
     const o = Object.assign({}, opt || {}); if (ctl) o.signal = ctl.signal;
     return fetch(base() + path, o).then(function (r) { return r.json(); }).finally(function () { if (timer) clearTimeout(timer); });
   }
+  // v4.70 后端不可达/未配置凭据时，自动降级为本机确定性分镜短片（真 WebM），绝不干等报错
+  function localFallback(id, prompt, cb, reason) {
+    const vs = (typeof window !== 'undefined' && window.VideoStudio) ? window.VideoStudio : null;
+    if (!vs || !vs.makeClip) { cb.fail(id, reason); return; }
+    cb.progress(id, 15, zh() ? '服务端不可用，改由本机渲染分镜短片…' : 'Server unavailable — rendering on-device storyboard clip…');
+    try {
+      vs.makeClip(prompt, { download: true, onDone: function (r) {
+        if (r && r.ok) { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', r.name || '', r.msg); }
+        else cb.fail(id, (r && r.msg) || reason);
+      } });
+    } catch (e) { cb.fail(id, reason); }
+  }
   const adapter = {
     run: function (id, opts, cb) {
       const prompt = String((opts && opts.prompt) || '').slice(0, 2000);
       const durationSec = Math.max(1, Math.min(900, Number(opts && opts.durationSec) || 5));
       const provider = String((opts && opts.provider) || 'auto').slice(0, 20);
       cb.progress(id, 5, zh() ? '提交生成请求…' : 'Submitting…');
+      if (typeof window !== 'undefined' && window.VideoStudio && window.VideoStudio.backendCooling && window.VideoStudio.backendCooling()) {
+        localFallback(id, prompt, cb, zh() ? '服务端文生视频不可用' : 'Server text-to-video unavailable');
+        return;
+      }
       jfetch('/api/generate/video', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ prompt, durationSec, provider })
-      }, 20000).then(function (j) {
+      }, 6000).then(function (j) {
         if (!j || j.ok === false) {
-          const msg = (j && j.message) || (zh() ? '服务端未配置文生视频凭据，无法真实生成。请在设置页配置后端 provider 密钥。' : 'No text-to-video credentials configured on the server. Configure a provider key in settings.');
-          cb.fail(id, msg); return;
+          const msg = (j && j.message) || (zh() ? '服务端未配置文生视频凭据' : 'No text-to-video credentials configured on the server');
+          try { if (window.VideoStudio && window.VideoStudio.markBackendDown) window.VideoStudio.markBackendDown(); } catch (e) {}
+          localFallback(id, prompt, cb, msg); return;
         }
         if (j.mode === 'sync' && j.videoUrl) { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', j.videoUrl || '', (zh() ? '真实生成 · ' : 'Real generation · ') + (j.provider || '')); return; }
         // 异步任务：轮询状态
@@ -36461,18 +36665,19 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
         let tries = 0;
         const poll = function () {
           tries++;
-          jfetch('/api/generate/video?taskId=' + encodeURIComponent(taskId), {}, 15000).then(function (s) {
-            if (!s || s.ok === false) { cb.fail(id, (s && s.message) || (zh() ? '查询生成状态失败' : 'status query failed')); return; }
+          jfetch('/api/generate/video?taskId=' + encodeURIComponent(taskId), {}, 8000).then(function (s) {
+            if (!s || s.ok === false) { localFallback(id, prompt, cb, (s && s.message) || (zh() ? '查询生成状态失败' : 'status query failed')); return; }
             cb.progress(id, Math.min(97, Number(s.progress) || Math.min(90, tries * 7)), s.stage || '');
             if (s.status === 'done') { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', s.videoUrl || '', (zh() ? '真实视频已生成 · ' : 'Real video ready · ') + (s.provider || '')); return; }
-            if (s.status === 'fail') { cb.fail(id, s.message || (zh() ? '生成失败' : 'generation failed')); return; }
-            if (tries > 120) { cb.fail(id, zh() ? '生成超时，请稍后重试' : 'generation timed out'); return; }
+            if (s.status === 'fail') { localFallback(id, prompt, cb, s.message || (zh() ? '生成失败' : 'generation failed')); return; }
+            if (tries > 120) { localFallback(id, prompt, cb, zh() ? '生成超时，已改由本机渲染分镜短片' : 'Timed out — falling back to on-device storyboard clip'); return; }
             setTimeout(poll, 1500);
-          }).catch(function (e) { cb.fail(id, String(e && e.message || e)); });
+          }).catch(function (e) { localFallback(id, prompt, cb, String(e && e.message || e)); });
         };
         setTimeout(poll, 1500);
-      }).catch(function (e) {
-        cb.fail(id, (zh() ? '连接后端失败（离线或端点未配置）：' : 'Backend unreachable: ') + String(e && e.message || e));
+      }).catch(function () {
+        try { if (window.VideoStudio && window.VideoStudio.markBackendDown) window.VideoStudio.markBackendDown(); } catch (e) {}
+        localFallback(id, prompt, cb, zh() ? '服务端文生视频不可用' : 'Server text-to-video unavailable');
       });
     }
   };
