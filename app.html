@@ -1497,6 +1497,15 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .conn-name { font-size: 11.5px; font-weight: 700; word-break: break-word; }
 .conn-meta { font-size: 9.5px; color: var(--muted); line-height: 1.4; }
 .conn-state { font-size: 9px; color: var(--amb); font-weight: 700; margin-top: 2px; }
+.conn-state.conn-done { color: var(--grn); }
+.conn-item.conn-done { border-color: var(--grn); }
+.conn-doc { text-decoration: none; }
+.conn-doc:hover { text-decoration: underline; }
+.conn-mark { margin-top: 5px; font-size: 9.5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface2); color: var(--muted); cursor: pointer; text-align: left; }
+.conn-mark[aria-pressed="true"] { border-color: var(--grn); color: var(--grn); font-weight: 700; }
+.conn-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 9px 0 2px; }
+.conn-prog { font-size: 11px; color: var(--grn); font-weight: 700; }
+.conn-copy { font-size: 10.5px; padding: 4px 10px; border: 1px solid var(--acc); border-radius: 16px; background: transparent; color: var(--acc); cursor: pointer; }
 .conn-empty { font-size: 12px; color: var(--muted); padding: 12px 0; text-align: center; }
 .conn-foot { font-size: 10px; color: var(--amb); line-height: 1.6; margin-top: 9px; }
 .import-value-card { border-color: var(--grn) !important; }
@@ -1518,8 +1527,8 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
   .av-grid { grid-template-columns: 1fr; }
 }
 @media (forced-colors: active) {
-  .social-value-card, .sv-step, .conn-panorama-card, .conn-item, .conn-cat, .import-value-card, .import-textarea, .agent-vision-card, .av-node { border: 1px solid CanvasText !important; }
-  .conn-cat[aria-pressed="true"] { outline: 2px solid Highlight !important; }
+  .social-value-card, .sv-step, .conn-panorama-card, .conn-item, .conn-cat, .import-value-card, .import-textarea, .agent-vision-card, .av-node, .conn-mark, .conn-copy { border: 1px solid CanvasText !important; }
+  .conn-cat[aria-pressed="true"], .conn-mark[aria-pressed="true"] { outline: 2px solid Highlight !important; }
 }
 @media (max-width: 420px) {
   .econ-fly-hint { display: none; }
@@ -27099,14 +27108,13 @@ function renderSocialValue() {
   var imported = 0;
   try { imported = (Array.isArray(g.memories) ? g.memories.filter(function (m) { return m && m.source === 'import'; }).length : 0); } catch (e) {}
   var connTotal = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS.length : 0;
-  // 四步完成度：好友>0 / 导入>0 / 裂变>0 / 看过连接器(用 localStorage 标记)
-  var seenConn = false;
-  try { seenConn = localStorage.getItem('agi_v46_conn_seen') === '1'; } catch (e) {}
+  var connDone = (typeof _connDoneIds === 'function') ? _connDoneIds().length : 0;
+  // 四步完成度：好友>0 / 导入>0 / 裂变>0 / 连接器本机已标记>0（真实本机动作，未核验）
   var steps = [
     { done: contacts > 0, ic: '◈', zh: '加个好友', en: 'Add a friend', dzh: '本机 ' + contacts + ' 位好友', den: contacts + ' on-device friend(s)', go: 'openSocial', gozh: '去添加 →', goen: 'Add now →' },
     { done: imported > 0, ic: '⬇', zh: '导入资料', en: 'Import data', dzh: '已导入 ' + imported + ' 条记忆', den: imported + ' imported memo(s)', go: 'openImport', gozh: '去导入 →', goen: 'Import →' },
     { done: refs > 0, ic: '✦', zh: '邀请裂变', en: 'Invite & grow', dzh: '已邀请 ' + refs + ' 位', den: refs + ' invited', go: 'openInvite', gozh: '去邀请 →', goen: 'Invite →' },
-    { done: seenConn, ic: '⊕', zh: '连接器', en: 'Connectors', dzh: '全景 ' + connTotal + ' 个平台', den: connTotal + ' platforms', go: 'openConn', gozh: '去看看 →', goen: 'Explore →' }
+    { done: connDone > 0, ic: '⊕', zh: '连接器', en: 'Connectors', dzh: '本机已连 ' + connDone + '/' + connTotal + '（未核验）', den: connDone + '/' + connTotal + ' marked on device (unverified)', go: 'openConn', gozh: '去看看 →', goen: 'Explore →' }
   ];
   var doneCount = steps.filter(function (s) { return s.done; }).length;
   if (score) score.textContent = B(doneCount + '/4 步已走', doneCount + '/4 steps done');
@@ -27156,6 +27164,37 @@ function openConn() {
 
 // 生态连接器全景：EXT_CONNECTORS 50 平台按 11 类分门别类 + 分类筛选 + 搜索。诚实标注仅元数据/仅文档。
 var _connState = { cat: '全部', q: '' };
+// v4.47 本机连接进度：只记"我在官方文档完成授权后自己勾选"的真实本机动作，绝不虚报为应用已接入平台数据。
+var _CONN_DONE_KEY = 'agi_v47_conn_done';
+function _connDoneIds() {
+  try { var a = JSON.parse(localStorage.getItem(_CONN_DONE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function _connDoneSave(ids) { try { localStorage.setItem(_CONN_DONE_KEY, JSON.stringify(ids)); } catch (e) {} }
+function connMarkDone(idx) {
+  var all = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS : [];
+  var c = all[Math.max(0, Math.min(idx, all.length - 1))];
+  if (!c) return;
+  var id = String(c.id || '');
+  var ids = _connDoneIds();
+  var p = ids.indexOf(id);
+  if (p >= 0) ids.splice(p, 1); else ids.push(id);
+  _connDoneSave(ids);
+  if (typeof renderConnPanorama === 'function') renderConnPanorama();
+  if (typeof renderSocialValue === 'function') renderSocialValue();
+}
+function connCopyList() {
+  var h = _v46Helpers(), B = h.B;
+  var all = (typeof EXT_CONNECTORS !== 'undefined' && Array.isArray(EXT_CONNECTORS)) ? EXT_CONNECTORS : [];
+  var ids = _connDoneIds();
+  var lines = all.map(function (c) {
+    var mark = ids.indexOf(String(c.id || '')) >= 0 ? '[' + B('已连', 'connected') + ']' : '[' + B('未连', 'not connected') + ']';
+    return mark + ' ' + String(c.name || '') + ' — ' + String(c.cat || '') + ' — ' + String(c.docs || '');
+  });
+  var text = B('我的连接器清单（本机自记状态，非平台数据接入证明）', 'My connector list (self-recorded on-device status, not proof of platform data access)') + '\n' + lines.join('\n') + '\n' + B('本机标记仅代表我已按官方文档自行授权，不代表本应用已接入该平台数据、未核验、不承诺收益。', 'On-device marks only mean I authorized via official docs myself; this app has not connected to that platform data, unverified, no yield promised.');
+  var done = function (ok) { if (typeof socToast === 'function') socToast(B(ok ? '清单已复制' : '复制失败，请手动复制', ok ? 'List copied' : 'Copy failed, copy manually')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); })['catch'](function () { fallbackCopy(text, done); });
+  else fallbackCopy(text, done);
+}
 function renderConnPanorama() {
   var body = document.getElementById('connPanoramaBody');
   var count = document.getElementById('connPanoramaCount');
@@ -27177,26 +27216,40 @@ function renderConnPanorama() {
     var qOk = !q || [c.id, c.name, c.cat, c.auth, c.note].some(function (v) { return String(v == null ? '' : v).toLowerCase().indexOf(q) !== -1; });
     return catOk && qOk;
   });
+  var ids = _connDoneIds();
+  var doneTotal = ids.length;
   var listHTML = list.length
     ? list.map(function (c) {
         var docs = String(c.docs || '');
         if (!/^https?:\/\//i.test(docs)) docs = '';
         var safeDocs = docs.replace(/"/g, '%22');
-        var inner = '<span class="conn-name">' + esc2(c.name) + '</span>' +
+        var idx = all.indexOf(c);
+        var isDone = ids.indexOf(String(c.id || '')) >= 0;
+        var stateTxt = isDone ? B('本机标记已连 · 未核验', 'Marked connected on this device · unverified') : B('仅元数据 · 未连接', 'Metadata only · not connected');
+        var namePart = docs
+          ? '<a class="conn-name conn-doc" href="' + safeDocs + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc2(String(c.name) + ' · ' + B('打开官方文档', 'Open official docs')) + '">' + esc2(c.name) + '</a>'
+          : '<span class="conn-name">' + esc2(c.name) + '</span>';
+        var markLabel = isDone ? B('取消本机已连标记：', 'Undo on-device connected mark: ') + String(c.name) : B('我已按官方流程连上：', 'I connected via official flow: ') + String(c.name);
+        var markText = isDone ? B('✓ 已连（点此取消）', '✓ Connected (tap to undo)') : B('我已按官方流程连上', 'I connected via official flow');
+        var inner = namePart +
           '<span class="conn-meta">' + esc2(String(c.cat || '') + ' · ' + String(c.auth || '')) + '</span>' +
-          '<span class="conn-state">' + esc2(B('仅元数据 · 未连接', 'Metadata only · not connected')) + '</span>';
-        return docs
-          ? '<a class="conn-item" href="' + safeDocs + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc2(String(c.name) + ' · ' + B('打开官方文档', 'Open official docs')) + '">' + inner + '</a>'
-          : '<div class="conn-item">' + inner + '</div>';
+          '<span class="conn-state' + (isDone ? ' conn-done' : '') + '">' + esc2(stateTxt) + '</span>' +
+          '<button type="button" class="conn-mark" aria-pressed="' + (isDone ? 'true' : 'false') + '" onclick="connMarkDone(' + idx + ')" aria-label="' + esc2(markLabel) + '">' + esc2(markText) + '</button>';
+        return '<div class="conn-item' + (isDone ? ' conn-done' : '') + '">' + inner + '</div>';
       }).join('')
     : '<div class="conn-empty">' + esc2(B('没有匹配的平台', 'No matching platforms')) + '</div>';
+  var toolbar = '<div class="conn-toolbar">' +
+    '<span class="conn-prog" role="status" aria-live="polite">' + esc2(B('本机已标记已连 ' + doneTotal + '/' + all.length + ' 个（未核验）', 'Marked connected on this device ' + doneTotal + '/' + all.length + ' (unverified)')) + '</span>' +
+    '<button type="button" class="conn-copy" onclick="connCopyList()" data-bi="' + esc2(B('复制我的连接清单', 'Copy my connector list') + '|Copy my connector list') + '" data-aria-bi="' + esc2(B('复制我的连接清单', 'Copy my connector list') + '|Copy my connector list') + '" aria-label="' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '">' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '</button>' +
+    '</div>';
   var foot = '<div class="conn-foot">' + esc2(B(
-    '这里只列真实存在平台的公开入口元数据，按类别整理方便你找到官方文档。默认全部未连接：点卡片只打开官方文档，本应用不代登录、不读取你的账号内容、不保管任何密钥。连接与授权请在你自己的账号里按官方流程完成；这里只呈现真实状态，不把未连接的能力说成已连接。',
-    'This lists public entry metadata of real platforms, grouped by category so you can find official docs. All are disconnected by default: tapping a card only opens official docs; this app does not log in for you, read your account, or custody any key. Connect and authorize in your own account via official flows; only real statuses are shown here, and disconnected capabilities are never described as connected.'
+    '这里只列真实存在平台的公开入口元数据，按类别整理方便你找到官方文档。默认全部未连接，点平台名只打开官方文档。"我已按官方流程连上"只是你在自己账号里完成授权后的本机自记，方便你追踪进度——本应用不代登录、不读取账号、不保管密钥、不接入该平台数据，也未核验真伪，绝不把未连接说成已连接。',
+    'This lists public entry metadata of real platforms, grouped by category so you can find official docs. All are disconnected by default; tapping a platform name only opens official docs. "I connected via official flow" is only an on-device note you tick after authorizing in your own account, to track progress — this app does not log in, read accounts, custody keys, or connect to that platform data, and has not verified it; disconnected capabilities are never described as connected.'
   )) + '</div>';
   var searchVal = esc2(String(_connState.q || ''));
   body.innerHTML = '<input type="search" class="conn-search" id="connSearchInput" placeholder="' + esc2(B('搜索平台 / 类别 / 授权方式…', 'Search platform / category / auth…')) + '" aria-label="' + esc2(B('搜索连接器', 'Search connectors')) + '" value="' + searchVal + '" oninput="connSearchInput(this.value)">' +
     '<div class="conn-cats" role="group" aria-label="' + esc2(B('按类别筛选', 'Filter by category')) + '">' + catHTML + '</div>' +
+    toolbar +
     '<div class="conn-grid">' + listHTML + '</div>' + foot;
 }
 function connFilterCat(cat) { _connState.cat = cat; renderConnPanorama(); }
@@ -27220,6 +27273,58 @@ function connSearchInput(q) {
   if (inp2) { try { inp2.focus(); if (pos != null) inp2.setSelectionRange(pos, pos); } catch (e) {} }
 }
 
+// v4.47 少手动：一键从剪贴板读取文本填入导入框（纯本机，读不到就提示手动粘贴，绝不静默谎报）。
+function importPasteClipboard() {
+  var ta = document.getElementById('thirdPartyImportText');
+  var result = document.getElementById('importResult');
+  if (!ta) return;
+  var B = _v46Helpers().B;
+  function fail() { if (result) result.textContent = B('读取剪贴板未获授权，请直接在下方输入框粘贴（Ctrl/Cmd+V）。', 'Clipboard access not granted; please paste directly in the box below (Ctrl/Cmd+V).'); }
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    try {
+      navigator.clipboard.readText().then(function (t) {
+        var txt = String(t == null ? '' : t).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').slice(0, 20000);
+        if (!txt.trim()) { if (result) result.textContent = B('剪贴板里没有可导入的文字。', 'Nothing importable in the clipboard.'); return; }
+        ta.value = (ta.value ? ta.value + '\n' : '') + txt;
+        if (result) result.textContent = B('已读取剪贴板内容，点"一键导入"即可。', 'Clipboard content loaded; tap "Import" to finish.');
+      })['catch'](fail);
+    } catch (e) { fail(); }
+  } else { fail(); }
+}
+// v4.47 少手动：从本地文件（.txt/.md/.csv/.json）读取，FileReader 纯本机，绝不上传。
+function importPickFile() {
+  var inp = document.getElementById('importFileInput');
+  if (inp) inp.click();
+}
+function importReadFile(inp) {
+  var ta = document.getElementById('thirdPartyImportText');
+  var result = document.getElementById('importResult');
+  if (!ta || !inp || !inp.files || !inp.files[0]) return;
+  var B = _v46Helpers().B;
+  var file = inp.files[0];
+  var reader = new FileReader();
+  reader.onload = function (ev) {
+    var raw = String(ev.target && ev.target.result || '');
+    var lines;
+    try {
+      var parsed = JSON.parse(raw);
+      var arr = Array.isArray(parsed) ? parsed : [parsed];
+      lines = arr.map(function (x) {
+        if (typeof x === 'string') return x;
+        return [x.title, x.name, x.content, x.text, x.note, x.body].filter(function (v) { return typeof v === 'string' && v.trim(); }).join(' · ');
+      }).filter(Boolean);
+    } catch (e) {
+      lines = raw.split(/\r?\n/);
+    }
+    var txt = lines.map(function (s) { return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim(); }).filter(Boolean).slice(0, 200).join('\n').slice(0, 20000);
+    if (!txt) { if (result) result.textContent = B('这个文件里没有可导入的文字。', 'No importable text in this file.'); return; }
+    ta.value = (ta.value ? ta.value + '\n' : '') + txt;
+    if (result) result.textContent = B('已从文件读取，点"一键导入"即可（仅本机，不上传）。', 'File loaded; tap "Import" to finish (on-device only, never uploaded).');
+  };
+  reader.onerror = function () { if (result) result.textContent = B('读取文件失败，请重试。', 'Failed to read file; please retry.'); };
+  reader.readAsText(file);
+  inp.value = '';
+}
 // 一键导入第三方资料→本机记忆：通用纯文本，每行一条；白名单清洗，绝不上网、绝不承诺收益。
 function importThirdPartyText() {
   var ta = document.getElementById('thirdPartyImportText');
@@ -27271,12 +27376,16 @@ function renderImportValue() {
   if (!body) return;
   var h = _v46Helpers(), esc2 = h.esc2, B = h.B;
   var desc = '<div class="import-desc">' + esc2(B(
-    '把你在别处的想法、笔记、清单复制粘贴进来（每行一条），一键变成这台设备上的记忆，之后就能像其它记忆一样被召回、铸造、累积价值。只在本机处理，不上传、不联网。',
-    'Copy ideas, notes or lists from elsewhere (one item per line) and turn them into on-device memories with one tap — then recall, mint and build value just like any other memory. Processed only on this device, never uploaded, no network.'
+    '把你在别处的想法、笔记、清单带进来——可以直接粘贴、一键从剪贴板读取、或从本地文件读取（每行一条），一键变成这台设备上的记忆，之后就能像其它记忆一样被召回、铸造、累积价值。只在本机处理，不上传、不联网。',
+    'Bring ideas, notes or lists from elsewhere — paste directly, read from clipboard in one tap, or read from a local file (one item per line) — and turn them into on-device memories with one tap, then recall, mint and build value just like any other memory. Processed only on this device, never uploaded, no network.'
   )) + '</div>';
   var ta = '<label class="sr-only" for="thirdPartyImportText">' + esc2(B('粘贴第三方平台资料', 'Paste third-party platform data')) + '</label>' +
-    '<textarea class="import-textarea" id="thirdPartyImportText" placeholder="' + esc2(B('每行一条，例如：\n我关注 AI 与教育\n想做一个助老助手\n推荐列表：Notion / Obsidian…', 'One item per line, e.g.:\nI care about AI and education\nWant to build an elder-care assistant\nReading list: Notion / Obsidian…')) + '"></textarea>';
-  var btn = '<div class="import-row"><button type="button" class="btn btn-grn btn-sm" onclick="importThirdPartyText()" data-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" data-aria-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" aria-label="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '">' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '</button>' +
+    '<textarea class="import-textarea" id="thirdPartyImportText" placeholder="' + esc2(B('每行一条，例如：\n我关注 AI 与教育\n想做一个助老助手\n推荐列表：Notion / Obsidian…', 'One item per line, e.g.:\nI care about AI and education\nWant to build an elder-care assistant\nReading list: Notion / Obsidian…')) + '"></textarea>' +
+    '<input type="file" class="import-file" id="importFileInput" accept=".txt,.md,.csv,.json,text/*,application/json" aria-label="' + esc2(B('选择本地文件导入', 'Choose a local file to import')) + '" onchange="importReadFile(this)" style="display:none">';
+  var btn = '<div class="import-row">' +
+    '<button type="button" class="btn btn-grn btn-sm" onclick="importThirdPartyText()" data-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" data-aria-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" aria-label="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '">' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPasteClipboard()" data-bi="' + esc2(B('从剪贴板读取', 'Read from clipboard') + '|Read from clipboard') + '" data-aria-bi="' + esc2(B('从剪贴板读取', 'Read from clipboard') + '|Read from clipboard') + '" aria-label="' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '">' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPickFile()" data-bi="' + esc2(B('从文件读取', 'Read from file') + '|Read from file') + '" data-aria-bi="' + esc2(B('从文件读取', 'Read from file') + '|Read from file') + '" aria-label="' + esc2(B('从文件读取', 'Read from file')) + '">' + esc2(B('从文件读取', 'Read from file')) + '</button>' +
     '<button type="button" class="btn btn-secondary btn-sm" onclick="gotoValueChecklist()" data-bi="' + esc2(B('导入后怎么变现 →', 'How to build value after import →') + '|How to build value after import →') + '" data-aria-bi="' + esc2(B('导入后怎么变现', 'How to build value after import') + '|How to build value after import') + '" aria-label="' + esc2(B('导入后怎么变现', 'How to build value after import')) + '">' + esc2(B('导入后怎么变现 →', 'How to build value after import →')) + '</button></div>';
   var result = '<div class="import-result" id="importResult" role="status" aria-live="polite"></div>';
   var foot = '<div class="import-foot">' + esc2(B(
