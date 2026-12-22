@@ -1357,16 +1357,47 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .econ-feed-label { flex: 1 1 auto; color: var(--text); font-weight: 600; min-width: 0; }
 .econ-feed-sig { flex: 0 0 auto; color: var(--muted); font-family: monospace; font-size: 9.5px; cursor: help; }
 .econ-feed-time { flex: 0 0 auto; color: var(--muted); font-size: 9.5px; }
+/* v4.40 傻瓜式经济驾驶舱（价值总览 / 智能下一步 / 变现路径阶梯） */
+.econ-cockpit-card { border-color: var(--pri) !important; }
+.econ-cockpit-section { margin-top: 6px; padding-top: 11px; border-top: 1px solid var(--border); }
+.econ-cockpit-section:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.econ-cockpit-label { font-size: 12px; font-weight: 700; color: var(--pri); margin-bottom: 9px; }
+.econ-cockpit-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+.econ-cockpit-stat { flex: 1 1 0; min-width: 68px; text-align: center; padding: 9px 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface2); }
+.econ-cockpit-stat-v { font-size: 18px; font-weight: 800; color: var(--pri); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.econ-cockpit-stat-k { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.econ-cockpit-note { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+.econ-cockpit-next { display: flex; align-items: center; gap: 11px; padding: 11px; border: 1px solid var(--grn); border-radius: 10px; background: var(--surface2); }
+.econ-cockpit-next-ic { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--grn); color: var(--bg); font-size: 17px; font-weight: 800; }
+.econ-cockpit-next-body { flex: 1 1 auto; min-width: 0; }
+.econ-cockpit-next-title { font-size: 13px; font-weight: 800; color: var(--text); }
+.econ-cockpit-next-desc { font-size: 11px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+.econ-cockpit-next-btn { flex: 0 0 auto; white-space: nowrap; }
+.econ-cockpit-rail { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+.econ-cockpit-rail-step { position: relative; flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 3px; border: 1px dashed var(--border); border-radius: 9px; background: var(--surface2); }
+.econ-cockpit-rail-step:not(:last-child)::after { content: '→'; position: absolute; right: -9px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--acc); z-index: 2; }
+.econ-cockpit-rail-step.done { border-style: solid; border-color: var(--grn); }
+.econ-cockpit-rail-ic { font-size: 14px; color: var(--muted); }
+.econ-cockpit-rail-step.done .econ-cockpit-rail-ic { color: var(--grn); font-weight: 800; }
+.econ-cockpit-rail-k { font-size: 10.5px; font-weight: 700; color: var(--text); margin-top: 3px; line-height: 1.3; }
+.econ-cockpit-rail-state { font-size: 9px; color: var(--muted); margin-top: 3px; }
+.econ-cockpit-rail-arrow { flex: 0 0 auto; align-self: center; padding: 0 2px; font-size: 11px; color: var(--acc); }
+.econ-cockpit-disclaimer { font-size: 10.5px; line-height: 1.6; color: var(--amb); margin-top: 10px; padding: 8px 9px; border-left: 3px solid var(--amb); background: var(--surface2); border-radius: 0 6px 6px 0; }
 @media (max-width: 420px) {
   .econ-fly-hint { display: none; }
   .econ-fly-num { font-size: 13px; }
   .econ-feed-sig { display: none; }
+  .econ-cockpit-stat { min-width: 60px; }
+  .econ-cockpit-stat-v { font-size: 15px; }
+  .econ-cockpit-next { flex-wrap: wrap; }
+  .econ-cockpit-next-btn { width: 100%; }
+  .econ-cockpit-rail-state { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .radar-sweep { animation: none; background: conic-gradient(from 0deg, rgba(0,212,255,.28), rgba(0,212,255,0) 70deg); }
 }
 @media (forced-colors: active) {
-  .contact-card, .context-chip, .privacy-note, .topic-chip, .topic-card, .match-row, .value-node, .radar-orbit, .econ-fly-step, .econ-feed-item { border: 1px solid CanvasText !important; }
+  .contact-card, .context-chip, .privacy-note, .topic-chip, .topic-card, .match-row, .value-node, .radar-orbit, .econ-fly-step, .econ-feed-item, .econ-cockpit-stat, .econ-cockpit-next, .econ-cockpit-rail-step { border: 1px solid CanvasText !important; }
   .contact-avatar { border: 1px solid CanvasText !important; }
   .radar-sweep { display: none !important; }
 }
@@ -6355,6 +6386,11 @@ var qrcode = function() {
     <!-- TAB: EARN (Daily Rewards + Referral) -->
     <section class="tab-panel" id="tab-earn">
   <h2 class="sr-only" data-i18n="nav_earn">Earn</h2>
+      <!-- v4.40 傻瓜式经济驾驶舱：把分散在多个 tab 的经济能力聚合成"一眼看懂→下一步→一键行动→变现路径透明" -->
+      <div class="card econ-cockpit-card">
+        <div class="card-title" data-bi="◇ 我的经济驾驶舱 · 傻瓜式变现路径|◇ My Economy Cockpit · simple path to value">◇ 我的经济驾驶舱 · 傻瓜式变现路径</div>
+        <div id="econCockpit"></div>
+      </div>
       <!-- Daily Reward -->
       <div class="card">
         <div class="card-title">Daily Rewards</div>
@@ -26318,6 +26354,119 @@ function shareMore() {
   }
 }
 
+// v4.40 傻瓜式经济驾驶舱——把分散在 vault/social/theater/grid 的经济能力聚合成一条傻瓜式路径。
+// 第一性原理：用户要"快速获利变现"，本质是「价值可见 + 下一步明确 + 一键可达 + 路径诚实」。
+// 全部读数来自 CompEconomy.snapshot()/compliance() 的真实本机数据；不做任何收益/提现承诺。
+function renderEconCockpit() {
+  var box = document.getElementById('econCockpit');
+  if (!box) return;
+  var esc2 = function (s) { return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s); };
+  var B = function (zh, en) { return (typeof bi === 'function') ? bi(zh, en) : zh; };
+  var snap = null, comp = null;
+  try { if (typeof CompEconomy !== 'undefined') { snap = CompEconomy.snapshot(); comp = CompEconomy.compliance(); } } catch (e) {}
+  if (!snap) { box.innerHTML = '<div style="font-size:12px;color:var(--muted);">' + esc2(B('经济数据暂不可用。', 'Economy data unavailable.')) + '</div>'; return; }
+
+  var c = snap.components || {}, stats = snap.stats || {}, events = snap.events || [];
+  var assets = (c.assets && c.assets.count) || 0;
+  var factors = (c.soul && c.soul.factors) || 0;
+  var points = Number(c.contributionPoints) || 0;
+  var mems = Number(c.memories) || 0;
+  var hits = Number(stats.hits) || 0;
+  var calls = Number(stats.calls) || 0;
+  var met = (comp && comp.met) || 0, total = (comp && comp.total) || 7;
+  var railOn = (comp && comp.payoutRailEnabled) || false;
+
+  // ── 区块1：一眼看懂——本机真实价值读数 ──
+  var stat = function (icon, k, v) {
+    return '<div class="econ-cockpit-stat">' +
+      '<div class="econ-cockpit-stat-v">' + esc2(String(v)) + '</div>' +
+      '<div class="econ-cockpit-stat-k">' + esc2(icon) + ' ' + esc2(k) + '</div></div>';
+  };
+  var overview = '<div class="econ-cockpit-section">' +
+    '<div class="econ-cockpit-label">' + esc2(B('① 你已经拥有的（本机实时）', '① What you already have (live on-device)')) + '</div>' +
+    '<div class="econ-cockpit-stats">' +
+      stat('◇', B('思想凭证', 'Idea assets'), assets) +
+      stat('✦', B('思想因子', 'Idea factors'), factors) +
+      stat('◈', B('贡献积分', 'Contribution pts'), points) +
+      stat('◆', B('记忆', 'Memories'), mems) +
+    '</div>' +
+    '<div class="econ-cockpit-note">' + esc2(B('以上是本机确定性记账，不是账户余额，也不代表真实货币。', 'These are deterministic on-device bookkeeping, not an account balance or real money.')) + '</div>' +
+  '</div>';
+
+  // ── 区块2：智能化下一步——基于本机真实状态的确定性诊断（非 AI、非预测）──
+  // 优先级：无记忆→记第一条；有记忆无凭证→铸造；有凭证无命中→对话召回；有命中无兑换→商城兑换；否则→看变现路径
+  var step;
+  if (mems === 0) {
+    step = { n: 1, icon: '◆', zh: '记下第一条记忆', en: 'Store your first memory',
+      dzh: '你的思想从这里起步。写一条只有你知道的记忆，它就是可铸造的原材料。',
+      den: 'Your ideas start here. Store one memory only you know — it is the raw material to mint.',
+      tab: 'memory', bzh: '去记一条 →', ben: 'Store one →' };
+  } else if (assets === 0) {
+    step = { n: 1, icon: '◇', zh: '把思想铸造成凭证', en: 'Mint your idea into an asset',
+      dzh: '你有 ' + mems + ' 条记忆了。挑一条铸造为思想凭证，价值就有了可核验的载体。',
+      den: 'You have ' + mems + ' memories. Mint one into an idea asset to give value a verifiable carrier.',
+      tab: 'vault', bzh: '去铸造 →', ben: 'Mint now →' };
+  } else if (hits === 0) {
+    step = { n: 1, icon: '✦', zh: '让对话召回你的思想', en: 'Let a chat recall your ideas',
+      dzh: '你已有 ' + assets + ' 份凭证。去对话里问它记得什么，每次命中都会在总账留下价值事件。',
+      den: 'You have ' + assets + ' assets. Ask the chat what it remembers; each recall books a value event.',
+      tab: 'chat', bzh: '去对话 →', ben: 'Go chat →' };
+  } else if (points <= 0) {
+    step = { n: 1, icon: '◈', zh: '逛逛积分商城', en: 'Browse the points mall',
+      dzh: '你已积累 ' + hits + ' 次召回。贡献算力或参与互动赚积分，就能兑换本机权益。',
+      den: 'You have ' + hits + ' recalls. Earn points via compute/interaction and redeem on-device perks.',
+      tab: 'social', bzh: '去兑换 →', ben: 'Redeem →' };
+  } else {
+    step = { n: 1, icon: '◎', zh: '了解变现路径与合规前提', en: 'See the value path & compliance prerequisites',
+      dzh: '你已积累 ' + points + ' 贡献分。看看价值如何一步步走向真实通道，以及当前还差哪些法定前提。',
+      den: 'You have ' + points + ' contribution points. See how value progresses toward a real rail and what prerequisites remain.',
+      tab: 'theater', bzh: '查看结算 →', ben: 'View settlement →' };
+  }
+  var nextHTML = '<div class="econ-cockpit-section">' +
+    '<div class="econ-cockpit-label">' + esc2(B('② 系统建议的下一步（根据你的真实进度）', '② Suggested next step (from your real progress)')) + '</div>' +
+    '<div class="econ-cockpit-next">' +
+      '<div class="econ-cockpit-next-ic" aria-hidden="true">' + esc2(step.icon) + '</div>' +
+      '<div class="econ-cockpit-next-body">' +
+        '<div class="econ-cockpit-next-title">' + esc2(B(step.zh, step.en)) + '</div>' +
+        '<div class="econ-cockpit-next-desc">' + esc2(B(step.dzh, step.den)) + '</div>' +
+      '</div>' +
+      '<button class="btn btn-grn btn-sm econ-cockpit-next-btn" onclick="switchTab(\'' + esc2(step.tab) + '\')" ' +
+        'data-bi="' + esc2(step.bzh + '|' + step.ben) + '" data-aria-bi="' + esc2(step.bzh + '|' + step.ben) + '" aria-label="' + esc2(B(step.bzh, step.ben)) + '">' + esc2(B(step.bzh, step.ben)) + '</button>' +
+    '</div>' +
+    '<div class="econ-cockpit-note">' + esc2(B('这是基于本机记录的确定性提示，不是 AI 预测，也不保证任何收益。', 'This is a deterministic hint from on-device records, not an AI prediction and no yield is guaranteed.')) + '</div>' +
+  '</div>';
+
+  // ── 区块3：变现路径阶梯——把"快速变现"诚实呈现为有法定前提的路径 ──
+  var rails = [
+    { icon: '◇', zh: '本机价值记账', en: 'On-device value bookkeeping', done: true },
+    { icon: '◈', zh: '兑换本机权益', en: 'Redeem on-device perks', done: points > 0 },
+    { icon: '✓', zh: '实名核验 KYC', en: 'Identity verification (KYC)', done: false },
+    { icon: '⚖', zh: '持牌资质与通道', en: 'Licensed qualifications & rail', done: railOn },
+    { icon: '¥', zh: '真实资金通道', en: 'Real payout rail', done: railOn }
+  ];
+  var railSteps = rails.map(function (r) {
+    return '<div class="econ-cockpit-rail-step' + (r.done ? ' done' : '') + '" role="listitem">' +
+      '<div class="econ-cockpit-rail-ic" aria-hidden="true">' + esc2(r.icon) + '</div>' +
+      '<div class="econ-cockpit-rail-k">' + esc2(B(r.zh, r.en)) + '</div>' +
+      '<div class="econ-cockpit-rail-state">' + (r.done ? esc2(B('可在本机进行', 'Available on-device')) : esc2(B('前置未满足', 'Prerequisite unmet'))) + '</div>' +
+      '</div>';
+  }).join('');
+  var pathHTML = '<div class="econ-cockpit-section">' +
+    '<div class="econ-cockpit-label">' + esc2(B('③ 从价值到真实资金通道的路径（诚实现状）', '③ Path from value to a real payout rail (honest status)')) + '</div>' +
+    '<div class="econ-cockpit-rail" role="list" aria-label="' + esc2(B('变现路径五步', 'Five-step value path')) + '">' + railSteps + '</div>' +
+    '<div class="econ-cockpit-disclaimer">' +
+      esc2(B('真实资金通道由持牌资质驱动，当前 ' + met + '/' + total + ' 项前提满足、未启用：不可提现，不承诺收益。',
+              'The real payout rail is driven by licensed qualifications; ' + met + '/' + total + ' prerequisites met and currently disabled: no withdrawal, no yield promise.')) +
+    '</div>' +
+  '</div>';
+
+  box.innerHTML = overview + nextHTML + pathHTML;
+}
+
+// ═══════════════════════════════════════════════════════════
+// PAYWALL
+// ═══════════════════════════════════════════════════════════
+
 function renderEarn() {
   // Referral stats
   const statsEl = document.getElementById('referralStats');
@@ -26372,6 +26521,9 @@ function renderEarn() {
       : '<div style="font-size:12px;color:var(--muted);padding:8px 0;">' + esc((typeof radarT === 'function' ? radarT('ach_none') : '还没有解锁成就，继续使用就会逐步解锁。')) + '</div>';
     lbEl.innerHTML = head + lvl + achRows;
   }
+
+  // v4.40：傻瓜式经济驾驶舱——与 earn 面板同刷，setLang 也会经 renderEarn 触发重渲染
+  if (typeof renderEconCockpit === 'function') { try { renderEconCockpit(); } catch (e) {} }
 }
 
 // ═══════════════════════════════════════════════════════════
