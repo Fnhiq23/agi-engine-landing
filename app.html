@@ -12221,10 +12221,15 @@ const TheaterIndex = (function () {
     { id:'mine',   zh:'我创作的', en:'Mine' },
     { id:'random', zh:'随便看一部', en:'Surprise me' }
   ];
-  let _catalog = null;
-  function setCatalogProvider(p) { _catalog = (p && typeof p.query === 'function') ? p : null; return !!_catalog; }
-  function clearCatalogProvider() { _catalog = null; }
+  let _catalog = null, _asyncCatalog = false;
+  function setCatalogProvider(p) {
+    _catalog = (p && typeof p.query === 'function') ? p : null;
+    _asyncCatalog = !!(_catalog && (_catalog.async || _catalog.asyncMode));
+    return !!_catalog;
+  }
+  function clearCatalogProvider() { _catalog = null; _asyncCatalog = false; }
   function hasCatalogProvider() { return !!_catalog; }
+  function isAsyncCatalog() { return _asyncCatalog; }
   function label(list, id, lang) {
     const it = list.find(x => x.id === id) || list[0];
     return lang === 'en' ? it.en : it.zh;
@@ -12374,7 +12379,7 @@ const TheaterIndex = (function () {
   return { GENRES:GENRES, KINDS:KINDS, ACCESS:ACCESS, SORTS:SORTS, QUICK:QUICK,
     label:label, inferGenre:inferGenre, query:query, resolve:resolve, resolveAsync:resolveAsync,
     facetCounts:facetCounts, stats:stats, normalizeFilter:normalizeFilter,
-    setCatalogProvider:setCatalogProvider,
+    setCatalogProvider:setCatalogProvider, isAsyncCatalog:isAsyncCatalog,
     clearCatalogProvider:clearCatalogProvider, hasCatalogProvider:hasCatalogProvider };
 })();
 try { window.TheaterIndex = TheaterIndex; } catch (e) {}
@@ -40435,45 +40440,50 @@ const MemoryTheater = {
     if (catOn) {
       h += '<div class="mt-catalog-note">' + B('本机作品 ', 'On-device works ') + m.works.length + B(' 部 · 已接入分片目录源，可直达海量书架；目录由服务端按需取页，不一次载入全量。', ' · Sharded catalog connected; pages are fetched on demand, never loaded all at once.') + '</div>';
     }
-    if (!idx.items.length) {
-      h += '<div class="mt-empty">' + (m.works.length ?
-        B('这个条件下暂时没有作品 · 换一个频道、题材，或清空筛选再找。', 'No works under these filters · try another channel/genre or clear filters.') :
-        B('还没有作品。在上面创建第一部，或从对话生成章节。', 'No works yet. Create your first above, or generate episodes from a chat.')) + '</div>';
-    } else {
-      h += '<div class="mt-shelf-grid">' + idx.items.map(function (w) {
+    // 书架结果区抽成纯函数：同步目录直接渲染，异步分片目录在回填时复用同一套卡片/分页
+    function shelfHtml(r) {
+      if (!r.items || !r.items.length) {
+        return '<div class="mt-empty">' + (m.works.length ?
+          B('这个条件下暂时没有作品 · 换一个频道、题材，或清空筛选再找。', 'No works under these filters · try another channel/genre or clear filters.') :
+          B('还没有作品。在上面创建第一部，或从对话生成章节。', 'No works yet. Create your first above, or generate episodes from a chat.')) + '</div>';
+      }
+      var out = '<div class="mt-shelf-grid">' + r.items.map(function (w) {
         var on = w.id === cur;
         var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分',' pts')));
         var gid = TI ? TI.inferGenre(w) : 'other';
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
+        var kic = w.kind === 'book' ? '▤' : w.kind === 'video' ? '▶' : '▣';
         var glyph = String(w.title || '').trim().charAt(0) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
         return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
           '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
           '<span class="mt-card-body">' +
-          '<span class="mt-card-title"><span style="font-size:11px;opacity:.8">' + emo + '</span> ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
+          '<span class="mt-card-title"><span style="font-size:11px;opacity:.8" aria-hidden="true">' + kic + '</span><span style="display:none">' + emo + '</span> ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
           '<span class="mt-card-meta">' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B('幕','ep') + ' · ' + self._esc(String(w.author || '').slice(0, 8)) + '</span>' +
           '</span>' + (w.copyright ? '<span style="position:absolute;bottom:6px;right:8px;font-size:10px;color:var(--muted);" title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') +
           '</button>';
       }).join('') + '</div>';
-      if (idx.pages > 1) {
-        var lo = Math.max(0, Math.min(idx.pages - 5, idx.page - 2));
-        var hi = Math.min(idx.pages, lo + 5);
+      if (r.pages > 1) {
+        var lo = Math.max(0, Math.min(r.pages - 5, r.page - 2));
+        var hi = Math.min(r.pages, lo + 5);
         var nums = [];
         for (var _pi = lo; _pi < hi; _pi++) nums.push(_pi);
-        h += '<div class="mt-pager" role="navigation" aria-label="' + B('书架分页','Shelf pagination') + '">' +
-          '<button type="button" data-mt-page="0" onclick="MemoryTheater.uiPage(0)"' + (idx.page === 0 ? ' disabled' : '') + '>' + B('« 首页','« First') + '</button>' +
-          '<button type="button" data-mt-page="' + Math.max(0, idx.page - 1) + '" onclick="MemoryTheater.uiPage(' + Math.max(0, idx.page - 1) + ')"' + (idx.page === 0 ? ' disabled' : '') + '>◀</button>' +
+        out += '<div class="mt-pager" role="navigation" aria-label="' + B('书架分页','Shelf pagination') + '">' +
+          '<button type="button" data-mt-page="0" onclick="MemoryTheater.uiPage(0)"' + (r.page === 0 ? ' disabled' : '') + '>' + B('« 首页','« First') + '</button>' +
+          '<button type="button" data-mt-page="' + Math.max(0, r.page - 1) + '" onclick="MemoryTheater.uiPage(' + Math.max(0, r.page - 1) + ')"' + (r.page === 0 ? ' disabled' : '') + '>◀</button>' +
           (lo > 0 ? '<span>…</span>' : '') +
-          nums.map(function (n) { return '<button type="button" class="' + (n === idx.page ? 'on' : '') + '" data-mt-page="' + n + '" aria-current="' + (n === idx.page ? 'page' : 'false') + '" onclick="MemoryTheater.uiPage(' + n + ')">' + (n + 1) + '</button>'; }).join('') +
-          (hi < idx.pages ? '<span>…</span>' : '') +
-          '<button type="button" data-mt-page="' + Math.min(idx.pages - 1, idx.page + 1) + '" onclick="MemoryTheater.uiPage(' + Math.min(idx.pages - 1, idx.page + 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>▶</button>' +
-          '<button type="button" data-mt-page="' + (idx.pages - 1) + '" onclick="MemoryTheater.uiPage(' + (idx.pages - 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>' + B('末页 »','Last »') + '</button>' +
-          '<span>' + (idx.page + 1) + ' / ' + idx.pages + B(' 页',' pages') + '</span>' +
+          nums.map(function (n) { return '<button type="button" class="' + (n === r.page ? 'on' : '') + '" data-mt-page="' + n + '" aria-current="' + (n === r.page ? 'page' : 'false') + '" onclick="MemoryTheater.uiPage(' + n + ')">' + (n + 1) + '</button>'; }).join('') +
+          (hi < r.pages ? '<span>…</span>' : '') +
+          '<button type="button" data-mt-page="' + Math.min(r.pages - 1, r.page + 1) + '" onclick="MemoryTheater.uiPage(' + Math.min(r.pages - 1, r.page + 1) + ')"' + (r.page >= r.pages - 1 ? ' disabled' : '') + '>▶</button>' +
+          '<button type="button" data-mt-page="' + (r.pages - 1) + '" onclick="MemoryTheater.uiPage(' + (r.pages - 1) + ')"' + (r.page >= r.pages - 1 ? ' disabled' : '') + '>' + B('末页 »','Last »') + '</button>' +
+          '<span>' + (r.page + 1) + ' / ' + r.pages + B(' 页',' pages') + '</span>' +
           '<label style="display:inline-flex;align-items:center;gap:4px;">' + B('跳到','Go to') +
-          '<input id="mtGoto" type="number" min="1" max="' + idx.pages + '" aria-label="' + B('跳转到指定页','Go to page') + '" onkeydown="if(event.key===\'Enter\')MemoryTheater.uiGoto()">' +
+          '<input id="mtGoto" type="number" min="1" max="' + r.pages + '" aria-label="' + B('跳转到指定页','Go to page') + '" onkeydown="if(event.key===\'Enter\')MemoryTheater.uiGoto()">' +
           '<button type="button" onclick="MemoryTheater.uiGoto()">' + B('跳转','Go') + '</button></label></div>';
       }
+      return out;
     }
+    h += '<div id="mtShelfZone">' + shelfHtml(idx) + '</div>';
 
     // 当前作品详情
     var w = m.works.find(function (x) { return x.id === cur; });
@@ -40591,6 +40601,35 @@ const MemoryTheater = {
       '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.reset()">' + B('清零视图','Reset view') + '</button></div>';
 
     box.innerHTML = h;
+    // 异步分片目录：代号守卫 + latestOnly 防乱序，只回填结果区与计数，DOM 恒定当前页
+    if (TI && TI.isAsyncCatalog()) {
+      var gen = (this._asyncGen = (this._asyncGen || 0) + 1);
+      TI.resolveAsync(m.works, Object.assign({}, qFlt, { facets:false, latestOnly:true })).then(function (r) {
+        if (!r || gen !== self._asyncGen) return;
+        var zone = document.getElementById('mtShelfZone');
+        var cnt = document.getElementById('mtResultCount');
+        if (!zone) return;
+        zone.innerHTML = shelfHtml(r);
+        if (cnt) cnt.textContent = r.total + B(' 部 · 第 ', ' works · page ') + (r.page + 1) + ' / ' + r.pages;
+        if (r.facets) {
+          var gb = document.querySelectorAll('.mt-genre-entry[data-mt-genre]');
+          for (var gi = 0; gi < gb.length; gi++) {
+            var g = gb[gi], gn = (r.facets.genre || {})[g.getAttribute('data-mt-genre')];
+            if (gn === undefined && g.getAttribute('data-mt-genre') === 'all') gn = r.facets.total;
+            if (gn === undefined) continue;
+            var giEl = g.querySelector('i');
+            if (!giEl) { giEl = document.createElement('i'); g.appendChild(giEl); }
+            giEl.textContent = gn;
+          }
+          var kb = document.querySelectorAll('.mt-stage-btn[data-mt-kind]');
+          for (var ki = 0; ki < kb.length; ki++) {
+            var kn = (r.facets.kind || {})[kb[ki].getAttribute('data-mt-kind')];
+            var sm = kn === undefined ? null : kb[ki].querySelector('small');
+            if (sm) sm.textContent = kn + B(' 部',' works');
+          }
+        }
+      });
+    }
   },
 
   _toast: function (r, okMsg, errMap) {
