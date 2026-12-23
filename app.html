@@ -3092,6 +3092,73 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   html.chat-view:not(.kb-open) #screen-app .hdr-more { width: 26px !important; }
 }
 
+/* ═══ v4.73 剧场「一眼找到」展示层：频道 / 快捷 / 分面 chips / 卡片 / 直达分页 ═══ */
+.mt-stage { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px; }
+.mt-stage-btn { flex:1 1 130px; min-height:56px; border:1px solid var(--border); border-radius:12px;
+  background:var(--surface); color:var(--text); cursor:pointer; padding:8px 12px; text-align:left;
+  display:flex; align-items:center; gap:10px; transition:border-color .18s, background .18s, transform .18s; }
+.mt-stage-btn:hover { border-color:var(--pri); transform:translateY(-1px); }
+.mt-stage-btn.on { border-color:var(--pri); background:linear-gradient(135deg, rgba(56,189,248,.16), rgba(56,189,248,.04)); }
+.mt-stage-ic { font-size:22px; line-height:1; }
+.mt-stage-tx { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.mt-stage-tx b { font-size:13px; font-weight:700; }
+.mt-stage-tx small { font-size:10.5px; color:var(--muted); }
+.mt-quick { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.mt-quick-btn { border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer;
+  border-radius:999px; padding:5px 12px; min-height:30px; font-size:11.5px; font-weight:600; transition:all .16s; }
+.mt-quick-btn:hover, .mt-quick-btn.on { border-color:var(--pri); color:var(--pri); background:rgba(56,189,248,.1); }
+.mt-searchbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.mt-search-wrap { flex:1 1 220px; display:flex; align-items:center; gap:6px; border:1px solid var(--border);
+  border-radius:12px; background:var(--surface); padding:0 10px; min-height:40px; }
+.mt-search-wrap:focus-within { border-color:var(--pri); }
+.mt-search-wrap input { flex:1; min-width:0; border:0 !important; background:transparent !important;
+  color:var(--text); font-size:13px; outline:none; box-shadow:none !important; min-height:36px; padding:4px 0 !important; }
+.mt-search-clear { border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:14px; padding:2px 6px; min-height:28px; }
+.mt-search-clear:hover { color:var(--text); }
+.mt-count { font-size:11px; color:var(--muted); white-space:nowrap; }
+.mt-chips { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+.mt-chip-label { font-size:10.5px; color:var(--muted); margin-right:2px; white-space:nowrap; }
+.mt-chip { border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer;
+  border-radius:8px; padding:4px 9px; min-height:28px; font-size:11px; display:inline-flex; align-items:center; gap:4px;
+  transition:all .16s; }
+.mt-chip:hover { border-color:var(--pri); color:var(--text); }
+.mt-chip.on { border-color:var(--pri); color:var(--pri); background:rgba(56,189,248,.12); font-weight:700; }
+.mt-chip i { font-style:normal; font-size:9.5px; opacity:.75; }
+.mt-shelf-grid { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr));
+  gap:10px; margin:10px 0 12px; }
+.mt-shelf-grid .mt-card.value-pill { position:relative; display:flex; flex-direction:column; align-items:stretch; text-align:left;
+  padding:0 !important; border-radius:12px !important; overflow:hidden; border:1px solid var(--border);
+  background:var(--surface); cursor:pointer; font-size:12px; color:var(--text); min-width:0;
+  transition:border-color .18s, transform .18s, box-shadow .18s; }
+.mt-shelf-grid .mt-card.value-pill:hover { border-color:var(--pri); transform:translateY(-2px); }
+.mt-shelf-grid .mt-card.value-pill.on { border-color:var(--pri); box-shadow:0 0 0 1px var(--pri) inset; }
+.mt-cover { height:88px; display:flex; align-items:center; justify-content:center; font-size:38px; position:relative;
+  background:linear-gradient(135deg, rgba(56,189,248,.22), rgba(255,107,107,.14) 60%, rgba(0,229,160,.12)); }
+.mt-cover[data-g="knowledge"] { background:linear-gradient(135deg, rgba(56,189,248,.28), rgba(56,189,248,.05)); }
+.mt-cover[data-g="story"] { background:linear-gradient(135deg, rgba(168,85,247,.26), rgba(255,107,107,.12)); }
+.mt-cover[data-g="emotion"] { background:linear-gradient(135deg, rgba(255,107,107,.24), rgba(255,184,77,.12)); }
+.mt-cover[data-g="life"] { background:linear-gradient(135deg, rgba(0,229,160,.24), rgba(56,189,248,.08)); }
+.mt-cover[data-g="create"] { background:linear-gradient(135deg, rgba(255,184,77,.24), rgba(168,85,247,.12)); }
+.mt-badge { position:absolute; top:6px; right:6px; font-size:9.5px; padding:2px 7px; border-radius:999px;
+  background:rgba(10,13,18,.78); color:var(--grn); border:1px solid rgba(0,229,160,.35); }
+.mt-badge.paid { color:var(--amb); border-color:rgba(255,184,77,.4); }
+.mt-card-body { padding:8px 10px 10px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+.mt-card-title { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mt-card-meta { font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mt-pager { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:center; margin:0 0 14px; font-size:11px; }
+.mt-pager button { min-height:28px; padding:3px 9px; border-radius:7px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text); cursor:pointer; font-size:11px; }
+.mt-pager button.on { border-color:var(--pri); color:var(--pri); font-weight:700; }
+.mt-pager input { width:52px; min-height:28px; padding:2px 6px; font-size:11px; text-align:center; }
+.mt-empty { padding:18px 12px; text-align:center; border:1px dashed var(--border); border-radius:12px;
+  font-size:12px; color:var(--muted); line-height:1.7; }
+.mt-catalog-note { font-size:10.5px; color:var(--muted); margin:0 0 10px; line-height:1.6; }
+@media (max-width: 520px) {
+  .mt-stage-btn { flex:1 1 calc(50% - 4px); min-height:50px; padding:6px 9px; }
+  .mt-shelf-grid { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+  .mt-cover { height:72px; font-size:30px; }
+}
+
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -11881,7 +11948,14 @@ const VideoStudio = (function () {
       media: [{ type: 'video', name: rec.name, size: rec.size, mime: 'video/webm' }], source: 'video_studio' });
     const epId = ep.ok ? ep.episode.id : '';
     const linked = (typeof VideoStore !== 'undefined') ? VideoStore.put(w.id, epId, rec.blob, rec.name) : null;
-    try { mt.render(); } catch (e) {}
+    try {
+      // v4.73 发布回流：新作品置顶「最新/全部」并自动选中，进剧场即可看到播放专区
+      if (typeof window !== 'undefined') {
+        window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', quick:'all', tag:'', mine:false, page:0, pageSize:12 };
+        window.__theaterCur = w.id;
+      }
+      mt.render();
+    } catch (e) {}
     return { ok: true, work: w, episodeId: epId, url: linked ? linked.url : '',
       msg: B('已发布到剧场《' + w.title + '》并设为' + (free ? B('无偿观看', 'free to watch') : B('有偿 ' + price + ' 积分解锁观看', 'paid · ' + price + ' pts')) + ' · 播放专区可直接播放',
         'Published "' + w.title + '" to Theater as ' + (free ? 'free' : 'paid · ' + price + ' pts') + ' · playable in the player zone') };
@@ -12081,11 +12155,14 @@ const VideoStore = (function () {
 try { window.VideoStore = VideoStore; } catch (e) {}
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   v4.71 剧场统一分类索引 TheaterIndex（书 / 影像 / 连载 共用）
-   第一性原理：作品规模上来后，用户找一部作品的成本与"一次平铺多少"无关，
-   而与「分类维度 × 检索 × 分页按需渲染」有关。索引是纯函数、按页切片，
-   DOM 只渲染当前页（默认 12 条），上百万部也不会撑爆首屏；本机数据受
-   localStorage 容量限制，百万级需服务端分片索引，本模块即对齐该接口形态。
+   v4.71 / v4.73 剧场统一分类索引 TheaterIndex（书 / 影像 / 连载 共用）
+   第一性原理：作品规模到「10 万部电影 + 1000 万部书」时，用户找一部作品的
+   成本不取决于一次平铺多少，而取决于「入口是否最短 × 检索是否直达 × 分页
+   是否能跳到任意页 × DOM 是否恒定」。因此索引分三层：
+     ① 分面（形式/题材/观看/排序）+ 多词检索 + 标签检索 + 分面计数；
+     ② 纯函数按页切片，DOM 永远只渲染当前页（默认 12 条），不随总量膨胀；
+     ③ 可注入外部海量目录 provider（服务端分片索引契约 {query(f)}），本机
+        localStorage 只承载本机作品，百万级严格由 provider 提供，不伪造内容。
    ═══════════════════════════════════════════════════════════════════════════ */
 const TheaterIndex = (function () {
   const GENRES = [
@@ -12111,8 +12188,23 @@ const TheaterIndex = (function () {
   const SORTS = [
     { id:'new', zh:'最新', en:'Newest' },
     { id:'hot', zh:'最热', en:'Popular' },
-    { id:'earn', zh:'分润', en:'Earnings' }
+    { id:'earn', zh:'分润', en:'Earnings' },
+    { id:'title', zh:'按标题', en:'A–Z' },
+    { id:'ep', zh:'章节多', en:'Most episodes' }
   ];
+  // 一眼可用的快捷入口：不要求用户先理解任何筛选器
+  const QUICK = [
+    { id:'all',    zh:'全部',     en:'All' },
+    { id:'free',   zh:'无偿精选', en:'Free picks' },
+    { id:'hot',    zh:'热门榜',   en:'Top hits' },
+    { id:'recent', zh:'继续看',   en:'Continue' },
+    { id:'mine',   zh:'我创作的', en:'Mine' },
+    { id:'random', zh:'随便看一部', en:'Surprise me' }
+  ];
+  let _catalog = null;
+  function setCatalogProvider(p) { _catalog = (p && typeof p.query === 'function') ? p : null; return !!_catalog; }
+  function clearCatalogProvider() { _catalog = null; }
+  function hasCatalogProvider() { return !!_catalog; }
   function label(list, id, lang) {
     const it = list.find(x => x.id === id) || list[0];
     return lang === 'en' ? it.en : it.zh;
@@ -12127,30 +12219,104 @@ const TheaterIndex = (function () {
     if (/(创作|设计|代码|应用|画|音乐|create|design)/.test(s)) return 'create';
     return 'other';
   }
+  function hay(w) {
+    return String([w && w.title || '', w && w.desc || '', w && w.author || '',
+      Array.isArray(w && w.tags) ? w.tags.join(' ') : ''].join(' ')).toLowerCase();
+  }
+  function matchWords(w, words) {
+    if (!words.length) return true;
+    const h = hay(w);
+    for (let i = 0; i < words.length; i++) if (h.indexOf(words[i]) < 0) return false;
+    return true;
+  }
+  function defaultFilter() {
+    return { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', quick:'all', tag:'', page:0, pageSize:12 };
+  }
+  function normalizeFilter(f) {
+    const o = Object.assign(defaultFilter(), f || {});
+    o.page = Math.max(0, Number(o.page) || 0);
+    o.pageSize = Math.max(1, Math.min(120, Number(o.pageSize) || 12));
+    return o;
+  }
+  // 分面计数：每个维度忽略自身条件（标准 facet 语义），让用户随时看到「隔壁有多少部」
+  function facetCounts(works, f) {
+    const o = normalizeFilter(f);
+    const out = { total:0, kind:Object.create(null), genre:Object.create(null), access:Object.create(null), tag:Object.create(null) };
+    KINDS.forEach(x => out.kind[x.id] = 0);
+    GENRES.forEach(x => out.genre[x.id] = 0);
+    ACCESS.forEach(x => out.access[x.id] = 0);
+    const words = String(o.keyword || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    (works || []).forEach(function (w) {
+      if (!w) return;
+      if (o.genre !== 'all' && inferGenre(w) !== o.genre) return;
+      if (o.access === 'free' && !w.free) return;
+      if (o.access === 'paid' && w.free) return;
+      if (o.tag && !(Array.isArray(w.tags) && w.tags.indexOf(o.tag) >= 0)) return;
+      if (!matchWords(w, words)) return;
+      out.total++;
+      out.kind[w.kind || 'other'] = (out.kind[w.kind || 'other'] || 0) + 1;
+      if (o.kind === 'all' || w.kind === o.kind) {
+        out.genre[inferGenre(w)] = (out.genre[inferGenre(w)] || 0) + 1;
+        out.access[w.free ? 'free' : 'paid'] = (out.access[w.free ? 'free' : 'paid'] || 0) + 1;
+        (w.tags || []).forEach(function (t) { out.tag[t] = (out.tag[t] || 0) + 1; });
+      }
+    });
+    return out;
+  }
+  function sortList(arr, sort) {
+    arr.sort(function (a, b) {
+      if (sort === 'hot') return ((b.stats && b.stats.views) || 0) - ((a.stats && a.stats.views) || 0) || (b.updated||0) - (a.updated||0);
+      if (sort === 'earn') return ((b.stats && b.stats.earned) || 0) - ((a.stats && a.stats.earned) || 0);
+      if (sort === 'ep') return ((b.eps && b.eps.length) || 0) - ((a.eps && a.eps.length) || 0);
+      if (sort === 'recent') { const lv = (typeof window !== 'undefined' && window.__theaterLastViewed) || {};
+        return (lv[b.id] || 0) - (lv[a.id] || 0) || (b.updated || b.created || 0) - (a.updated || a.created || 0); }
+      if (sort === 'title') return String(a.title||'').localeCompare(String(b.title||''), 'zh-Hans-CN');
+      return (b.updated || b.created || 0) - (a.updated || a.created || 0);
+    });
+    return arr;
+  }
+  function resolve(works, f) {
+    const o = normalizeFilter(f);
+    // 外部海量目录（服务端分片索引）优先；本机筛选仍可指定 external:false 强制走本机
+    if (_catalog && o.external !== false) {
+      try {
+        const r = _catalog.query(o);
+        if (r && Array.isArray(r.items)) return Object.assign({ items:[], total:0, page:0, pages:1, pageSize:o.pageSize }, r);
+      } catch (e) {}
+    }
+    const q = query(works, o);
+    if (o.facets) q.facets = facetCounts(works, o);
+    return q;
+  }
   function query(works, f) {
-    const o = f || {};
-    const kw = String(o.keyword || '').trim().toLowerCase();
+    const o = normalizeFilter(f);
+    if (_catalog && o.external !== false) {
+      try {
+        const r = _catalog.query(o);
+        if (r && Array.isArray(r.items)) return Object.assign({ items:[], total:0, page:0, pages:1, pageSize:o.pageSize }, r);
+      } catch (e) {}
+    }
+    const words = String(o.keyword || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     let arr = (works || []).filter(function (w) {
       if (!w) return false;
       if (o.kind && o.kind !== 'all' && w.kind !== o.kind) return false;
       if (o.genre && o.genre !== 'all' && inferGenre(w) !== o.genre) return false;
       if (o.access === 'free' && !w.free) return false;
       if (o.access === 'paid' && w.free) return false;
-      if (kw && (String(w.title||'') + ' ' + String(w.desc||'') + ' ' + String(w.author||'')).toLowerCase().indexOf(kw) < 0) return false;
+      if (o.tag && !(Array.isArray(w.tags) && w.tags.indexOf(o.tag) >= 0)) return false;
+      if (o.mine && String(w.author || '') !== '我' && String(w.author || '') !== 'Me' && !w.mine) return false;
+      if (words.length && !matchWords(w, words)) return false;
       return true;
     });
-    const sort = o.sort || 'new';
-    arr.sort(function (a, b) {
-      if (sort === 'hot') return ((b.stats && b.stats.views) || 0) - ((a.stats && a.stats.views) || 0) || (b.updated||0) - (a.updated||0);
-      if (sort === 'earn') return ((b.stats && b.stats.earned) || 0) - ((a.stats && a.stats.earned) || 0);
-      return (b.updated || b.created || 0) - (a.updated || a.created || 0);
-    });
-    const pageSize = Math.max(1, Math.min(120, Number(o.pageSize) || 12));
-    const total = arr.length, pages = Math.max(1, Math.ceil(total / pageSize));
-    const page = Math.max(0, Math.min(pages - 1, Number(o.page) || 0));
-    return { items: arr.slice(page * pageSize, (page + 1) * pageSize), total: total, page: page, pages: pages, pageSize: pageSize };
+    sortList(arr, o.sort || 'new');
+    const total = arr.length, pages = Math.max(1, Math.ceil(total / o.pageSize));
+    const page = Math.max(0, Math.min(pages - 1, o.page));
+    return { items: arr.slice(page * o.pageSize, (page + 1) * o.pageSize), total: total, page: page, pages: pages, pageSize: o.pageSize };
   }
-  return { GENRES:GENRES, KINDS:KINDS, ACCESS:ACCESS, SORTS:SORTS, label:label, inferGenre:inferGenre, query:query };
+  return { GENRES:GENRES, KINDS:KINDS, ACCESS:ACCESS, SORTS:SORTS, QUICK:QUICK,
+    label:label, inferGenre:inferGenre, query:query, resolve:resolve, facetCounts:facetCounts,
+    normalizeFilter:normalizeFilter, setCatalogProvider:setCatalogProvider,
+    clearCatalogProvider:clearCatalogProvider, hasCatalogProvider:hasCatalogProvider };
 })();
 try { window.TheaterIndex = TheaterIndex; } catch (e) {}
 
@@ -29812,6 +29978,29 @@ const ChatIntent = (function () {
   }
 
   // 创作/平台意图：必须带明确制造动词与目标品类，避免吞掉提问与闲聊
+  // v4.73 剧场直达检索：只认明确祈使句 + 剧场/书/电影语境，普通提问与闲聊绝不吞
+  function detectTheaterFind(s) {
+    if (!/(?:剧场|书架|影库|书库|电影|影片|影像|书籍|作品|连载)/.test(s)) return null;
+    if (!/^(?:请|帮我|帮)?\s*(?:在剧场|在书架|在影库|在书库|剧场里|书架里|影库里|书库里)?\s*(?:打开|进入|去|切到|找|搜|搜索|查找|推荐|看看|翻翻)/.test(s)) return null;
+    // 「书架/影库/书库/剧场」是频道入口名，不是形式筛选；只看动词后面的内容词
+    var rest = s.replace(/^(?:请|帮我|帮)?\s*(?:在剧场|在书架|在影库|在书库|剧场里|书架里|影库里|书库里)?\s*(?:打开|进入|去|切到|找|搜|搜索|查找|推荐|看看|翻翻)/, '')
+      .replace(/^(?:一部|一本|一个|几部|一些|我的)?\s*/, '');
+    var f = { kind:'all', genre:'all', access:'all', keyword:'', quick:'all' };
+    if (/(?:电影|影片|影像|视频|短片)/.test(rest)) f.kind = 'video';
+    else if (/(?:书籍|小说)/.test(rest) || /(?:书)(?!架|库)/.test(rest)) f.kind = 'book';
+    else if (/(?:连载|剧集)/.test(rest)) f.kind = 'series';
+    if (/(?:知识|科普|教程|历史|数学|科学)/.test(rest)) f.genre = 'knowledge';
+    else if (/(?:菜谱|生活|旅行|做饭|日常)/.test(rest)) f.genre = 'life';
+    else if (/(?:情感|爱|想念|外婆|妈妈|爸爸|朋友)/.test(rest)) f.genre = 'emotion';
+    else if (/(?:故事|小说|冒险|童话)/.test(rest)) f.genre = 'story';
+    else if (/(?:创作|设计|代码|应用)/.test(rest)) f.genre = 'create';
+    if (/(?:无偿|免费)/.test(rest)) f.access = 'free';
+    else if (/(?:有偿|付费)/.test(rest)) f.access = 'paid';
+    var kw = rest.replace(/(?:一部|一本|一个|几部|一些|给我|的|关于|有|吗|呢|吧|呀|。|！|!|？|\?)/g, ' ')
+      .replace(/(?:剧场|书架|影库|书库|电影|影片|影像|视频|短片|书籍|小说|作品|连载|剧集|无偿|免费|有偿|付费|知识|科普|教程|历史|数学|科学|菜谱|生活|旅行|做饭|日常|情感|爱|想念|外婆|妈妈|爸爸|朋友|故事|冒险|童话|创作|设计|代码|应用)/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    return { kind:'find', filter:f, keyword:kw };
+  }
   function detectStudio(s) {
     const make = /(?:做个|做一个|做一款|生成|建个|建一个|造个|写个|弄个|create|make|build)/i.test(s);
     const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
@@ -29828,6 +30017,8 @@ const ChatIntent = (function () {
     if (/(?:让|用|通过)\s*agent.{0,20}(?:连接器|平台|帮我|办事|授权)|agent\s*(?:连接器|计划)/i.test(s)) return { kind: 'agent' };
     if (/(?:模块联动|联动图谱|模块链路|数据流图)/.test(s)) return { kind: 'link' };
     if (/(?:创作定价|积分订阅|给我的作品定价|有偿订阅)/.test(s)) return { kind: 'pricing' };
+    var tf = detectTheaterFind(s);
+    if (tf) return tf;
     return null;
   }
 
@@ -29940,6 +30131,31 @@ const ChatIntent = (function () {
           { act: 'app_run', val: a.id, label: B('▶ 运行', '▶ Run') },
           { act: 'app_iter', val: a.id, label: B('✎ 继续优化', '✎ Refine') },
           { act: 'app_dl', val: a.id, label: B('⬇ 下载 HTML', '⬇ Save HTML') }
+        ]
+      });
+    }
+    if (d.kind === 'find') {
+      // v4.73 对话直达剧场：先把条件带入书架，再即时交付文字卡（守 CR2 首字不阻塞）
+      const TI = (typeof TheaterIndex !== 'undefined') ? TheaterIndex : null;
+      const f = Object.assign({ page:0, pageSize:12, quick:'all', tag:'', mine:false }, d.filter || {});
+      f.keyword = d.keyword || '';
+      window.__theaterFilter = f;
+      const works = (typeof MemoryTheater !== 'undefined') ? MemoryTheater.ensure().works : [];
+      const r = TI ? TI.resolve(works, Object.assign({}, f, { facets:false })) : { total:works.length, items:works };
+      const parts = [];
+      if (f.kind !== 'all' && TI) parts.push(B(TI.label(TI.KINDS, f.kind, 'zh'), TI.label(TI.KINDS, f.kind, 'en')));
+      if (f.genre !== 'all' && TI) parts.push(B(TI.label(TI.GENRES, f.genre, 'zh'), TI.label(TI.GENRES, f.genre, 'en')));
+      if (f.access !== 'all' && TI) parts.push(B(TI.label(TI.ACCESS, f.access, 'zh'), TI.label(TI.ACCESS, f.access, 'en')));
+      if (f.keyword) parts.push('「' + f.keyword + '」');
+      return deliver({
+        kind:'find', icon:'▤', question:text,
+        title: (r.total ? B('剧场找到 ', 'Found ') + r.total + B(' 部作品', ' works') : B('剧场暂无匹配作品', 'No matching works yet')),
+        detail: (parts.length ? parts.join(' · ') + ' · ' : '') +
+          B('条件已带入书架，一键打开即可继续筛选；本机作品只在当前设备，百万级目录需接入服务端分片索引。',
+            'Filters applied to the shelf; open to refine. On-device works stay on this device; million-scale catalogs need a sharded server index.'),
+        actions: [
+          { act:'open_theater', label:B('◈ 打开剧场书架','◈ Open theater shelf') },
+          { act:'theater_clear', label:B('✕ 清空筛选','✕ Clear filters') }
         ]
       });
     }
@@ -30162,6 +30378,7 @@ const ChatIntent = (function () {
         return;
       }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
+      if (act === 'theater_clear') { if (typeof MemoryTheater !== 'undefined') MemoryTheater.uiClear(); if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
       if (act === 'close_view') { if (typeof ChatStudio !== 'undefined') ChatStudio.close(); return; }
       if (act === 'close_poster') { if (typeof chatClosePoster === 'function') chatClosePoster(); return; }
       if (act === 'open_tab') { if (typeof switchTab === 'function') switchTab(val); return; }
@@ -40053,43 +40270,128 @@ const MemoryTheater = {
       '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiCreate()">' + B('＋ 创建','+ Create') + '</button>' +
       '</div></div></details>';
 
-    // 作品书架：分门别类 + 搜索 + 排序 + 分页（书与视频统一索引，按需渲染防止大规模 DOM 爆炸）
+    // 作品书架：一眼找到（频道 → 快捷 → 搜索 → 分面 chips → 卡片网格 → 直达分页）
+    // v4.73：规模到 10 万电影 / 1000 万书时，靠最短入口 + 直达检索 + 任意页跳转，
+    // 而不是层层下拉；DOM 永远只渲染当前页，分面计数由索引/目录源提供。
     var TI = (typeof TheaterIndex !== 'undefined') ? TheaterIndex : null;
-    var flt = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
-    var idx = TI ? TI.query(m.works, flt) : { items:m.works, total:m.works.length, page:0, pages:1 };
-    var enUI = self._bi('中', 'x') !== '中';
-    h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('▤ 分门别类 · 书架与影库（点开像追剧一样看）','▤ Categorized shelf & video library (open to watch episode by episode)') + '</div>';
+    var flt = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', quick:'all', tag:'', mine:false, page:0, pageSize:12 });
+    var qFlt = Object.assign({}, flt);
+    if (flt.quick === 'free') { qFlt.access = 'free'; qFlt.sort = 'hot'; }
+    else if (flt.quick === 'hot') qFlt.sort = 'hot';
+    else if (flt.quick === 'mine') qFlt.mine = true;
+    else if (flt.quick === 'recent') qFlt.sort = 'recent';
+    var idx = TI ? TI.resolve(m.works, Object.assign({}, qFlt, { facets: m.works.length <= 5000 })) :
+      { items:m.works, total:m.works.length, page:0, pages:1, pageSize:12 };
+    var fac = idx.facets || (TI ? TI.facetCounts(m.works, qFlt) : null);
+    var fcount = function (dim, id) { return fac && fac[dim] ? (fac[dim][id] || 0) : 0; };
+    var hasFilter = flt.kind !== 'all' || flt.genre !== 'all' || flt.access !== 'all' || !!flt.keyword || !!flt.tag || (flt.quick && flt.quick !== 'all') || flt.mine;
+    var catOn = TI ? TI.hasCatalogProvider() : false;
+
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 6px;">' +
+      '<div style="font-size:12.5px;font-weight:700;color:var(--pri);">' + B('▤ 书架与影库 · 一眼找到','▤ Shelf & video library · find it at a glance') + '</div>' +
+      (hasFilter ? '<button type="button" class="mt-quick-btn" onclick="MemoryTheater.uiClear()">' + B('✕ 清空筛选','✕ Clear filters') + '</button>' : '') + '</div>';
+
+    // ① 频道条：书 / 电影 / 连载 / 全部，一眼分流，数量直接可见
+    var stageList = [{ id:'all', ic:'◈', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
+    h += '<div class="mt-stage" role="group" aria-label="' + B('按形式进入频道','Enter channel by form') + '">' +
+      stageList.map(function (k) {
+        var on = flt.kind === k.id;
+        var cnt = k.id === 'all' ? (fac ? fac.total : m.works.length) : fcount('kind', k.id);
+        return '<button type="button" class="mt-stage-btn' + (on ? ' on' : '') + '" data-mt-kind="' + k.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiChannel(\'' + k.id + '\')">' +
+          '<span class="mt-stage-ic" aria-hidden="true">' + k.ic + '</span>' +
+          '<span class="mt-stage-tx"><b>' + self._esc(self._bi(k.zh, k.en)) + '</b><small>' + cnt + B(' 部',' works') + '</small></span></button>';
+      }).join('') + '</div>';
+
+    // ② 快捷发现：不设任何筛选条件也能立刻开始看
     if (TI) {
+      h += '<div class="mt-quick" role="group" aria-label="' + B('快捷发现','Quick discovery') + '">' +
+        TI.QUICK.map(function (q) {
+          return '<button type="button" class="mt-quick-btn' + (flt.quick === q.id ? ' on' : '') + '" data-mt-quick="' + q.id + '" aria-pressed="' + (flt.quick === q.id ? 'true' : 'false') + '" onclick="MemoryTheater.uiQuick(\'' + q.id + '\')">' +
+            self._esc(self._bi(q.zh, q.en)) + '</button>';
+        }).join('') + '</div>';
+    }
+
+    // ③ 搜索 + 分面 chips（带数量，点一下就进对应子集，替代层层下拉）
+    h += '<div class="mt-filter-bar">';
+    h += '<div class="mt-searchbar">' +
+      '<div class="mt-search-wrap"><span aria-hidden="true" style="font-size:13px;color:var(--muted);">🔍</span>' +
+      '<input id="mtSearch" type="search" autocomplete="off" value="' + self._esc(flt.keyword || '') + '" placeholder="' + B('搜标题 / 作者 / 标签，空格可组合…','Search title / author / tag…') + '" aria-label="' + B('搜索作品','Search works') + '" oninput="MemoryTheater.uiSearch(this.value)">' +
+      (flt.keyword ? '<button type="button" class="mt-search-clear" aria-label="' + B('清除搜索','Clear search') + '" onclick="MemoryTheater.uiFilter(\'keyword\',\'\')">✕</button>' : '') +
+      '</div><span class="mt-count" id="mtResultCount">' + idx.total + B(' 部 · 第 ', ' works · page ') + (idx.page + 1) + ' / ' + idx.pages + '</span></div>';
+    if (TI) {
+      function chipsRow(key, list, alZh, alEn, countDim) {
+        return '<div class="mt-chips" role="group" aria-label="' + self._esc(self._bi(alZh, alEn)) + '">' +
+          '<span class="mt-chip-label">' + self._esc(self._bi(alZh, alEn)) + '</span>' +
+          list.map(function (x) {
+            var on = flt[key] === x.id;
+            var c = countDim ? fcount(countDim, x.id) : 0;
+            return '<button type="button" class="mt-chip' + (on ? ' on' : '') + '" data-mt-' + key + '="' + x.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiFilter(\'' + key + '\',\'' + x.id + '\')">' +
+              self._esc(self._bi(x.zh, x.en)) + (countDim && c ? '<i>' + c + '</i>' : '') + '</button>';
+          }).join('') + '</div>';
+      }
+      h += chipsRow('genre', TI.GENRES, '题材', 'Genre', 'genre');
+      h += chipsRow('access', TI.ACCESS, '观看', 'Access', 'access');
+      h += chipsRow('sort', TI.SORTS, '排序', 'Sort', null);
+      var topTags = fac ? Object.keys(fac.tag || {}).sort(function (a, b) { return fac.tag[b] - fac.tag[a]; }).slice(0, 8) : [];
+      if (topTags.length) {
+        h += '<div class="mt-chips" role="group" aria-label="' + B('热门标签','Popular tags') + '">' +
+          '<span class="mt-chip-label">' + B('标签','Tags') + '</span>' +
+          topTags.map(function (t) {
+            var on = flt.tag === t;
+            return '<button type="button" class="mt-chip' + (on ? ' on' : '') + '" data-mt-tag="' + self._esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiFilter(\'tag\',\'' + self._esc(t).replace(/'/g, '\\\'') + '\')">#' + self._esc(t) + '<i>' + fac.tag[t] + '</i></button>';
+          }).join('') + '</div>';
+      }
+      // 精确下拉保留在折叠区：既保持默认界面干净，又兼容既有筛选方式
       function selRow(key, list, alZh, alEn) {
         return '<select class="demo-memory-input" data-mt-filter="' + key + '" aria-label="' + self._esc(self._bi(alZh, alEn)) + '" data-aria-bi="' + self._esc(alZh + '|' + alEn) + '" onchange="MemoryTheater.uiFilter(\'' + key + '\',this.value)" style="font-size:11px;padding:3px 6px;min-height:28px;">' +
           list.map(function (x) { return '<option value="' + x.id + '"' + (flt[key] === x.id ? ' selected' : '') + '>' + self._esc(self._bi(x.zh, x.en)) + '</option>'; }).join('') + '</select>';
       }
-      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;" class="mt-filter-bar">' +
+      h += '<details class="soc-advanced" style="margin-top:4px;"><summary style="min-height:28px;font-size:11px;color:var(--muted);">' + B('更多筛选（精确下拉）','More filters (dropdowns)') + '</summary>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:8px;">' +
         selRow('kind', TI.KINDS, '按形式筛选', 'Filter by form') + selRow('genre', TI.GENRES, '按题材筛选', 'Filter by genre') +
-        selRow('access', TI.ACCESS, '按观看方式筛选', 'Filter by access') + selRow('sort', TI.SORTS, '排序方式', 'Sort by') +
-        '<input id="mtSearch" class="demo-memory-input" type="search" value="' + self._esc(flt.keyword || '') + '" placeholder="' + B('搜标题/作者…','Search title/author…') + '" onchange="MemoryTheater.uiFilter(\'keyword\',this.value)" style="flex:1;min-width:110px;font-size:11px;padding:3px 8px;min-height:28px;">' +
-        '<span style="font-size:10.5px;color:var(--muted);">' + idx.total + B(' 部',' works') + '</span></div>';
+        selRow('access', TI.ACCESS, '按观看方式筛选', 'Filter by access') + selRow('sort', TI.SORTS, '排序方式', 'Sort by') + '</div></details>';
     }
-    if (!m.works.length) {
-      h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有作品。在上面创建第一部，或从对话生成章节。','No works yet. Create your first above, or generate episodes from a chat.') + '</div>';
-    } else if (!idx.items.length) {
-      h += '<div style="font-size:11px;color:var(--muted);">' + B('该分类下暂无作品，换个分类或清空搜索。','No works in this category — try another filter or clear the search.') + '</div>';
+    h += '</div>';
+
+    if (catOn) {
+      h += '<div class="mt-catalog-note">' + B('本机作品 ', 'On-device works ') + m.works.length + B(' 部 · 已接入分片目录源，可直达海量书架；目录由服务端按需取页，不一次载入全量。', ' · Sharded catalog connected; pages are fetched on demand, never loaded all at once.') + '</div>';
+    }
+    if (!idx.items.length) {
+      h += '<div class="mt-empty">' + (m.works.length ?
+        B('这个条件下暂时没有作品 · 换一个频道、题材，或清空筛选再找。', 'No works under these filters · try another channel/genre or clear filters.') :
+        B('还没有作品。在上面创建第一部，或从对话生成章节。', 'No works yet. Create your first above, or generate episodes from a chat.')) + '</div>';
     } else {
-      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" class="mt-shelf-grid">' + idx.items.map(function (w) {
+      h += '<div class="mt-shelf-grid">' + idx.items.map(function (w) {
         var on = w.id === cur;
-        var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分解锁','pts')));
-        var gname = TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) : '';
-        return '<button class="value-pill" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;' + (on ? 'border-color:var(--pri);' : '') + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
-          '<span>' + (w.kind==='book'?'📖':w.kind==='video'?'🎞':'📺') + '</span>' +
-          '<span>' + self._esc(w.title.slice(0,18)) + '</span>' +
-          '<span style="font-size:10px;color:var(--muted);">' + gname + ' · ' + w.eps.length + B('幕','ep') + ' · ' + badge + '</span>' +
-          (w.copyright ? '<span title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') + '</button>';
+        var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分',' pts')));
+        var gid = TI ? TI.inferGenre(w) : 'other';
+        var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
+        var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
+        return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" aria-label="' + self._esc(w.title + ' · ' + self._bi(gx.zh, gx.en) + ' · ' + badge) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
+          '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true">' + emo + '<span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
+          '<span class="mt-card-body">' +
+          '<span class="mt-card-title">' + emo + ' ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
+          '<span class="mt-card-meta">' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B('幕','ep') + ' · ' + self._esc(String(w.author || '').slice(0, 8)) + '</span>' +
+          '</span>' + (w.copyright ? '<span style="position:absolute;bottom:6px;right:8px;font-size:10px;color:var(--muted);" title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') +
+          '</button>';
       }).join('') + '</div>';
       if (idx.pages > 1) {
-        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-6px 0 12px;font-size:11px;" class="mt-pager">' +
-          '<button class="btn btn-secondary btn-sm" data-mt-page="' + Math.max(0, idx.page - 1) + '" onclick="MemoryTheater.uiPage(' + Math.max(0, idx.page - 1) + ')"' + (idx.page === 0 ? ' disabled' : '') + '>◀</button>' +
+        var lo = Math.max(0, Math.min(idx.pages - 5, idx.page - 2));
+        var hi = Math.min(idx.pages, lo + 5);
+        var nums = [];
+        for (var _pi = lo; _pi < hi; _pi++) nums.push(_pi);
+        h += '<div class="mt-pager" role="navigation" aria-label="' + B('书架分页','Shelf pagination') + '">' +
+          '<button type="button" data-mt-page="0" onclick="MemoryTheater.uiPage(0)"' + (idx.page === 0 ? ' disabled' : '') + '>' + B('« 首页','« First') + '</button>' +
+          '<button type="button" data-mt-page="' + Math.max(0, idx.page - 1) + '" onclick="MemoryTheater.uiPage(' + Math.max(0, idx.page - 1) + ')"' + (idx.page === 0 ? ' disabled' : '') + '>◀</button>' +
+          (lo > 0 ? '<span>…</span>' : '') +
+          nums.map(function (n) { return '<button type="button" class="' + (n === idx.page ? 'on' : '') + '" data-mt-page="' + n + '" aria-current="' + (n === idx.page ? 'page' : 'false') + '" onclick="MemoryTheater.uiPage(' + n + ')">' + (n + 1) + '</button>'; }).join('') +
+          (hi < idx.pages ? '<span>…</span>' : '') +
+          '<button type="button" data-mt-page="' + Math.min(idx.pages - 1, idx.page + 1) + '" onclick="MemoryTheater.uiPage(' + Math.min(idx.pages - 1, idx.page + 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>▶</button>' +
+          '<button type="button" data-mt-page="' + (idx.pages - 1) + '" onclick="MemoryTheater.uiPage(' + (idx.pages - 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>' + B('末页 »','Last »') + '</button>' +
           '<span>' + (idx.page + 1) + ' / ' + idx.pages + B(' 页',' pages') + '</span>' +
-          '<button class="btn btn-secondary btn-sm" data-mt-page="' + Math.min(idx.pages - 1, idx.page + 1) + '" onclick="MemoryTheater.uiPage(' + Math.min(idx.pages - 1, idx.page + 1) + ')"' + (idx.page >= idx.pages - 1 ? ' disabled' : '') + '>▶</button></div>';
+          '<label style="display:inline-flex;align-items:center;gap:4px;">' + B('跳到','Go to') +
+          '<input id="mtGoto" type="number" min="1" max="' + idx.pages + '" aria-label="' + B('跳转到指定页','Go to page') + '" onkeydown="if(event.key===\'Enter\')MemoryTheater.uiGoto()">' +
+          '<button type="button" onclick="MemoryTheater.uiGoto()">' + B('跳转','Go') + '</button></label></div>';
       }
     }
 
@@ -40216,15 +40518,63 @@ const MemoryTheater = {
     try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
   },
   _current: function () { return window.__theaterCur; },
-  uiSelect: function (id) { window.__theaterCur = id; this.render(); },
+  _f: function () { return window.__theaterFilter || (window.__theaterFilter =
+    { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', quick:'all', tag:'', mine:false, page:0, pageSize:12 }); },
+  uiSelect: function (id) {
+    window.__theaterCur = id;
+    try { window.__theaterLastViewed = window.__theaterLastViewed || {}; window.__theaterLastViewed[id] = Date.now(); } catch (e) {}
+    this.render();
+  },
+  uiChannel: function (kind) {
+    var f = this._f(); f.kind = kind; f.quick = 'all'; f.page = 0; this.render();
+  },
+  uiQuick: function (q) {
+    var f = this._f(); f.quick = q; f.page = 0;
+    if (q === 'all') { f.access = 'all'; f.sort = 'new'; f.mine = false; }
+    else if (q === 'free') { f.kind = 'all'; f.access = 'free'; f.sort = 'hot'; f.mine = false; }
+    else if (q === 'hot') { f.kind = 'all'; f.access = 'all'; f.sort = 'hot'; f.mine = false; }
+    else if (q === 'recent') { f.sort = 'recent'; f.mine = false; }
+    else if (q === 'mine') { f.mine = true; }
+    else if (q === 'random') { this.uiRandom(); }
+    this.render();
+  },
+  uiRandom: function () {
+    var TI = (typeof TheaterIndex !== 'undefined') ? TheaterIndex : null; if (!TI) return;
+    var f = this._f(), works = this.ensure().works;
+    var probe = TI.resolve(works, Object.assign({}, f, { page:0, pageSize:12 }));
+    if (!probe.total || !probe.pages) return;
+    var page = Math.floor(Math.random() * probe.pages);
+    var r = page ? TI.resolve(works, Object.assign({}, f, { page:page, pageSize:12 })) : probe;
+    if (r.items && r.items.length) { window.__theaterCur = r.items[Math.floor(Math.random() * r.items.length)].id; f.page = page; }
+  },
   uiFilter: function (key, val) {
-    var f = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
+    var f = this._f();
     f[key] = val; if (key !== 'page') f.page = 0;
     this.render();
   },
+  uiSearch: function (val) {
+    var self = this; this._keepSearchFocus = true;
+    if (this._searchTimer) clearTimeout(this._searchTimer);
+    this._searchTimer = setTimeout(function () {
+      self._searchTimer = null;
+      var f = self._f(), pos = 0;
+      try { var e0 = document.getElementById('mtSearch'); if (e0) pos = e0.selectionStart || 0; } catch (e) {}
+      f.keyword = val; f.page = 0;
+      self.render();
+      try { var e1 = document.getElementById('mtSearch'); if (e1 && self._keepSearchFocus) { e1.focus(); e1.setSelectionRange(pos, pos); } } catch (e) {}
+      self._keepSearchFocus = false;
+    }, 180);
+  },
   uiPage: function (n) {
-    var f = window.__theaterFilter || (window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', page:0 });
-    f.page = Math.max(0, Number(n) || 0);
+    var f = this._f(); f.page = Math.max(0, Number(n) || 0); this.render();
+  },
+  uiGoto: function () {
+    var el = document.getElementById('mtGoto'); var n = Number((el && el.value) || 0);
+    if (!n || n < 1) return;
+    this.uiPage(n - 1);
+  },
+  uiClear: function () {
+    window.__theaterFilter = { kind:'all', genre:'all', access:'all', sort:'new', keyword:'', quick:'all', tag:'', mine:false, page:0, pageSize:12 };
     this.render();
   },
   uiPickLocalVideo: function (id, ev) {
