@@ -3132,8 +3132,9 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   transition:border-color .18s, transform .18s, box-shadow .18s; }
 .mt-shelf-grid .mt-card.value-pill:hover { border-color:var(--pri); transform:translateY(-2px); }
 .mt-shelf-grid .mt-card.value-pill.on { border-color:var(--pri); box-shadow:0 0 0 1px var(--pri) inset; }
-.mt-cover { height:88px; display:flex; align-items:center; justify-content:center; font-size:38px; position:relative;
+.mt-cover { height:88px; display:flex; align-items:center; justify-content:center; position:relative;
   background:linear-gradient(135deg, rgba(56,189,248,.22), rgba(255,107,107,.14) 60%, rgba(0,229,160,.12)); }
+.mt-cover-glyph { font-size:32px; font-weight:800; color:rgba(255,255,255,.9); letter-spacing:1px; line-height:1; }
 .mt-cover[data-g="knowledge"] { background:linear-gradient(135deg, rgba(56,189,248,.28), rgba(56,189,248,.05)); }
 .mt-cover[data-g="story"] { background:linear-gradient(135deg, rgba(168,85,247,.26), rgba(255,107,107,.12)); }
 .mt-cover[data-g="emotion"] { background:linear-gradient(135deg, rgba(255,107,107,.24), rgba(255,184,77,.12)); }
@@ -40292,14 +40293,16 @@ const MemoryTheater = {
       (hasFilter ? '<button type="button" class="mt-quick-btn" onclick="MemoryTheater.uiClear()">' + B('✕ 清空筛选','✕ Clear filters') + '</button>' : '') + '</div>';
 
     // ① 频道条：书 / 电影 / 连载 / 全部，一眼分流，数量直接可见
-    var stageList = [{ id:'all', ic:'◈', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
+    var stageIcons = { all:'◈', book:'▤', video:'▶', series:'▣' };
+    var stageList = [{ id:'all', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
     h += '<div class="mt-stage" role="group" aria-label="' + B('按形式进入频道','Enter channel by form') + '">' +
       stageList.map(function (k) {
         var on = flt.kind === k.id;
         var cnt = k.id === 'all' ? (fac ? fac.total : m.works.length) : fcount('kind', k.id);
+        var nm = self._esc(self._bi(k.zh, k.en).replace(/^(📖|🎞|📺)\s*/, ''));
         return '<button type="button" class="mt-stage-btn' + (on ? ' on' : '') + '" data-mt-kind="' + k.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiChannel(\'' + k.id + '\')">' +
-          '<span class="mt-stage-ic" aria-hidden="true">' + k.ic + '</span>' +
-          '<span class="mt-stage-tx"><b>' + self._esc(self._bi(k.zh, k.en)) + '</b><small>' + cnt + B(' 部',' works') + '</small></span></button>';
+          '<span class="mt-stage-ic" aria-hidden="true">' + (stageIcons[k.id] || '◈') + '</span>' +
+          '<span class="mt-stage-tx"><b>' + nm + '</b><small>' + cnt + B(' 部',' works') + '</small></span></button>';
       }).join('') + '</div>';
 
     // ② 快捷发现：不设任何筛选条件也能立刻开始看
@@ -40367,10 +40370,11 @@ const MemoryTheater = {
         var gid = TI ? TI.inferGenre(w) : 'other';
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
+        var glyph = String(w.title || '').trim().charAt(0) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
         return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" aria-label="' + self._esc(w.title + ' · ' + self._bi(gx.zh, gx.en) + ' · ' + badge) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
-          '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true">' + emo + '<span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
+          '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
           '<span class="mt-card-body">' +
-          '<span class="mt-card-title">' + emo + ' ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
+          '<span class="mt-card-title"><span style="font-size:11px;opacity:.8">' + emo + '</span> ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
           '<span class="mt-card-meta">' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B('幕','ep') + ' · ' + self._esc(String(w.author || '').slice(0, 8)) + '</span>' +
           '</span>' + (w.copyright ? '<span style="position:absolute;bottom:6px;right:8px;font-size:10px;color:var(--muted);" title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') +
           '</button>';
