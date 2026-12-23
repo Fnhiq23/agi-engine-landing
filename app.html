@@ -3093,6 +3093,8 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
 }
 
 /* ═══ v4.73 剧场「一眼找到」展示层：频道 / 快捷 / 分面 chips / 卡片 / 直达分页 ═══ */
+/* v4.74 移动端题材直达第一入口（PC 端不展示，保持原布局不动） */
+.mt-genre-nav { display:none; }
 .mt-stage { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px; }
 .mt-stage-btn { flex:1 1 130px; min-height:56px; border:1px solid var(--border); border-radius:12px;
   background:var(--surface); color:var(--text); cursor:pointer; padding:8px 12px; text-align:left;
@@ -3155,7 +3157,24 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   font-size:12px; color:var(--muted); line-height:1.7; }
 .mt-catalog-note { font-size:10.5px; color:var(--muted); margin:0 0 10px; line-height:1.6; }
 @media (max-width: 520px) {
-  .mt-stage-btn { flex:1 1 calc(50% - 4px); min-height:50px; padding:6px 9px; }
+  /* 题材直达为移动端第一入口：2 行 8 格整齐铺开，点一下直达该题材 */
+  .mt-genre-nav { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:8px 0 10px; }
+  .mt-genre-entry { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    min-height:56px; padding:6px 3px; text-align:center; border-radius:12px; font-size:11.5px; font-weight:700; }
+  .mt-genre-nav .mt-genre-entry[data-mt-genre="all"] { grid-column:span 2; flex-direction:row; gap:6px; min-height:56px; }
+  .mt-genre-ic { font-size:17px; line-height:1; }
+  .mt-genre-entry i { font-size:9.5px; }
+  /* 移动端收起重复层，形式/快捷压成轻胶囊，避免层层堆叠 */
+  .mt-chips[aria-label="题材"], .mt-chips[aria-label="Genre"] { display:none; }
+  .mt-stage { gap:5px; margin:6px 0 8px; }
+  .mt-stage-btn { flex:1 1 calc(50% - 3px); min-height:38px; padding:5px 8px; border-radius:9px; }
+  .mt-stage-ic { font-size:14px; }
+  .mt-stage-tx b { font-size:11.5px; }
+  .mt-stage-tx small { font-size:9.5px; }
+  .mt-quick { flex-wrap:nowrap; overflow-x:auto; margin-bottom:8px; padding-bottom:2px; scrollbar-width:none; }
+  .mt-quick-btn { flex:0 0 auto; padding:4px 9px; min-height:26px; font-size:10.5px; }
+  .mt-chips { gap:5px; margin-bottom:6px; }
+  .mt-chip { padding:3px 7px; min-height:26px; font-size:10.5px; }
   .mt-shelf-grid { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
   .mt-cover { height:72px; font-size:30px; }
 }
@@ -12167,13 +12186,13 @@ try { window.VideoStore = VideoStore; } catch (e) {}
    ═══════════════════════════════════════════════════════════════════════════ */
 const TheaterIndex = (function () {
   const GENRES = [
-    { id:'all', zh:'全部分类', en:'All genres' },
-    { id:'story', zh:'故事', en:'Story' },
-    { id:'knowledge', zh:'知识', en:'Knowledge' },
-    { id:'life', zh:'生活', en:'Life' },
-    { id:'emotion', zh:'情感', en:'Emotion' },
-    { id:'create', zh:'创作', en:'Creation' },
-    { id:'other', zh:'其他', en:'Other' }
+    { id:'all', zh:'全部分类', en:'All genres', ic:'◈' },
+    { id:'story', zh:'故事', en:'Story', ic:'✦' },
+    { id:'knowledge', zh:'知识', en:'Knowledge', ic:'◎' },
+    { id:'life', zh:'生活', en:'Life', ic:'▤' },
+    { id:'emotion', zh:'情感', en:'Emotion', ic:'◆' },
+    { id:'create', zh:'创作', en:'Creation', ic:'✚' },
+    { id:'other', zh:'其他', en:'Other', ic:'▢' }
   ];
   const KINDS = [
     { id:'all', zh:'全部形式', en:'All forms' },
@@ -12276,18 +12295,56 @@ const TheaterIndex = (function () {
     });
     return arr;
   }
+  let _seq = 0;
+  const _lat = [];
+  function _sample(ms) { if (!isFinite(ms) || ms < 0) return; _lat.push(ms); if (_lat.length > 200) _lat.shift(); }
+  function stats() {
+    const a = _lat.slice().sort(function (x, y) { return x - y; });
+    const q = function (p) { return a.length ? a[Math.min(a.length - 1, Math.ceil(a.length * p) - 1)] : 0; };
+    return { count:a.length, p50:q(.5), p95:q(.95), max:a.length ? a[a.length - 1] : 0,
+      last:a.length ? a[a.length - 1] : 0, requests:_seq };
+  }
   function resolve(works, f) {
     const o = normalizeFilter(f);
     // 外部海量目录（服务端分片索引）优先；本机筛选仍可指定 external:false 强制走本机
     if (_catalog && o.external !== false) {
+      const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       try {
         const r = _catalog.query(o);
-        if (r && Array.isArray(r.items)) return Object.assign({ items:[], total:0, page:0, pages:1, pageSize:o.pageSize }, r);
+        if (r && Array.isArray(r.items)) {
+          _sample(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
+          return Object.assign({ items:[], total:0, page:0, pages:1, pageSize:o.pageSize }, r);
+        }
       } catch (e) {}
     }
     const q = query(works, o);
     if (o.facets) q.facets = facetCounts(works, o);
     return q;
+  }
+  // 异步分片目录：支持并发查询、超时降级到本机、latestOnly 防乱序串台（UI 用）
+  function resolveAsync(works, f) {
+    const o = normalizeFilter(f);
+    if (!_catalog || o.external === false) return Promise.resolve(resolve(works, o));
+    const seq = ++_seq;
+    const now = function () { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); };
+    const t0 = now(), timeoutMs = Math.max(50, Number(o.timeoutMs) || 4000);
+    let timer = null, done = false;
+    return new Promise(function (resolveP) {
+      function finish(r) {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        _sample(now() - t0);
+        resolveP(r);
+      }
+      timer = setTimeout(function () { finish(resolve(works, o)); }, timeoutMs);
+      try {
+        Promise.resolve(_catalog.query(o)).then(function (r) {
+          if (o.latestOnly && seq !== _seq) { finish(null); return; }
+          finish(r && Array.isArray(r.items) ? Object.assign({ items:[], total:0, page:0, pages:1, pageSize:o.pageSize }, r) : resolve(works, o));
+        }).catch(function () { finish(resolve(works, o)); });
+      } catch (e) { finish(resolve(works, o)); }
+    });
   }
   function query(works, f) {
     const o = normalizeFilter(f);
@@ -12315,8 +12372,9 @@ const TheaterIndex = (function () {
     return { items: arr.slice(page * o.pageSize, (page + 1) * o.pageSize), total: total, page: page, pages: pages, pageSize: o.pageSize };
   }
   return { GENRES:GENRES, KINDS:KINDS, ACCESS:ACCESS, SORTS:SORTS, QUICK:QUICK,
-    label:label, inferGenre:inferGenre, query:query, resolve:resolve, facetCounts:facetCounts,
-    normalizeFilter:normalizeFilter, setCatalogProvider:setCatalogProvider,
+    label:label, inferGenre:inferGenre, query:query, resolve:resolve, resolveAsync:resolveAsync,
+    facetCounts:facetCounts, stats:stats, normalizeFilter:normalizeFilter,
+    setCatalogProvider:setCatalogProvider,
     clearCatalogProvider:clearCatalogProvider, hasCatalogProvider:hasCatalogProvider };
 })();
 try { window.TheaterIndex = TheaterIndex; } catch (e) {}
@@ -29981,6 +30039,12 @@ const ChatIntent = (function () {
   // 创作/平台意图：必须带明确制造动词与目标品类，避免吞掉提问与闲聊
   // v4.73 剧场直达检索：只认明确祈使句 + 剧场/书/电影语境，普通提问与闲聊绝不吞
   function detectTheaterFind(s) {
+    // v4.74 题材直达：明确「(看/找/推荐) + 题材 + 类/题材/分类」短句，零误伤闲聊
+    var gm = s.match(/^(?:请|帮我|帮)?\s*(?:看|找|推荐|打开|去)?\s*(故事|知识|生活|情感|创作|其他)(?:类|题材|分类)(?:的)?(?:作品|书|电影|影片|影像|连载|剧集)?[。！!]?$/);
+    if (gm) {
+      var gmap = { '故事':'story', '知识':'knowledge', '生活':'life', '情感':'emotion', '创作':'create', '其他':'other' };
+      return { kind:'find', filter:{ kind:'all', genre:gmap[gm[1]], access:'all', keyword:'', quick:'all' }, keyword:'' };
+    }
     if (!/(?:剧场|书架|影库|书库|电影|影片|影像|书籍|作品|连载)/.test(s)) return null;
     if (!/^(?:请|帮我|帮)?\s*(?:在剧场|在书架|在影库|在书库|剧场里|书架里|影库里|书库里)?\s*(?:打开|进入|去|切到|找|搜|搜索|查找|推荐|看看|翻翻)/.test(s)) return null;
     // 「书架/影库/书库/剧场」是频道入口名，不是形式筛选；只看动词后面的内容词
@@ -40292,7 +40356,19 @@ const MemoryTheater = {
       '<div style="font-size:12.5px;font-weight:700;color:var(--pri);">' + B('▤ 书架与影库 · 一眼找到','▤ Shelf & video library · find it at a glance') + '</div>' +
       (hasFilter ? '<button type="button" class="mt-quick-btn" onclick="MemoryTheater.uiClear()">' + B('✕ 清空筛选','✕ Clear filters') + '</button>' : '') + '</div>';
 
-    // ① 频道条：书 / 电影 / 连载 / 全部，一眼分流，数量直接可见
+    // ① 移动端第一入口：按题材直接跳转（一屏两行，点一下直达该题材；PC 端 CSS 隐藏，布局不动）
+    if (TI) {
+      h += '<div class="mt-genre-nav" role="group" aria-label="' + B('按题材直接跳转','Jump straight to a genre') + '">' +
+        TI.GENRES.map(function (g) {
+          var on = flt.genre === g.id;
+          var c = fcount('genre', g.id);
+          return '<button type="button" class="mt-chip mt-genre-entry' + (on ? ' on' : '') + '" data-mt-genre="' + g.id + '" data-mt-genre-nav="' + g.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiGenre(\'' + g.id + '\')">' +
+            '<span class="mt-genre-ic" aria-hidden="true">' + g.ic + '</span>' +
+            '<span>' + self._esc(self._bi(g.zh, g.en)) + '</span>' + (c ? '<i>' + c + '</i>' : '') + '</button>';
+        }).join('') + '</div>';
+    }
+
+    // ② 频道条：书 / 电影 / 连载 / 全部，一眼分流，数量直接可见
     var stageIcons = { all:'◈', book:'▤', video:'▶', series:'▣' };
     var stageList = [{ id:'all', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
     h += '<div class="mt-stage" role="group" aria-label="' + B('按形式进入频道','Enter channel by form') + '">' +
@@ -40371,7 +40447,7 @@ const MemoryTheater = {
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
         var glyph = String(w.title || '').trim().charAt(0) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
-        return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" aria-label="' + self._esc(w.title + ' · ' + self._bi(gx.zh, gx.en) + ' · ' + badge) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
+        return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
           '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
           '<span class="mt-card-body">' +
           '<span class="mt-card-title"><span style="font-size:11px;opacity:.8">' + emo + '</span> ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
@@ -40451,7 +40527,7 @@ const MemoryTheater = {
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:var(--card-bg);border-radius:8px;">' +
         '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
         '<label style="font-size:11px;display:inline-flex;align-items:center;gap:3px;"><input type="checkbox" id="mtwFree" ' + (w.free?'checked':'') + ' onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')"> ' + B('免费','Free') + '</label>' +
-        '<input id="mtwPrice" type="number" min="0" max="100000" value="' + w.price + '" class="demo-memory-input" style="width:76px;font-size:11px;padding:3px;" onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')">' +
+        '<input id="mtwPrice" type="number" min="0" max="100000" value="' + w.price + '" class="demo-memory-input" style="width:76px;font-size:11px;padding:3px;" aria-label="' + B('积分解锁价（非真实货币）','Point-unlock price (not real money)') + '" data-aria-bi="积分解锁价（非真实货币）|Point-unlock price (not real money)" onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')">' +
         '<span style="font-size:10px;color:var(--muted);">' + B('分 · 积分解锁（非真实货币）','pts · point-unlock (not real money)') + '</span></div>';
       // 解锁/打赏
       if (!w.free && !w.unlocked) {
@@ -40493,7 +40569,7 @@ const MemoryTheater = {
       // 打赏
       h += '<div style="display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;">' +
         '<span style="font-size:11px;color:var(--muted);">' + B('喜欢就打赏（本机积分，作者得90%，平台抽成销毁）：','Tip with points (author 90%, fee burned): ') + '</span>' +
-        '<input id="mtTipAmt" type="number" min="1" max="10000" value="10" class="demo-memory-input" style="width:70px;font-size:11px;padding:3px;">' +
+        '<input id="mtTipAmt" type="number" min="1" max="10000" value="10" class="demo-memory-input" style="width:70px;font-size:11px;padding:3px;" aria-label="' + B('赞赏积分数','Tip points') + '" data-aria-bi="赞赏积分数|Tip points">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiTip(\'' + w.id + '\')">' + B('打赏','Tip') + '</button>' +
         '<span style="font-size:10px;color:var(--muted);">' + B('被看','Views') + ' ' + (w.stats.views||0) + ' · ' + B('点赞','Likes') + ' ' + (w.stats.likes||0) + ' · ' + B('分润','Share') + ' ' + (w.stats.earned||0) + '</span>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiLike(\'' + w.id + '\')">♡ ' + B('赞','Like') + '</button>' +
@@ -40531,6 +40607,15 @@ const MemoryTheater = {
   },
   uiChannel: function (kind) {
     var f = this._f(); f.kind = kind; f.quick = 'all'; f.page = 0; this.render();
+  },
+  uiGenre: function (genre) {
+    var f = this._f(); f.genre = genre || 'all'; f.quick = 'all'; f.page = 0;
+    if (f.genre === 'all') { f.access = 'all'; f.sort = 'new'; }
+    this.render();
+  },
+  openGenre: function (genre) {
+    if (typeof switchTab === 'function') switchTab('theater');
+    this.uiGenre(genre);
   },
   uiQuick: function (q) {
     var f = this._f(); f.quick = q; f.page = 0;
