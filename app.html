@@ -11245,7 +11245,7 @@ const ChatStudio = (function () {
       const id = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo)
         ? BackgroundTasks.submitVideo({ title: B('视频生成 · ', 'Video · ') + label, prompt: s, durationSec: sec }) : null;
       try { if (typeof ChatStudio.autoMinimize === 'function') ChatStudio.autoMinimize(); } catch (e) {}
-      if (out) out.textContent = B('已把视频任务放到右下角后台小窗（目标 ' + label + '），可继续对话；真·长视频需服务端文生视频凭据，不可达时自动诚实降级为本机分镜短片。', 'Video task moved to the corner dock (target ' + label + '); keep chatting. Real long video needs server credentials; falls back to an on-device storyboard clip.');
+      if (out) out.textContent = B('已把视频任务放到右下角后台小窗（目标 ' + label + ' 真时长 WebM），可继续对话；本机离线逐帧编码确定性分镜长片，服务端配置文生视频凭据时优先走服务端，完成后可在小窗下载或一键发布剧场。', 'Video task moved to the corner dock (target ' + label + ' real-duration WebM); keep chatting. On-device offline frame encoding of a deterministic storyboard film; server provider is used when configured. Download or publish to Theater from the dock.');
       return id;
     },
     // v4.71 发布到剧场并设定无偿/有偿观看
@@ -11874,9 +11874,10 @@ const VideoStudio = (function () {
       free: free, price: price });
     if (!r.ok) return { ok: false, error: r.error, msg: B('发布到剧场失败：', 'Publish failed: ') + r.error };
     const w = r.work;
+    const durTxt = rec.durationSec ? (rec.durationSec >= 60 ? (rec.durationSec / 60) + B(' 分钟', ' min') : rec.durationSec + B(' 秒', ' s')) : B('短片', 'clip');
     const ep = mt.addEpisode(w.id, { title: B('正片', 'Feature'),
-      text: B('本机分镜短片（1280×720 WebM · ' + Math.round(rec.size / 1024) + ' KB）。在播放专区可直接播放、下载；非 AI 文生视频大模型。',
-        'On-device storyboard clip (1280×720 WebM · ' + Math.round(rec.size / 1024) + ' KB). Play or download in the player zone; not AI text-to-video.'),
+      text: B('本机确定性分镜长片（' + durTxt + ' · ' + (rec.size / 1048576).toFixed(2) + ' MB WebM）。在播放专区可直接播放、下载；非 AI 文生视频大模型。',
+        'On-device deterministic storyboard film (' + durTxt + ' · ' + (rec.size / 1048576).toFixed(2) + ' MB WebM). Play or download in the player zone; not AI text-to-video.'),
       media: [{ type: 'video', name: rec.name, size: rec.size, mime: 'video/webm' }], source: 'video_studio' });
     const epId = ep.ok ? ep.episode.id : '';
     const linked = (typeof VideoStore !== 'undefined') ? VideoStore.put(w.id, epId, rec.blob, rec.name) : null;
@@ -11886,17 +11887,177 @@ const VideoStudio = (function () {
         'Published "' + w.title + '" to Theater as ' + (free ? 'free' : 'paid · ' + price + ' pts') + ' · playable in the player zone') };
   }
   return { makeClip: makeClip, publishToTheater: publishToTheater, supported: supported,
+    setLast: function (rec) { _last = rec || null; },
     status: function () { return _last ? Object.assign({}, _last, { blob: undefined }) : null; },
     backendCooling: function () { return Date.now() < _backendDownUntil; },
-    markBackendDown: function () { _backendDownUntil = Date.now() + 600000; } };
+    markBackendDown: function () { _backendDownUntil = Date.now() + 600000; },
+    clearBackendCooling: function () { _backendDownUntil = 0; } };
 })();
 try { window.VideoStudio = VideoStudio; } catch (e) {}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    v4.71 会场视频仓 VideoStore（会话内 ObjectURL，真 <video> 可播放）
-   诚实边界：浏览器 localStorage 存不下视频二进制（5MB 上限），故视频本体只驻
+   诚实边界：浏览器 localStorage 存不下视频二进制（5MB 上限），故  视频本体只驻
    当前会话内存、可随时下载 .webm 落盘；刷新后需重新生成本机短片或选择本机视频文件。
    ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.72 长视频离线编码器 LongVideo（恢复「15 分钟目标视频」能力）
+   第一性原理：目标时长视频 = 一条真实 T 秒时间轴 + 逐帧连续画面。浏览器 WebCodecs
+   (VideoEncoder VP8) 可离线编码，秒级产出精确 900 秒真 WebM，无需等待文生视频模型密钥。
+   诚实边界：本机确定性分镜长片（分幕/运镜/字幕由主题确定性生成），非 AI 文生视频大模型；
+   服务端若配置了可灵/即梦 provider 凭据，仍优先走服务端真·文生视频。
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LongVideo = (function () {
+  const W = 960, H = 540, FPS = 2, SCENE_SEC = 60, CLUSTER_MS = 5000;
+  const PAL = [
+    ['#0b1d3a','#123a5c','#00e5a0'], ['#1a1035','#4b1d6b','#ffb86c'],
+    ['#082a2b','#0f5c5a','#7ef0d0'], ['#2b160f','#7a3b1e','#ffd08a'],
+    ['#0e1b2e','#2a4a7a','#9ec5ff'], ['#201026','#6d2855','#ff9ec4']
+  ];
+  const ACT_ZH = ['开场·起','铺陈·承','转折·转','升华·合','余韵·续','新章·启'];
+  const ACT_EN = ['Opening','Build-up','Turning point','Climax','Afterglow','New chapter'];
+  function zh() { return (typeof bi === 'function') ? /^zh/i.test(String((typeof AGI_LANG !== 'undefined' && AGI_LANG) || 'zh-CN')) : true; }
+  const B0 = function (z, e) { return zh() ? z : e; };
+  function supported() { return typeof VideoEncoder === 'function' && typeof VideoFrame === 'function'; }
+  function seedOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  const num = (n, len) => { const a = new Uint8Array(len); for (let i = len - 1; i >= 0; i--) { a[i] = n & 255; n = Math.floor(n / 256); } return a; };
+  const vint = (n) => { let len = 1; while (n >= Math.pow(2, 7 * len) - 1) len++; const a = new Uint8Array(len); let v = n; for (let i = len - 1; i >= 0; i--) { a[i] = v & 255; v = Math.floor(v / 256); } a[0] |= (1 << (8 - len)); return a; };
+  const flat = (a) => { const out = []; const walk = (v) => { if (v instanceof Uint8Array) out.push(v); else if (Array.isArray(v)) v.forEach(walk); }; walk(a); let L = 0; out.forEach(d => L += d.length); const o = new Uint8Array(L); let p = 0; out.forEach(d => { o.set(d, p); p += d.length; }); return o; };
+  const el = (id, data) => { const body = Array.isArray(data) ? flat(data) : data; return [new Uint8Array(id), vint(body.length), body]; };
+  const str = (s) => new TextEncoder().encode(s);
+  const f64 = (v) => { const b = new ArrayBuffer(8); new DataView(b).setFloat64(0, v); return new Uint8Array(b); };
+  function drawFrame(x, tSec, totalSec, scenes, prompt) {
+    const si = Math.min(scenes.length - 1, Math.floor(tSec / SCENE_SEC));
+    const sc = scenes[si], p = PAL[sc.pal % PAL.length];
+    const local = (tSec - si * SCENE_SEC) / SCENE_SEC; // 0..1 幕内进度
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, p[0]); g.addColorStop(1, p[1]);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // 确定性远景：山峦/海平线 + 缓慢 Ken Burns 平移
+    const drift = local * 34;
+    x.fillStyle = 'rgba(255,255,255,.045)';
+    for (let k = 0; k < 5; k++) {
+      const bx = ((k * 240 - drift + W * 2) % (W + 240)) - 120;
+      const bh = 90 + ((sc.seed + k * 37) % 130);
+      x.beginPath(); x.moveTo(bx - 140, H - 80); x.lineTo(bx, H - 80 - bh); x.lineTo(bx + 140, H - 80); x.closePath(); x.fill();
+    }
+    x.fillStyle = p[2]; x.globalAlpha = .16;
+    x.beginPath(); x.arc(W * .78 - drift * .5, H * .28, 78 + (sc.seed % 30), 0, Math.PI * 2); x.fill();
+    x.globalAlpha = 1;
+    // 字幕：每幕 5 句轮播
+    const lineIdx = Math.floor(local * 5) % sc.lines.length;
+    x.textAlign = 'left'; x.fillStyle = p[2]; x.font = '600 15px system-ui';
+    x.fillText(B0('第 ' + (si + 1) + ' 幕 / 共 ' + scenes.length + ' 幕', 'Scene ' + (si + 1) + ' / ' + scenes.length), 36, 48);
+    x.fillStyle = '#f2f7ff'; x.font = '700 34px system-ui';
+    x.fillText(sc.title.slice(0, 26), 36, 108);
+    x.fillStyle = 'rgba(235,243,255,.92)'; x.font = '400 22px system-ui';
+    x.fillText(sc.lines[lineIdx].slice(0, 40), 36, H - 126);
+    x.fillStyle = 'rgba(168,194,224,.85)'; x.font = '400 15px system-ui';
+    x.fillText(prompt.slice(0, 44), 36, H - 88);
+    x.textAlign = 'right'; x.font = '400 14px system-ui'; x.fillStyle = 'rgba(168,194,224,.8)';
+    x.fillText(B0('本机确定性分镜长片 · 非 AI 文生视频', 'On-device deterministic film · not AI text-to-video'), W - 36, H - 88);
+    // 时间码与总进度条
+    const mm = String(Math.floor(tSec / 60)).padStart(2, '0'), ss = String(Math.floor(tSec % 60)).padStart(2, '0');
+    const dm = String(Math.floor(totalSec / 60)).padStart(2, '0'), ds = String(Math.floor(totalSec % 60)).padStart(2, '0');
+    x.fillText(mm + ':' + ss + ' / ' + dm + ':' + ds, W - 36, 48);
+    x.fillStyle = 'rgba(0,0,0,.32)'; x.fillRect(0, H - 18, W, 18);
+    x.fillStyle = p[2]; x.fillRect(0, H - 18, W * (tSec / totalSec), 18);
+    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(W * (tSec / totalSec) - 2, H - 18, 4, 18);
+  }
+  function buildScenes(prompt, totalSec) {
+    const n = Math.max(1, Math.ceil(totalSec / SCENE_SEC));
+    const seed = seedOf(prompt), core = prompt.trim().slice(0, 30) || B0('未命名长片', 'Untitled film');
+    const scenes = [];
+    for (let i = 0; i < n; i++) {
+      const title = (zh() ? ACT_ZH : ACT_EN)[i % 6] + ' · ' + core;
+      const lines = zh()
+        ? ['以「' + core + '」为主线的第 ' + (i + 1) + ' 幕。', '画面随叙事缓缓推进，光影与节奏持续变化。', '镜头掠过关键场景，情绪层层展开。', '细节与主题在此交汇，形成连贯的一幕。', '承上启下，为下一幕留出想象。']
+        : ['Scene ' + (i + 1) + ' on "' + core + '".', 'Camera glides as light and rhythm evolve.', 'Key moments unfold across the frame.', 'Details and theme converge in one scene.', 'A bridge to the next chapter.'];
+      scenes.push({ title: title, lines: lines, pal: (seed + i) % PAL.length, seed: (seed + i * 97) >>> 0 });
+    }
+    return scenes;
+  }
+  function encode(prompt, opts) {
+    const o = opts || {};
+    if (!supported()) return Promise.resolve({ ok: false, reason: 'no-webcodecs',
+      msg: B0('当前浏览器不支持离线视频编码，请改用「录制 WebM」或下载高清分镜帧。', 'WebCodecs unavailable; use WebM recording or HD storyboard frames.') });
+    const durationSec = Math.max(1, Math.min(900, Math.round(Number(o.durationSec) || 900)));
+    const TOTAL = Math.max(1, Math.round(durationSec * FPS));
+    const fps = o.fps || FPS, width = o.width || W, height = o.height || H;
+    const c = document.createElement('canvas'); c.width = width; c.height = height;
+    const x = c.getContext('2d');
+    const scenes = buildScenes(String(prompt || ''), durationSec);
+    const chunks = [], err = [];
+    const enc = new VideoEncoder({
+      output: function (chunk) { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); chunks.push({ t: chunk.timestamp / 1000, key: chunk.type === 'key', data: d }); },
+      error: function (e) { err.push(String(e)); }
+    });
+    const cfg = { codec: 'vp8', width: width, height: height, bitrate: o.bitrate || 220000, framerate: fps, latencyMode: 'quality' };
+    try { enc.configure(cfg); } catch (e) { return Promise.resolve({ ok: false, reason: 'configure', msg: String(e && e.message || e) }); }
+    const onProgress = typeof o.onProgress === 'function' ? o.onProgress : function () {};
+    const signal = o.signal || null;
+    let aborted = false;
+    if (signal) signal.addEventListener('abort', function () { aborted = true; try { enc.close(); } catch (e) {} });
+    const started = Date.now();
+    const step = function (i) {
+      if (aborted) return Promise.resolve({ ok: false, reason: 'cancelled' });
+      if (i >= TOTAL) {
+        return enc.flush().then(function () {
+          if (err.length) return { ok: false, reason: 'encode-error', msg: err[0] };
+          onProgress(96, zh() ? '封装 WebM…' : 'Muxing WebM…');
+          const ebml = [];
+          for (let t0 = 0; t0 < durationSec * 1000; t0 += CLUSTER_MS) {
+            const items = chunks.filter(function (cc) { return cc.t >= t0 && cc.t < t0 + CLUSTER_MS; });
+            if (!items.length) continue;
+            const blocks = items.map(function (cc) {
+              const rel = Math.round(cc.t - t0), b = new Uint8Array(4 + cc.data.length);
+              b[0] = 0x81; b[1] = (rel >> 8) & 255; b[2] = rel & 255; b[3] = cc.key ? 0x80 : 0x00;
+              b.set(cc.data, 4); return b;
+            });
+            ebml.push(el([0x1F,0x43,0xB6,0x75], [el([0xE7], num(t0, 4)), ...blocks.map(function (b) { return el([0xA3], b); })]));
+          }
+          const header = el([0x1A,0x45,0xDF,0xA3], [
+            el([0x42,0x86], num(1,1)), el([0x42,0xF7], num(1,1)), el([0x42,0xF2], num(4,1)),
+            el([0x42,0xF3], num(8,1)), el([0x42,0x82], str('webm')), el([0x42,0x87], num(4,1)), el([0x42,0x85], num(2,1))
+          ]);
+          const info = el([0x15,0x49,0xA9,0x66], [
+            el([0x2A,0xD7,0xB1], num(1000000,4)), el([0x44,0x89], f64(durationSec * 1000)),
+            el([0x4D,0x80], str('agi-engine')), el([0x57,0x41], str('agi-engine'))
+          ]);
+          const tracks = el([0x16,0x54,0xAE,0x6B], [
+            el([0xAE], [el([0xD7], num(1,1)), el([0x73,0xC5], num(1,4)), el([0x83], num(1,1)),
+              el([0x86], str('V_VP8')), el([0xE0], [el([0xB0], num(width,2)), el([0xBA], num(height,2))])])
+          ]);
+          const segBytes = flat([info, tracks, ...ebml]);
+          const out = flat([...header, new Uint8Array([0x18,0x53,0x80,0x67]), vint(segBytes.length), segBytes]);
+          const blob = new Blob([out], { type: 'video/webm' });
+          try { enc.close(); } catch (e) {}
+          const label = durationSec >= 60 ? (durationSec / 60) + (zh() ? ' 分钟' : ' min') : durationSec + (zh() ? ' 秒' : ' s');
+          const msg = B0('已生成真 ' + label + ' 长片（' + width + '×' + height + ' WebM · ' + scenes.length + ' 幕 · ' + (blob.size / 1048576).toFixed(2) + ' MB · 本机确定性分镜渲染，非 AI 文生视频大模型）',
+            'Generated real ' + label + ' film (' + width + '×' + height + ' WebM · ' + scenes.length + ' scenes · ' + (blob.size / 1048576).toFixed(2) + ' MB · on-device deterministic storyboard, not AI text-to-video)');
+          onProgress(100, zh() ? '完成' : 'Done');
+          return { ok: true, blob: blob, size: blob.size, durationSec: durationSec, frames: TOTAL,
+            scenes: scenes.length, ms: Date.now() - started, name: 'agi-film-' + durationSec + 's.webm', msg: msg };
+        });
+      }
+      const tSec = i / fps;
+      drawFrame(x, tSec, durationSec, scenes, String(prompt || ''));
+      const vf = new VideoFrame(c, { timestamp: Math.round(i * 1000000 / fps), duration: Math.round(1000000 / fps) });
+      enc.encode(vf, { keyFrame: i % (fps * 8) === 0 });
+      vf.close();
+      if (i % 40 === 0) {
+        onProgress(Math.round(i / TOTAL * 92), zh() ? ('渲染第 ' + (Math.min(scenes.length, Math.floor(tSec / SCENE_SEC) + 1)) + ' 幕 · ' + Math.round(i / TOTAL * 100) + '%') : ('Rendering scene ' + (Math.min(scenes.length, Math.floor(tSec / SCENE_SEC) + 1)) + ' · ' + Math.round(i / TOTAL * 100) + '%'));
+      }
+      if (enc.encodeQueueSize > 10) return new Promise(function (r) { setTimeout(r, 0); }).then(function () { return step(i + 1); });
+      return step(i + 1);
+    };
+    return step(0).catch(function (e) { return { ok: false, reason: 'exception', msg: String(e && e.message || e) }; });
+  }
+  return { supported: supported, encode: encode, FPS: FPS, SCENE_SEC: SCENE_SEC, MAX_SEC: 900 };
+})();
+try { window.LongVideo = LongVideo; } catch (e) {}
+
 const VideoStore = (function () {
   const blobs = Object.create(null);   // key -> {blob,name,size,url,ts,workId,epId}
   const byWork = Object.create(null);  // workId -> [key]
@@ -29796,6 +29957,24 @@ const ChatIntent = (function () {
       if (!vs) return null;
       // 对话硬约束 CR2：先即时交付有效文字卡（不阻塞首字），再异步录成真 WebM 并自动下载
       const q = d.body || text;
+      const mins = /(\d{1,2})\s*(?:分钟|分|min(?:ute)?s?)/i.exec(text);
+      const wantLong = !!(mins || /(?:长视频|长片|15\s*分钟)/i.test(text));
+      const durSec = wantLong ? Math.max(60, Math.min(900, Math.round((mins ? Number(mins[1]) : 15) * 60))) : 5;
+      if (wantLong && typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo) {
+        const label = (durSec / 60) + B(' 分钟', ' min');
+        BackgroundTasks.submitVideo({ title: B('视频生成 · ', 'Video · ') + label, prompt: q, durationSec: durSec });
+        try { if (ChatStudio && ChatStudio.autoMinimize) ChatStudio.autoMinimize(); } catch (e) {}
+        return deliver({
+          kind: 'video', icon: '▶', question: text,
+          title: B('已放到右下角后台生成 ' + label, 'Background generation started · ' + label),
+          detail: B('目标 ' + label + ' 真时长 WebM（本机离线逐帧编码 ' + durSec + ' 秒时间轴，非 AI 文生视频大模型），右下角可看进度、下载或一键发布剧场；你可以继续对话。',
+            'Target ' + label + ' real-duration WebM (on-device offline frame encoding of a ' + durSec + 's timeline, not AI text-to-video). Watch progress, download or publish to Theater in the corner dock; keep chatting.'),
+          actions: [
+            { act: 'open_view', val: 'files', label: B('打开视频生成面板', 'Open video generator') },
+            { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') }
+          ]
+        });
+      }
       const card = deliver({
         kind: 'video', icon: '▶', question: text,
         title: B('已开始生成真视频短片', 'Generating a real video clip'),
@@ -35851,8 +36030,11 @@ const BackgroundTasks = (function () {
       if (t.status === 'done' && t.resultHtml) {
         act = '<span class="bgt-acts">';
         act += '<button type="button" class="bgt-act" data-act="open" data-id="' + t.id + '">' + (zh() ? '查看' : 'Open') + '</button>';
-        // 真实文件导出：仅当任务确有正文（resultText）时给"下载"，用 Blob 落盘为 .md，绝不冒充占位任务的产物。
-        if (t.resultText && String(t.resultText).trim()) act += '<button type="button" class="bgt-act dl" data-act="download" data-id="' + t.id + '">' + (zh() ? '下载' : 'Save') + '</button>';
+        // 真实文件导出：视频任务下载 .webm 真视频；文本任务用 Blob 落盘为 .md，绝不冒充占位任务的产物。
+        if (t.videoKey) {
+          act += '<button type="button" class="bgt-act dl" data-act="download" data-id="' + t.id + '">' + (zh() ? '⬇ 视频' : '⬇ Video') + '</button>';
+          act += '<button type="button" class="bgt-act" data-act="publish" data-id="' + t.id + '">' + (zh() ? '📺 发布剧场' : '📺 Publish') + '</button>';
+        } else if (t.resultText && String(t.resultText).trim()) act += '<button type="button" class="bgt-act dl" data-act="download" data-id="' + t.id + '">' + (zh() ? '下载' : 'Save') + '</button>';
         act += '</span>';
       }
       else if (t.status === 'running' || t.status === 'queued') act = '<button type="button" class="bgt-act" data-act="cancel" data-id="' + t.id + '">' + (zh() ? '取消' : 'Cancel') + '</button>';
@@ -35874,6 +36056,7 @@ const BackgroundTasks = (function () {
         else if (act === 'remove') remove(id);
         else if (act === 'open') openResult(id);
         else if (act === 'download') downloadResult(id);
+        else if (act === 'publish') publishVideo(id);
       });
     });
   }
@@ -35885,7 +36068,7 @@ const BackgroundTasks = (function () {
       id: 'bgt' + (++seq) + '_' + Date.now().toString(36),
       kind: opts.kind || 'text',
       title: String(opts.title || (zh() ? '后台任务' : 'Background task')).slice(0, 80),
-      pct: 0, stage: opts.stage || '', status: 'queued',
+      pct: 0, stage: opts.stage || '', status: 'queued', prompt: String(opts.prompt || ''),
       resultHtml: '', resultText: '', note: String(opts.note || ''),
       owner: String(opts.owner || ''),
       adapter: opts.adapter || null, timer: null, createdAt: Date.now()
@@ -35903,13 +36086,14 @@ const BackgroundTasks = (function () {
     render();
     const now = Date.now(); if (now - lastPersist > 1200) { lastPersist = now; persist(); } // 节流：长文高频进度不反复写盘
   }
-  function done(id, resultHtml, resultText, note) {
+  function done(id, resultHtml, resultText, note, extra) {
     const t = find(id); if (!t) return;
     if (t.timer) { clearInterval(t.timer); t.timer = null; }
     t.status = 'done'; t.pct = 100; t.stage = '';
     if (resultHtml != null) t.resultHtml = String(resultHtml);
     if (resultText != null) t.resultText = String(resultText);
     if (note != null) t.note = String(note);
+    if (extra && extra.videoKey) t.videoKey = String(extra.videoKey);
     render();
     open = true; render(); persist(); // 完成时自动弹出小窗，让用户看到结果
   }
@@ -35939,6 +36123,18 @@ const BackgroundTasks = (function () {
   // 真实文件导出：把任务全文（resultText）用 Blob 落盘为 .md。无内容时绝不生成空文件。
   function downloadResult(id) {
     const t = find(id); if (!t) return;
+    // 视频任务：真 WebM Blob 落盘，绝不导出 .md 冒充视频
+    if (t.videoKey && typeof VideoStore !== 'undefined') {
+      const rec = VideoStore.get(t.videoKey);
+      if (rec && rec.blob) {
+        const url = URL.createObjectURL(rec.blob), a = document.createElement('a');
+        a.href = url; a.download = rec.name || 'agi-film.webm';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+        if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '已下载视频' : 'Video saved', rec.name);
+        return;
+      }
+    }
     const full = String(t.resultText || '');
     if (!full.trim()) {
       if (typeof showAchievement === 'function') showAchievement('!', t.title, zh() ? '该任务无正文可导出（占位演示不产出真实文件）。' : 'No text to export (placeholder demo produces no real file).');
@@ -35955,6 +36151,16 @@ const BackgroundTasks = (function () {
     setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
     if (typeof showAchievement === 'function') showAchievement('✓', zh() ? '已导出' : 'Exported', t.title + ' · ' + full.length + (zh() ? ' 字' : ' chars'));
     try { if (typeof log === 'function') log('success', 'downloadResult: ' + a.download + ' (' + full.length + ' chars)'); } catch (e) {}
+  }
+  // 长视频一键发布到剧场（无偿/有偿定价由用户在剧场或生成面板设定），播放专区真可播
+  function publishVideo(id) {
+    const t = find(id); if (!t || !t.videoKey) return null;
+    if (typeof VideoStudio === 'undefined' || !VideoStudio.publishToTheater) return null;
+    const topic = String(t.prompt || '').trim().slice(0, 24);
+    const r = VideoStudio.publishToTheater({ clipKey: t.videoKey,
+      title: topic || String(t.title || '').replace(/^视频生成\s*·\s*/, '').slice(0, 80) });
+    if (r && r.ok && typeof showAchievement === 'function') showAchievement('✓', zh() ? '已发布剧场' : 'Published', r.msg);
+    return r;
   }
   function toggle() { open = !open; render(); }
   // 按 owner 收尾同一会话在途任务：新一轮对话/停止时把上一轮长文任务标记完成，避免永久卡在"进行中"。
@@ -36004,7 +36210,8 @@ const BackgroundTasks = (function () {
   function submitVideo(opts) {
     opts = opts || {};
     const id = add({ kind: 'video', title: opts.title || (zh() ? '视频生成' : 'Video generation'),
-      note: zh() ? '服务端文生视频不可用时自动降级为本机分镜短片（真 WebM）。' : 'Falls back to an on-device storyboard WebM clip when server text-to-video is unavailable.' });
+      prompt: String(opts.prompt || ''),
+      note: zh() ? '本机离线逐帧编码目标时长 WebM（确定性分镜长片，非 AI 文生视频大模型）；服务端配置 provider 时优先走服务端。' : 'On-device offline encoding to the target duration WebM (deterministic storyboard, not AI text-to-video); server provider used when configured.' });
     const ad = (typeof window !== 'undefined' && window.BG_ADAPTERS && window.BG_ADAPTERS.video) ? window.BG_ADAPTERS.video : null;
     if (ad && typeof ad.run === 'function') {
       try { ad.run(id, { prompt: opts.prompt || '', durationSec: opts.durationSec || 900 }, { progress: progress, done: done, fail: fail }); }
@@ -36027,7 +36234,7 @@ const BackgroundTasks = (function () {
   return { add:add, progress:progress, done:done, fail:fail, cancel:cancel, remove:remove,
     toggle:toggle, clearDone:clearDone, render:render, activeCount:activeCount, finishByOwner:finishByOwner,
     submitVideo:submitVideo, submitFile:submitFile, startPlaceholder:startPlaceholder, downloadResult:downloadResult,
-    restore:restore,
+    publishVideo:publishVideo, restore:restore,
     getTasks:function(){ return tasks.slice(); } };
 })();
 try { window.BackgroundTasks = BackgroundTasks; } catch (e) {}
@@ -36813,27 +37020,24 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
     const o = Object.assign({}, opt || {}); if (ctl) o.signal = ctl.signal;
     return fetch(base() + path, o).then(function (r) { return r.json(); }).finally(function () { if (timer) clearTimeout(timer); });
   }
-  // v4.70 后端不可达/未配置凭据时，自动降级为本机确定性分镜短片（真 WebM），绝不干等报错
-  let _lastOpts = null; // v4.71 保留目标时长用于诚实降级说明
+  // v4.72 后端不可达/未配置凭据时，改由本机 WebCodecs 离线编码真实目标时长（含 15 分钟）的分镜长片，绝不干等报错、绝不缩短冒充
+  let _lastOpts = null;
   function localFallback(id, prompt, cb, reason) {
-    const vs = (typeof window !== 'undefined' && window.VideoStudio) ? window.VideoStudio : null;
-    if (!vs || !vs.makeClip) { cb.fail(id, reason); return; }
-    cb.progress(id, 15, zh() ? '服务端不可用，改由本机渲染分镜短片…' : 'Server unavailable — rendering on-device storyboard clip…');
-    try {
-      vs.makeClip(prompt, { download: true, onDone: function (r) {
-        if (r && r.ok) {
-          const req = Math.max(0, Number(_lastOpts && _lastOpts.durationSec) || 0);
-          const actual = Number(r.durationMs || 0) / 1000;
-          const target = req >= 60 ? (req / 60) + (zh() ? ' 分钟' : ' min') : req + (zh() ? ' 秒' : 's');
-          const honest = (req > 30 && actual < req) ? (zh()
-            ? '（诚实说明：目标 ' + target + '的真·文生视频需服务端凭据；以上为本机 ' + actual.toFixed(1) + ' 秒分镜短片，可播放、可发布到剧场。）'
-            : ' (Honest: true ' + target + ' text-to-video needs server credentials; above is an on-device ' + actual.toFixed(1) + 's storyboard clip, playable and publishable to Theater.)') : '';
-          cb.progress(id, 100, zh() ? '完成' : 'Done');
-          cb.done(id, '', r.msg + honest, zh() ? '本机分镜短片 · 非 AI 文生视频大模型' : 'On-device storyboard clip · not AI text-to-video');
-        }
-        else cb.fail(id, (r && r.msg) || reason);
-      } });
-    } catch (e) { cb.fail(id, reason); }
+    const lv = (typeof window !== 'undefined' && window.LongVideo) ? window.LongVideo : null;
+    if (!lv || !lv.encode) { cb.fail(id, reason); return; }
+    const req = Math.max(1, Math.min(900, Math.round(Number(_lastOpts && _lastOpts.durationSec) || 5)));
+    const label = req >= 60 ? (req / 60) + (zh() ? ' 分钟' : ' min') : req + (zh() ? ' 秒' : ' s');
+    cb.progress(id, 8, zh() ? '本机离线编码目标 ' + label + ' 长片…' : 'Encoding ' + label + ' on-device…');
+    lv.encode(prompt, { durationSec: req, onProgress: function (pct, stage) { cb.progress(id, Math.max(8, Math.round(8 + pct * 0.9)), stage); } })
+      .then(function (r) {
+        if (!r || !r.ok) { cb.fail(id, (r && r.msg) || reason); return; }
+        const rec = (typeof VideoStore !== 'undefined') ? VideoStore.put('', '', r.blob, r.name) : null;
+        if (rec) rec.durationSec = r.durationSec;
+        try { if (rec && typeof VideoStudio !== 'undefined' && VideoStudio.setLast) VideoStudio.setLast(rec); } catch (e) {}
+        const html = rec ? '<div>' + (zh() ? '已生成真 ' : 'Generated real ') + label + ' WebM · ' + r.scenes + (zh() ? ' 幕 · 可在右下角小窗下载或一键发布剧场' : ' scenes · download or publish to Theater from the corner dock') + '</div>' : '';
+        cb.progress(id, 100, zh() ? '完成' : 'Done');
+        cb.done(id, html, r.msg, zh() ? '本机确定性分镜长片 · 非 AI 文生视频大模型' : 'On-device deterministic film · not AI text-to-video', rec ? { videoKey: rec.key } : null);
+      }).catch(function (e) { cb.fail(id, String(e && e.message || e)); });
   }
   const adapter = {
     run: function (id, opts, cb) {
@@ -36855,7 +37059,12 @@ try { window.ComputeGrid = ComputeGrid; } catch (e) {}
           try { if (window.VideoStudio && window.VideoStudio.markBackendDown) window.VideoStudio.markBackendDown(); } catch (e) {}
           localFallback(id, prompt, cb, msg); return;
         }
-        if (j.mode === 'sync' && j.videoUrl) { cb.progress(id, 100, zh() ? '完成' : 'Done'); cb.done(id, '', j.videoUrl || '', (zh() ? '真实生成 · ' : 'Real generation · ') + (j.provider || '')); return; }
+        if (j.mode === 'sync' && j.videoUrl) {
+          cb.progress(id, 100, zh() ? '完成' : 'Done');
+          cb.done(id, '', (zh() ? '真实生成 · ' : 'Real generation · ') + (j.provider || '') + ' · ' + j.videoUrl,
+            (zh() ? '真实生成 · ' : 'Real generation · ') + (j.provider || ''));
+          return;
+        }
         // 异步任务：轮询状态
         const taskId = j.taskId;
         let tries = 0;
