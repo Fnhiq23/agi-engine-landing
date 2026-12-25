@@ -3201,8 +3201,7 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
 
 /* 剧场顶级 UI：引导卡 / 下一步卡 / 结算骨架卡不占首屏，按需从「更多」进入 */
 #mg-theater, #ns-theater,
-#tab-theater > .card > .card-title,
-#tab-theater > .card:has(#settlementBox) { display: none !important; }
+#tab-theater > .card > .card-title { display: none !important; }
 /* 剧场头部理念长文与统计 pill 收敛 */
 #theaterBox > .privacy-note,
 #theaterBox > .mt-stat-row { display: none !important; }
@@ -3384,6 +3383,8 @@ html.guides-on #screen-app #tab-home .gov-inline-notice > span > span:not(strong
 }
 .cs-rate-bar b { color:var(--grn); font-weight:700; unicode-bidi:isolate; direction:ltr; }
 .cs-rate-bar small { color:var(--muted); font-size:10.5px; }
+/* 结算折叠未展开时彻底不占位，剧场首屏仍极简；展开后一键可达 */
+#settlementDrawer:not([open]) > .card { display:none !important; }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -7414,13 +7415,16 @@ var qrcode = function() {
         <div class="card-title" data-bi="◈ 记忆剧场 · 留下你的故事|◈ Memory Theater · Leave your story">◈ 记忆剧场 · 留下你的故事</div>
         <div id="theaterBox"></div>
       </div>
-      <!-- build · v4.12 创作者合规结算（充值/分成/提现骨架，真实资金通道默认关闭） -->
+      <!-- v4.78 积分↔美元与充值/分成/提现：默认收起的人话折叠，剧场首屏仍极简，一键可达 -->
+      <details class="mt-filter-drawer" id="settlementDrawer">
+        <summary data-bi="▾ 积分与美元 · 充值 / 分成 / 提现|▾ Points & USD · top-up / share / payout">▾ 积分与美元 · 充值 / 分成 / 提现</summary>
       <div class="card">
         <div class="card-title" data-bi="◈ 创作者结算 · 合规就绪骨架|◈ Creator Settlement · Compliance-ready skeleton">◈ 创作者结算 · 合规就绪骨架</div>
         <!-- v4.57 免责式声明：真实资金通道默认关闭、仅本机演示记账，与 earn 免责对齐 -->
         <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。|Honest limits: this settlement area is a compliance-ready skeleton, fail-closed by default, on-device demo bookkeeping only — no claim of withdrawability, no income promise. Real rails open only after server-side verification; creator share is taxed as labour remuneration. Not virtual currency, not cash-out, not unlicensed payment, not a Ponzi scheme.">诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。</div>
         <div id="settlementBox"></div>
       </div>
+      </details>
     </section>
 
     <!-- TAB: EARN (Daily Rewards + Referral) -->
@@ -11324,6 +11328,21 @@ const I18N_GLOBAL = {
     'vi':'Màn hình chính đã được bản địa hóa; một số bảng nâng cao vẫn hiển thị tiếng Anh.'
   };
   var NOTE_KEY = '核心界面已本地化；部分专业面板显示英文。|Core screens localized; some advanced panels fall back to English.';
+  var SETTLE = {
+    'zh-TW':'▾ 積分與美元 · 儲值 / 分成 / 提領',
+    'ja':'▾ ポイントと米ドル · チャージ / 分配 / 出金',
+    'ko':'▾ 포인트와 미달러 · 충전 / 분배 / 출금',
+    'es':'▾ Puntos y USD · recarga / reparto / retirada',
+    'fr':'▾ Points et USD · recharge / partage / retrait',
+    'de':'▾ Punkte & USD · Aufladen / Aufteilung / Auszahlung',
+    'pt':'▾ Pontos e USD · recarga / divisão / saque',
+    'ru':'▾ Баллы и USD · пополнение / доля / вывод',
+    'hi':'▾ अंक और USD · रिचार्ज / हिस्सा / निकासी',
+    'ar':'▾ النقاط والدولار · شحن / حصة / سحب',
+    'id':'▾ Poin & USD · isi ulang / bagi hasil / tarik',
+    'vi':'▾ Điểm & USD · nạp / chia sẻ / rút'
+  };
+  var SETTLE_KEY = '▾ 积分与美元 · 充值 / 分成 / 提现|▾ Points & USD · top-up / share / payout';
   Object.keys(P).forEach(function (k) {
     if (!I18N_GLOBAL[k]) return;
     I18N_GLOBAL[k]['想做什么？直接说…|What do you want to make? Just say it…'] = P[k][0];
@@ -11331,6 +11350,7 @@ const I18N_GLOBAL = {
     I18N_GLOBAL[k]['全部|All'] = P[k][2];
     I18N_GLOBAL[k]._score = P[k][3];
     if (NOTE[k]) I18N_GLOBAL[k][NOTE_KEY] = NOTE[k];
+    if (SETTLE[k]) I18N_GLOBAL[k][SETTLE_KEY] = SETTLE[k];
   });
 })();
 function bi(zh, en) {
@@ -13967,7 +13987,8 @@ const CreatorWorks = (function () {
       return r;
     },
     doGoSettlement: function () {
-      try { ChatStudio.close(); switchTab('theater'); const box = document.getElementById('settlementBox'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      try { ChatStudio.close(); switchTab('theater'); const d = document.getElementById('settlementDrawer'); if (d) d.open = true;
+        const box = document.getElementById('settlementBox'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
       return true;
     },
   };
