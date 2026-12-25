@@ -41587,8 +41587,13 @@ const CreatorSettlement = {
         withdrawals: [],     // 提现申请（劳务报酬+代扣个税）{id,grossCNY,taxCNY,netCNY,months,status,ts}
         taxProfile: { cumulativeIncome:0, cumulativeTax:0, months:0 }, // 本机演示：累计收入/已预扣税/连续月份
         kycSubmission: null, // {submitId,status,decision,ts} 证件提交状态（仅哈希/元数据，无姓名/证件明文）
+        autoTimer: { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0 }, // v4.81 定时自动分账：常驻走表，无需手点
         stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 }
       };
+    }
+    // 兼容旧存档：补齐定时自动分账状态
+    if (!GAME.creatorSettlement.autoTimer) {
+      GAME.creatorSettlement.autoTimer = { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0 };
     }
     return GAME.creatorSettlement;
   },
@@ -41873,22 +41878,135 @@ const CreatorSettlement = {
       lastAt: autoEvents.length ? autoEvents[0].ts : 0
     };
   },
-  // 一键体验自动结算：模拟一笔外部作品成交（70 积分 ≈ $1），系统自动分账，创作者 90% 即时入账。
+  // 分账核心：模拟一笔外部作品成交（70 积分 ≈ $1），系统按 90%/10% 自动分账，创作者分成即时入账。
   // 无需先有本金——这是"别人解锁/打赏你的作品 → 你自动收到分成"的正向入账演示。
-  uiAutoSettleDemo: function () {
-    var ref = 'auto_demo_' + Date.now().toString(36);
+  _doAutoSplit: function (ref, note) {
     var gross = 70, fee = Math.round(gross * this.PLATFORM_FEE), share = gross - fee;
     if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + share;
-    this.record('earn', share, ref, 'auto-settle:demo-sale');
-    this.record('platform_fee', fee, ref, 'auto-platform:demo-sale');
+    this.record('earn', share, ref, note);
+    this.record('platform_fee', fee, ref, 'auto-platform:' + note);
     this._save();
-    var r = { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false };
+    return { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false };
+  },
+  // 一键体验自动结算（手动立即触发一次）
+  uiAutoSettleDemo: function () {
+    var r = this._doAutoSplit('auto_demo_' + Date.now().toString(36), 'auto-settle:demo-sale');
     try { if (typeof vStatus === 'function') {
-      vStatus(this._bi('✓ 自动结算完成：成交 70 积分 → 平台 ' + fee + ' + 创作者 ' + share + ' 积分已即时到账（站内积分，非现金）',
-        '✓ Auto-settled: 70 pts sale → platform ' + fee + ' + creator ' + share + ' pts credited instantly (on-site points, not cash)'));
+      vStatus(this._bi('✓ 自动结算完成：成交 70 积分 → 平台 ' + r.platformFee + ' + 创作者 ' + r.creatorShare + ' 积分已即时到账（站内积分，非现金）',
+        '✓ Auto-settled: 70 pts sale → platform ' + r.platformFee + ' + creator ' + r.creatorShare + ' pts credited instantly (on-site points, not cash)'));
     } } catch (e) {}
     this.render();
     return r;
+  },
+
+  // ── v4.81 定时自动分账：常驻走表，到点自动分账，无需每次手动点 ──
+  _autoTimerHandle: null,
+  _autoTimerBound: false,
+  autoTimerStatus: function () {
+    var s = this.ensure();
+    var t = (s && s.autoTimer) || { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0 };
+    var ms = Math.max(1000, Number(t.intervalMs) || 15000);
+    return {
+      enabled: t.enabled !== false,
+      intervalMs: ms,
+      runs: Number(t.runs) || 0,
+      lastAt: Number(t.lastAt) || 0,
+      active: !!this._autoTimerHandle,
+      nextInMs: Math.max(0, ms - (Number(t.elapsed) || 0))
+    };
+  },
+  // 定时走表触发的一笔自动分账（静默，不弹提示、不整页重绘以免打断输入）
+  autoSettleTick: function () {
+    var s = this.ensure(); if (!s) return { ok:false };
+    var t = s.autoTimer;
+    var r = this._doAutoSplit('auto_sched_' + Date.now().toString(36) + '_' + (t.runs + 1), 'auto-settle:scheduled');
+    t.runs = (Number(t.runs) || 0) + 1;
+    t.lastAt = Date.now();
+    t.elapsed = 0;
+    this._save();
+    this.autoSettlePaint();
+    return r;
+  },
+  // 局部刷新主卡读数与定时状态（不重建 DOM，避免打断输入框/焦点）
+  autoSettlePaint: function () {
+    var box = document.getElementById('settlementBox'); if (!box) return;
+    var st = this.autoSettleStatus(), t = this.autoTimerStatus(), self = this;
+    function set(id, txt, pts) {
+      var el = document.getElementById(id); if (!el) return;
+      el.textContent = txt;
+      if (pts !== undefined) el.setAttribute('data-usd-pts', String(pts));
+    }
+    set('asBalance', String(this.balance()), this.balance());
+    set('asEarnTotal', String(st.earnTotal), st.earnTotal);
+    set('asAutoEvents', String(st.autoEvents));
+    set('asRuns', String(t.runs));
+    var status = document.getElementById('asTimerStatus');
+    if (status) {
+      var sec = Math.round(t.intervalMs / 1000);
+      status.style.color = t.enabled ? 'var(--ok)' : 'var(--muted)';
+      status.textContent = (t.enabled
+        ? '⏱ ' + self._bi('定时自动分账 · 每 ' + sec + ' 秒 · 下次 ', 'Auto-split every ' + sec + 's · next in ')
+        : '⏸ ' + self._bi('定时自动分账已暂停', 'Auto-split paused'));
+      if (t.enabled) {
+        var cd = document.createElement('span');
+        cd.id = 'asCountdown';
+        cd.textContent = Math.ceil(t.nextInMs / 1000) + 's';
+        status.appendChild(cd);
+      }
+    }
+    var btn = document.getElementById('asToggleBtn');
+    if (btn) btn.textContent = t.enabled ? self._bi('⏸ 暂停自动分账', '⏸ Pause auto-split') : self._bi('▶ 开启自动分账', '▶ Resume auto-split');
+    if (typeof CreditsUSD !== 'undefined') CreditsUSD.decorate(box);
+  },
+  startAutoTimer: function () {
+    var s = this.ensure(); if (!s) return;
+    var t = s.autoTimer;
+    if (t.enabled === false) { this.autoSettlePaint(); return; }
+    if (this._autoTimerHandle) { this.autoSettlePaint(); return; }
+    var self = this;
+    this._autoTimerHandle = setInterval(function () {
+      var st = self.ensure();
+      if (!st || !st.autoTimer || st.autoTimer.enabled === false) { self.stopAutoTimer(); return; }
+      st.autoTimer.elapsed = (Number(st.autoTimer.elapsed) || 0) + 1000;
+      if (st.autoTimer.elapsed >= Math.max(1000, Number(st.autoTimer.intervalMs) || 15000)) {
+        self.autoSettleTick();
+      } else {
+        self.autoSettlePaint();
+      }
+    }, 1000);
+    this.autoSettlePaint();
+  },
+  stopAutoTimer: function () {
+    if (this._autoTimerHandle) { clearInterval(this._autoTimerHandle); this._autoTimerHandle = null; }
+    this.autoSettlePaint();
+  },
+  toggleAutoTimer: function () {
+    var s = this.ensure(); if (!s) return;
+    s.autoTimer.enabled = s.autoTimer.enabled === false;
+    s.autoTimer.elapsed = 0;
+    this._save();
+    if (s.autoTimer.enabled) this.startAutoTimer(); else this.stopAutoTimer();
+    this.render();
+  },
+  setAutoInterval: function (ms) {
+    var s = this.ensure(); if (!s) return;
+    var v = Math.max(1000, Math.min(3600000, Number(ms) || 15000));
+    s.autoTimer.intervalMs = v; s.autoTimer.elapsed = 0;
+    this._save();
+    if (s.autoTimer.enabled !== false) { this.stopAutoTimer(); this.startAutoTimer(); }
+    this.render();
+  },
+  // 抽屉打开时启动常驻走表（幂等、只绑定一次；用户关掉抽屉后仍在后台持续分账）
+  initAutoTimer: function () {
+    if (this._autoTimerBound) return;
+    this._autoTimerBound = true;
+    var self = this, drawer = document.getElementById('settlementDrawer');
+    if (drawer) drawer.addEventListener('toggle', function () { if (drawer.open) self.startAutoTimer(); });
+    if (typeof document !== 'undefined' && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { self.startAutoTimer(); });
+    } else {
+      this.startAutoTimer();
+    }
   },
 
   // 提现申请：真实提现需资质；当前仅生成本机申请单+个税计算，标注未打款。
@@ -41948,7 +42066,9 @@ const CreatorSettlement = {
     if (typeof CreditsUSD !== 'undefined') h += CreditsUSD.rateHtml();
     // ── 一等公民：站内全自动结算（零后台 / 零人工 / 零 PayPal，分成即时到账）──
     var st = this.autoSettleStatus();
+    var t = this.autoTimerStatus();
     var _u = (typeof CreditsUSD !== 'undefined') ? CreditsUSD : null;
+    var sec = Math.round(t.intervalMs / 1000);
     h += '<div class="auto-settle-hero" style="margin:10px 0;padding:12px;border:1px solid var(--ok);border-radius:10px;background:var(--surface2);">' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
       '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:var(--ok);">✓ ' + B('站内自动结算已开启','On-site auto-settlement is ON') + '</span>' +
@@ -41957,16 +42077,26 @@ const CreatorSettlement = {
       B('作品被解锁、被打赏或分享裂变时，系统自动按 ','When a work is unlocked, tipped, or shared, the system auto-splits ') +
       '<b>' + B('90% 创作者 / 10% 平台','90% creator / 10% platform') + '</b>' +
       B(' 分账，分成',', ') + '<b>' + B('即时到账','credits your share instantly') + '</b>' +
-      B('为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台。',
-        ' as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend to log into.') + '</div>' +
+      B('为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台，也不用每次手点。',
+        ' as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend and no manual clicking.') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
-      '<span class="value-pill">' + B('可用积分','Balance') + ' <b' + (_u ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
-      '<span class="value-pill">' + B('累计自动结算','Auto-settled') + ' <b' + (_u ? ' data-usd-pts="' + st.earnTotal + '"' : '') + '>' + st.earnTotal + '</b></span>' +
-      '<span class="value-pill">' + B('自动分账笔数','Auto splits') + ' <b>' + st.autoEvents + '</b></span>' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b id="asBalance"' + (_u ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('累计自动结算','Auto-settled') + ' <b id="asEarnTotal"' + (_u ? ' data-usd-pts="' + st.earnTotal + '"' : '') + '>' + st.earnTotal + '</b></span>' +
+      '<span class="value-pill">' + B('自动分账笔数','Auto splits') + ' <b id="asAutoEvents">' + st.autoEvents + '</b></span>' +
       '</div>' +
+      '<div class="as-timer-bar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">' +
+      '<span id="asTimerStatus" style="font-size:11px;font-weight:700;color:' + (t.enabled?'var(--ok)':'var(--muted)') + ';">' +
+      (t.enabled ? '⏱ ' + B('定时自动分账 · 每 ' + sec + ' 秒 · 下次 ', 'Auto-split every ' + sec + 's · next in ') + '<span id="asCountdown">' + Math.ceil(t.nextInMs/1000) + 's</span>'
+                 : '⏸ ' + B('定时自动分账已暂停', 'Auto-split paused')) + '</span>' +
+      '<button id="asToggleBtn" class="btn btn-secondary btn-sm" onclick="CreatorSettlement.toggleAutoTimer()">' + (t.enabled ? B('⏸ 暂停自动分账','⏸ Pause auto-split') : B('▶ 开启自动分账','▶ Resume auto-split')) + '</button>' +
+      '<label style="font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;">' + B('周期','Interval') +
+      '<select id="asIntervalSel" aria-label="' + B('自动分账周期','Auto-split interval') + '" onchange="CreatorSettlement.setAutoInterval(this.value)" style="font-size:11px;padding:2px 4px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);">' +
+      [10,15,30,60].map(function (s0) { return '<option value="' + (s0*1000) + '"' + (t.intervalMs === s0*1000 ? ' selected' : '') + '>' + s0 + 's</option>'; }).join('') +
+      '</select></label>' +
+      '<span style="font-size:10.5px;color:var(--muted);">' + B('已自动分账','Auto runs') + ' <b id="asRuns">' + t.runs + '</b>' + B(' 笔',' runs') + '</span></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiAutoSettleDemo()">' + B('⚡ 体验一次自动分账','⚡ Try an auto-split') + '</button>' +
-      '<span style="font-size:10.5px;color:var(--muted);">' + B('点一下即模拟一笔作品成交，创作者 90% 自动即时入账','Simulates one sale; creator 90% credits instantly') + '</span></div>' +
+      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiAutoSettleDemo()">' + B('⚡ 立即分账一次','⚡ Split once now') + '</button>' +
+      '<span style="font-size:10.5px;color:var(--muted);">' + B('不点也会按上方周期自动入账；点一下可立即体验一次','Runs automatically on the interval above; click to trigger one now') + '</span></div>' +
       '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:8px;border-top:1px solid var(--border);padding-top:7px;">' +
       B('诚实边界：站内积分为本机价值记账，非现金、非代币、不可提现/不可转让、不承诺收益、无跨用户结算；不进 PayPal 不等于可兑现。', 'Honest limits: on-site points are on-device value bookkeeping — not cash, not a token, not withdrawable/transferable, no income promise, no cross-user settlement; skipping PayPal does not mean cash-out.') + '</div></div>';
     // 进阶：现金提现 / 持牌资质 / KYC / 个税（可选折叠，不再占据主视图）
@@ -42060,6 +42190,7 @@ const CreatorSettlement = {
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.reset()">' + B('清零视图','Reset view') + '</button></div>';
     box.innerHTML = h;
     if (typeof CreditsUSD !== 'undefined') { CreditsUSD.decorate(box); CreditsUSD.previewTopUp(); }
+    this.initAutoTimer(); // v4.81: 常驻定时自动分账（幂等，抽屉打开/切到剧场即启动）
     // 首次渲染自动探测一次后端能力（拿到结果重绘；探测失败也标记 done，避免死循环）
     if (!this._probeDone) {
       var self2 = this;
