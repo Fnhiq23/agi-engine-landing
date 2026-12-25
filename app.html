@@ -7417,9 +7417,9 @@ var qrcode = function() {
       </div>
       <!-- v4.78 积分↔美元与充值/分成/提现：默认收起的人话折叠，剧场首屏仍极简，一键可达 -->
       <details class="mt-filter-drawer" id="settlementDrawer">
-        <summary data-bi="▾ 积分与美元 · 充值 / 分成 / 提现|▾ Points & USD · top-up / share / payout">▾ 积分与美元 · 充值 / 分成 / 提现</summary>
+        <summary data-bi="▾ 积分与美元 · 自动结算 / 充值|▾ Points & USD · auto-settlement / top-up">▾ 积分与美元 · 自动结算 / 充值</summary>
       <div class="card">
-        <div class="card-title" data-bi="◈ 创作者结算 · 合规就绪骨架|◈ Creator Settlement · Compliance-ready skeleton">◈ 创作者结算 · 合规就绪骨架</div>
+        <div class="card-title" data-bi="◈ 站内自动结算 · 分成即时到账|◈ On-site auto-settlement · instant share">◈ 站内自动结算 · 分成即时到账</div>
         <!-- v4.57 免责式声明：真实资金通道默认关闭、仅本机演示记账，与 earn 免责对齐 -->
         <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。|Honest limits: this settlement area is a compliance-ready skeleton, fail-closed by default, on-device demo bookkeeping only — no claim of withdrawability, no income promise. Real rails open only after server-side verification; creator share is taxed as labour remuneration. Not virtual currency, not cash-out, not unlicensed payment, not a Ponzi scheme.">诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。</div>
         <div id="settlementBox"></div>
@@ -41854,6 +41854,43 @@ const CreatorSettlement = {
     return { ok:true, price:price, platformFee:fee, creatorShare:share, realMoney:false };
   },
 
+  // 站内全自动结算：作品成交/打赏/分享 → 系统自动按 90%/10% 分账，创作者分成即时入账为可用积分。
+  // 零后台、零人工、零 PayPal；积分仅站内流通（解锁书影/抵扣充值/站内消费），非现金、不可提现转让、不承诺收益。
+  autoSettleStatus: function () {
+    var s = this.ensure();
+    var earnTotal = (s && s.stats && s.stats.grossEarned) || 0;
+    var autoEvents = (s && s.ledger || []).filter(function (e) { return e.kind === 'earn'; });
+    return {
+      enabled: true,
+      rail: 'on-site-points',
+      instant: true,
+      noBackend: true,
+      noPayPal: true,
+      creatorShare: this.CREATOR_SHARE,
+      platformFee: this.PLATFORM_FEE,
+      earnTotal: earnTotal,
+      autoEvents: autoEvents.length,
+      lastAt: autoEvents.length ? autoEvents[0].ts : 0
+    };
+  },
+  // 一键体验自动结算：模拟一笔外部作品成交（70 积分 ≈ $1），系统自动分账，创作者 90% 即时入账。
+  // 无需先有本金——这是"别人解锁/打赏你的作品 → 你自动收到分成"的正向入账演示。
+  uiAutoSettleDemo: function () {
+    var ref = 'auto_demo_' + Date.now().toString(36);
+    var gross = 70, fee = Math.round(gross * this.PLATFORM_FEE), share = gross - fee;
+    if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + share;
+    this.record('earn', share, ref, 'auto-settle:demo-sale');
+    this.record('platform_fee', fee, ref, 'auto-platform:demo-sale');
+    this._save();
+    var r = { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false };
+    try { if (typeof vStatus === 'function') {
+      vStatus(this._bi('✓ 自动结算完成：成交 70 积分 → 平台 ' + fee + ' + 创作者 ' + share + ' 积分已即时到账（站内积分，非现金）',
+        '✓ Auto-settled: 70 pts sale → platform ' + fee + ' + creator ' + share + ' pts credited instantly (on-site points, not cash)'));
+    } } catch (e) {}
+    this.render();
+    return r;
+  },
+
   // 提现申请：真实提现需资质；当前仅生成本机申请单+个税计算，标注未打款。
   requestWithdrawal: function (grossCNY, months) {
     var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
@@ -41909,6 +41946,28 @@ const CreatorSettlement = {
     var c = this.compliance();
     var h = '';
     if (typeof CreditsUSD !== 'undefined') h += CreditsUSD.rateHtml();
+    // ── 一等公民：站内全自动结算（零后台 / 零人工 / 零 PayPal，分成即时到账）──
+    var st = this.autoSettleStatus();
+    var _u = (typeof CreditsUSD !== 'undefined') ? CreditsUSD : null;
+    h += '<div class="auto-settle-hero" style="margin:10px 0;padding:12px;border:1px solid var(--ok);border-radius:10px;background:var(--surface2);">' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+      '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:var(--ok);">✓ ' + B('站内自动结算已开启','On-site auto-settlement is ON') + '</span>' +
+      '<span class="value-pill" style="font-size:10px;">' + B('无需后台 · 无需 PayPal · 无需申请','No backend · no PayPal · no claim') + '</span></div>' +
+      '<div style="font-size:11.5px;line-height:1.7;color:var(--muted);margin-bottom:10px;">' +
+      B('作品被解锁、被打赏或分享裂变时，系统自动按 <b>90% 创作者 / 10% 平台</b> 分账，分成<b>即时到账</b>为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台。',
+        'When a work is unlocked, tipped, or shared, the system auto-splits <b>90% creator / 10% platform</b> and <b>credits your share instantly</b> as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend to log into.') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b' + (_u ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('累计自动结算','Auto-settled') + ' <b' + (_u ? ' data-usd-pts="' + st.earnTotal + '"' : '') + '>' + st.earnTotal + '</b></span>' +
+      '<span class="value-pill">' + B('自动分账笔数','Auto splits') + ' <b>' + st.autoEvents + '</b></span>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+      '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiAutoSettleDemo()">' + B('⚡ 体验一次自动分账','⚡ Try an auto-split') + '</button>' +
+      '<span style="font-size:10.5px;color:var(--muted);">' + B('点一下即模拟一笔作品成交，创作者 90% 自动即时入账','Simulates one sale; creator 90% credits instantly') + '</span></div>' +
+      '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:8px;border-top:1px solid var(--border);padding-top:7px;">' +
+      B('诚实边界：站内积分为本机价值记账，非现金、非代币、不可提现/不可转让、不承诺收益、无跨用户结算；不进 PayPal 不等于可兑现。', 'Honest limits: on-site points are on-device value bookkeeping — not cash, not a token, not withdrawable/transferable, no income promise, no cross-user settlement; skipping PayPal does not mean cash-out.') + '</div></div>';
+    // 进阶：现金提现 / 持牌资质 / KYC / 个税（可选折叠，不再占据主视图）
+    h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('▸ 进阶：现金提现 · 资质与合规（可选，需服务端持牌）','▸ Advanced: cash payout · qualifications & compliance (optional, server-licensed)') + '</summary><div style="padding-top:8px;">';
     h += '<div class="privacy-note" data-bi="技术先行、合规为本：真实作品对价的创作者分成依法提现是国家法律允许的（劳务报酬代扣个税+实名+持牌通道）；虚拟货币、积分套现、无牌支付、资金盘一律禁止。当前真实资金通道默认关闭，仅本机演示记账，不虚报具备提现能力、不承诺收益。|Technology first, compliance always: creator share from real work is a lawful withdrawal (income tax withheld + KYC + licensed rail); virtual currency, point cash-out, unlicensed payment and Ponzi schemes are prohibited. Real payout rail is off by default; on-device demo bookkeeping only, no false claims, no yield promise.">' +
       B('技术先行、合规为本：真实作品对价的创作者分成依法提现合法（劳务报酬代扣个税+实名+持牌通道）；虚拟货币/套现/无牌支付/资金盘禁止。当前真实资金通道默认关闭，仅本机演示记账。', 'Technology first, compliance always: lawful creator share withdrawal; virtual currency/cash-out/unlicensed payment prohibited. Payout rail off by default, on-device demo only.') + '</div>';
     var _usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD : null;
@@ -41985,8 +42044,9 @@ const CreatorSettlement = {
         '<input id="csWdId" type="password" class="demo-memory-input" style="width:130px;font-size:12px;padding:4px;" placeholder="' + B('证件号(仅传哈希)','ID no. (hash only)') + '">' +
         '<input id="csWdAccount" type="text" class="demo-memory-input" style="width:140px;font-size:12px;padding:4px;" placeholder="' + B('收款账户(openid/支付宝)','Payee account') + '">' : '') +
       '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiWithdraw()">' + (railOn ? B('申请真实提现','Request real withdrawal') : B('申请提现（校验资质）','Request withdrawal (check)')) + '</button></div></div>';
+    h += '</div></details>';
     // 账本
-    h += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近结算流水','Recent settlement ledger') + '</div>' +
+    h += '<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--pri);">' + B('自动结算流水','Auto-settlement ledger') + '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
       (s.ledger.length ? s.ledger.slice(0,6).map(function (e) {
         return '· ' + self._esc(e.kind) + ' ' + (e.amount ? (e.amount>0?'+':'')+e.amount : '') + ' — ' + self._esc(e.note||e.ref);
