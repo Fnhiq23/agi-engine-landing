@@ -41587,14 +41587,18 @@ const CreatorSettlement = {
         withdrawals: [],     // 提现申请（劳务报酬+代扣个税）{id,grossCNY,taxCNY,netCNY,months,status,ts}
         taxProfile: { cumulativeIncome:0, cumulativeTax:0, months:0 }, // 本机演示：累计收入/已预扣税/连续月份
         kycSubmission: null, // {submitId,status,decision,ts} 证件提交状态（仅哈希/元数据，无姓名/证件明文）
-        autoTimer: { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0 }, // v4.81 定时自动分账：常驻走表，无需手点
+        autoTimer: { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0, notify:true, unread:0 }, // v4.81 定时自动分账 / v4.82 自动分账提醒
+        messages: [], // v4.82 创作者站内分账消息收件箱 {id,ts,pts,gross,fee,runs,source}
         stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 }
       };
     }
-    // 兼容旧存档：补齐定时自动分账状态
+    // 兼容旧存档：补齐定时自动分账与提醒状态
     if (!GAME.creatorSettlement.autoTimer) {
-      GAME.creatorSettlement.autoTimer = { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0 };
+      GAME.creatorSettlement.autoTimer = { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0, notify:true, unread:0 };
     }
+    if (GAME.creatorSettlement.autoTimer.notify === undefined) GAME.creatorSettlement.autoTimer.notify = true;
+    if (GAME.creatorSettlement.autoTimer.unread === undefined) GAME.creatorSettlement.autoTimer.unread = 0;
+    if (!Array.isArray(GAME.creatorSettlement.messages)) GAME.creatorSettlement.messages = [];
     return GAME.creatorSettlement;
   },
   _save: function () { try { if (typeof saveGame === 'function') saveGame(); } catch (e) {} },
@@ -41891,6 +41895,7 @@ const CreatorSettlement = {
   // 一键体验自动结算（手动立即触发一次）
   uiAutoSettleDemo: function () {
     var r = this._doAutoSplit('auto_demo_' + Date.now().toString(36), 'auto-settle:demo-sale');
+    this.pushAutoSplitMessage(r, 'manual');
     try { if (typeof vStatus === 'function') {
       vStatus(this._bi('✓ 自动结算完成：成交 70 积分 → 平台 ' + r.platformFee + ' + 创作者 ' + r.creatorShare + ' 积分已即时到账（站内积分，非现金）',
         '✓ Auto-settled: 70 pts sale → platform ' + r.platformFee + ' + creator ' + r.creatorShare + ' pts credited instantly (on-site points, not cash)'));
@@ -41915,7 +41920,7 @@ const CreatorSettlement = {
       nextInMs: Math.max(0, ms - (Number(t.elapsed) || 0))
     };
   },
-  // 定时走表触发的一笔自动分账（静默，不弹提示、不整页重绘以免打断输入）
+  // 定时走表触发的一笔自动分账（不整页重绘以免打断输入；到点自动投递创作者消息）
   autoSettleTick: function () {
     var s = this.ensure(); if (!s) return { ok:false };
     var t = s.autoTimer;
@@ -41923,9 +41928,82 @@ const CreatorSettlement = {
     t.runs = (Number(t.runs) || 0) + 1;
     t.lastAt = Date.now();
     t.elapsed = 0;
+    this.pushAutoSplitMessage(r, 'scheduled');
     this._save();
     this.autoSettlePaint();
     return r;
+  },
+
+  // ── v4.82 自动分账提醒：到点自动发消息给创作者（站内 toast + 可回看收件箱）──
+  // 零后台/零凭证/零站外推送；消息含积分、美元等值、笔数与诚实边界，非现金到账通知。
+  pushAutoSplitMessage: function (r, source) {
+    var s = this.ensure(); if (!s) return null;
+    var t = s.autoTimer;
+    if (t.notify === false) return null; // 提醒关闭：到点照常分账，但不发任何消息
+    var msg = {
+      id: 'am_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6),
+      ts: Date.now(), pts: r.creatorShare, gross: r.price, fee: r.platformFee,
+      runs: Number(t.runs) || 0, source: String(source || 'scheduled')
+    };
+    s.messages.unshift(msg);
+    if (s.messages.length > 60) s.messages = s.messages.slice(0, 60);
+    t.unread = (Number(t.unread) || 0) + 1;
+    try {
+      if (typeof showAchievement === 'function') {
+        var usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.eq(msg.pts) : '';
+        showAchievement('✦',
+          this._bi('分账到账 +' + msg.pts + ' 积分', 'Auto-split +' + msg.pts + ' pts'),
+          this._bi('第 ' + msg.runs + ' 笔 ' + (msg.source === 'scheduled' ? '定时' : '手动') + '自动分账 · ' + usd + ' · 站内积分，非现金',
+            'Split #' + msg.runs + ' (' + msg.source + ') · ' + usd + ' · on-site points, not cash'));
+      }
+    } catch (e) {}
+    return msg;
+  },
+  autoNotifyStatus: function () {
+    var s = this.ensure();
+    var t = (s && s.autoTimer) || {};
+    return {
+      enabled: t.notify !== false,
+      unread: Number(t.unread) || 0,
+      total: (s && s.messages ? s.messages.length : 0),
+      latest: (s && s.messages && s.messages[0]) || null
+    };
+  },
+  toggleAutoNotify: function () {
+    var s = this.ensure(); if (!s) return;
+    s.autoTimer.notify = s.autoTimer.notify === false;
+    this._save();
+    this.render();
+  },
+  markAutoNotifyRead: function () {
+    var s = this.ensure(); if (!s) return;
+    s.autoTimer.unread = 0;
+    this._save();
+    this.autoSettlePaint();
+  },
+  autoNotifyHtml: function () {
+    var self = this, n = this.autoNotifyStatus(), s = this.ensure();
+    var B = function (z, e) { return self._esc(self._bi(z, e)); };
+    var items = (s && s.messages ? s.messages : []).slice(0, 8).map(function (m) {
+      var d = new Date(m.ts || Date.now());
+      var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+      return '<div style="padding:5px 0;border-top:1px solid var(--border);font-size:10.5px;line-height:1.6;">' +
+        '<span style="color:var(--muted);">' + tm + '</span> · ' +
+        B('第 ', 'Split #') + m.runs + B(' 笔自动分账', '') + ' · ' +
+        '<b data-usd-pts="' + m.pts + '">+' + m.pts + ' ' + B('积分','pts') + '</b>' +
+        ' <span style="color:var(--muted);">' + B('（站内积分，非现金）','(on-site points, not cash)') + '</span></div>';
+    }).join('');
+    return '<div class="as-notify-bar" style="margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+      '<span id="asNotifyStatus" style="font-size:11px;font-weight:700;color:' + (n.enabled?'var(--pri)':'var(--muted)') + ';">' +
+      (n.enabled ? '🔔 ' + B('分账提醒已开启','Split alerts ON') + ' · ' + B('未读','Unread') + ' <b id="asNotifyUnread">' + n.unread + '</b>' + B(' 条','')
+                 : '🔕 ' + B('分账提醒已关闭','Split alerts OFF')) + '</span>' +
+      '<button id="asNotifyToggle" class="btn btn-secondary btn-sm" onclick="CreatorSettlement.toggleAutoNotify()">' + (n.enabled ? B('⏸ 关闭提醒','⏸ Mute alerts') : B('▶ 开启提醒','▶ Enable alerts')) + '</button>' +
+      (n.unread > 0 ? '<button id="asNotifyRead" class="btn btn-secondary btn-sm" onclick="CreatorSettlement.markAutoNotifyRead()">' + B('✓ 标为已读','✓ Mark read') + '</button>' : '') +
+      '</div>' +
+      '<details class="as-notify-details" style="margin-top:6px;"><summary id="asNotifySummary" style="min-height:30px;display:flex;align-items:center;font-size:10.5px;color:var(--muted);cursor:pointer;">' +
+      B('▾ 查看分账消息','▾ View split messages') + ' (' + n.total + ')</summary>' +
+      '<div id="asNotifyList">' + (items || '<div style="font-size:10.5px;color:var(--muted);padding:5px 0;">' + B('（到点自动分账后，消息会发到这里）','(Messages appear here when auto-splits fire)') + '</div>') + '</div></details></div>';
   },
   // 局部刷新主卡读数与定时状态（不重建 DOM，避免打断输入框/焦点）
   autoSettlePaint: function () {
@@ -41956,6 +42034,49 @@ const CreatorSettlement = {
     }
     var btn = document.getElementById('asToggleBtn');
     if (btn) btn.textContent = t.enabled ? self._bi('⏸ 暂停自动分账', '⏸ Pause auto-split') : self._bi('▶ 开启自动分账', '▶ Resume auto-split');
+    // 刷新提醒区（不重建 details.open 状态，不打断输入）
+    var n = this.autoNotifyStatus();
+    var nst = document.getElementById('asNotifyStatus');
+    if (nst) {
+      nst.style.color = n.enabled ? 'var(--pri)' : 'var(--muted)';
+      if (n.enabled) {
+        nst.textContent = '🔔 ' + self._bi('分账提醒已开启','Split alerts ON') + ' · ' + self._bi('未读','Unread') + ' ';
+        var u = document.createElement('b'); u.id = 'asNotifyUnread'; u.textContent = String(n.unread);
+        nst.appendChild(u);
+        nst.appendChild(document.createTextNode(self._bi(' 条','')));
+      } else {
+        nst.textContent = '🔕 ' + self._bi('分账提醒已关闭','Split alerts OFF');
+      }
+    }
+    var ntb = document.getElementById('asNotifyToggle');
+    if (ntb) ntb.textContent = n.enabled ? self._bi('⏸ 关闭提醒','⏸ Mute alerts') : self._bi('▶ 开启提醒','▶ Enable alerts');
+    var nrd = document.getElementById('asNotifyRead');
+    if (nrd && n.unread === 0) nrd.remove();
+    else if (!nrd && n.enabled && n.unread > 0) {
+      var holder = document.querySelector('.as-notify-bar > div');
+      if (holder) {
+        var b2 = document.createElement('button');
+        b2.id = 'asNotifyRead'; b2.className = 'btn btn-secondary btn-sm';
+        b2.setAttribute('onclick', 'CreatorSettlement.markAutoNotifyRead()');
+        b2.textContent = self._bi('✓ 标为已读','✓ Mark read');
+        holder.appendChild(b2);
+      }
+    }
+    var nsum = document.getElementById('asNotifySummary');
+    if (nsum) nsum.textContent = self._bi('▾ 查看分账消息','▾ View split messages') + ' (' + n.total + ')';
+    var nlist = document.getElementById('asNotifyList');
+    if (nlist) {
+      var msgs = ((this.ensure() || {}).messages || []).slice(0, 8);
+      nlist.innerHTML = msgs.length ? msgs.map(function (m) {
+        var d = new Date(m.ts || Date.now());
+        var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+        return '<div style="padding:5px 0;border-top:1px solid var(--border);font-size:10.5px;line-height:1.6;">' +
+          '<span style="color:var(--muted);">' + tm + '</span> · ' +
+          self._bi('第 ', 'Split #') + m.runs + self._bi(' 笔自动分账', '') + ' · ' +
+          '<b data-usd-pts="' + m.pts + '">+' + m.pts + ' ' + self._bi('积分','pts') + '</b>' +
+          ' <span style="color:var(--muted);">' + self._bi('（站内积分，非现金）','(on-site points, not cash)') + '</span></div>';
+      }).join('') : '<div style="font-size:10.5px;color:var(--muted);padding:5px 0;">' + self._bi('（到点自动分账后，消息会发到这里）','(Messages appear here when auto-splits fire)') + '</div>';
+    }
     if (typeof CreditsUSD !== 'undefined') CreditsUSD.decorate(box);
   },
   startAutoTimer: function () {
@@ -42041,8 +42162,9 @@ const CreatorSettlement = {
     return { v:this.VERSION, generated:Date.now(), disclaimer:this.DISCLAIMER,
       platformFee:this.PLATFORM_FEE, creatorShare:this.CREATOR_SHARE, redeemRate:this.REDEEM_RATE,
       pointsPerCNY:this.POINTS_PER_CNY, taxMethod:'税总2025年第16号公告·劳务报酬累计预扣法',
-      compliance:c, stats:JSON.parse(JSON.stringify(s.stats)),
-      topups:s.topups.slice(0,60), withdrawals:s.withdrawals.slice(0,60), ledger:s.ledger.slice(0,120) };
+      compliance:c, stats:JSON.parse(JSON.stringify(s.stats)), autoTimer:JSON.parse(JSON.stringify(s.autoTimer || {})),
+      topups:s.topups.slice(0,60), withdrawals:s.withdrawals.slice(0,60), ledger:s.ledger.slice(0,120),
+      messages:s.messages.slice(0,60) };
   },
   exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
   reset: function () {
@@ -42077,8 +42199,8 @@ const CreatorSettlement = {
       B('作品被解锁、被打赏或分享裂变时，系统自动按 ','When a work is unlocked, tipped, or shared, the system auto-splits ') +
       '<b>' + B('90% 创作者 / 10% 平台','90% creator / 10% platform') + '</b>' +
       B(' 分账，分成',', ') + '<b>' + B('即时到账','credits your share instantly') + '</b>' +
-      B('为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台，也不用每次手点。',
-        ' as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend and no manual clicking.') + '</div>' +
+      B('为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台、不用每次手点，到点自动分账并自动发消息提醒你。',
+        ' as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic: no payment backend, no manual clicking; it splits and messages you on schedule.') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
       '<span class="value-pill">' + B('可用积分','Balance') + ' <b id="asBalance"' + (_u ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
       '<span class="value-pill">' + B('累计自动结算','Auto-settled') + ' <b id="asEarnTotal"' + (_u ? ' data-usd-pts="' + st.earnTotal + '"' : '') + '>' + st.earnTotal + '</b></span>' +
@@ -42094,6 +42216,7 @@ const CreatorSettlement = {
       [10,15,30,60].map(function (s0) { return '<option value="' + (s0*1000) + '"' + (t.intervalMs === s0*1000 ? ' selected' : '') + '>' + s0 + 's</option>'; }).join('') +
       '</select></label>' +
       '<span style="font-size:10.5px;color:var(--muted);">' + B('已自动分账','Auto runs') + ' <b id="asRuns">' + t.runs + '</b>' + B(' 笔',' runs') + '</span></div>' +
+      this.autoNotifyHtml() +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
       '<button class="btn btn-primary btn-sm" onclick="CreatorSettlement.uiAutoSettleDemo()">' + B('⚡ 立即分账一次','⚡ Split once now') + '</button>' +
       '<span style="font-size:10.5px;color:var(--muted);">' + B('不点也会按上方周期自动入账；点一下可立即体验一次','Runs automatically on the interval above; click to trigger one now') + '</span></div>' +
