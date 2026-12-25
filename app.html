@@ -3232,6 +3232,97 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   .mt-genre-entry i { font-size:9.5px; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.76 整体前端「简洁 · 舒服」收敛（全局减法 + 剧场质感 + 全模块引导去重）
+   第一性原理：用户进来只做两件事——好好说话拿到产出、在书架上安静看作品。
+   凡内部机制/重复引导/冗余说明，一律收起或降噪；DOM、能力、合规文本零丢失。
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* 1) 顶栏：PC 内部工具按钮收进「⋯ 更多」抽屉与命令面板，顶栏只留 找功能 / 语言 / 更多 */
+#screen-app .hdr-tools > button { display: none !important; }
+#screen-app .hdr-drawer-status { display: none !important; }
+#screen-app .hdr-find-ic { width:15px; height:15px; flex:0 0 auto; fill:none; stroke:currentColor;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:-2px; }
+@media (max-width: 899px) { #screen-app #hdrFindBtn span { display:none; } }
+/* 页脚去掉构建号/协议代号/维护邮箱，只保留用户可读的一句诚实边界 */
+#screen-app .app-footer [data-build-version],
+#screen-app .app-footer a[href^="mailto:"],
+#screen-app .app-footer a[href*="github.com"] { display:none !important; }
+
+/* 2) 对话：输入行工具箱（模型/设置入口）默认收起，减少误触与内核外泄感 */
+#screen-app #chatToolsFab { display: none !important; }
+/* 会话头：页面内「对话」字样收起，顶栏会话按钮保留以便随时新开对话 */
+#screen-app #tab-chat .chat-head .sess-btn > span[data-bi="对话|Chats"] { display:none; }
+/* 顶部一行更轻，视觉焦点让给对话与产出 */
+#screen-app #tab-chat .cs-bar-title { font-size:11.5px; opacity:.85; }
+#screen-app #tab-chat .cs-demo-chip { font-weight:600; }
+#screen-app #tab-chat .chat-head .sess-btn.sess-new { padding:3px 9px; }
+#screen-app #tab-chat .chat-head .sess-cur { text-transform:none; }
+
+/* 3) 全模块引导去重：#mg-* 介绍卡与 #ns-* 下一步卡内容高度重复，
+   默认只保留「照着做 · 下一步」一张轻提示；完整引导可从「⋯ 更多 → 新手引导」一键展开。
+   DOM、读数、按钮、双语、事件全部保留（html.guides-on 恢复显示）。 */
+#screen-app .module-guide { display:none !important; }
+html.guides-on #screen-app .module-guide { display:block !important; }
+#screen-app .card[id^="ns-"] { border-color: var(--border) !important; background: transparent !important;
+  padding: 10px 12px !important; margin-bottom: 12px; }
+#screen-app .ns-label { font-size:11px; margin-bottom:6px; opacity:.85; }
+#screen-app .ns-next { padding:8px 10px; border-color: rgba(0,229,160,.35); background: var(--surface2); }
+#screen-app .ns-next-ic { width:28px; height:28px; flex-basis:28px; font-size:14px; }
+#screen-app .ns-next-desc { display:none; }
+#screen-app .ns-next-title { font-size:12.5px; }
+
+/* 4) 首页 / 赚积分：长诚实文本与重复大按钮降噪（关键词仍可见，全文可展开） */
+#screen-app #tab-home .gov-inline-notice { padding:8px 12px !important; margin-bottom:10px !important; }
+#screen-app #tab-home .gov-inline-notice > span > span:not(strong) { display:none; }
+html.guides-on #screen-app #tab-home .gov-inline-notice > span > span:not(strong) { display:inline; }
+#screen-app .quick-act, #screen-app .value-entry-copy, #screen-app .social-value-copy {
+  padding:4px 9px !important; font-size:11px !important; min-height:28px !important;
+  background:transparent !important; border-color:var(--border) !important; color:var(--muted) !important; }
+#screen-app .value-entry-actions { gap:8px; }
+#screen-app .social-value-card { padding:12px 14px !important; }
+#screen-app .value-entry-foot { font-size:10px !important; opacity:.85; }
+/* 权属公示默认一行，完整渠道折叠保留 */
+#screen-app .ip-credit { font-size:10px !important; opacity:.62; }
+#screen-app .ip-credit > summary { cursor:pointer; list-style:none; display:inline-block; }
+#screen-app .ip-credit > summary::-webkit-details-marker { display:none; }
+#screen-app .ip-credit > .ip-credit-more { display:none; }
+#screen-app .ip-credit[open] > .ip-credit-more { display:block; margin-top:4px; }
+
+/* 5) 剧场质感：卡片封面从「单个大字」升级为「首两字 + 细纹理 + 类型角标」，
+   书/影像/连载一眼分清；题材格子更紧凑，作品卡上移；管理/续写默认折叠。 */
+.mt-cover { height:92px; overflow:hidden; isolation:isolate; }
+.mt-cover::before { content:''; position:absolute; inset:0; z-index:-1; opacity:.5;
+  background:radial-gradient(circle at 82% 18%, rgba(255,255,255,.24), transparent 46%),
+             radial-gradient(circle at 12% 90%, rgba(0,0,0,.35), transparent 55%); }
+.mt-cover::after { content:''; position:absolute; right:-18px; bottom:-28px; width:76px; height:76px;
+  border:1px solid rgba(255,255,255,.18); border-radius:18px; transform:rotate(24deg); z-index:-1; }
+.mt-cover-glyph { font-size:24px; font-weight:800; letter-spacing:1px; color:#fff;
+  text-shadow:0 2px 12px rgba(0,0,0,.45); padding:0 10px; text-align:center; line-height:1.25; }
+.mt-kind-tag { position:absolute; top:6px; left:6px; font-size:9px; font-weight:700; padding:2px 6px;
+  border-radius:6px; background:rgba(8,12,18,.62); color:rgba(255,255,255,.88);
+  border:1px solid rgba(255,255,255,.16); }
+.mt-work-manage { margin-top:10px; border-top:1px solid var(--border); padding-top:8px; }
+.mt-work-manage > summary { cursor:pointer; min-height:30px; display:flex; align-items:center;
+  font-size:11.5px; font-weight:700; color:var(--muted); list-style:none; }
+.mt-work-manage > summary::-webkit-details-marker { display:none; }
+.mt-work-manage[open] > summary { color:var(--pri); }
+.mt-work-manage > .mt-manage-body { padding-top:8px; }
+.mt-shelf-grid { grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); }
+@media (max-width: 520px) {
+  .mt-genre-nav { gap:5px; margin:6px 0 8px; }
+  .mt-genre-entry { flex-direction:row; gap:4px; min-height:42px; padding:4px 3px; font-size:11px; border-radius:10px; }
+  .mt-genre-nav .mt-genre-entry[data-mt-genre="all"] { min-height:42px; gap:4px; }
+  .mt-genre-ic { font-size:14px; }
+  .mt-genre-entry i { font-size:9px; }
+  .mt-cover { height:76px; }
+  .mt-cover-glyph { font-size:20px; }
+  .mt-shelf-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; }
+}
+@media (forced-colors: active) {
+  .mt-cover::before, .mt-cover::after { display:none; }
+  .mt-cover-glyph { text-shadow:none; }
+  .mt-kind-tag { border:1px solid CanvasText !important; }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -5680,7 +5771,7 @@ var qrcode = function() {
       <span class="token-pill" id="tokenPill" role="button" tabindex="0" onclick="showTokenInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){showTokenInfo();}" title="累计用量">◆ 0 tokens</span>
       <span class="level-badge" id="levelBadge" role="button" tabindex="0" onclick="showLevelInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showLevelInfo();}" title="点击查看等级说明">Lv.1</span>
       <span class="wallet-pill" id="walletPill" style="display:none;"></span>
-      <button type="button" class="hdr-cmd-btn" id="hdrFindBtn" onclick="openCmdPalette()" data-bi="⌕ 找功能|⌕ Find" data-aria-bi="找功能，快捷键 Ctrl 或 Command 加 K|Find a feature, Ctrl or Command plus K" aria-label="找功能，快捷键 Ctrl 或 Command 加 K" title="⌕ 找功能 · Ctrl/⌘+K">⌕ 找功能</button>
+      <button type="button" class="hdr-cmd-btn" id="hdrFindBtn" onclick="openCmdPalette()" data-aria-bi="找功能，快捷键 Ctrl 或 Command 加 K|Find a feature, Ctrl or Command plus K" aria-label="找功能，快捷键 Ctrl 或 Command 加 K" title="⌕ 找功能 · Ctrl/⌘+K"><svg class="hdr-find-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg><span data-bi="找功能|Find">找功能</span></button>
       <button class="hdr-more" id="hdrMore" onclick="toggleHdrDrawer()" aria-label="更多工具" aria-expanded="false" aria-controls="hdrDrawer" title="模块总览 / All modules">⋯</button>
       <!-- 抽屉节点放在 header 之外（backdrop-filter 会创建包含块，限制 fixed 定位） -->
     </div>
@@ -5738,6 +5829,11 @@ var qrcode = function() {
             <button type="button" class="hdr-mod-btn" data-drawer-tab="settings" onclick="drawerTab('settings')"><span class="hdr-mod-ic" aria-hidden="true">◇</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="设置|Settings">设置</span><span class="hdr-mod-desc" data-bi="模型、语言、通道与安全|Models, language, channels & safety">模型、语言、通道与安全</span></span></button>
             <button type="button" class="hdr-mod-btn" data-drawer-tab="pro" onclick="drawerTab('pro')"><span class="hdr-mod-ic" aria-hidden="true">★</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="Pro|Pro">Pro</span><span class="hdr-mod-desc" data-bi="解锁更多权益与能力|Unlock more benefits & features">解锁更多权益与能力</span></span></button>
             <button type="button" class="hdr-mod-btn" data-drawer-tab="govern" onclick="drawerTab('govern')"><span class="hdr-mod-ic" aria-hidden="true">⚖</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="治理中心|Governance">治理中心</span><span class="hdr-mod-desc" data-bi="本机数据主权与授权|On-device data sovereignty & consent">本机数据主权与授权</span></span></button>
+          </div>
+        </div>
+        <div class="hdr-drawer-sec">
+          <div class="hdr-drawer-grid" style="grid-template-columns:1fr;">
+            <button type="button" id="guidesToggleBtn" onclick="toggleGuides()" data-bi="▾ 显示新手引导|▾ Show beginner guides" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--text,#e8eef4);">▾ 显示新手引导</button>
           </div>
         </div>
         <div class="hdr-drawer-foot" data-bi="数据只存本机 · 积分非代币、不可提现/转让 · 不承诺收益|Data stays on this device · points are not tokens, not withdrawable/transferable · no income promise">数据只存本机 · 积分非代币、不可提现/转让 · 不承诺收益</div>
@@ -7348,10 +7444,8 @@ var qrcode = function() {
     <section class="tab-panel" id="tab-settings">
   <h2 class="sr-only" data-i18n="nav_settings">◇ 设置</h2>
       <div class="card">
-        <div class="card-title">◇ LLM Settings</div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;">
-          Connect your own AI API key. Your key is stored only in this browser and sent directly to the provider you choose — never to our servers.
-        </div>
+        <div class="card-title" data-bi="◇ 模型与接口设置|◇ Model & API settings">◇ 模型与接口设置</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;" data-bi="自带 Key 直连你选的模型商，密钥只留在本机浏览器，不经过我们的服务器；不配置也能使用内置通道。|Bring your own Key to connect directly to your chosen provider — stored only in this browser, never sent to our servers; built-in channel works without setup.">自带 Key 直连你选的模型商，密钥只留在本机浏览器，不经过我们的服务器；不配置也能使用内置通道。</div>
         <div style="margin-bottom:12px;">
           <label for="llmProvider" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">Provider</label>
           <select id="llmProvider" aria-label="Provider" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
@@ -8151,10 +8245,11 @@ var qrcode = function() {
     <button type="button" class="bottom-btn nav-more-btn" id="bottomMoreBtn" onclick="toggleHdrDrawer()">⋯<span data-bi="全部|All">全部</span></button>
   </nav>
   <!-- change: 可见署名（来源标识，非技术防复制）。MIT 开源允许合法复制，此行公示权属与官方渠道。 -->
-  <div class="ip-credit" role="contentinfo">
-    AGI Engine · © 2026 Fnhiq23 · SDK/API 公开 · 官方 <a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">github.com/Fnhiq23/agi-engine-landing</a><br>
-    未授权衍生版非官方版 · 付款只认 PayPal 账户 fnhiq23
-  </div>
+  <details class="ip-credit" role="contentinfo">
+    <summary>AGI Engine · © 2026 Fnhiq23 · 官方信息 ▾</summary>
+    <div class="ip-credit-more">SDK/API 公开 · 官方 <a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">github.com/Fnhiq23/agi-engine-landing</a><br>
+    未授权衍生版非官方版 · 付款只认 PayPal 账户 fnhiq23</div>
+  </details>
 </div>
 
 <!-- Removed dead external module reference (src/index-v3.js does not exist) -->
@@ -9135,7 +9230,11 @@ function sessRedrawChat() {
 function sessUpdateTitle() {
   const cur = (Array.isArray(GAME.chatSessions) && GAME.chatSessions.find(function (s) { return s && s.id === GAME.activeSessionId; })) || null;
   const titleEl = document.getElementById('sessCurTitle');
-  if (titleEl) titleEl.textContent = cur ? String(cur.title || bi('新对话', 'New chat')) : '';
+  if (titleEl) {
+    var t = cur ? String(cur.title || bi('新对话', 'New chat')) : '';
+    if (t === 'New chat' || t === '新对话') t = bi('新对话', 'New chat');
+    titleEl.textContent = t;
+  }
 }
 
 // 会话目录开关 / 渲染
@@ -10917,6 +11016,13 @@ function applyChatLabels() {
       const p = String(el.getAttribute('data-bi-ph') || '').split('|');
       el.setAttribute('placeholder', bi(p[0], p[1] != null ? p[1] : p[0]));
     });
+    // v4.76 切语言时同步会话标题与引导开关文案（避免默认会话标题残留英文）
+    try { if (typeof sessUpdateTitle === 'function') sessUpdateTitle(); } catch (e) {}
+    try {
+      const gb = document.getElementById('guidesToggleBtn');
+      if (gb) gb.textContent = bi(document.documentElement.classList.contains('guides-on') ? '▴ 收起新手引导' : '▾ 显示新手引导',
+        document.documentElement.classList.contains('guides-on') ? '▴ Hide beginner guides' : '▾ Show beginner guides');
+    } catch (e) {}
   } catch (e) {}
 }
 
@@ -36253,10 +36359,19 @@ function drawerTab(tab) {
   var mc = document.getElementById('main-content');
   if (mc && mc.scrollTop) mc.scrollTop = 0;
 }
+// v4.76 新手引导按需开关：默认极简，想看各模块完整引导一键展开（数据/DOM 零丢失）
+function toggleGuides() {
+  var on = document.documentElement.classList.toggle('guides-on');
+  var btn = document.getElementById('guidesToggleBtn');
+  if (btn && typeof bi === 'function') btn.textContent = bi(on ? '▴ 收起新手引导' : '▾ 显示新手引导', on ? '▴ Hide beginner guides' : '▾ Show beginner guides');
+  try { localStorage.setItem('agi_guides_on', on ? '1' : '0'); } catch (e) {}
+}
+try { if (localStorage.getItem('agi_guides_on') === '1') document.documentElement.classList.add('guides-on'); } catch (e) {}
 window.setHdrDrawer = setHdrDrawer;
 window.toggleHdrDrawer = toggleHdrDrawer;
 window.drawerGo = drawerGo;
 window.drawerTab = drawerTab;
+window.toggleGuides = toggleGuides;
 
 document.addEventListener('DOMContentLoaded', () => {
   buildLangMenu();
@@ -40427,7 +40542,7 @@ const MemoryTheater = {
     }
 
     // ② 次级筛选统一收进「更多筛选」折叠（默认收起），能力零丢失
-    h += '<details class="mt-filter-drawer"' + (hasFilter ? ' open' : '') + '><summary>' + B('▾ 更多筛选（形式 / 快捷 / 观看 / 排序 / 标签）','▾ More filters (form / quick / access / sort / tags)') + '</summary><div class="mt-filter-body">';
+    h += '<details class="mt-filter-drawer"' + (hasFilter ? ' open' : '') + '><summary>' + B('▾ 筛选与排序','▾ Filters & sort') + '</summary><div class="mt-filter-body">';
     var stageIcons = { all:'◈', book:'▤', video:'▶', series:'▣' };
     var stageList = [{ id:'all', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
     h += '<div class="mt-stage" role="group" aria-label="' + B('按形式进入频道','Enter channel by form') + '">' +
@@ -40494,9 +40609,10 @@ const MemoryTheater = {
         var gid = TI ? TI.inferGenre(w) : 'other';
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
-        var glyph = String(w.title || '').trim().charAt(0) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
+        var kname = w.kind === 'book' ? B('书','Book') : w.kind === 'video' ? B('影','Film') : B('剧','Series');
+        var glyph = String(w.title || '').trim().slice(0, 2) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
         return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
-          '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
+          '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-kind-tag">' + kname + '</span><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
           '<span class="mt-card-body">' +
           '<span class="mt-card-title"><span style="display:none">' + emo + '</span>' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
           '<span class="mt-card-meta">' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B('幕','ep') + ' · ' + self._esc(String(w.author || '').slice(0, 8)) + '</span>' +
@@ -40573,6 +40689,8 @@ const MemoryTheater = {
           '<span style="font-size:10px;color:var(--muted);">' + B('本机分镜渲染/上传影像 · 非 AI 文生视频大模型','On-device storyboard / uploaded media · not AI text-to-video') + '</span>' +
           '</div></div>';
       }
+      // v4.76 顶级 UI：定价 / 解锁 / 剧集 / 续写 / 打赏统一收进默认折叠，作品与播放区一眼可见
+      h += '<details class="mt-work-manage"><summary>' + B('▾ 管理 · 定价 · 续写','▾ Manage · access · add episodes') + '</summary><div class="mt-manage-body">';
       // 价格设定（用户自定无偿/有偿）
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:var(--card-bg);border-radius:8px;">' +
         '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
@@ -40623,11 +40741,11 @@ const MemoryTheater = {
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiTip(\'' + w.id + '\')">' + B('打赏','Tip') + '</button>' +
         '<span style="font-size:10px;color:var(--muted);">' + B('被看','Views') + ' ' + (w.stats.views||0) + ' · ' + B('点赞','Likes') + ' ' + (w.stats.likes||0) + ' · ' + B('分润','Share') + ' ' + (w.stats.earned||0) + '</span>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiLike(\'' + w.id + '\')">♡ ' + B('赞','Like') + '</button>' +
-        '</div></div>';
+        '</div></div></details></div>';
     }
 
     // 分润流水 / 合规声明 / 账本工具：收进默认收起的折叠，文本仍在（合规门禁可查），不占首屏
-    h += '<details class="mt-filter-drawer" style="margin-top:12px;"><summary>' + B('▾ 流水 · 说明 · 账本','▾ Ledger · notes · export') + '</summary><div class="mt-filter-body">' +
+    h += '<details class="mt-filter-drawer" style="margin-top:12px;"><summary>' + B('▾ 作品记录与说明','▾ Records & notes') + '</summary><div class="mt-filter-body">' +
       '<div style="font-size:11px;font-weight:700;color:var(--pri);">' + B('最近分润 / 解锁流水','Recent share / unlock ledger') + '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
       (m.ledger.length ? m.ledger.slice(0,6).map(function (e) {
