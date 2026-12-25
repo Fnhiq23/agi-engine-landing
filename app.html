@@ -1673,8 +1673,8 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .value-entry-next { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid var(--grn); border-radius: 9px; background: rgba(0,229,160,.06); }
 .value-entry-next-ic { flex: 0 0 auto; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--grn); color: var(--bg); font-size: 13px; font-weight: 800; }
 .value-entry-next-txt { flex: 1 1 auto; min-width: 0; }
-.value-entry-next-k { font-size: 11px; font-weight: 800; color: var(--text); }
-.value-entry-next-d { font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.value-entry-next-k { display:block; font-size: 11px; font-weight: 800; color: var(--text); }
+.value-entry-next-d { display:block; font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 .value-entry-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 10px 0; }
 .value-entry-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--grn), var(--acc)); transition: width .3s ease; }
 .value-entry-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 2px; }
@@ -3367,6 +3367,23 @@ html.guides-on #screen-app #tab-home .gov-inline-notice > span > span:not(strong
 @media (max-width: 420px) {
   #screen-app #tab-home .home-start-go { padding:0 13px; font-size:13px; }
 }
+/* ═══ v4.78 全球化统一价值度量：积分 ↔ USD 对照 ═══════════════
+   第一性原理：全球平台需要单一、公开、可核对的价值语言。
+   所有积分在价值处统一显示美元等值；金额数字在 RTL 下保持 LTR 隔离，
+   防止阿/希/波/乌语中 "$1.00" 数字顺序错乱。 */
+.usd-eq {
+  display:inline-block; font-size:.82em; font-weight:500; opacity:.74;
+  margin-inline-start:4px; white-space:nowrap;
+  unicode-bidi:isolate; direction:ltr;
+}
+.cs-rate-bar {
+  display:flex; flex-wrap:wrap; gap:6px 10px; align-items:baseline;
+  padding:8px 10px; margin:8px 0 10px; border-radius:8px;
+  border:1px solid rgba(0,229,160,.28); background:rgba(0,229,160,.06);
+  font-size:11.5px; line-height:1.6; color:var(--text);
+}
+.cs-rate-bar b { color:var(--grn); font-weight:700; unicode-bidi:isolate; direction:ltr; }
+.cs-rate-bar small { color:var(--muted); font-size:10.5px; }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -11006,10 +11023,335 @@ let chatStreamLastScroll = 0; // 流式滚动节流时间戳（100ms）
 // ═══ 单语言界面文案 ═══
 // 规则：按钮/状态文案只显示当前界面语言的一种；技能包名称沿用原文（不在此列）。
 // 中文界面取中文，其余取英文；两种语言都没有互译时不硬造翻译，用原文。
+/* v4.78 全球化首屏真实译文覆盖层：以「中文|英文」原文为键，供 bi() 一处查表。
+   第一性原理：60 语言菜单里的 CORE 14 门，用户在第一屏必须看到母语而非英文兜底；
+   扩展 46 门继续诚实回退英文（语言菜单明示），不编造小语种专业术语。
+   覆盖后不改动任何 DOM 属性 / 旧断言，中文与英文态逐字不变。 */
+const I18N_GLOBAL = {
+  'zh-TW': {
+    '首次使用必读|Read first':'首次使用必讀','查看治理中心 →|View governance center →':'查看治理中心 →',
+    '开始|Start':'開始','做个记账本|Make a ledger':'做個記帳本','把记忆做成书|Turn memories into a book':'把記憶做成書',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ 今天怎麼變有價值 · 傻瓜式清單',
+    '复制进度|Copy progress':'複製進度','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'打開完整清單 · 照著做 →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ 真實讀數 · 社交四步 · 價值地圖 · 更多',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ 一句話就能做','◇ 智能上手|◇ Smart start':'◇ 智能上手',
+    '▾ 全部能力|▾ All abilities':'▾ 全部能力','↓ 回到底部|↓ Back to bottom':'↓ 回到底部',
+    '开始一段私密对话|Start a private chat':'開始一段私密對話',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'點一下上面的藍色例子，或直接打字 · 記憶只留在這台裝置',
+    '总结我最近的记忆|Summarize my recent memories':'總結我最近的記憶','发送|Send':'傳送',
+    '现在就做这件|Do this next':'現在就做這件','每天签到领 XP|Daily check-in for XP':'每天簽到領 XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'想做什麼？直接說，比如：做個記帳本',
+    '想做什么？直接说|What do you want to make? Just say it':'想做什麼？直接說',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ 篩選與排序','◈ 剧场|◈ Theater':'◈ 劇場',
+    '制定本周学习计划|Make this week\'s study plan':'制定本週學習計畫',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'通俗解釋端到端加密',
+    '给文章列一个大纲|Outline an article for me':'給文章列一個大綱','帮我写一封邮件|Help me write an email':'幫我寫一封郵件',
+    '拆解一个学习目标|Break down a learning goal':'拆解一個學習目標',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'清單只記錄本機真實動作，不承諾收益、不代表餘額、不能提領；真實資金通道需持牌資質，目前未啟用。',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'想到就記、記了能用、用了有價值——<b>下面 8 件小事，照著做就行。</b>'
+  },
+  'ja': {
+    '首次使用必读|Read first':'初めての方へ','查看治理中心 →|View governance center →':'ガバナンスセンターを見る →',
+    '开始|Start':'はじめる','做个记账本|Make a ledger':'家計簿を作る','把记忆做成书|Turn memories into a book':'記憶を本にする',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ 今日できる価値 · かんたんチェックリスト',
+    '复制进度|Copy progress':'進捗をコピー','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'完全なリストを開く · そのまま進む →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ 実績 · 4ステップ · 価値マップ · もっと',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ 一言で作れる','◇ 智能上手|◇ Smart start':'◇ はじめに',
+    '▾ 全部能力|▾ All abilities':'▾ すべての機能','↓ 回到底部|↓ Back to bottom':'↓ 一番下へ',
+    '开始一段私密对话|Start a private chat':'プライベートな会話を始める',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'上の青い例をタップ、または直接入力 · 記憶はこの端末だけに残ります',
+    '总结我最近的记忆|Summarize my recent memories':'最近の記憶をまとめる','发送|Send':'送信',
+    '现在就做这件|Do this next':'次はこれをする','每天签到领 XP|Daily check-in for XP':'毎日チェックインで XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'何を作りたい？そのまま話してください（例：家計簿を作る）',
+    '想做什么？直接说|What do you want to make? Just say it':'何を作りたい？そのまま話してください',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ 絞り込みと並び替え','◈ 剧场|◈ Theater':'◈ シアター',
+    '制定本周学习计划|Make this week\'s study plan':'今週の学習計画を作成',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'エンドツーエンド暗号化をやさしく説明',
+    '给文章列一个大纲|Outline an article for me':'記事のアウトラインを作る','帮我写一封邮件|Help me write an email':'メールを書く',
+    '拆解一个学习目标|Break down a learning goal':'学習目標を分解する',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'このリストは端末内の実際の操作のみを記録します。収益を約束せず、残高でもなく、出金もできません。実際の資金決済にはライセンスが必要で、現在は無効です。',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'思いついたら記録し、使って価値に——<b>以下の 8 つの小さな一歩を、そのまま進めましょう。</b>'
+  },
+  'ko': {
+    '首次使用必读|Read first':'처음 사용 전 읽기','查看治理中心 →|View governance center →':'거버넌스 센터 보기 →',
+    '开始|Start':'시작','做个记账本|Make a ledger':'가계부 만들기','把记忆做成书|Turn memories into a book':'기억을 책으로 만들기',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ 오늘 가치를 만드는 법 · 쉬운 체크리스트',
+    '复制进度|Copy progress':'진행 상황 복사','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'전체 목록 열기 · 그대로 따라 하기 →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ 실제 수치 · 4단계 · 가치 지도 · 더 보기',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ 한 문장으로 만들기','◇ 智能上手|◇ Smart start':'◇ 시작 가이드',
+    '▾ 全部能力|▾ All abilities':'▾ 모든 기능','↓ 回到底部|↓ Back to bottom':'↓ 맨 아래로',
+    '开始一段私密对话|Start a private chat':'비공개 대화 시작',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'위의 파란 예시를 누르거나 바로 입력 · 기억은 이 기기에만 남습니다',
+    '总结我最近的记忆|Summarize my recent memories':'최근 기억 요약','发送|Send':'보내기',
+    '现在就做这件|Do this next':'지금 할 일','每天签到领 XP|Daily check-in for XP':'매일 출석하여 XP 받기',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'무엇을 만들고 싶으세요? 바로 말해 보세요(예: 가계부 만들기)',
+    '想做什么？直接说|What do you want to make? Just say it':'무엇을 만들고 싶으세요? 바로 말해 보세요',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ 필터 및 정렬','◈ 剧场|◈ Theater':'◈ 극장',
+    '制定本周学习计划|Make this week\'s study plan':'이번 주 학습 계획 세우기',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'종단간 암호화 쉽게 설명',
+    '给文章列一个大纲|Outline an article for me':'글 목차 만들기','帮我写一封邮件|Help me write an email':'이메일 작성',
+    '拆解一个学习目标|Break down a learning goal':'학습 목표 세분화',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'이 목록은 기기 내 실제 동작만 기록합니다. 수익을 약속하지 않으며 잔액이 아니고 인출할 수 없습니다. 실제 자금 채널은 라이선스가 필요하며 현재 비활성화되어 있습니다.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'떠오르면 적고, 기록해 쓰고, 써서 가치로——<b>아래 8가지 작은 일을 그대로 따라 하세요.</b>'
+  },
+  'es': {
+    '首次使用必读|Read first':'Léelo antes de empezar','查看治理中心 →|View governance center →':'Ver centro de gobernanza →',
+    '开始|Start':'Empezar','做个记账本|Make a ledger':'Crear un registro de gastos','把记忆做成书|Turn memories into a book':'Convertir recuerdos en libro',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Crea valor hoy · lista sencilla',
+    '复制进度|Copy progress':'Copiar progreso','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Abrir lista completa · síguela →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Datos reales · 4 pasos · mapa de valor · más',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ Hazlo en una frase','◇ 智能上手|◇ Smart start':'◇ Primeros pasos',
+    '▾ 全部能力|▾ All abilities':'▾ Todas las funciones','↓ 回到底部|↓ Back to bottom':'↓ Ir al final',
+    '开始一段私密对话|Start a private chat':'Iniciar una conversación privada',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Toca un ejemplo azul o escribe directamente · los recuerdos se quedan en este dispositivo',
+    '总结我最近的记忆|Summarize my recent memories':'Resumir mis recuerdos recientes','发送|Send':'Enviar',
+    '现在就做这件|Do this next':'Haz esto ahora','每天签到领 XP|Daily check-in for XP':'Registro diario para ganar XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'¿Qué quieres crear? Dilo directamente, p. ej. un registro de gastos',
+    '想做什么？直接说|What do you want to make? Just say it':'¿Qué quieres crear? Dilo directamente',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Filtros y orden','◈ 剧场|◈ Theater':'◈ Teatro',
+    '制定本周学习计划|Make this week\'s study plan':'Planificar la semana de estudio',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Explicar el cifrado de extremo a extremo de forma sencilla',
+    '给文章列一个大纲|Outline an article for me':'Hacer un esquema de un artículo','帮我写一封邮件|Help me write an email':'Redactar un correo',
+    '拆解一个学习目标|Break down a learning goal':'Desglosar un objetivo de aprendizaje',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Esta lista registra solo acciones reales en el dispositivo; no promete ingresos, no es saldo y no se puede retirar. El canal de pago real requiere licencias y está desactivado.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Anota ideas, úsalas y crea valor — <b>8 pequeñas tareas, solo síguelas.</b>'
+  },
+  'fr': {
+    '首次使用必读|Read first':'À lire avant de commencer','查看治理中心 →|View governance center →':'Voir le centre de gouvernance →',
+    '开始|Start':'Démarrer','做个记账本|Make a ledger':'Créer un budget','把记忆做成书|Turn memories into a book':'Transformer des souvenirs en livre',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Créer de la valeur aujourd\'hui · liste simple',
+    '复制进度|Copy progress':'Copier la progression','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Ouvrir la liste complète · suivez-la →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Chiffres réels · 4 étapes · carte de valeur · plus',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ En une phrase','◇ 智能上手|◇ Smart start':'◇ Premiers pas',
+    '▾ 全部能力|▾ All abilities':'▾ Toutes les fonctions','↓ 回到底部|↓ Back to bottom':'↓ Aller en bas',
+    '开始一段私密对话|Start a private chat':'Démarrer une conversation privée',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Touchez un exemple bleu ou écrivez directement · vos souvenirs restent sur cet appareil',
+    '总结我最近的记忆|Summarize my recent memories':'Résumer mes souvenirs récents','发送|Send':'Envoyer',
+    '现在就做这件|Do this next':'À faire maintenant','每天签到领 XP|Daily check-in for XP':'Pointage quotidien pour gagner des XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'Que voulez-vous créer ? Dites-le simplement, ex. un budget',
+    '想做什么？直接说|What do you want to make? Just say it':'Que voulez-vous créer ? Dites-le simplement',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Filtres et tri','◈ 剧场|◈ Theater':'◈ Théâtre',
+    '制定本周学习计划|Make this week\'s study plan':'Planifier la semaine d\'étude',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Expliquer simplement le chiffrement de bout en bout',
+    '给文章列一个大纲|Outline an article for me':'Faire un plan d\'article','帮我写一封邮件|Help me write an email':'Rédiger un e-mail',
+    '拆解一个学习目标|Break down a learning goal':'Décomposer un objectif d\'apprentissage',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Cette liste n\'enregistre que des actions réelles sur l\'appareil ; elle ne promet aucun revenu, n\'est pas un solde et n\'est pas retirable. Le canal de paiement réel nécessite des licences et est désactivé.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Notez, utilisez, créez de la valeur — <b>8 petites étapes à suivre.</b>'
+  },
+  'de': {
+    '首次使用必读|Read first':'Vor der Nutzung lesen','查看治理中心 →|View governance center →':'Governance-Zentrum ansehen →',
+    '开始|Start':'Starten','做个记账本|Make a ledger':'Haushaltsbuch erstellen','把记忆做成书|Turn memories into a book':'Erinnerungen in ein Buch verwandeln',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Heute Wert schaffen · einfache Liste',
+    '复制进度|Copy progress':'Fortschritt kopieren','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Vollständige Liste öffnen · einfach folgen →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Echte Werte · 4 Schritte · Wertkarte · mehr',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ In einem Satz erstellen','◇ 智能上手|◇ Smart start':'◇ Erste Schritte',
+    '▾ 全部能力|▾ All abilities':'▾ Alle Funktionen','↓ 回到底部|↓ Back to bottom':'↓ Nach unten',
+    '开始一段私密对话|Start a private chat':'Privaten Chat starten',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Tipp ein blaues Beispiel an oder tippe direkt · Erinnerungen bleiben auf diesem Gerät',
+    '总结我最近的记忆|Summarize my recent memories':'Letzte Erinnerungen zusammenfassen','发送|Send':'Senden',
+    '现在就做这件|Do this next':'Jetzt das hier tun','每天签到领 XP|Daily check-in for XP':'Täglich anmelden für XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'Was möchtest du erstellen? Sag es einfach, z. B. ein Haushaltsbuch',
+    '想做什么？直接说|What do you want to make? Just say it':'Was möchtest du erstellen? Sag es einfach',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Filter & Sortierung','◈ 剧场|◈ Theater':'◈ Theater',
+    '制定本周学习计划|Make this week\'s study plan':'Lernwoche planen',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Ende-zu-Ende-Verschlüsselung einfach erklären',
+    '给文章列一个大纲|Outline an article for me':'Artikelgliederung erstellen','帮我写一封邮件|Help me write an email':'E-Mail schreiben',
+    '拆解一个学习目标|Break down a learning goal':'Lernziel zerlegen',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Diese Liste erfasst nur echte Aktionen auf dem Gerät; sie verspricht keinen Ertrag, ist kein Guthaben und nicht auszahlbar. Ein echter Zahlungskanal erfordert Lizenzen und ist derzeit deaktiviert.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Gedanken notieren, nutzen, Wert schaffen — <b>8 kleine Schritte, einfach folgen.</b>'
+  },
+  'pt': {
+    '首次使用必读|Read first':'Leia antes de começar','查看治理中心 →|View governance center →':'Ver centro de governança →',
+    '开始|Start':'Começar','做个记账本|Make a ledger':'Criar um controle de gastos','把记忆做成书|Turn memories into a book':'Transformar memórias em livro',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Crie valor hoje · lista simples',
+    '复制进度|Copy progress':'Copiar progresso','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Abrir lista completa · siga-a →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Números reais · 4 passos · mapa de valor · mais',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ Faça em uma frase','◇ 智能上手|◇ Smart start':'◇ Primeiros passos',
+    '▾ 全部能力|▾ All abilities':'▾ Todos os recursos','↓ 回到底部|↓ Back to bottom':'↓ Ir ao final',
+    '开始一段私密对话|Start a private chat':'Iniciar conversa privada',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Toque em um exemplo azul ou digite diretamente · as memórias ficam neste dispositivo',
+    '总结我最近的记忆|Summarize my recent memories':'Resumir minhas memórias recentes','发送|Send':'Enviar',
+    '现在就做这件|Do this next':'Faça isto agora','每天签到领 XP|Daily check-in for XP':'Check-in diário para ganhar XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'O que você quer criar? Diga diretamente, ex.: um controle de gastos',
+    '想做什么？直接说|What do you want to make? Just say it':'O que você quer criar? Diga diretamente',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Filtros e ordenação','◈ 剧场|◈ Theater':'◈ Teatro',
+    '制定本周学习计划|Make this week\'s study plan':'Planejar a semana de estudos',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Explicar criptografia ponta a ponta de forma simples',
+    '给文章列一个大纲|Outline an article for me':'Fazer um roteiro de artigo','帮我写一封邮件|Help me write an email':'Escrever um e-mail',
+    '拆解一个学习目标|Break down a learning goal':'Dividir uma meta de estudo',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Esta lista registra apenas ações reais no dispositivo; não promete rendimento, não é saldo e não pode ser sacada. O canal de pagamento real exige licenças e está desativado.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Anote ideias, use-as e crie valor — <b>8 pequenas tarefas, basta seguir.</b>'
+  },
+  'ru': {
+    '首次使用必读|Read first':'Прочтите перед началом','查看治理中心 →|View governance center →':'Открыть центр управления →',
+    '开始|Start':'Начать','做个记账本|Make a ledger':'Создать учёт расходов','把记忆做成书|Turn memories into a book':'Превратить воспоминания в книгу',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Создайте ценность сегодня · простой список',
+    '复制进度|Copy progress':'Скопировать прогресс','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Открыть полный список · просто следуйте →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Реальные показатели · 4 шага · карта ценности · ещё',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ Сделайте одной фразой','◇ 智能上手|◇ Smart start':'◇ Первые шаги',
+    '▾ 全部能力|▾ All abilities':'▾ Все возможности','↓ 回到底部|↓ Back to bottom':'↓ Вниз',
+    '开始一段私密对话|Start a private chat':'Начать личный диалог',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Нажмите на синий пример или введите текст · воспоминания остаются на этом устройстве',
+    '总结我最近的记忆|Summarize my recent memories':'Обобщить недавние воспоминания','发送|Send':'Отправить',
+    '现在就做这件|Do this next':'Сделайте это сейчас','每天签到领 XP|Daily check-in for XP':'Ежедневная отметка за XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'Что вы хотите создать? Просто скажите, например: учёт расходов',
+    '想做什么？直接说|What do you want to make? Just say it':'Что вы хотите создать? Просто скажите',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Фильтры и сортировка','◈ 剧场|◈ Theater':'◈ Театр',
+    '制定本周学习计划|Make this week\'s study plan':'Составить план учёбы на неделю',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Просто объяснить сквозное шифрование',
+    '给文章列一个大纲|Outline an article for me':'Составить план статьи','帮我写一封邮件|Help me write an email':'Написать письмо',
+    '拆解一个学习目标|Break down a learning goal':'Разбить учебную цель на шаги',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Список фиксирует только реальные действия на устройстве; он не обещает дохода, не является балансом и не подлежит выводу. Реальный платёжный канал требует лицензий и сейчас отключён.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Записывайте идеи, используйте их, создавайте ценность — <b>8 небольших шагов, просто следуйте им.</b>'
+  },
+  'hi': {
+    '首次使用必读|Read first':'शुरू करने से पहले पढ़ें','查看治理中心 →|View governance center →':'गवर्नेंस केंद्र देखें →',
+    '开始|Start':'शुरू करें','做个记账本|Make a ledger':'खर्च की डायरी बनाएँ','把记忆做成书|Turn memories into a book':'यादों को किताब में बदलें',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ आज मूल्य बनाएँ · आसान सूची',
+    '复制进度|Copy progress':'प्रगति कॉपी करें','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'पूरी सूची खोलें · इसका पालन करें →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ वास्तविक आँकड़े · 4 चरण · मूल्य मानचित्र · और',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ एक वाक्य में बनाएँ','◇ 智能上手|◇ Smart start':'◇ शुरुआती मार्गदर्शन',
+    '▾ 全部能力|▾ All abilities':'▾ सभी सुविधाएँ','↓ 回到底部|↓ Back to bottom':'↓ नीचे जाएँ',
+    '开始一段私密对话|Start a private chat':'निजी बातचीत शुरू करें',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'ऊपर दिए नीले उदाहरण पर टैप करें या सीधे लिखें · यादें इसी डिवाइस पर रहती हैं',
+    '总结我最近的记忆|Summarize my recent memories':'हाल की यादों का सारांश','发送|Send':'भेजें',
+    '现在就做这件|Do this next':'अभी यह करें','每天签到领 XP|Daily check-in for XP':'XP के लिए रोज़ चेक-इन',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'आप क्या बनाना चाहते हैं? सीधे कहें, जैसे: खर्च की डायरी',
+    '想做什么？直接说|What do you want to make? Just say it':'आप क्या बनाना चाहते हैं? सीधे कहें',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ फ़िल्टर और क्रम','◈ 剧场|◈ Theater':'◈ थिएटर',
+    '制定本周学习计划|Make this week\'s study plan':'इस सप्ताह की अध्ययन योजना बनाएँ',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'एंड-टू-एंड एन्क्रिप्शन सरल भाषा में समझाएँ',
+    '给文章列一个大纲|Outline an article for me':'लेख की रूपरेखा बनाएँ','帮我写一封邮件|Help me write an email':'ईमेल लिखें',
+    '拆解一个学习目标|Break down a learning goal':'सीखने के लक्ष्य को तोड़ें',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'यह सूची केवल डिवाइस पर की गई वास्तविक क्रियाएँ दर्ज करती है; यह आय का वादा नहीं करती, बैलेंस नहीं है और निकासी योग्य नहीं है। वास्तविक भुगतान चैनल के लिए लाइसेंस आवश्यक हैं और वह अभी बंद है।',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'विचार लिखें, उपयोग करें, मूल्य बनाएँ — <b>नीचे 8 छोटे कदम, बस इनका पालन करें।</b>'
+  },
+  'ar': {
+    '首次使用必读|Read first':'اقرأ أولاً قبل البدء','查看治理中心 →|View governance center →':'عرض مركز الحوكمة ←',
+    '开始|Start':'ابدأ','做个记账本|Make a ledger':'أنشئ دفتر مصروفات','把记忆做成书|Turn memories into a book':'حوّل ذكرياتك إلى كتاب',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ اصنع قيمة اليوم · قائمة مبسّطة',
+    '复制进度|Copy progress':'نسخ التقدّم','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'افتح القائمة الكاملة · اتبعها ←',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ أرقام فعلية · 4 خطوات · خريطة القيمة · المزيد',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ أنشئ بجملة واحدة','◇ 智能上手|◇ Smart start':'◇ البداية السريعة',
+    '▾ 全部能力|▾ All abilities':'▾ كل القدرات','↓ 回到底部|↓ Back to bottom':'↓ العودة للأسفل',
+    '开始一段私密对话|Start a private chat':'ابدأ محادثة خاصة',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'اضغط على المثال الأزرق أعلاه أو اكتب مباشرة · تبقى الذكريات على هذا الجهاز فقط',
+    '总结我最近的记忆|Summarize my recent memories':'لخّص ذكرياتي الأخيرة','发送|Send':'إرسال',
+    '现在就做这件|Do this next':'افعل هذا الآن','每天签到领 XP|Daily check-in for XP':'تسجيل الدخول اليومي للحصول على XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'ماذا تريد أن تنشئ؟ قلها مباشرة، مثلاً: دفتر مصروفات',
+    '想做什么？直接说|What do you want to make? Just say it':'ماذا تريد أن تنشئ؟ قلها مباشرة',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ التصفية والترتيب','◈ 剧场|◈ Theater':'◈ المسرح',
+    '制定本周学习计划|Make this week\'s study plan':'ضع خطة دراسة هذا الأسبوع',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'اشرح التشفير من طرف إلى طرف ببساطة',
+    '给文章列一个大纲|Outline an article for me':'ضع هيكلاً لمقال','帮我写一封邮件|Help me write an email':'اكتب رسالة بريد إلكتروني',
+    '拆解一个学习目标|Break down a learning goal':'قسّم هدفاً تعليمياً إلى خطوات',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'تسجّل هذه القائمة الإجراءات الحقيقية على الجهاز فقط؛ لا تعد بأرباح، ليست رصيداً، ولا يمكن سحبها. تتطلب قناة الدفع الحقيقية تراخيص وهي معطّلة حالياً.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'دوّن أفكارك، استخدمها، واصنع قيمة — <b>8 خطوات صغيرة أدناه، فقط اتبعها.</b>'
+  },
+  'id': {
+    '首次使用必读|Read first':'Baca dulu sebelum mulai','查看治理中心 →|View governance center →':'Lihat pusat tata kelola →',
+    '开始|Start':'Mulai','做个记账本|Make a ledger':'Buat buku catatan pengeluaran','把记忆做成书|Turn memories into a book':'Ubah ingatan menjadi buku',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Bangun nilai hari ini · daftar sederhana',
+    '复制进度|Copy progress':'Salin progres','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Buka daftar lengkap · ikuti saja →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Angka nyata · 4 langkah · peta nilai · lagi',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ Buat dalam satu kalimat','◇ 智能上手|◇ Smart start':'◇ Mulai cepat',
+    '▾ 全部能力|▾ All abilities':'▾ Semua kemampuan','↓ 回到底部|↓ Back to bottom':'↓ Kembali ke bawah',
+    '开始一段私密对话|Start a private chat':'Mulai percakapan pribadi',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Ketuk contoh biru di atas atau ketik langsung · ingatan tetap di perangkat ini',
+    '总结我最近的记忆|Summarize my recent memories':'Ringkas ingatan terbaru saya','发送|Send':'Kirim',
+    '现在就做这件|Do this next':'Lakukan ini sekarang','每天签到领 XP|Daily check-in for XP':'Check-in harian untuk XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'Ingin membuat apa? Katakan saja, misal: buku catatan pengeluaran',
+    '想做什么？直接说|What do you want to make? Just say it':'Ingin membuat apa? Katakan saja',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Filter & urutkan','◈ 剧场|◈ Theater':'◈ Teater',
+    '制定本周学习计划|Make this week\'s study plan':'Buat rencana belajar minggu ini',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Jelaskan enkripsi ujung-ke-ujung dengan sederhana',
+    '给文章列一个大纲|Outline an article for me':'Buat kerangka artikel','帮我写一封邮件|Help me write an email':'Tulis email',
+    '拆解一个学习目标|Break down a learning goal':'Pecah target belajar',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Daftar ini hanya mencatat tindakan nyata di perangkat; tidak menjanjikan penghasilan, bukan saldo, dan tidak dapat ditarik. Kanal pembayaran nyata memerlukan lisensi dan saat ini nonaktif.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Catat ide, gunakan, bangun nilai — <b>8 langkah kecil di bawah, cukup ikuti.</b>'
+  },
+  'vi': {
+    '首次使用必读|Read first':'Đọc trước khi bắt đầu','查看治理中心 →|View governance center →':'Xem trung tâm quản trị →',
+    '开始|Start':'Bắt đầu','做个记账本|Make a ledger':'Tạo sổ ghi chi phí','把记忆做成书|Turn memories into a book':'Biến ký ức thành sách',
+    '◇ 今天怎么变值钱 · 傻瓜式清单|◇ Build value today · simple checklist':'◇ Tạo giá trị hôm nay · danh sách dễ làm',
+    '复制进度|Copy progress':'Sao chép tiến độ','打开完整清单 · 照着做 →|Open full checklist · just follow it →':'Mở danh sách đầy đủ · làm theo →',
+    '▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more':'▾ Số liệu thực · 4 bước · bản đồ giá trị · thêm',
+    '✦ 一句话就能做|✦ Make it in one sentence':'✦ Làm trong một câu','◇ 智能上手|◇ Smart start':'◇ Bắt đầu nhanh',
+    '▾ 全部能力|▾ All abilities':'▾ Tất cả tính năng','↓ 回到底部|↓ Back to bottom':'↓ Về cuối',
+    '开始一段私密对话|Start a private chat':'Bắt đầu trò chuyện riêng tư',
+    '点一下上面的蓝色例子，或直接打字 · 记忆只留在这台设备|Tap a blue example above, or just type · memory stays on this device':'Chạm vào ví dụ xanh ở trên hoặc gõ trực tiếp · ký ức chỉ lưu trên thiết bị này',
+    '总结我最近的记忆|Summarize my recent memories':'Tóm tắt ký ức gần đây','发送|Send':'Gửi',
+    '现在就做这件|Do this next':'Làm việc này ngay','每天签到领 XP|Daily check-in for XP':'Điểm danh mỗi ngày để nhận XP',
+    '想做什么？直接说，比如：做个记账本|What do you want to make? Just say it, e.g. make a ledger':'Bạn muốn tạo gì? Cứ nói trực tiếp, ví dụ: sổ ghi chi phí',
+    '想做什么？直接说|What do you want to make? Just say it':'Bạn muốn tạo gì? Cứ nói trực tiếp',
+    '▾ 筛选与排序|▾ Filters & sort':'▾ Lọc & sắp xếp','◈ 剧场|◈ Theater':'◈ Rạp',
+    '制定本周学习计划|Make this week\'s study plan':'Lập kế hoạch học tập tuần này',
+    '通俗解释端到端加密|Explain end-to-end encryption simply':'Giải thích mã hóa đầu-cuối một cách dễ hiểu',
+    '给文章列一个大纲|Outline an article for me':'Lập dàn ý bài viết','帮我写一封邮件|Help me write an email':'Viết email',
+    '拆解一个学习目标|Break down a learning goal':'Chia nhỏ mục tiêu học tập',
+    '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。|This checklist records only real on-device actions; it promises no yield, is not a balance, and cannot be withdrawn. A real payout rail needs licenses and is currently disabled.':'Danh sách này chỉ ghi lại thao tác thật trên thiết bị; không hứa thu nhập, không phải số dư và không thể rút tiền. Kênh thanh toán thật cần giấy phép và hiện đang tắt.',
+    '想到就记、记了能用、用了有价值——<b>下面 8 件小事，照着做就行。</b>|Note ideas, use them later, build value — <b>8 small things below, just follow along.</b>':'Ghi lại ý tưởng, dùng lại, tạo giá trị — <b>8 việc nhỏ bên dưới, cứ làm theo.</b>'
+  }
+};
+/* v4.78b 首屏补充：输入框引导 / 底栏两项 / 动态进度（每门一行，零重复） */
+(function () {
+  var P = {
+    'zh-TW': ['想做什麼？直接說…','劇場','全部','已完成 {0}/{1} 項'],
+    'ja':    ['何を作りたい？そのまま話してください…','シアター','すべて','{0}/{1} 完了'],
+    'ko':    ['무엇을 만들고 싶으세요? 바로 말해 보세요…','극장','전체','{0}/{1} 완료'],
+    'es':    ['¿Qué quieres crear? Dilo directamente…','Teatro','Todo','{0}/{1} completado'],
+    'fr':    ['Que voulez-vous créer ? Dites-le simplement…','Théâtre','Tout','{0}/{1} terminé'],
+    'de':    ['Was möchtest du erstellen? Sag es einfach…','Theater','Alle','{0}/{1} erledigt'],
+    'pt':    ['O que você quer criar? Diga diretamente…','Teatro','Tudo','{0}/{1} concluído'],
+    'ru':    ['Что вы хотите создать? Просто скажите…','Театр','Все','{0}/{1} готово'],
+    'hi':    ['आप क्या बनाना चाहते हैं? सीधे कहें…','थिएटर','सभी','{0}/{1} पूर्ण'],
+    'ar':    ['ماذا تريد أن تنشئ؟ قلها مباشرة…','المسرح','الكل','{0}/{1} مكتمل'],
+    'id':    ['Ingin membuat apa? Katakan saja…','Teater','Semua','{0}/{1} selesai'],
+    'vi':    ['Bạn muốn tạo gì? Cứ nói trực tiếp…','Rạp','Tất cả','{0}/{1} hoàn thành']
+  };
+  var NOTE = {
+    'zh-TW':'核心介面已本地化；部分專業面板顯示英文。',
+    'ja':'主要畫面已支援在地語言；部分進階面板顯示英文。',
+    'ko':'주요 화면은 현지화되었으며, 일부 고급 패널은 영어로 표시됩니다.',
+    'es':'Pantallas principales localizadas; algunos paneles avanzados aparecen en inglés.',
+    'fr':'Écrans principaux localisés ; certains panneaux avancés restent en anglais.',
+    'de':'Hauptbildschirme lokalisiert; einige erweiterte Bereiche bleiben auf Englisch.',
+    'pt':'Telas principais localizadas; alguns painéis avançados permanecem em inglês.',
+    'ru':'Основные экраны локализованы; часть расширенных панелей на английском.',
+    'hi':'मुख्य स्क्रीन स्थानीयकृत हैं; कुछ उन्नत पैनल अंग्रेज़ी में दिखते हैं।',
+    'ar':'الشاشات الرئيسية مترجمة؛ بعض اللوحات المتقدمة تظهر بالإنجليزية.',
+    'id':'Layar utama telah dilokalkan; beberapa panel lanjutan tetap dalam bahasa Inggris.',
+    'vi':'Màn hình chính đã được bản địa hóa; một số bảng nâng cao vẫn hiển thị tiếng Anh.'
+  };
+  var NOTE_KEY = '核心界面已本地化；部分专业面板显示英文。|Core screens localized; some advanced panels fall back to English.';
+  Object.keys(P).forEach(function (k) {
+    if (!I18N_GLOBAL[k]) return;
+    I18N_GLOBAL[k]['想做什么？直接说…|What do you want to make? Just say it…'] = P[k][0];
+    I18N_GLOBAL[k]['剧场|Theater'] = P[k][1];
+    I18N_GLOBAL[k]['全部|All'] = P[k][2];
+    I18N_GLOBAL[k]._score = P[k][3];
+    if (NOTE[k]) I18N_GLOBAL[k][NOTE_KEY] = NOTE[k];
+  });
+})();
 function bi(zh, en) {
   let l = 'zh-CN';
   try { l = String(AGI_LANG || l); } catch (e) {}
-  return /^zh/i.test(l) ? zh : en;
+  const tbl = (typeof I18N_GLOBAL !== 'undefined' && I18N_GLOBAL[l]) ? I18N_GLOBAL[l] : null;
+  if (/^zh/i.test(l)) {
+    if (tbl) {
+      const hit = tbl[String(zh) + '|' + String(en)];
+      if (hit) return hit;
+    }
+    return zh; // 中文系未命中仍回退中文原文，绝不回退英文
+  }
+  if (l === 'en') return en;
+  try {
+    if (tbl) {
+      const hit = tbl[String(zh) + '|' + String(en)];
+      if (hit) return hit;
+    }
+  } catch (e) {}
+  return en;
 }
 // 写入单语文本并登记 data-bi，切语言时由 applyChatLabels 统一刷新。
 function setBi(el, zh, en) {
@@ -11065,13 +11407,21 @@ function localizeAriaLabels() {
 function applyChatLabels() {
   try {
     localizeAriaLabels();
-    document.querySelectorAll('[data-aria-bi]').forEach(el => {
-      const p = String(el.getAttribute('data-aria-bi') || '').split('|');
-      el.setAttribute('aria-label', bi(p[0], p[1] != null ? p[1] : p[0]));
-    });
+    // 先刷新可见文案，再同步可访问名，保证 CORE 语言下可见文本 ∈ 可访问名。
     document.querySelectorAll('[data-bi]').forEach(el => {
       const p = String(el.getAttribute('data-bi') || '').split('|');
       el.textContent = bi(p[0], p[1] != null ? p[1] : p[0]);
+    });
+    document.querySelectorAll('[data-aria-bi]').forEach(el => {
+      const p = String(el.getAttribute('data-aria-bi') || '').split('|');
+      let name = bi(p[0], p[1] != null ? p[1] : p[0]);
+      const vis = (el.textContent || '').trim();
+      if (vis && el.hasAttribute('data-bi') && name.indexOf(vis) < 0 &&
+          typeof I18N_GLOBAL !== 'undefined' && I18N_GLOBAL[String(AGI_LANG || '')]) {
+        const bp = String(el.getAttribute('data-bi') || '').split('|');
+        if (vis === bi(bp[0], bp[1] != null ? bp[1] : bp[0])) name = vis;
+      }
+      el.setAttribute('aria-label', name);
     });
     document.querySelectorAll('[data-bi-title]').forEach(el => {
       const p = String(el.getAttribute('data-bi-title') || '').split('|');
@@ -12891,7 +13241,7 @@ try { window.TheaterIndex = TheaterIndex; } catch (e) {}
       '<button type="button" class="cs-btn" data-act="reg-paid">' + e(Bf('＋ 有偿作品', '＋ Paid work')) + '</button></div>';
     var list = ws.length ? '<div class="cs-work-grid">' + ws.map(function (w) {
       return '<div class="cs-work-card" data-work="' + e(w.id) + '"><b>' + e(w.title) + '</b>' +
-        '<div class="cs-work-meta">' + e(w.desc) + ' · <span class="cs-work-price">' + (w.mode === 'paid' ? e(Bf('有偿 ' + w.price + ' 积分', 'Paid · ' + w.price + ' pts')) : e(Bf('无偿', 'Free'))) + '</span></div>' +
+        '<div class="cs-work-meta">' + e(w.desc) + ' · <span class="cs-work-price">' + (w.mode === 'paid' ? e(Bf('有偿 ' + w.price + ' 积分', 'Paid · ' + w.price + ' pts')) + (typeof CreditsUSD !== 'undefined' ? ' ' + e(CreditsUSD.eq(w.price)) : '') : e(Bf('无偿', 'Free'))) + '</span></div>' +
         '<div class="cs-work-actions">' +
         '<input type="number" min="1" max="100000" value="' + (w.price || 10) + '" aria-label="' + e(Bf('积分价格', 'Price in points')) + '">' +
         '<button type="button" data-act="price-paid" data-id="' + e(w.id) + '">' + e(Bf('设有偿', 'Set paid')) + '</button>' +
@@ -13559,7 +13909,7 @@ const CreatorWorks = (function () {
       '<button type="button" class="cs-btn" onclick="CreatorWorks.doReg(\'paid\')">' + esc(B('＋ 有偿作品', '＋ Paid work')) + '</button></div>';
     const list = ws.length ? '<div class="cs-work-grid">' + ws.map(w =>
       '<div class="cs-work-card" data-work="' + esc(w.id) + '"><b>' + esc(w.title) + '</b>' +
-      '<div class="cs-work-meta">' + esc(w.desc) + ' · <span class="cs-work-price">' + (w.mode === 'paid' ? esc(B('有偿 ' + w.price + ' 积分', 'Paid · ' + w.price + ' pts')) : esc(B('无偿', 'Free'))) + '</span></div>' +
+      '<div class="cs-work-meta">' + esc(w.desc) + ' · <span class="cs-work-price">' + (w.mode === 'paid' ? esc(B('有偿 ' + w.price + ' 积分', 'Paid · ' + w.price + ' pts')) + (typeof CreditsUSD !== 'undefined' ? ' ' + esc(CreditsUSD.eq(w.price)) : '') : esc(B('无偿', 'Free'))) + '</span></div>' +
       '<div class="cs-work-actions">' +
       '<input type="number" min="1" max="100000" value="' + (w.price || 10) + '" aria-label="' + esc(B('积分价格', 'Price in points')) + '">' +
       '<button type="button" onclick="CreatorWorks.doPrice(\'' + esc(w.id) + '\',\'paid\')">' + esc(B('设有偿', 'Set paid')) + '</button>' +
@@ -31336,10 +31686,12 @@ function renderEarnActionCenter(snapArg, compArg) {
       pen:'Now: ' + dialogues + ' chats / ' + calls + ' calls / ' + hits + ' hits',
       done:(calls > 0 || hits > 0), bzh:'去对话', ben:'Go chat', act:"switchTab('chat')" },
     { key:'compute', icon:'⚡', zh:'贡献一次算力赚积分', en:'Contribute compute for points',
-      pzh:'当前：累计获得 ' + gridEarned + ' 平台积分', pen:'Now: ' + gridEarned + ' platform points earned',
+      pzh:'当前：累计获得 ' + gridEarned + ' 平台积分' + (typeof CreditsUSD !== 'undefined' ? CreditsUSD.eq(gridEarned) : ''),
+      pen:'Now: ' + gridEarned + ' platform points earned' + (typeof CreditsUSD !== 'undefined' ? CreditsUSD.eq(gridEarned) : ''),
       done:gridEarned > 0, bzh:'去贡献', ben:'Contribute', act:"switchTab('grid')" },
     { key:'redeem', icon:'◈', zh:'逛积分商城兑权益', en:'Redeem perks in the points mall',
-      pzh:'当前：' + points + ' 贡献分可用', pen:'Now: ' + points + ' contribution points',
+      pzh:'当前：' + points + ' 贡献分可用' + (typeof CreditsUSD !== 'undefined' ? CreditsUSD.eq(points) : ''),
+      pen:'Now: ' + points + ' contribution points' + (typeof CreditsUSD !== 'undefined' ? CreditsUSD.eq(points) : ''),
       done:points > 0, bzh:'去兑换', ben:'Redeem', act:"switchTab('social')" },
     { key:'invite', icon:'↗', zh:'邀请一位好友一起用', en:'Invite one friend',
       pzh:'当前：已邀请 ' + refs + ' 位好友', pen:'Now: ' + refs + ' friends invited',
@@ -31607,7 +31959,12 @@ function renderValueChecklistEntry() {
   var doneCount = steps.filter(function (s) { return s.done; }).length;
   var total = steps.length;
   var pct = Math.round(doneCount / total * 100);
-  if (score) score.textContent = B('已完成 ' + doneCount + '/' + total + ' 项', doneCount + '/' + total + ' done');
+  if (score) {
+    var lang = String(AGI_LANG || 'en');
+    var tpl = (typeof I18N_GLOBAL !== 'undefined' && I18N_GLOBAL[lang] && I18N_GLOBAL[lang]._score) || null;
+    score.textContent = tpl ? tpl.replace('{0}', doneCount).replace('{1}', total)
+      : B('已完成 ' + doneCount + '/' + total + ' 项', doneCount + '/' + total + ' done');
+  }
 
   // 下一步确定性诊断：找第一件没做完的，大白话告诉用户"现在做这件"（非 AI 预测、不保证收益）
   var next = null;
@@ -31631,14 +31988,14 @@ function renderValueChecklistEntry() {
   var meter = '<div class="value-entry-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + doneCount + '" aria-label="' + esc2(B('今日清单完成度', 'Today’s checklist progress')) + '"><i style="width:' + pct + '%"></i></div>';
   var ctaLabel = B('打开完整清单 · 照着做 →', 'Open full checklist · just follow it →');
   var cta = '<button type="button" class="btn btn-grn value-entry-cta" onclick="gotoValueChecklist()" ' +
-    'data-bi="' + esc2(ctaLabel + '|' + 'Open full checklist · just follow it →') + '" ' +
-    'data-aria-bi="' + esc2(ctaLabel + '|' + 'Open full checklist · just follow it →') + '" ' +
+    'data-bi="打开完整清单 · 照着做 →|Open full checklist · just follow it →" ' +
+    'data-aria-bi="打开完整清单 · 照着做 →|Open full checklist · just follow it →" ' +
     'aria-label="' + esc2(ctaLabel) + '">' + esc2(ctaLabel) + '</button>';
   // v4.44 一键复制进度条按钮：与 CTA 并排，复制的是与进度条同源的 X/8 真实快照 + 诚实免责
   var copyLabel = B('复制进度', 'Copy progress');
   var copyBtn = '<button type="button" class="btn btn-secondary value-entry-copy" onclick="copyValueEntryProgress(this)" ' +
-    'data-bi="' + esc2(copyLabel + '|Copy progress') + '" ' +
-    'data-aria-bi="' + esc2(copyLabel + '|Copy progress') + '" ' +
+    'data-bi="复制进度|Copy progress" ' +
+    'data-aria-bi="复制进度|Copy progress" ' +
     'aria-label="' + esc2(copyLabel) + '">' + esc2(copyLabel) + '</button>';
   var foot = '<div class="value-entry-foot">' + esc2(B(
     '清单只记录本机真实动作，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。',
@@ -36321,7 +36678,7 @@ function setLang(code) {
     el.textContent = el.id === 'langCurrent' ? (m ? m.name : code) : short;
   });
   // v4.34 a11y: 短语言按钮 aria-label 同步可见缩写，满足 label-content-name-mismatch（可见文本∈可访问名）
-  document.querySelectorAll('.lang-btn-sm').forEach(b => b.setAttribute('aria-label', 'Language: ' + short));
+  document.querySelectorAll('.lang-btn-sm').forEach(b => b.setAttribute('aria-label', bi('语言：', 'Language: ') + short));
   document.querySelectorAll('.lang-item').forEach(b => b.classList.toggle('active', b.dataset.code === code));
   document.querySelectorAll('.lang-menu').forEach(menu => menu.classList.remove('open'));
   // 聊天区单语按钮/状态文案随语言切换统一刷新（技能包名称不在 data-bi 之列，保持原文）。
@@ -36330,6 +36687,17 @@ function setLang(code) {
   if (typeof applyDeepI18n === 'function') applyDeepI18n();
   // hint 文案由 chatRefreshMode 用 bi() 动态写入、不带 data-bi——切语言时须主动重刷，否则残留旧语言。
   if (typeof chatRefreshMode === 'function') chatRefreshMode();
+  // v4.78: 美元等值按当前语言用 Intl.NumberFormat 重排，切语言即时刷新。
+  if (typeof CreditsUSD !== 'undefined') { CreditsUSD.decorate(); CreditsUSD.previewTopUp(); }
+  try {
+    document.querySelectorAll('.lang-note').forEach(function (n) {
+      n.textContent = bi('核心界面已本地化；部分专业面板显示英文。', 'Core screens localized; some advanced panels fall back to English.');
+    });
+    document.querySelectorAll('.lang-search').forEach(function (s) {
+      s.placeholder = bi('搜索语言…', 'Search language...');
+      s.setAttribute('aria-label', bi('搜索语言', 'Search language'));
+    });
+  } catch (e) {}
 }
 
 function buildLangMenu() {
@@ -36339,8 +36707,8 @@ function buildLangMenu() {
     // 搜索框（60语言快速定位）
     const search = document.createElement('input');
     search.type = 'text'; search.className = 'lang-search';
-    search.placeholder = (I18N_EXTRA.__ui && I18N_EXTRA.__ui.search) || 'Search language...';
-    search.setAttribute('aria-label', 'Search language');
+    search.placeholder = bi('搜索语言…', 'Search language...');
+    search.setAttribute('aria-label', bi('搜索语言', 'Search language'));
     menu.appendChild(search);
     const groups = [
       { label: 'CORE · 14', items: LANG_META.filter(m => CORE_CODES.indexOf(m.code) >= 0) },
@@ -36365,7 +36733,7 @@ function buildLangMenu() {
     // 诚实说明（）
     const note = document.createElement('div');
     note.className = 'lang-note';
-    note.textContent = '核心界面已本地化；部分专业面板显示英文。';
+    note.textContent = bi('核心界面已本地化；部分专业面板显示英文。', 'Core screens localized; some advanced panels fall back to English.');
     menu.appendChild(note);
     // 搜索过滤
     search.addEventListener('input', () => {
@@ -40145,8 +40513,8 @@ const PointsMall = {
     var h = '';
     // 头部：余额 + 锚点 + 通胀回收数据
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
-      '<span class="value-pill">' + B('可用积分','Balance') + ' <b id="pmBalance">' + this.balance() + '</b></span>' +
-      '<span class="value-pill">' + B('锚定','Anchor') + ' ' + this.REDEEM_RATE + B('分=1天Pro','pts=1d Pro') + '</span>' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b id="pmBalance" data-usd-pts="' + this.balance() + '">' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('锚定','Anchor') + ' ' + this.REDEEM_RATE + B('分=1天Pro','pts=1d Pro') + ' <small style="opacity:.7;">' + (typeof CreditsUSD !== 'undefined' ? CreditsUSD.eq(this.REDEEM_RATE) : '') + '</small></span>' +
       '<span class="value-pill">' + B('已回收销毁','Burned') + ' ' + (m.stats.burned||0) + '</span>' +
       '<button class="btn btn-primary btn-sm" onclick="PointsMall.redeemPro()">' + B('兑换1天Pro','Redeem 1d Pro') + '</button>' +
       '</div>';
@@ -40257,6 +40625,7 @@ const PointsMall = {
       '<button class="btn btn-secondary btn-sm" onclick="PointsMall.reset()">' + B('清零视图','Reset view') + '</button></div>';
     box.innerHTML = h;
     var b = document.getElementById('pmBalance'); if (b) b.textContent = this.balance();
+    if (typeof CreditsUSD !== 'undefined') CreditsUSD.decorate(box);
   },
 
   _toast: function (r, okMsg, errMap) {
@@ -40693,7 +41062,8 @@ const MemoryTheater = {
       }
       var out = '<div class="mt-shelf-grid">' + r.items.map(function (w) {
         var on = w.id === cur;
-        var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') : (w.price + B('分',' pts')));
+        var badge = w.free ? B('无偿','Free') : (w.unlocked ? B('已解锁','Unlocked') :
+          (w.price + B('分',' pts') + (typeof CreditsUSD !== 'undefined' ? ' · ' + CreditsUSD.fmt(CreditsUSD.usdOf(w.price)) : '')));
         var gid = TI ? TI.inferGenre(w) : 'other';
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
@@ -40784,11 +41154,13 @@ const MemoryTheater = {
         '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
         '<label style="font-size:11px;display:inline-flex;align-items:center;gap:3px;"><input type="checkbox" id="mtwFree" ' + (w.free?'checked':'') + ' onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')"> ' + B('免费','Free') + '</label>' +
         '<input id="mtwPrice" type="number" min="0" max="100000" value="' + w.price + '" class="demo-memory-input" style="width:76px;font-size:11px;padding:3px;" aria-label="' + B('积分解锁价（非真实货币）','Point-unlock price (not real money)') + '" data-aria-bi="积分解锁价（非真实货币）|Point-unlock price (not real money)" onchange="MemoryTheater.uiSetPrice(\'' + w.id + '\')">' +
-        '<span style="font-size:10px;color:var(--muted);">' + B('分 · 积分解锁（非真实货币）','pts · point-unlock (not real money)') + '</span></div>';
+        '<span style="font-size:10px;color:var(--muted);">' + B('分 · 积分解锁（非真实货币）','pts · point-unlock (not real money)') +
+          (typeof CreditsUSD !== 'undefined' ? ' · ' + CreditsUSD.fmt(CreditsUSD.usdOf(w.price)) : '') + '</span></div>';
       // 解锁/打赏
       if (!w.free && !w.unlocked) {
         h += '<div style="margin:8px 0;padding:10px;border:1px dashed var(--pri);border-radius:8px;text-align:center;">' +
-          '<div style="font-size:12px;margin-bottom:6px;">' + B('此作品设为积分解锁 · ','Point-unlocked · ') + w.price + B(' 分',' pts') + '</div>' +
+          '<div style="font-size:12px;margin-bottom:6px;">' + B('此作品设为积分解锁 · ','Point-unlocked · ') + w.price + B(' 分',' pts') +
+          (typeof CreditsUSD !== 'undefined' ? ' · ' + CreditsUSD.fmt(CreditsUSD.usdOf(w.price)) : '') + '</div>' +
           '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiUnlock(\'' + w.id + '\')">' + B('用积分解锁观看','Unlock with points') + '</button></div>';
       }
       // 章节列表（追剧）
@@ -41061,6 +41433,68 @@ const MemoryTheater = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════
+// ── CreditsUSD 全球化统一价值度量（v4.78）────────────────────
+// 第一性原理：全球用户需要一眼看懂「积分值多少美元」的单一公开口径。
+// 汇率锚与既有 POINTS_PER_CNY=10 自洽：1 USD ≈ 7 CNY = 70 积分。
+// 诚实边界：这是本机演示计价锚（非实时汇率、非支付承诺）；真实充值/提现/
+//   跨用户分润仍由服务端资质门控 fail-closed，不承诺收益、不提现、不转让。
+// ═══════════════════════════════════════════════════════════════════════
+const CreditsUSD = {
+  POINTS_PER_USD: 70,
+  CNY_PER_USD: 7,
+  _locale: function () {
+    try { return String(AGI_LANG || 'en'); } catch (e) { return 'en'; }
+  },
+  _bi: function (zh, en) { try { return (typeof bi === 'function') ? bi(zh, en) : en; } catch (e) { return en; } },
+  usdOf: function (pts) { return (Number(pts) || 0) / this.POINTS_PER_USD; },
+  ptsOf: function (usd) { return Math.round((Number(usd) || 0) * this.POINTS_PER_USD); },
+  cnyOf: function (pts) { return this.usdOf(pts) * this.CNY_PER_USD; },
+  fmt: function (usd) {
+    try {
+      return new Intl.NumberFormat(this._locale(), {
+        style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol',
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      }).format(Number(usd) || 0);
+    } catch (e) { return '$' + (Number(usd) || 0).toFixed(2); }
+  },
+  eq: function (pts) { return '≈ ' + this.fmt(this.usdOf(pts)); },
+  // 统一美元对照片段；plain=true 时输出纯文本（用于 title / aria）。
+  dual: function (pts, plain) {
+    var eq = this.eq(pts);
+    if (plain) return String(Number(pts) || 0) + ' ' + this._bi('积分', 'pts') + ' ' + eq;
+    return '<span class="usd-eq">' + eq + '</span>';
+  },
+  // 给任意已渲染区域追加 [data-usd-pts] 美元对照；重复调用只刷新不叠加。
+  decorate: function (root) {
+    var self = this;
+    try {
+      (root || document).querySelectorAll('[data-usd-pts]').forEach(function (el) {
+        var pts = Number(el.getAttribute('data-usd-pts'));
+        if (!isFinite(pts)) return;
+        var tag = el.querySelector(':scope > .usd-eq');
+        if (!tag) { tag = document.createElement('span'); tag.className = 'usd-eq'; el.appendChild(tag); }
+        tag.textContent = self.eq(pts);
+      });
+    } catch (e) {}
+  },
+  rateHtml: function () {
+    return '<div class="cs-rate-bar"><span>' +
+      this._bi('统一计价：<b>1 USD = 70 积分</b>', 'Unified rate: <b>1 USD = 70 pts</b>') +
+      '</span><small>' +
+      this._bi('（≈ 1 CNY = 10 积分 × 7 · 本机演示计价锚，非实时汇率；真实收单/提现须服务端资质，不承诺收益）',
+        '(≈ 1 CNY = 10 pts × 7 · on-device demo anchor, not a live FX rate; real top-up/payout requires server qualifications, no income promise)') +
+      '</small></div>';
+  },
+  previewTopUp: function () {
+    var el = document.getElementById('csTopUsd');
+    var out = document.getElementById('csTopUsdPts');
+    if (!el || !out) return;
+    out.textContent = '→ ' + this.ptsOf(el.value) + ' ' + this._bi('积分', 'pts');
+  }
+};
+window.CreditsUSD = CreditsUSD;
+
+// ═══════════════════════════════════════════════════════════════════════
 // ── CreatorSettlement 创作者合规结算内核（v4.12）──────────
 // 法理：国家经济法律法规为本合规准则上位法之一。真实作品对价的创作者分成依法提现
 //   合法（税总 2025年第16号公告 + 国务院令810号：劳务报酬累计预扣法代扣个税、
@@ -41082,7 +41516,8 @@ const CreatorSettlement = {
   },
   PLATFORM_FEE: 0.10,        // 平台分成比例（内容付费成交）
   CREATOR_SHARE: 0.90,       // 创作者分成比例（劳务报酬税前）
-  REDEEM_RATE: (typeof CONTRIBUTION_REDEEM_RATE === 'number' ? CONTRIBUTION_REDEEM_RATE : 500), // 500分=1天Pro价值锚
+  REDEEM_RATE: (typeof CONTRIBUTION_REDEEM_RATE === 'number' ? CONTRIBUTION_REDEEM_RATE : 500), // 500分=1天Pro价值锚（权益兑换价，非汇率）
+  POINTS_PER_USD: (typeof CreditsUSD !== 'undefined' ? CreditsUSD.POINTS_PER_USD : 70), // v4.78 全球统一美元计价锚
   WAGE_DEDUCT_RATE: 0.20,    // 劳务报酬费用扣除率 20%（16号公告：累计费用=累计收入×20%）
   BASIC_DEDUCT_MONTHLY: 5000,// 累计减除费用 5000元/月（16号公告）
   // 综合所得预扣率表（年度累计应纳税所得额，3%-45% 七级）——16号公告累计预扣法
@@ -41357,8 +41792,13 @@ const CreatorSettlement = {
   },
 
   // 充值：法币→积分权益凭证（合规占位）。真实收单需持牌通道，当前仅生成本机订单骨架。
-  // CNY→积分锚：与 REDEEM_RATE 对齐，500分=1天Pro；此处用 1元=10积分演示锚，可配置。
+  // CNY→积分锚：与 USD 锚自洽（1 USD ≈ 7 CNY = 70 积分 = 1 元 × 10 分）。
   POINTS_PER_CNY: 10,
+  // v4.78 美元主口径充值：用户输入的 USD 按其对照的 CNY 入账，沿用既有订单结构零破坏。
+  createTopUpUSD: function (amountUSD) {
+    var usd = Math.max(0.01, Math.min(10000, Number(amountUSD) || 0));
+    return this.createTopUp(Math.round(usd * (typeof CreditsUSD !== 'undefined' ? CreditsUSD.CNY_PER_USD : 7)));
+  },
   createTopUp: function (amountCNY) {
     var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
     var cny = Math.max(1, Math.min(100000, Math.round(Number(amountCNY) || 0)));
@@ -41445,14 +41885,16 @@ const CreatorSettlement = {
     var B = function (z, e) { return self._esc(self._bi(z, e)); };
     var c = this.compliance();
     var h = '';
+    if (typeof CreditsUSD !== 'undefined') h += CreditsUSD.rateHtml();
     h += '<div class="privacy-note" data-bi="技术先行、合规为本：真实作品对价的创作者分成依法提现是国家法律允许的（劳务报酬代扣个税+实名+持牌通道）；虚拟货币、积分套现、无牌支付、资金盘一律禁止。当前真实资金通道默认关闭，仅本机演示记账，不虚报具备提现能力、不承诺收益。|Technology first, compliance always: creator share from real work is a lawful withdrawal (income tax withheld + KYC + licensed rail); virtual currency, point cash-out, unlicensed payment and Ponzi schemes are prohibited. Real payout rail is off by default; on-device demo bookkeeping only, no false claims, no yield promise.">' +
       B('技术先行、合规为本：真实作品对价的创作者分成依法提现合法（劳务报酬代扣个税+实名+持牌通道）；虚拟货币/套现/无牌支付/资金盘禁止。当前真实资金通道默认关闭，仅本机演示记账。', 'Technology first, compliance always: lawful creator share withdrawal; virtual currency/cash-out/unlicensed payment prohibited. Payout rail off by default, on-device demo only.') + '</div>';
+    var _usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD : null;
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">' +
-      '<span class="value-pill">' + B('可用积分','Balance') + ' <b>' + this.balance() + '</b></span>' +
+      '<span class="value-pill">' + B('可用积分','Balance') + ' <b' + (_usd ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
       '<span class="value-pill">' + B('平台分成','Platform') + ' ' + Math.round(this.PLATFORM_FEE*100) + '%</span>' +
       '<span class="value-pill">' + B('创作者分成','Creator') + ' ' + Math.round(this.CREATOR_SHARE*100) + '%</span>' +
-      '<span class="value-pill">' + B('累计创作者收入','Gross earned') + ' ' + (s.stats.grossEarned||0) + '</span>' +
-      '<span class="value-pill">' + B('已代扣个税','Tax withheld') + ' ' + (s.stats.taxWithheld||0) + '</span>' +
+      '<span class="value-pill">' + B('累计创作者收入','Gross earned') + ' <b' + (_usd ? ' data-usd-pts="' + (s.stats.grossEarned||0) + '"' : '') + '>' + (s.stats.grossEarned||0) + '</b></span>' +
+      '<span class="value-pill">' + B('已代扣个税','Tax withheld') + ' <b' + (_usd ? ' data-usd-pts="' + (s.stats.taxWithheld||0) + '"' : '') + '>' + (s.stats.taxWithheld||0) + '</b></span>' +
       '</div>';
     // 合规就绪度
     h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:8px 0 6px;">' + B('◈ 合规就绪度（真实资金通道启用前提）','◈ Compliance readiness (prerequisites for real payout rail)') + '</div>' +
@@ -41489,9 +41931,14 @@ const CreatorSettlement = {
     // 充值（合规占位）
     h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('＋ 充值积分（合规占位，演示）','+ Top up points (compliance placeholder, demo)') + '</summary>' +
       '<div style="padding-top:10px;font-size:11px;color:var(--muted);line-height:1.7;">' +
-      B('1 元 = ', '1 CNY = ') + this.POINTS_PER_CNY + B(' 积分（演示锚）。真实充值须接持牌支付机构收单、实名核验、反洗钱；当前仅本机模拟入账，不产生真实支付。', ' points (demo anchor). Real top-up requires licensed acquiring, KYC, AML; currently on-device simulation only, no real payment.') +
-      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
-      '<input id="csTopAmt" type="number" min="1" max="100000" value="10" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;">' +
+      B('1 USD = ', '1 USD = ') + this.POINTS_PER_USD + B(' 积分（≈ 1 元 = 10 积分 × 7）。真实充值须接持牌支付机构收单、实名核验、反洗钱；当前仅本机模拟入账，不产生真实支付。', ' points (≈ 1 CNY = 10 pts × 7). Real top-up requires licensed acquiring, KYC, AML; currently on-device simulation only, no real payment.') +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">' +
+      '<input id="csTopUsd" type="number" min="0.01" max="10000" step="0.01" value="10" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;" aria-label="' + B('充值美元金额','Top-up amount in USD') + '" oninput="CreditsUSD.previewTopUp()">' +
+      '<span id="csTopUsdPts" style="color:var(--grn);font-weight:600;" aria-live="polite"></span>' +
+      '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiTopUpUSD()">' + B('模拟充值（美元）','Simulate top-up (USD)') + '</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">' +
+      '<span>' + B('按人民币：','By CNY:') + '</span>' +
+      '<input id="csTopAmt" type="number" min="1" max="100000" value="10" class="demo-memory-input" style="width:90px;font-size:12px;padding:4px;" aria-label="' + B('充值人民币金额','Top-up amount in CNY') + '">' +
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiTopUp()">' + B('模拟充值','Simulate top-up') + '</button></div></div></details>';
     // 个税预览（真实公式，合法）
     h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('◇ 劳务报酬个税预估（16号公告累计预扣法）','◇ Income tax estimate (Announcement 16 cumulative method)') + '</summary>' +
@@ -41526,11 +41973,24 @@ const CreatorSettlement = {
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.uiExport()">' + B('⬇ 导出结算账本','⬇ Export ledger') + '</button>' +
       '<button class="btn btn-secondary btn-sm" onclick="CreatorSettlement.reset()">' + B('清零视图','Reset view') + '</button></div>';
     box.innerHTML = h;
+    if (typeof CreditsUSD !== 'undefined') { CreditsUSD.decorate(box); CreditsUSD.previewTopUp(); }
     // 首次渲染自动探测一次后端能力（拿到结果重绘；探测失败也标记 done，避免死循环）
     if (!this._probeDone) {
       var self2 = this;
       this.probeCapability().then(function () { if (document.getElementById('settlementBox')) self2.render(); });
     }
+  },
+
+  uiTopUpUSD: function () {
+    var el = document.getElementById('csTopUsd');
+    var usd = (el && Number(el.value)) || 0;
+    if (!(usd > 0)) return;
+    this.createTopUpUSD(usd);
+    if (typeof vStatus === 'function') {
+      vStatus(this._bi('演示入账：$' + usd.toFixed(2) + ' ≈ ' + this.POINTS_PER_USD * usd + ' 积分（非真实支付，不承诺收益）',
+        'Demo credit: $' + usd.toFixed(2) + ' ≈ ' + this.POINTS_PER_USD * usd + ' pts (not real payment, no income promise)'));
+    }
+    this.render();
   },
 
   _toast: function (r, okMsg, errMap) {
