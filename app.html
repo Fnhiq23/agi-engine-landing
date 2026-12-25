@@ -813,6 +813,7 @@ html.chat-started #tab-chat #smartStartCard { display: none !important; }
 .ci-actions button:hover, .ci-actions button:focus-visible { background: var(--pri); color: #04121d; }
 .ci-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 9.5px; color: var(--muted); }
 .ci-foot button { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 9.5px; font-family: inherit; padding: 2px 4px; min-height: 24px; }
+.ci-foot .ci-foot-link { margin-left: 0; color: var(--pri); text-decoration: none; }
 @media (max-width: 720px) {
   .ci-card { padding: 8px 9px; font-size: 11.5px; line-height: 1.4; }
   .ci-tag { display: none; }
@@ -1243,10 +1244,14 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .achievement-icon::after { content:''; position:absolute; inset:6px; border-radius:50%; background:#04120d; }
 .achievement-text { font-size: 11px; line-height: 1.35; min-width: 0; }
 .achievement-text strong { color: var(--amb); display: inline; margin-right: 6px; }
-/* v4.84：3 秒先给本机即时文字后、联网仍在途时的一行轻提示（联网到达即整段升级替换） */
+/* v4.86：联网在途时的等待态提示（3 秒不塞本机假答案、不整段替换；联网一次成稿） */
 .chat-upgrade-note { margin-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .chat-upgrade-note::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--pri); animation: chatUpgradePulse 1s ease-in-out infinite; }
 @keyframes chatUpgradePulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+/* v4.86 无缝衔接：换线次数只落独立小角标，主等待文案不动；真实回答一次平滑淡入成稿 */
+.chat-relay-badge { font-size: 11px; color: var(--txt, var(--text, #cbd5e1)); }
+.chat-fresh-in { animation: chatFreshIn .18s ease-out both; }
+@keyframes chatFreshIn { from { opacity: .35; } to { opacity: 1; } }
 
 /* ── 后台任务小窗（右下角）：长文/视频/文件生成退到后台，用户可继续对话 ── */
 .bgt-fab { position:fixed; right:14px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:1180;
@@ -10686,7 +10691,7 @@ const FREE_MODEL = {
 //   浏览器可直连，数据不经过本项目服务器——比 BYOK 更强的本地主权，但内容发给第三方。
 //   绝不在代码里写死多个"免费模型 ID"假装都是免费——实测 gpt-4o-mini 404、deepseek-v3.2 需付费层。
 // v4.85：单通道首字窗口 6 秒——首轮并发竞速让可用通道抢在 3 秒内出字，挂死通道不必白占 10 秒；
-// 3 秒内仍由 armFirstResponse 先给有效文字，慢通道到达后自动升级替换。
+// v4.86：3 秒只把等待态温和更新为诚实等待文字，绝不先塞本机假答案再被联网替换；联网一次成稿，失败才落本机兜底。
 const RELAY_FIRST_TOKEN_MS = 6000;
 const DIRECT_FREE = {
   enabled: true, // 开箱即用，无需配置、无需后端、无需 Key
@@ -11713,12 +11718,14 @@ const ChatStudio = (function () {
     if (!s) return null;
     const tpl = pickTpl(s);
     const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    // v4.86：一句话生成即自动部署/上架到「轻应用专区」，带部署态与站内分账读数
     const app = { id: id, tpl: tpl.id, cat: tpl.cat, title: titleFrom(s, tpl),
-      cfg: { title: titleFrom(s, tpl), color: 'blue', round: 1 }, created: Date.now(), uses: 0, shares: 0 };
+      cfg: { title: titleFrom(s, tpl), color: 'blue', round: 1 }, created: Date.now(), uses: 0, shares: 0,
+      deployed: true, deployedAt: Date.now(), zone: 'light-apps', earned: 0, referralVisits: 0 };
     app.html = buildHtml(app);
     const list = load(); list.unshift(app); save(list);
     points(2, 'create_app');
-    toast('已生成可运行小应用 +2 分', 'App created +2 pts');
+    toast('已生成并部署到应用专区 +2 分', 'App created & deployed to zone +2 pts');
     return app;
   }
   function iterateApp(id, instr) {
@@ -11728,32 +11735,52 @@ const ChatStudio = (function () {
     if (!t) return app;
     app.cfg = applyIter(app, t);
     app.html = buildHtml(app);
+    app.deployed = true; app.deployedAt = Date.now(); // 迭代即重新上架到专区
     save(list);
     points(1, 'iterate_app');
-    toast('已按你的话优化一版 +1 分', 'Refined +1 pt');
+    toast('已按你的话优化并更新上架 +1 分', 'Refined & republished +1 pt');
     return app;
+  }
+  // v4.86：应用使用/分享/推荐回流 → 站内 90/10 自动分账（同一账本与消息收件箱，真实资金仍 fail-closed）
+  function settleApp(kind, app) {
+    try {
+      if (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.settleAppEvent) {
+        const r = CreatorSettlement.settleAppEvent(kind, app.id, app.title);
+        if (r && r.creatorShare) {
+          app.earned = (Number(app.earned) || 0) + r.creatorShare;
+          const l = load(); const hit = l.find(a => a && a.id === app.id);
+          if (hit) { hit.earned = app.earned; if (kind === 'referral') hit.referralVisits = (Number(hit.referralVisits) || 0) + 1; save(l); }
+        }
+        return r;
+      }
+    } catch (e) {}
+    return null;
   }
   function useApp(id) {
     const list = load(); const app = list.find(a => a.id === id);
     if (!app) return;
     app.uses = (app.uses || 0) + 1; save(list);
     points(1, 'use_app');
-    toast('使用一次 +1 分', 'Used +1 pt');
+    const r = settleApp('use', app);
+    toast('使用一次 +1 分' + (r ? B(' · 应用分账 +' + r.creatorShare + ' 分', ' · app split +' + r.creatorShare + ' pts') : ''),
+      'Used +1 pt' + (r ? ' · app split +' + r.creatorShare + ' pts' : ''));
   }
   function shareApp(id) {
     const list = load(); const app = list.find(a => a.id === id);
     if (!app) return;
     app.shares = (app.shares || 0) + 1; save(list);
     points(3, 'share_app');
+    const r = settleApp('share', app);
     const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
-    const url = location.href.split('?')[0] + (ref ? '?ref=' + ref : '');
+    const url = location.href.split('?')[0] + (ref ? '?ref=' + ref + '&app=' + encodeURIComponent(app.id) : '');
     const text = B('我用一句话做了「' + app.title + '」，你也来试试：', 'I made "' + app.title + '" in one sentence — try it: ') + url;
     try {
       if (navigator.share) navigator.share({ title: 'AGI Engine', text: text, url: url }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('分享文案已复制 +3 分', 'Share text copied +3 pts')).catch(() => {});
       else toast('已记录分享 +3 分', 'Share recorded +3 pts');
     } catch (e) {}
-    toast('分享即推荐本平台 · +3 分', 'Sharing also recommends this app · +3 pts');
+    toast('分享即推荐本平台 · +3 分' + (r ? B(' · 推广分账 +' + r.creatorShare + ' 分', ' · promo split +' + r.creatorShare + ' pts') : ''),
+      'Sharing recommends this app · +3 pts' + (r ? ' · promo split +' + r.creatorShare + ' pts' : ''));
   }
   function downloadFile(name, content, mime) {
     try {
@@ -11816,6 +11843,7 @@ const ChatStudio = (function () {
   function panelHtml() {
     const v = state.view;
     const head = '<div class="cs-panel-head"><b>' + esc(
+      v === 'zone' ? B('轻应用专区 · 已部署上架', 'Light apps zone · deployed') :
       v === 'apps' ? B('一句话生成小应用', 'One sentence → an app') :
       v === 'files' ? B('生成文档 / 文件 / 视频', 'Docs / files / video') :
       v === 'book' ? B('把记忆做成书与电影', 'Book & film from memories') :
@@ -11837,23 +11865,39 @@ const ChatStudio = (function () {
 
     if (v === 'apps' || v === 'zone') {
       const list = load();
+      const usd = function (p) { return (typeof CreditsUSD !== 'undefined' && CreditsUSD.eq) ? CreditsUSD.eq(p) : ''; };
+      const deployed = list.filter(a => a && a.deployed !== false).length;
+      const earnedSum = list.reduce((s, a) => s + (Number(a && a.earned) || 0), 0);
       const cats = '<div class="cs-cat-row">' + CATS.map(c => '<button type="button" class="cs-cat' + (state.cat === c.id ? ' active' : '') + '" aria-pressed="' + (state.cat === c.id) + '" onclick="ChatStudio.setCat(\'' + c.id + '\')">' + esc(B(c.zh, c.en)) + '</button>').join('') + '</div>';
       const shown = state.cat === 'all' ? list : list.filter(a => a.cat === state.cat);
       const cards = shown.length ? '<div class="cs-app-grid">' + shown.map(a =>
         '<div class="cs-app-card"><b>' + esc(a.cfg && a.cfg.title || a.title) + '</b>' +
-        '<div class="cs-app-meta">' + esc((CATS.find(c => c.id === a.cat) || CATS[0]).zh) + ' · v' + (a.cfg && a.cfg.round || 1) + ' · ' + esc(B('用 ' + (a.uses || 0) + ' 次 · 分享 ' + (a.shares || 0) + ' 次', (a.uses || 0) + ' uses · ' + (a.shares || 0) + ' shares')) + '</div>' +
+        '<div class="cs-app-meta">' + esc((CATS.find(c => c.id === a.cat) || CATS[0]).zh) + ' · v' + (a.cfg && a.cfg.round || 1) +
+        ' · <span style="color:var(--pri);">' + esc(a.deployed !== false ? B('✓ 已部署到应用专区', '✓ Deployed to zone') : B('未上架', 'Not deployed')) + '</span>' +
+        ' · ' + esc(B('用 ' + (a.uses || 0) + ' 次 · 分享 ' + (a.shares || 0) + ' 次 · 回流 ' + (a.referralVisits || 0) + ' 次', (a.uses || 0) + ' uses · ' + (a.shares || 0) + ' shares · ' + (a.referralVisits || 0) + ' referrals')) + '</div>' +
+        '<div class="cs-app-meta">' + esc(B('使用/分享/推广累计分账 ', 'Use/share/promo split ')) + '<b data-usd-pts="' + (Number(a.earned) || 0) + '">+' + (Number(a.earned) || 0) + ' ' + B('积分', 'pts') + '</b>' + (usd(Number(a.earned) || 0) ? ' ' + esc(usd(Number(a.earned) || 0)) : '') + '</div>' +
         '<div class="cs-app-actions">' +
         '<button type="button" onclick="ChatStudio.runApp(\'' + esc(a.id) + '\')">' + esc(B('▶ 运行', '▶ Run')) + '</button>' +
         '<button type="button" onclick="ChatStudio.showIter(\'' + esc(a.id) + '\')">' + esc(B('✎ 再优化', '✎ Refine')) + '</button>' +
-        '<button type="button" onclick="ChatStudio.shareApp(\'' + esc(a.id) + '\')">' + esc(B('↗ 分享+3', '↗ Share +3')) + '</button>' +
+        '<button type="button" onclick="ChatStudio.shareApp(\'' + esc(a.id) + '\')">' + esc(B('↗ 推广+3', '↗ Share +3')) + '</button>' +
         '<button type="button" onclick="ChatStudio.dlApp(\'' + esc(a.id) + '\')">' + esc(B('⬇ 下载', '⬇ Save')) + '</button>' +
         '</div></div>').join('') + '</div>'
-        : '<div class="cs-out">' + esc(B('还没有小应用。上面一句话就能做一个，比如「做个记账本」或「做个待办清单」。', 'No light apps yet. Type one sentence above, e.g. "make an expense log" or "make a to-do list".')) + '</div>';
-      const stats = '<div class="cs-stats">' + esc(B('已做 ', 'Created ')) + '<b>' + list.length + '</b> ' + esc(B('个 · 本机积分 ', ' · on-device points ')) + '<b>' + ((typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0) + '</b>' + esc(B('（非代币/不可提现）', ' (not a token / not withdrawable)')) + '</div>';
-      const form = '<div class="cs-row"><input class="cs-input" id="csAppInput" maxlength="120" aria-label="' + esc(B('一句话描述想要的小应用', 'Describe your light app in one sentence')) + '" placeholder="' + esc(B('一句话说想要什么，如「做个习惯打卡」', 'One sentence, e.g. "make a habit tracker"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doCreate()">' + esc(B('✦ 生成应用 +2', '✦ Create +2')) + '</button></div>';
+        : '<div class="cs-out">' + esc(B('还没有小应用。上面一句话就能做一个，比如「做个记账本」或「做个待办清单」，生成即自动上架。', 'No light apps yet. Type one sentence above, e.g. "make an expense log" — it deploys to the zone automatically.')) + '</div>';
+      const stats = '<div class="cs-stats">' + esc(B('已部署 ', 'Deployed ')) + '<b>' + deployed + '</b>' + esc(B(' 个 · 应用分账 ', ' · app split ')) +
+        '<b data-usd-pts="' + earnedSum + '">' + earnedSum + '</b>' + esc(B(' 积分', ' pts')) + (usd(earnedSum) ? ' ' + esc(usd(earnedSum)) : '') +
+        ' · ' + esc(B('本机积分 ', 'on-device points ')) + '<b>' + ((typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0) + '</b>' + esc(B('（非代币/不可提现）', ' (not a token / not withdrawable)')) + '</div>';
+      const promo = (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.appPromoStats)
+        ? (function () {
+            const p = CreatorSettlement.appPromoStats();
+            return '<div class="cs-stats" style="font-size:11px;">' + esc(B('推广回流 ', 'Promo referrals ')) + '<b>' + p.referrals + '</b>' +
+              esc(B(' · 分账事件 ', ' · split events ')) + '<b>' + p.events + '</b>' +
+              esc(B(' · 分账合计 ', ' · split total ')) + '<b data-usd-pts="' + p.pts + '">' + p.pts + '</b>' + esc(B(' 积分', ' pts')) +
+              (usd(p.pts) ? ' ' + esc(usd(p.pts)) : '') + ' · ' + esc(B('站内演示记账，可到「结算」回看每笔消息', 'on-site demo bookkeeping — view each message in Settlement')) + '</div>';
+          })() : '';
+      const form = '<div class="cs-row"><input class="cs-input" id="csAppInput" maxlength="120" aria-label="' + esc(B('一句话描述想要的小应用', 'Describe your light app in one sentence')) + '" placeholder="' + esc(B('一句话说想要什么，如「做个习惯打卡」', 'One sentence, e.g. "make a habit tracker"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doCreate()">' + esc(B('✦ 生成并上架 +2', '✦ Create & deploy +2')) + '</button></div>';
       const iter = state.editingId ? '<div class="cs-row"><input class="cs-input" id="csIterInput" maxlength="120" aria-label="' + esc(B('迭代优化指令', 'Refinement instruction')) + '" placeholder="' + esc(B('怎么改？如「换成绿色，标题叫我的清单」', 'How to refine? e.g. "green, rename to My List"')) + '"><button type="button" class="cs-btn" onclick="ChatStudio.doIter()">' + esc(B('✎ 优化一版 +1', '✎ Refine +1')) + '</button></div>' : '';
       const preview = state.activeId ? '<div class="cs-preview"><iframe sandbox="allow-scripts allow-forms" title="' + esc(B('小应用预览', 'Light app preview')) + '" srcdoc="' + esc((list.find(a => a.id === state.activeId) || {}).html || '') + '"></iframe></div>' : '';
-      return head + stats + form + iter + cats + cards + preview + note;
+      return head + stats + promo + form + iter + cats + cards + preview + note;
     }
     if (v === 'files') {
       return head +
@@ -11908,7 +11952,7 @@ const ChatStudio = (function () {
     const p = q('csPanel'); if (!p) return;
     p.hidden = !state.view;
     document.documentElement.classList.toggle('cs-open', !!state.view);
-    if (state.view) p.innerHTML = panelHtml();
+    if (state.view) { p.innerHTML = panelHtml(); try { if (typeof CreditsUSD !== 'undefined') CreditsUSD.decorate(p); } catch (e) {} }
     const f = q('csRestoreFab'); if (f) f.hidden = !document.documentElement.classList.contains('cs-minimized');
     const badge = q('csAgentBadge');
     if (badge && typeof ChatAgentConn !== 'undefined') {
@@ -12039,6 +12083,7 @@ const ChatStudio = (function () {
     autoMinimize: function () { try { if (!document.documentElement.classList.contains('cs-minimized')) minimize(); } catch (e) {} },
     _buildHtml: buildHtml,
     _createApp: createApp,
+    _settleApp: settleApp,
     _iterateApp: iterateApp,
     _generateDoc: generateDoc,
     _bookOrFilm: bookOrFilm,
@@ -12313,12 +12358,27 @@ const ChatStudioHD = (function () {
   function visitFromLink() {
     try {
       const u = new URL(location.href);
-      const ref = u.searchParams.get('ref'), work = u.searchParams.get('work');
-      if (!ref && !work) return;
-      const key = 'agi_share_visit_' + (ref || '') + '_' + (work || '');
+      const ref = u.searchParams.get('ref'), work = u.searchParams.get('work'), app = u.searchParams.get('app');
+      if (!ref && !work && !app) return;
+      const key = 'agi_share_visit_' + (ref || '') + '_' + (work || '') + '_' + (app || '');
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
-      recordShare({ channel: 'referral_visit', ref: ref || '', workId: work || '', workTitle: work || B('推荐链接', 'Referral link'), url: location.href.split('#')[0] });
+      recordShare({ channel: 'referral_visit', ref: ref || '', workId: work || '', appId: app || '', workTitle: work || (app ? B('应用推荐链接', 'App referral link') : B('推荐链接', 'Referral link')), url: location.href.split('#')[0] });
+      // v4.86：应用推荐码回流 → 同一账本记一次推广分账（等全部脚本与 DOM 就绪，避免模块加载顺序依赖）
+      if (app) {
+        const runReferral = function () {
+          try {
+            const list = (typeof ChatStudio !== 'undefined' && ChatStudio._list) ? ChatStudio._list() : [];
+            const a = list.find(x => x && x.id === app);
+            if (a && typeof ChatStudio._settleApp === 'function') ChatStudio._settleApp('referral', a);
+            else if (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.settleAppEvent) CreatorSettlement.settleAppEvent('referral', app, app);
+          } catch (e) {}
+        };
+        // bootstrapApp 在 load 中调用 loadGame() 恢复 GAME；必须等它完成后再分账，否则会用空 GAME 覆盖主存档
+        const afterLoad = function () { setTimeout(runReferral, 0); };
+        if (document.readyState === 'complete') afterLoad();
+        else window.addEventListener('load', afterLoad, { once: true });
+      }
     } catch (e) {}
   }
   // 作品分享到第三方 + 别人可再分享（裂变）+ 本机演示分润记账，绝不承诺收益
@@ -14124,11 +14184,14 @@ try { window.ChatContract = ChatContract; } catch (e) {}
 
 // 轻量加载态：保留骨架/转圈类名以兼容既有加载态断言，文案中性、不堆术语。
 // 骨架只是 <1 秒换道间隙的视觉占位；首字到达即整体覆盖，3 秒硬约束兜底有效文字。
+// v4.86 无缝衔接：从发出到成稿，等待态始终用同一句诚实文案（0s/3s/重连不换文案），
+// 换线次数只落在独立小角标，真实正文到达时一次平滑成稿，全程零抖动、零假答案替换。
 function chatDotsHtml() {
   return "<span class='chat-thinking-live' aria-live='polite'>" +
     "<span class='chat-think-spinner' aria-hidden='true'></span>" +
-    "<span class='chat-thinking-text'>" + bi('正在接话…', 'Connecting…') + "</span>" +
-    "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span></span>" +
+    "<span class='chat-thinking-text'>" + bi('正在联网组织回答，请稍候…', 'Organizing an online answer…') + "</span>" +
+    "<span class='chat-dots' aria-hidden='true'><i></i><i></i><i></i></span>" +
+    "<span class='chat-relay-badge' aria-hidden='true'></span></span>" +
     "<div class='chat-skeleton' aria-hidden='true'>" +
       "<div class='chat-skeleton-line'></div>" +
       "<div class='chat-skeleton-line'></div>" +
@@ -14154,23 +14217,24 @@ function armFirstResponse(pending, myGen, text, myAbort, keepOnline) {
       const b = pending.querySelector ? pending.querySelector('.demo-msg') : null;
       if (!b) return;
       if (String(b.dataset.raw || '').trim()) return;                 // 已有实质正文，放行
-      // v4.84：免费主链 keepOnline=true 时，3 秒先给本机即时有效文字，但不作废在途联网请求；
-      // 最快联网通道一旦出字即自动把这段临时文字升级为真实联网回答，彻底消除"像联不上网"的体感。
-      if (!keepOnline) chatGen++;
-      if (myAbort && !keepOnline) { try { myAbort.abort(); } catch (e) {} }
-      if (chatAbort === myAbort) {
-        if (!keepOnline) chatAbort = null; // keepOnline 保留 abort 引用，用户点停止/发新消息仍可中止联网
-        chatSetBusy(false);
+      // v4.86：免费主链 keepOnline=true 时，3 秒绝不塞「本机即时作答」假答案再被联网瞬换
+      // （用户反馈"每次都先弹出本机作答，立马又出回答"）。改为只把加载态温和更新为诚实的
+      // "正在联网组织回答…"等待态，保持 pending/busy、让在途联网继续跑完一次成稿；
+      // 只有联网最终失败（重试耗尽 / 40s watchdog）才落一次本机诚实兜底，全程零闪烁。
+      if (keepOnline) {
+        const t = b.querySelector('.chat-thinking-text');
+        if (t) t.textContent = bi('正在联网组织回答，请稍候…', 'Organizing an online answer…');
+        chatScroll(true);
+        return;
       }
+      chatGen++;
+      if (myAbort) { try { myAbort.abort(); } catch (e) {} }
+      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
-      if (pending.dataset) {
-        pending.dataset.fastSettled = '1'; pending.dataset.settled = '1';
-        if (keepOnline) pending.dataset.upgrading = '1';
-      }
+      if (pending.dataset) { pending.dataset.fastSettled = '1'; pending.dataset.settled = '1'; }
       ChatContract._mark('settledBy', 'on-device');
       ChatContract._mark('firstTextMs', ChatContract.FIRST_TEXT_MS);
-      b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b)
-        + (keepOnline ? '<div class="chat-upgrade-note">' + bi('正在联网补充更完整的回答…', 'Fetching a fuller online answer…') + '</div>' : '');
+      b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b);
       chatScroll(true); // 强制跟随到底，回答完整可见、不被输入框遮挡
     } catch (e) {}
   }, _wait);
@@ -14349,6 +14413,16 @@ function chatJumpToBottom() {
   const btn = document.getElementById('chatJumpBottom');
   if (btn) btn.classList.remove('show');
 }
+// v4.86 无缝衔接 + 无障碍：正文/等待态每次切换后同步可访问名，
+// 避免 aria-label 停留在等待态文案而漏掉可见正文（WCAG label-content-name-mismatch）。
+function chatSyncAriaLabel(bubble) {
+  try {
+    if (!bubble || !bubble.getAttribute || bubble.getAttribute('role') === 'user') return;
+    if (!bubble.hasAttribute('aria-label')) return;
+    const vis = (bubble.textContent || '').replace(/\s+/g, ' ').trim();
+    bubble.setAttribute('aria-label', (vis ? vis + ' · ' : '') + bi('点按展开消息操作', 'Tap to show message actions'));
+  } catch (e) {}
+}
 // 流式气泡渲染。正文/思考链分开；正文走 chatAnswerHtml 白名单渲染，绝不 innerHTML 拼原文。
 // done=false 时显示闪烁光标，done=true 时移除；滚动节流 100ms，避免每 chunk 抖动。
 function chatStreamRender(pending, content, reasoning, done) {
@@ -14360,6 +14434,7 @@ function chatStreamRender(pending, content, reasoning, done) {
   bubble.innerHTML = chatAnswerHtml(text, thought) + (done ? '' : '<span class="chat-cursor" aria-hidden="true">▍</span>');
   bubble.dataset.raw = text;
   bubble.dataset.reasoning = thought;
+  chatSyncAriaLabel(bubble);
   const now = Date.now();
   if (done || now - chatStreamLastScroll >= 100) { chatStreamLastScroll = now; chatScroll(); }
 }
@@ -15197,6 +15272,7 @@ function settleStoppedChat(pending, out) {
   try {
     b.innerHTML = chatAnswerHtml(content, reasoning) + bar +
       (isLong ? relayDoneBar({ result: { content: content }, endless: true }) : '');
+    chatSyncAriaLabel(b);
     b.dataset.raw = content; b.dataset.reasoning = reasoning;
   } catch (e) {}
   if (pending.dataset) { pending.dataset.settled = '1'; pending.dataset.settledLen = String(content.length); }
@@ -28920,23 +28996,26 @@ const LocalBrainFallback = (function () {
     }
     // v4.85 质量修复：旧版把「任务理解 / 基础行为底座 / 向有用处趋近」等内部机制话术直接展示给用户，
     // 既像机器人套话又泄漏内核。改为只呈现真实的本机相关线索 + 一句诚实边界，不装懂、不堆免责。
+    // v4.86：本函数只在「联网已确认失败」的终态调用（重试耗尽 / 40s 超时 / 通道失败）。
+    // 旧文案写「正在联网获取，到达后会自动更新」是假承诺——此时并没有在途请求，会让用户一直等。
+    // 改为如实说明：联网暂时没接通，这是本机诚实答复，可点「联网重试」再试。
     const items = recall(text, 3);
     const lines = [];
     if (items.length) {
-      lines.push(isZh ? '先从你本机已存的内容里找到这些相关线索：' : 'Here are related clues from your on-device records:');
+      lines.push(isZh ? '联网暂时没接通，先从你本机已存的内容里找到这些相关线索：' : 'Online is unreachable right now — here are related clues from your on-device records:');
       items.forEach(function (it, i) { lines.push('  ' + (i + 1) + '. [' + (it.kind || '记录') + '] ' + it.body); });
-      lines.push('', isZh ? '更完整的回答正在联网获取，到达后会自动补齐。' : 'A fuller online answer is being fetched and will fill in automatically.');
+      lines.push('', isZh ? '以上是本机诚实答复，未联网核验；可点「联网重试」获取更完整的回答。' : 'This is an honest on-device answer, not verified online; tap "Retry online" for a fuller reply.');
     } else {
       lines.push(isZh
-        ? '这个问题我暂时没有可核实的本机记录，先不编造事实。更完整的回答正在联网获取，到达后会自动更新到这条消息。'
-        : 'I have no verifiable on-device record for this yet, so I won’t invent facts. A fuller online answer is being fetched and will update here automatically.');
+        ? '联网暂时没接通，本机也没有可核实的相关记录；我不编造事实。可点「联网重试」再试一次。'
+        : 'Online is unreachable right now, and I have no verifiable on-device record for this; I won’t invent facts. Tap "Retry online" to try again.');
     }
     lines.push('', isZh
-      ? '· 本机即时作答，重要事实请核实；也可点「联网重试」。'
-      : '· On-device answer; verify key facts, or tap "Retry online".');
+      ? '· 本机诚实作答（未联网），重要事实请核实；也可点「联网重试」。'
+      : '· Honest on-device answer (offline); verify key facts, or tap "Retry online".');
     const textOut = lines.join('\n');
     const head = '<div style="display:inline-block;font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 7px;margin-bottom:7px;">' +
-      esc(bi('◌ 本机即时作答', '◌ On-device answer')) + '</div>';
+      esc(bi('◌ 本机诚实作答 · 联网未接通', '◌ On-device answer · offline')) + '</div>';
     const body = '<span class="chat-stream-view">' + esc(textOut).replace(/\n/g, '<br>') + '</span>';
     const retry = "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;'>" +
       "<button type='button' class='chat-icon-btn' onclick='chatRegen(this)' data-bi='联网重试|Retry online'>" + esc(bi('联网重试', 'Retry online')) + '</button></div>';
@@ -29168,7 +29247,8 @@ async function relayGenerate(opt) {
       : '<span class="chat-stream-view">' + esc(view) + '</span>';
     // v4.67 简洁：流式期只呈现正文 + 光标，不再叠加"正在深度思考/已生成字数"状态条，
     // 一次性不停输出，视觉上零加载噪音；长文完成的字数条仍由 relayDoneBar 承担。
-    b.innerHTML = body + (done ? '' : '<span class="chat-cursor">▍</span>');
+    b.innerHTML = body + (done ? '' : '<span class="chat-cursor" aria-hidden="true">▍</span>');
+    chatSyncAriaLabel(b); // v4.86：流式正文到达即同步可访问名，杜绝 aria-label 停留在等待态
     try { b.dataset.raw = shown; b.dataset.reasoning = session.fullReasoning; } catch (e) {}
     // v4.67c：首字耗时以「用户首次发出」为绝对起点，与 3 秒硬约束同口径（不因选道/预取而失真）。
     if (shown.trim() && !ChatContract.metrics().firstTextMs) {
@@ -30059,7 +30139,7 @@ function sendChat(preset, opts) {
         if (c && c.content) {
           acc += c.content;
           const b = pending.querySelector('.demo-msg');
-          if (b) { b.innerHTML = chatAnswerHtml(acc, ''); b.dataset.raw = acc; chatScroll(); }
+          if (b) { b.innerHTML = chatAnswerHtml(acc, ''); chatSyncAriaLabel(b); b.dataset.raw = acc; chatScroll(); }
         }
       }
     })).then(function (result) {
@@ -30069,7 +30149,7 @@ function sendChat(preset, opts) {
       if (result && result.error && !acc) { fallback(result.error); return; }
       const content = acc || ((result && result.content) || bi('（空回复）', '(Empty reply)'));
       const b = pending.querySelector('.demo-msg');
-      if (b) { b.innerHTML = chatAnswerHtml(content, '') + '<div style="font-size:10px;color:var(--muted);margin-top:8px;">◌ 本机端侧推理 · 内容未离开设备 / On-device · content stayed local</div>'; b.dataset.raw = content; }
+      if (b) { b.innerHTML = chatAnswerHtml(content, '') + '<div style="font-size:10px;color:var(--muted);margin-top:8px;">◌ 本机端侧推理 · 内容未离开设备 / On-device · content stayed local</div>'; chatSyncAriaLabel(b); b.dataset.raw = content; }
       const iso = new Date().toISOString();
       GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
       GAME.chatHistory.push({ role: 'assistant', content: content, time: iso, local: true });
@@ -30083,7 +30163,7 @@ function sendChat(preset, opts) {
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       if (acc) { // 已生成部分内容则固化，不因异常丢弃
         const b = pending.querySelector('.demo-msg');
-        if (b) b.innerHTML = chatAnswerHtml(acc, '');
+        if (b) { b.innerHTML = chatAnswerHtml(acc, ''); chatSyncAriaLabel(b); }
       } else { fallback(String((err && err.message) || err)); }
     });
     return;
@@ -30175,7 +30255,7 @@ function sendChat(preset, opts) {
       SelfLLM.chatStream(messages, { signal: myAbort ? myAbort.signal : null, maxTokens: 512 }, function (acc) {
         if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
         const bb = pending.querySelector('.demo-msg');
-        if (bb) { bb.innerHTML = chatAnswerHtml(acc, '') + '<span style="opacity:.6">▍</span>'; bb.dataset.raw = acc; }
+        if (bb) { bb.innerHTML = chatAnswerHtml(acc, '') + '<span style="opacity:.6">▍</span>'; chatSyncAriaLabel(bb); bb.dataset.raw = acc; }
         chatScroll();
       }).then(function (d) {
         if (!pending.isConnected || myGen !== chatGen) return;
@@ -30266,6 +30346,7 @@ function sendChat(preset, opts) {
           '</div>'
         : '';
       bubble.innerHTML = vNote + chatAnswerHtml(content, reasoning) + llmRecallHtml + llmCardsHtml;
+      chatSyncAriaLabel(bubble);
       bubble.dataset.raw = content;
       bubble.dataset.reasoning = String(reasoning);
       if (vDown && typeof socToast === 'function') {
@@ -30351,11 +30432,18 @@ function sendChat(preset, opts) {
       // chatRestoreText 仅在输入框为空时写入，绝不覆盖用户重连期间的新输入。
       // 这样即使后续重试链较长，用户问题也不会"发送后消失"，随时可重发/编辑。
       try { chatRestoreText(text); } catch (e) {}
+      // v4.86 无缝衔接：只更新独立重连小角标，绝不重写整个等待区（不重置 spinner、不换文案、不闪假答案）
       const b = bubble();
-      // v4.84：3 秒已先给本机即时有效文字时，重连状态不得覆盖它（联网到达后自动升级）
       if (b && !(pending.dataset && pending.dataset.fastSettled === '1')) {
-        b.innerHTML = '<div class="relay-status relay-running"><span class="relay-dot"></span>' +
-          esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
+        let badge = b.querySelector('.chat-relay-badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'chat-relay-badge';
+          const live = b.querySelector('.chat-thinking-live');
+          if (live) live.appendChild(badge);
+        }
+        if (badge) badge.textContent = bi(' · 自动换线 ' + n, ' · retry ' + n);
+        chatSyncAriaLabel(b);
       }
       chatScroll();
     };
@@ -30515,7 +30603,9 @@ function sendChat(preset, opts) {
             // 认知来源卡——把本机大脑召回可视化（零命中自动不显示，合规准则诚实边界已内嵌）。
             const cardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(chatRecallCards) : '';
             b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out) + recallHtml + cardsHtml;
+            chatSyncAriaLabel(b);
             b.dataset.raw = content; b.dataset.reasoning = reasoning;
+            b.classList.remove('chat-fresh-in'); void b.offsetWidth; b.classList.add('chat-fresh-in');
             if (pending.dataset) delete pending.dataset.upgrading;
           }
           ChatContract._mark('settledBy', 'online');
@@ -30919,12 +31009,16 @@ const ChatIntent = (function () {
   function cardHtml(o) {
     const acts = (o.actions || []).map(a =>
       '<button type="button" data-ci-act="' + esc(a.act) + '" data-ci-val="' + esc(a.val || '') + '">' + esc(a.label) + '</button>').join('');
+    // v4.86：次要入口（打开应用专区等）放到底部轻链接，不占主按钮行，保持移动端结果卡紧凑
+    const links = (o.links || []).map(a =>
+      '<button type="button" class="ci-foot-link" data-ci-act="' + esc(a.act) + '" data-ci-val="' + esc(a.val || '') + '">' + esc(a.label) + '</button>').join('');
     return '<div class="ci-card" data-ci-kind="' + esc(o.kind || '') + '">' +
       '<div class="ci-head"><span class="ci-ic" aria-hidden="true">' + esc(o.icon || '✦') + '</span><b>' + esc(o.title) + '</b>' +
       '<span class="ci-tag">' + esc(B('一句话直达 · 本机执行', 'One line · on-device')) + '</span></div>' +
       '<div class="ci-detail">' + esc(o.detail || '').replace(/\n/g, '<br>') + '</div>' +
       (acts ? '<div class="ci-actions">' + acts + '</div>' : '') +
       '<div class="ci-foot">' + esc(o.honest || B('本机确定性执行 · 积分仅本机演示记账，非代币/不可提现/不承诺收益', 'On-device deterministic · demo points only, not tokens / not withdrawable / no income promise')) +
+      links +
       '<button type="button" data-ci-act="toggle_intent">' + esc(B('关闭自动直达', 'Turn off auto-run')) + '</button></div></div>';
   }
   function deliver(o) {
@@ -30985,14 +31079,20 @@ const ChatIntent = (function () {
       setLastApp(a.id);
       const cn = (typeof ChatStudio._tpls !== 'undefined')
         ? (ChatStudio._tpls.find(t => t.id === a.tpl) || {}).zh || a.tpl : a.tpl;
+      const usdA = (typeof CreditsUSD !== 'undefined' && CreditsUSD.eq) ? CreditsUSD.eq(2) : '';
       return deliver({
         kind: 'app', icon: '◈', question: text,
-        title: B('已生成可运行小应用：', 'App created: ') + (a.cfg && a.cfg.title || a.title),
-        detail: B('类型 ', 'Type ') + cn + ' · ' + B('+2 本机演示积分 · 说一句可继续优化', '+2 demo pts · refine with one more line'),
+        title: B('已生成并部署到应用专区：', 'Created & deployed to zone: ') + (a.cfg && a.cfg.title || a.title),
+        detail: B('类型 ', 'Type ') + cn + ' · ' + B('+2 分', '+2 pts') + (usdA ? ' ' + usdA : '') +
+          B(' · 已上架，使用/分享/回流自动分账', ' · deployed; use/share/referral auto-split'),
         actions: [
           { act: 'app_run', val: a.id, label: B('▶ 运行', '▶ Run') },
           { act: 'app_iter', val: a.id, label: B('✎ 继续优化', '✎ Refine') },
           { act: 'app_dl', val: a.id, label: B('⬇ 下载 HTML', '⬇ Save HTML') }
+        ],
+        links: [
+          { act: 'open_zone', label: B('◈ 应用专区', '◈ Apps zone') },
+          { act: 'app_share', val: a.id, label: B('↗ 推广分账', '↗ Share & split') }
         ]
       });
     }
@@ -31074,13 +31174,16 @@ const ChatIntent = (function () {
       return card;
     }
     if (d.kind === 'book' || d.kind === 'film') {
+      // v4.86：书/电影与对话统一「先诚实等待、一次成稿」——绝不先弹本机假答案再瞬间替换；
+      // await 期间不渲染任何占位答案，渲染完成后只交付一次结果卡（竞态代号变化则整卡作废）。
       const r = (typeof ChatStudio !== 'undefined' && ChatStudio._bookOrFilm)
         ? await ChatStudio._bookOrFilm(d.kind, text) : B('高清引擎未就绪', 'HD engine not ready');
       if (myGen !== chatGen) return null; // 期间已连发/切会话：旧结果卡作废
       return deliver({
         kind: d.kind, icon: d.kind === 'book' ? '📖' : '🎬', question: text,
-        title: d.kind === 'book' ? B('高清书已生成', 'HD book ready') : B('高清电影已生成', 'HD film ready'),
-        detail: String(r || ''),
+        title: d.kind === 'book' ? B('高清书已生成并上架书架', 'HD book ready on shelf') : B('高清电影已生成并上架书架', 'HD film ready on shelf'),
+        detail: String(r || '') + B(' · 已在剧场书架，可分享裂变并查看站内分账消息（站内积分，非现金）',
+          ' · on the Theater shelf — share to spread and view on-site split messages (points, not cash)'),
         actions: [
           { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') },
           { act: 'open_view', val: 'book', label: B('🎞 分镜帧与分享', '🎞 Frames & share') }
@@ -31218,6 +31321,14 @@ const ChatIntent = (function () {
         if (!root.classList.contains('tools-shown')) chatToolsShowToggle();
         chatToolsInit();
         const row = q('chatToolsRow'); if (row) row.hidden = false;
+        return;
+      }
+      if (act === 'open_zone') {
+        if (typeof ChatStudio !== 'undefined' && ChatStudio.state.view !== 'zone') ChatStudio.open('zone');
+        return;
+      }
+      if (act === 'app_share') {
+        if (typeof ChatStudio !== 'undefined') ChatStudio.shareApp(val);
         return;
       }
       if (act === 'open_view' || act === 'app_run' || act === 'app_iter') {
@@ -42076,6 +42187,36 @@ const CreatorSettlement = {
     this._save();
     return { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false };
   },
+  // v4.86 一句话生成应用 → 部署应用专区 → 使用/分享/推荐回流的站内 90/10 自动分账。
+  // 与定时自动分账共用同一账本与消息收件箱，但事件驱动、不改 autoTimer.runs；
+  // 积分仅本机演示记账，非现金、不可提现转让、不承诺收益；真实跨用户资金结算仍 fail-closed。
+  settleAppEvent: function (kind, appId, appTitle) {
+    var gross = kind === 'use' ? 10 : 70; // 使用 10 分；分享/推荐回流 70 分 ≈ $1
+    var fee = Math.round(gross * this.PLATFORM_FEE), share = gross - fee;
+    var ref = 'app_' + kind + '_' + String(appId || '') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    var note = 'app:' + kind + ':' + String(appTitle || appId || '');
+    if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + share;
+    this.record('earn', share, ref, note);
+    this.record('platform_fee', fee, ref, 'app-platform:' + kind + ':' + String(appTitle || appId || ''));
+    this._save();
+    var r = { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false,
+      appKind: String(kind || ''), appId: String(appId || ''), appTitle: String(appTitle || '') };
+    this.pushAutoSplitMessage(r, 'app_' + kind);
+    return r;
+  },
+  // 应用推广与分账可回看读数（从真实账本聚合，不估算）
+  appPromoStats: function () {
+    var s = this.ensure(), led = (s && s.ledger) || [];
+    var events = 0, pts = 0, referrals = 0;
+    for (var i = 0; i < led.length; i++) {
+      var e = led[i];
+      if (e && e.kind === 'earn' && typeof e.note === 'string' && e.note.indexOf('app:') === 0) {
+        events++; pts += (Number(e.delta) || Number(e.amount) || 0);
+        if (e.note.indexOf('app:referral:') === 0) referrals++;
+      }
+    }
+    return { events: events, pts: pts, referrals: referrals };
+  },
   // 一键体验自动结算（手动立即触发一次）
   uiAutoSettleDemo: function () {
     var r = this._doAutoSplit('auto_demo_' + Date.now().toString(36), 'auto-settle:demo-sale');
@@ -42124,15 +42265,17 @@ const CreatorSettlement = {
     var s = this.ensure(); if (!s) return null;
     var t = s.autoTimer;
     if (t.notify === false) return null; // 提醒关闭：到点照常分账，但不发任何消息
+    var src = String(source || 'scheduled');
     var msg = {
       id: 'am_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6),
       ts: Date.now(), pts: r.creatorShare, gross: r.price, fee: r.platformFee,
-      runs: Number(t.runs) || 0, source: String(source || 'scheduled')
+      runs: Number(t.runs) || 0, source: src,
+      appTitle: r.appTitle || '', appKind: r.appKind || ''
     };
     s.messages.unshift(msg);
     if (s.messages.length > 60) s.messages = s.messages.slice(0, 60);
     t.unread = (Number(t.unread) || 0) + 1;
-    // v4.84：定时自动分账静默入账 + 站内未读角标，绝不弹窗打断对话；
+    // v4.84/v4.86：定时分账与应用使用/分享/推广分账均静默入账 + 站内未读角标，绝不弹窗打断对话；
     // 仅用户主动点「一键体验」时弹一次轻提示（预期内的即时反馈）。
     if (msg.source === 'manual') {
       try {
@@ -42144,6 +42287,7 @@ const CreatorSettlement = {
         }
       } catch (e) {}
     }
+    this._save(); // v4.86：消息与未读角标立即落盘，刷新后仍可回看应用分账/推广消息
     return msg;
   },
   autoNotifyStatus: function () {
@@ -42174,9 +42318,16 @@ const CreatorSettlement = {
     var items = (s && s.messages ? s.messages : []).slice(0, 8).map(function (m) {
       var d = new Date(m.ts || Date.now());
       var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+      // v4.86：应用使用/分享/推荐回流分账与定时分账同收件箱，标签按来源区分，不误标定时笔数
+      var src = String(m.source || 'scheduled');
+      var tag = src.indexOf('app_') === 0
+        ? (src === 'app_use' ? B('应用使用分账', 'App use split')
+          : src === 'app_share' ? B('应用推广分账', 'App promo split')
+          : B('推荐回流分账', 'Referral split')) +
+          (m.appTitle ? ' · ' + m.appTitle : '')
+        : B('第 ', 'Split #') + m.runs + B(' 笔自动分账', '');
       return '<div style="padding:5px 0;border-top:1px solid var(--border);font-size:10.5px;line-height:1.6;">' +
-        '<span style="color:var(--muted);">' + tm + '</span> · ' +
-        B('第 ', 'Split #') + m.runs + B(' 笔自动分账', '') + ' · ' +
+        '<span style="color:var(--muted);">' + tm + '</span> · ' + tag + ' · ' +
         '<b data-usd-pts="' + m.pts + '">+' + m.pts + ' ' + B('积分','pts') + '</b>' +
         ' <span style="color:var(--muted);">' + B('（站内积分，非现金）','(on-site points, not cash)') + '</span></div>';
     }).join('');
