@@ -41626,12 +41626,14 @@ const CreatorSettlement = {
     return fetch(url, { method:'GET', cache:'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http '+r.status); return r.json(); })
       .then(function (d) {
-        // 只接受结构正确的响应；payoutRailEnabled 必须是布尔 true 才放行。
+        // 只接受结构正确的响应；充值与提现各自 fail-closed，绝不互相放行。
         var ok = !!(d && d.ok && d.capabilities && d.payoutRailEnabled === true);
+        var topupOk = !!(d && d.ok && d.capabilities && d.topupEnabled === true);
         self._capability = {
+          topupEnabled: topupOk,
           payoutRailEnabled: ok,
           realMoneyEnabled: ok,
-          status: ok ? 'ready' : 'not-ready',
+          status: ok ? 'ready' : (topupOk ? 'topup-only' : 'not-ready'),
           capabilities: d.capabilities || {},
           met: (d && d.met) || 0, total: (d && d.total) || 9,
           probedAt: Date.now(),
@@ -41643,7 +41645,7 @@ const CreatorSettlement = {
       .catch(function () {
         // 探测失败 → fail-closed：通道关闭，保留已配置布尔为空，绝不猜测为 ready。
         self._capability = {
-          payoutRailEnabled:false, realMoneyEnabled:false, status:'not-ready',
+          topupEnabled:false, payoutRailEnabled:false, realMoneyEnabled:false, status:'not-ready',
           capabilities:{}, met:0, total:9, probedAt:Date.now(), live:false
         };
         self._probeDone = true; self._probeTs = Date.now();
@@ -41704,7 +41706,7 @@ const CreatorSettlement = {
   realTopUpOrder: function (amountCNY) {
     var self = this;
     return this.probeCapability().then(function (cap) {
-      if (!cap.payoutRailEnabled) return { ok:false, error:'not-configured' };
+      if (!cap.topupEnabled) return { ok:false, error:'not-configured' };
       return fetch(self._backendBase() + '/api/settlement/topup/order', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ amountCNY: amountCNY,
@@ -42003,28 +42005,36 @@ const CreatorSettlement = {
   },
 
   uiTopUpUSD: function () {
+    var self = this;
     var el = document.getElementById('csTopUsd');
     var usd = (el && Number(el.value)) || 0;
     if (!(usd > 0)) return;
-    this.createTopUpUSD(usd);
-    if (typeof vStatus === 'function') {
-      vStatus(this._bi('演示入账：$' + usd.toFixed(2) + ' ≈ ' + this.POINTS_PER_USD * usd + ' 积分（非真实支付，不承诺收益）',
-        'Demo credit: $' + usd.toFixed(2) + ' ≈ ' + this.POINTS_PER_USD * usd + ' pts (not real payment, no income promise)'));
-    }
-    this.render();
+    this.probeCapability().then(function (cap) {
+      if (cap.topupEnabled) {
+        // 与服务端 1 USD = 70 积分（1 CNY = 10 积分 × 7）统一锚一致
+        self.uiTopUp((usd * 7).toFixed(2));
+        return;
+      }
+      self.createTopUpUSD(usd);
+      if (typeof vStatus === 'function') {
+        vStatus(self._bi('演示入账：$' + usd.toFixed(2) + ' ≈ ' + self.POINTS_PER_USD * usd + ' 积分（非真实支付，不承诺收益）',
+          'Demo credit: $' + usd.toFixed(2) + ' ≈ ' + self.POINTS_PER_USD * usd + ' pts (not real payment, no income promise)'));
+      }
+      self.render();
+    });
   },
 
   _toast: function (r, okMsg, errMap) {
     var msg = r.ok ? okMsg(r) : ('! ' + ((errMap && errMap[r.error]) || (r.message||'') || r.error || 'error'));
     try { if (typeof vStatus === 'function') vStatus(msg); else console.warn(msg); } catch (e) { console.warn(msg); }
   },
-  uiTopUp: function () {
+  uiTopUp: function (amtOverride) {
     var self = this;
     var el = document.getElementById('csTopAmt');
-    var amt = (el && el.value) || 1;
-    // 通道 ready → 服务端真实下单 + 拉起支付 + 轮询到账；否则演示入账。
+    var amt = (amtOverride !== undefined && amtOverride !== null) ? amtOverride : ((el && el.value) || 1);
+    // 收单通道 ready → 服务端真实下单 + 拉起支付 + 轮询到账；否则演示入账。
     this.probeCapability().then(function (cap) {
-      if (cap.payoutRailEnabled) {
+      if (cap.topupEnabled) {
         self.realTopUpOrder(amt).then(function (r) {
           if (!r.ok || !r.order) {
             try { if (typeof vStatus === 'function') vStatus('! ' + (r.error || r.detail || 'order_failed')); } catch (e) {}
@@ -42060,7 +42070,8 @@ const CreatorSettlement = {
   _showPayDialog: function (order, payment) {
     var self = this;
     var payUrl = payment.payUrl || payment.qrCode || '';
-    var body = self._bi('订单 ','Order ') + self._esc(order.id) + ' · ¥' + Number(order.amountCNY).toFixed(2) + '<br>' +
+    var usdTxt = payment.amountUSD ? ' · $' + Number(payment.amountUSD).toFixed(2) : '';
+    var body = self._bi('订单 ','Order ') + self._esc(order.id) + ' · ¥' + Number(order.amountCNY).toFixed(2) + usdTxt + '<br>' +
       self._bi('请在持牌支付渠道完成付款，到账后自动入账 ' + order.points + ' 积分。',
         'Complete payment at the licensed provider; points are credited automatically on confirmation.') +
       '<div style="margin-top:10px;">' + (payUrl
