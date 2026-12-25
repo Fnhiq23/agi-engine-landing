@@ -5934,9 +5934,9 @@ var qrcode = function() {
         </div>
         <div id="valueEntryBody"></div>
       </div>
-      <!-- v4.77 次级清单与真实读数按需展开：DOM / 读数 / 按钮 / 合规文本全部保留 -->
+      <!-- v4.77 首页唯一折叠：次级清单/读数/快捷入口/回声/活动全部收于此，能力零丢失 -->
       <details class="home-more-drawer" id="homeMoreDrawer">
-        <summary data-bi="▾ 真实读数 · 社交四步 · 价值地图 · 快捷入口|▾ Real numbers · 4 steps · value map · quick actions">▾ 真实读数 · 社交四步 · 价值地图 · 快捷入口</summary>
+        <summary data-bi="▾ 真实读数 · 社交四步 · 价值地图 · 更多|▾ Real numbers · 4 steps · value map · more">▾ 真实读数 · 社交四步 · 价值地图 · 更多</summary>
       <!-- v4.46 社交价值主线：把"记忆+社交+裂变+连接器+变现"串成普通人一眼懂的四步，社交不再藏在 tab 深处 -->
       <div class="card social-value-card" id="socialValueCard">
         <div class="card-title social-value-head">
@@ -6003,7 +6003,6 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm quick-act" data-bi="◈ 神经织物|◈ Neural Fabric" onclick="openNeuralFabricPanel()">◈ 神经织物</button>
         </div>
       </div>
-      </details>
 
       <!-- change: 记忆回声——回访时用真实原话让用户可验证"它被记住了"，零 LLM、零虚构 -->
       <div class="card" id="memoryEchoCard" style="display:none;border-color:var(--acc);">
@@ -6031,6 +6030,7 @@ var qrcode = function() {
         <div class="card-title" data-i18n="recent_activity">Recent Activity</div>
         <div class="log-container" id="activityLog"></div>
       </div>
+      </details>
     </section>
 
     <!-- TAB: CHAT — 人性化交互 + 手机/PC 适配 + 先聊后买 -->
@@ -49708,7 +49708,7 @@ const ModuleTidy = (function () {
   const KEY = 'agi_mp_exp_v1';
   const ALL_TABS = ['home','chat','memory','identity','knowledge','vault','social','theater','earn','grid','settings','pro','govern'];
   const TIDY = {
-    home:     { core: [0,1,2,3] },
+    home:     { core: [] }, // v4.77 首页按 id 显式标核心（避免动态横幅插入导致索引错位）
     vault:    { core: [0,1,2,3] },
     identity: { core: [0,1,2,3] },
     social:   { core: [0,1] },
@@ -49767,7 +49767,8 @@ const ModuleTidy = (function () {
     const secs = [];
     Array.prototype.slice.call(panel.children).forEach(function (el) {
       if (el.hasAttribute('data-mp-core') || el.hasAttribute('data-mp-bar') ||
-          el.hasAttribute('data-mp-backplane') || el.classList.contains('sr-only') || isFloat(el)) return;
+          el.hasAttribute('data-mp-backplane') || el.classList.contains('sr-only') ||
+          el.id === 'govInlineNotice' || isFloat(el)) return;
       el.setAttribute('data-mp-sec', '1');
       secs.push(el);
     });
@@ -49804,6 +49805,13 @@ const ModuleTidy = (function () {
       Array.prototype.slice.call(panel.children).forEach(function (el, idx) {
         if (core.indexOf(idx) >= 0) el.setAttribute('data-mp-core', '1');
       });
+      // 首页核心按 id 标定，动态横幅(必读)与一句话入口都不被收纳
+      if (tab === 'home') {
+        ['govInlineNotice','homeStartCard','valueEntryCard','homeMoreDrawer'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el && el.parentNode === panel) el.setAttribute('data-mp-core', '1');
+        });
+      }
     });
     ALL_TABS.forEach(function (t) { try { sync(t); } catch (e) {} });
   }
