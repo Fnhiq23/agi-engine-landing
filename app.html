@@ -3093,8 +3093,11 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
 }
 
 /* ═══ v4.73 剧场「一眼找到」展示层：频道 / 快捷 / 分面 chips / 卡片 / 直达分页 ═══ */
-/* v4.74 移动端题材直达第一入口（PC 端不展示，保持原布局不动） */
-.mt-genre-nav { display:none; }
+/* v4.75 题材直达两端首屏入口（PC 单行 chips / 移动端 2 行 8 格） */
+.mt-genre-nav { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+.mt-genre-entry { display:inline-flex; flex-direction:row; align-items:center; gap:5px; }
+.mt-genre-nav .mt-genre-entry[data-mt-genre="all"] { grid-column:auto; }
+.mt-genre-ic { font-size:13px; line-height:1; }
 .mt-stage { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px; }
 .mt-stage-btn { flex:1 1 130px; min-height:56px; border:1px solid var(--border); border-radius:12px;
   background:var(--surface); color:var(--text); cursor:pointer; padding:8px 12px; text-align:left;
@@ -3177,6 +3180,55 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
   .mt-chip { padding:3px 7px; min-height:26px; font-size:10.5px; }
   .mt-shelf-grid { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
   .mt-cover { height:72px; font-size:30px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v4.75 用户视角收敛（顶级 UI 做减法）：只留对话与产出，关闭内核/模型/链路外泄
+   第一性原理：用户打开产品只有两件事——对话得到产出、去剧场看作品。
+   内部架构（底板链路、下游链路、本机大脑、认知来源、tokens、等级、build、
+   本地模式、本机目标、合规骨架）是开发者视角，不是用户价值，一律不进首屏。
+   能力/数据/事件全部保留，仅收起或按需可达，零功能丢失。
+   ═══════════════════════════════════════════════════════════════════════════ */
+[data-mp-backplane], [data-mp-bar],
+#tab-chat .local-goals-panel,
+#tab-chat .chat-mode-badge,
+#tab-chat .chat-build-badge,
+#tab-chat .chat-free-hint,
+#tab-chat .cs-bar-sub,
+.chat-source-cards, .chat-recall-receipt { display: none !important; }
+/* tokenPill 保留占位（顶栏几何零重叠），仅隐藏字样，不向用户暴露用量/等级；全 tab 生效 */
+#screen-app #tokenPill, #screen-app #levelBadge, #screen-app #streakBadge { visibility: hidden !important; }
+
+/* 剧场顶级 UI：引导卡 / 下一步卡 / 结算骨架卡不占首屏，按需从「更多」进入 */
+#mg-theater, #ns-theater,
+#tab-theater > .card:has(#settlementBox) { display: none !important; }
+/* 剧场头部理念长文与统计 pill 收敛 */
+#theaterBox > .privacy-note,
+#theaterBox > .mt-stat-row { display: none !important; }
+
+/* 次级筛选统一收进「▾ 更多筛选」，默认只留搜索 + 题材 + 卡片 */
+.mt-filter-drawer { margin: 0 0 10px; }
+.mt-filter-drawer > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
+  font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 2px 4px; list-style: none; }
+.mt-filter-drawer > summary::-webkit-details-marker { display: none; }
+.mt-filter-drawer[open] > summary { color: var(--pri); }
+.mt-filter-drawer > .mt-filter-body { padding-top: 8px; }
+.mt-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0 6px; }
+.mt-title-sm { font-size:13px; font-weight:700; color:var(--pri); }
+.mt-create-drawer { margin-left:auto; }
+.mt-new-btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  min-height:30px; padding:4px 12px; border-radius:8px; border:1px solid var(--pri);
+  background:transparent; color:var(--pri) !important; font-size:11.5px; font-weight:700; list-style:none; }
+.mt-new-btn::-webkit-details-marker { display:none; }
+.mt-new-btn::before { display:none !important; content:none !important; }
+/* 移动端题材直达覆写为 2 行 8 格；PC 保持单行 chips */
+@media (max-width: 520px) {
+  .mt-genre-nav { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:8px 0 10px; }
+  .mt-genre-entry { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    min-height:56px; padding:6px 3px; text-align:center; border-radius:12px; font-size:11.5px; font-weight:700; }
+  .mt-genre-nav .mt-genre-entry[data-mt-genre="all"] { grid-column:span 2; flex-direction:row; gap:6px; min-height:56px; }
+  .mt-genre-ic { font-size:17px; line-height:1; }
+  .mt-genre-entry i { font-size:9.5px; }
 }
 
 </style>
@@ -13576,6 +13628,8 @@ function renderAiHistory(text) {
 // 记忆回执：如实展示"本轮参考了你在本机其它对话里的这些记录"——可点开核对真实片段，
 // 不声称 AI 一定逐字引用，只是把喂给模型的本机参考材料透明化（提升"它真的接上了过去"的感知）。
 function chatRecallBadgeHtml(sources) {
+  // v4.75 用户视角收敛：召回回执属内部机制，不进对话产出（数据仍入历史/审计）
+  return '';
   if (!Array.isArray(sources) || !sources.length) return '';
   const items = sources.slice(0, 6).map(function (s) {
     const title = esc(String(s.title || '').slice(0, 40)) || esc(bi('过往对话', 'Past chat'));
@@ -13595,6 +13649,8 @@ function chatRecallBadgeHtml(sources) {
 // 折叠态：来源色标 + 类型 + 摘要 + 强制诚实标注；展开态：完整正文 + 排序权重说明。
 // 所有文本走 esc() 转义，零 innerHTML 注入；零命中返回空串（不显示空壳）。
 function chatSourceCardsHtml(cards) {
+  // v4.75 用户视角收敛：认知来源卡暴露"本机大脑/内核"，不进对话产出（数据仍入历史/审计）
+  return '';
   if (!Array.isArray(cards) || !cards.length) return '';
   const SRC = {
     'memory':      { zh: '本机记忆', en: 'Device memory', c: 'var(--acc)' },
@@ -40310,19 +40366,10 @@ const MemoryTheater = {
     window.__theaterCur = cur;
     var h = '';
 
-    // 头部：理念 + 统计
-    h += '<div class="privacy-note" data-bi="每个人都想留下自己的记忆，让人记得。把对话与上传的图片视频，写成书、拍成剧场，像追剧一样一幕幕看下去。作品版权归你，可设免费或积分解锁，平台抽成销毁、你获得永久分润记账。|Everyone wants to leave a memory and be remembered. Turn chats and uploaded photos/videos into a book or theater, watched episode by episode. You own the work; set it free or point-unlockable; platform fee is burned and you earn a lasting share.">' +
-      B('每个人都想留下自己的记忆，让人记得。把对话与上传的图片视频，写成书、拍成剧场，像追剧一样一幕幕看下去。作品版权归你，可设免费或积分解锁。', 'Everyone wants to leave a memory and be remembered. Turn chats and photos/videos into a book or theater, watched episode by episode. You own the work.') + '</div>';
-    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">' +
-      '<span class="value-pill">' + B('可用积分','Balance') + ' <b>' + this.balance() + '</b></span>' +
-      '<span class="value-pill">' + B('作品','Works') + ' ' + m.works.length + '</span>' +
-      '<span class="value-pill">' + B('章节','Episodes') + ' ' + (m.stats.episodes||0) + '</span>' +
-      '<span class="value-pill">' + B('累计分润','Creator share') + ' ' + (m.stats.earned||0) + '</span>' +
-      '<span class="value-pill">' + B('已销毁','Burned') + ' ' + (m.stats.burned||0) + '</span>' +
-      '</div>';
-
-    // 创作台
-    h += '<details class="soc-advanced" style="margin-bottom:10px;"' + (m.works.length ? '' : ' open') + '><summary style="min-height:40px;display:flex;align-items:center;">' + B('✎ 创作一部作品（书 / 影像剧场 / 连载）','✎ Create a work (book / theater / series)') + '</summary>' +
+    // v4.75 顶级 UI：头部只留一行「书架 + ＋ 新建」。理念/统计/说明收进折叠或移除，绝不占首屏。
+    h += '<div class="mt-toolbar">' +
+      '<span class="mt-title-sm">' + B('▤ 书架与影库','▤ Shelf & video library') + '</span>' +
+      '<details class="mt-create-drawer"><summary class="mt-new-btn">' + B('＋ 新建','+ New') + '</summary>' +
       '<div style="padding-top:10px;">' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
       '<input id="mtTitle" class="demo-memory-input" style="flex:2;min-width:150px;" data-bi-ph="作品标题，如「外婆的菜谱」|Work title, e.g. Grandma\'s Recipes" placeholder="' + B('作品标题','Work title') + '">' +
@@ -40338,7 +40385,7 @@ const MemoryTheater = {
       '<label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="mtFree" checked> ' + B('无偿观看','Free to watch') + '</label>' +
       '<input id="mtPrice" type="number" min="0" max="100000" value="50" class="demo-memory-input" style="width:80px;font-size:12px;padding:4px;" title="' + B('积分解锁价（非真实货币）','Point-unlock price (not real money)') + '">' +
       '<button class="btn btn-primary btn-sm" onclick="MemoryTheater.uiCreate()">' + B('＋ 创建','+ Create') + '</button>' +
-      '</div></div></details>';
+      '</div></div></details></div>';
 
     // 作品书架：一眼找到（频道 → 快捷 → 搜索 → 分面 chips → 卡片网格 → 直达分页）
     // v4.73：规模到 10 万电影 / 1000 万书时，靠最短入口 + 直达检索 + 任意页跳转，
@@ -40357,11 +40404,16 @@ const MemoryTheater = {
     var hasFilter = flt.kind !== 'all' || flt.genre !== 'all' || flt.access !== 'all' || !!flt.keyword || !!flt.tag || (flt.quick && flt.quick !== 'all') || flt.mine;
     var catOn = TI ? TI.hasCatalogProvider() : false;
 
-    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 6px;">' +
-      '<div style="font-size:12.5px;font-weight:700;color:var(--pri);">' + B('▤ 书架与影库 · 一眼找到','▤ Shelf & video library · find it at a glance') + '</div>' +
-      (hasFilter ? '<button type="button" class="mt-quick-btn" onclick="MemoryTheater.uiClear()">' + B('✕ 清空筛选','✕ Clear filters') + '</button>' : '') + '</div>';
+    // v4.75 顶级 UI：首屏主线只有「搜索 → 题材 → 卡片网格」；其余全部收进默认收起的「更多筛选」
+    h += '<div class="mt-filter-bar">';
+    h += '<div class="mt-searchbar">' +
+      '<div class="mt-search-wrap"><span aria-hidden="true" style="font-size:13px;color:var(--muted);">🔍</span>' +
+      '<input id="mtSearch" type="search" autocomplete="off" value="' + self._esc(flt.keyword || '') + '" placeholder="' + B('搜标题 / 作者 / 标签…','Search title / author / tag…') + '" aria-label="' + B('搜索作品','Search works') + '" oninput="MemoryTheater.uiSearch(this.value)">' +
+      (flt.keyword ? '<button type="button" class="mt-search-clear" aria-label="' + B('清除搜索','Clear search') + '" onclick="MemoryTheater.uiFilter(\'keyword\',\'\')">✕</button>' : '') +
+      '</div><span class="mt-count" id="mtResultCount">' + idx.total + B(' 部 · 第 ', ' works · page ') + (idx.page + 1) + ' / ' + idx.pages + '</span>' +
+      (hasFilter ? '<button type="button" class="mt-quick-btn" onclick="MemoryTheater.uiClear()">' + B('✕ 清空','✕ Clear') + '</button>' : '') + '</div>';
 
-    // ① 移动端第一入口：按题材直接跳转（一屏两行，点一下直达该题材；PC 端 CSS 隐藏，布局不动）
+    // ① 题材直达：移动端 2 行 8 格，PC 单行 chips；一眼点题材即达
     if (TI) {
       h += '<div class="mt-genre-nav" role="group" aria-label="' + B('按题材直接跳转','Jump straight to a genre') + '">' +
         TI.GENRES.map(function (g) {
@@ -40373,7 +40425,8 @@ const MemoryTheater = {
         }).join('') + '</div>';
     }
 
-    // ② 频道条：书 / 电影 / 连载 / 全部，一眼分流，数量直接可见
+    // ② 次级筛选统一收进「更多筛选」折叠（默认收起），能力零丢失
+    h += '<details class="mt-filter-drawer"' + (hasFilter ? ' open' : '') + '><summary>' + B('▾ 更多筛选（形式 / 快捷 / 观看 / 排序 / 标签）','▾ More filters (form / quick / access / sort / tags)') + '</summary><div class="mt-filter-body">';
     var stageIcons = { all:'◈', book:'▤', video:'▶', series:'▣' };
     var stageList = [{ id:'all', zh:'全部作品', en:'All works' }].concat((TI ? TI.KINDS : []).filter(function (k) { return k.id !== 'all'; }));
     h += '<div class="mt-stage" role="group" aria-label="' + B('按形式进入频道','Enter channel by form') + '">' +
@@ -40385,24 +40438,12 @@ const MemoryTheater = {
           '<span class="mt-stage-ic" aria-hidden="true">' + (stageIcons[k.id] || '◈') + '</span>' +
           '<span class="mt-stage-tx"><b>' + nm + '</b><small>' + cnt + B(' 部',' works') + '</small></span></button>';
       }).join('') + '</div>';
-
-    // ② 快捷发现：不设任何筛选条件也能立刻开始看
     if (TI) {
       h += '<div class="mt-quick" role="group" aria-label="' + B('快捷发现','Quick discovery') + '">' +
         TI.QUICK.map(function (q) {
           return '<button type="button" class="mt-quick-btn' + (flt.quick === q.id ? ' on' : '') + '" data-mt-quick="' + q.id + '" aria-pressed="' + (flt.quick === q.id ? 'true' : 'false') + '" onclick="MemoryTheater.uiQuick(\'' + q.id + '\')">' +
             self._esc(self._bi(q.zh, q.en)) + '</button>';
         }).join('') + '</div>';
-    }
-
-    // ③ 搜索 + 分面 chips（带数量，点一下就进对应子集，替代层层下拉）
-    h += '<div class="mt-filter-bar">';
-    h += '<div class="mt-searchbar">' +
-      '<div class="mt-search-wrap"><span aria-hidden="true" style="font-size:13px;color:var(--muted);">🔍</span>' +
-      '<input id="mtSearch" type="search" autocomplete="off" value="' + self._esc(flt.keyword || '') + '" placeholder="' + B('搜标题 / 作者 / 标签，空格可组合…','Search title / author / tag…') + '" aria-label="' + B('搜索作品','Search works') + '" oninput="MemoryTheater.uiSearch(this.value)">' +
-      (flt.keyword ? '<button type="button" class="mt-search-clear" aria-label="' + B('清除搜索','Clear search') + '" onclick="MemoryTheater.uiFilter(\'keyword\',\'\')">✕</button>' : '') +
-      '</div><span class="mt-count" id="mtResultCount">' + idx.total + B(' 部 · 第 ', ' works · page ') + (idx.page + 1) + ' / ' + idx.pages + '</span></div>';
-    if (TI) {
       function chipsRow(key, list, alZh, alEn, countDim) {
         return '<div class="mt-chips" role="group" aria-label="' + self._esc(self._bi(alZh, alEn)) + '">' +
           '<span class="mt-chip-label">' + self._esc(self._bi(alZh, alEn)) + '</span>' +
@@ -40425,7 +40466,6 @@ const MemoryTheater = {
             return '<button type="button" class="mt-chip' + (on ? ' on' : '') + '" data-mt-tag="' + self._esc(t) + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="MemoryTheater.uiFilter(\'tag\',\'' + self._esc(t).replace(/'/g, '\\\'') + '\')">#' + self._esc(t) + '<i>' + fac.tag[t] + '</i></button>';
           }).join('') + '</div>';
       }
-      // 精确下拉保留在折叠区：既保持默认界面干净，又兼容既有筛选方式
       function selRow(key, list, alZh, alEn) {
         return '<select class="demo-memory-input" data-mt-filter="' + key + '" aria-label="' + self._esc(self._bi(alZh, alEn)) + '" data-aria-bi="' + self._esc(alZh + '|' + alEn) + '" onchange="MemoryTheater.uiFilter(\'' + key + '\',this.value)" style="font-size:11px;padding:3px 6px;min-height:28px;">' +
           list.map(function (x) { return '<option value="' + x.id + '"' + (flt[key] === x.id ? ' selected' : '') + '>' + self._esc(self._bi(x.zh, x.en)) + '</option>'; }).join('') + '</select>';
@@ -40435,7 +40475,7 @@ const MemoryTheater = {
         selRow('kind', TI.KINDS, '按形式筛选', 'Filter by form') + selRow('genre', TI.GENRES, '按题材筛选', 'Filter by genre') +
         selRow('access', TI.ACCESS, '按观看方式筛选', 'Filter by access') + selRow('sort', TI.SORTS, '排序方式', 'Sort by') + '</div></details>';
     }
-    h += '</div>';
+    h += '</div></details></div>';
 
     if (catOn) {
       h += '<div class="mt-catalog-note">' + B('本机作品 ', 'On-device works ') + m.works.length + B(' 部 · 已接入分片目录源，可直达海量书架；目录由服务端按需取页，不一次载入全量。', ' · Sharded catalog connected; pages are fetched on demand, never loaded all at once.') + '</div>';
@@ -40453,12 +40493,11 @@ const MemoryTheater = {
         var gid = TI ? TI.inferGenre(w) : 'other';
         var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
         var emo = w.kind === 'book' ? '📖' : w.kind === 'video' ? '🎞' : '📺';
-        var kic = w.kind === 'book' ? '▤' : w.kind === 'video' ? '▶' : '▣';
         var glyph = String(w.title || '').trim().charAt(0) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
         return '<button type="button" class="mt-card value-pill' + (on ? ' on' : '') + '" data-mt-work="' + self._esc(w.id) + '" title="' + self._esc(w.title) + '" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')">' +
           '<span class="mt-cover" data-g="' + gid + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span><span class="mt-badge' + (w.free ? '' : ' paid') + '">' + badge + '</span></span>' +
           '<span class="mt-card-body">' +
-          '<span class="mt-card-title"><span style="font-size:11px;opacity:.8" aria-hidden="true">' + kic + '</span><span style="display:none">' + emo + '</span> ' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
+          '<span class="mt-card-title"><span style="display:none">' + emo + '</span>' + self._esc(String(w.title || '').slice(0, 18)) + '</span>' +
           '<span class="mt-card-meta">' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B('幕','ep') + ' · ' + self._esc(String(w.author || '').slice(0, 8)) + '</span>' +
           '</span>' + (w.copyright ? '<span style="position:absolute;bottom:6px;right:8px;font-size:10px;color:var(--muted);" title="' + B('本机版权存证','On-device authorship record') + '">©</span>' : '') +
           '</button>';
@@ -40586,19 +40625,21 @@ const MemoryTheater = {
         '</div></div>';
     }
 
-    // 分润流水 + 合规声明
-    h += '<div style="margin-top:12px;font-size:11px;font-weight:700;color:var(--pri);">' + B('最近分润 / 解锁流水','Recent share / unlock ledger') + '</div>' +
+    // 分润流水 / 合规声明 / 账本工具：收进默认收起的折叠，文本仍在（合规门禁可查），不占首屏
+    h += '<details class="mt-filter-drawer" style="margin-top:12px;"><summary>' + B('▾ 流水 · 说明 · 账本','▾ Ledger · notes · export') + '</summary><div class="mt-filter-body">' +
+      '<div style="font-size:11px;font-weight:700;color:var(--pri);">' + B('最近分润 / 解锁流水','Recent share / unlock ledger') + '</div>' +
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.7;">' +
       (m.ledger.length ? m.ledger.slice(0,6).map(function (e) {
         return '· ' + self._esc(e.kind) + ' ' + (e.amount ? (e.amount>0?'+':'') + e.amount : '') + ' — ' + self._esc(e.note||e.ref);
-      }).join('<br>') : B('（暂无流水）','(no ledger yet)')) + '</div>';
-    h += '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' +
+      }).join('<br>') : B('（暂无流水）','(no ledger yet)')) + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' +
       self._esc(this.DISCLAIMER) + '<br>' +
       B('"收费"仅指用已挣得的积分解锁阅读，绝非法币购买或真实支付；"分润"是本机积分记账，非现金收益、不承诺回报；版权为作者身份存证，不是法律著作权登记。所有数据只在本机，不上传、不跨用户结算。', '"Access" only means unlocking with earned points — never a real payment; "share" is on-device point bookkeeping, not cash income or a yield promise; authorship record is not legal copyright registration. All data stays on this device.') +
-      '</div>';
-    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
       '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExport()">' + B('⬇ 导出剧场账本','⬇ Export ledger') + '</button>' +
-      '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.reset()">' + B('清零视图','Reset view') + '</button></div>';
+      '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.reset()">' + B('清零视图','Reset view') + '</button></div>' +
+      '</div></details>';
 
     box.innerHTML = h;
     // 异步分片目录：代号守卫 + latestOnly 防乱序，只回填结果区与计数，DOM 恒定当前页
