@@ -3189,7 +3189,7 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
    本地模式、本机目标、合规骨架）是开发者视角，不是用户价值，一律不进首屏。
    能力/数据/事件全部保留，仅收起或按需可达，零功能丢失。
    ═══════════════════════════════════════════════════════════════════════════ */
-[data-mp-backplane], [data-mp-bar],
+[data-mp-backplane],
 #tab-chat .local-goals-panel,
 #tab-chat .chat-mode-badge,
 #tab-chat .chat-build-badge,
@@ -3322,6 +3322,50 @@ html.guides-on #screen-app #tab-home .gov-inline-notice > span > span:not(strong
   .mt-cover::before, .mt-cover::after { display:none; }
   .mt-cover-glyph { text-shadow:none; }
   .mt-kind-tag { border:1px solid CanvasText !important; }
+}
+
+/* ═══ v4.77 首页「一句话就能开始」+ 清单按需展开；设置页中文收口 ═══════════════
+   第一性原理：首页不是说明书，是起跑线。进来第一眼就能说一句话拿到产出；
+   真实读数、社交四步、价值地图、快捷入口全部保留，按需展开，零能力丢失。 */
+#screen-app #tab-home .home-start-card {
+  margin-bottom:12px; padding:14px 16px; border-color:rgba(0,229,160,.32);
+  background:linear-gradient(180deg, rgba(0,229,160,.08), transparent 72%);
+}
+#screen-app #tab-home .home-start-row { display:flex; gap:8px; align-items:stretch; }
+#screen-app #tab-home .home-start-input {
+  flex:1; min-width:0; padding:11px 12px; border-radius:10px;
+  border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px;
+}
+#screen-app #tab-home .home-start-go { flex:none; width:auto !important; min-height:44px; padding:0 18px; font-weight:600; box-sizing:border-box; }
+#screen-app #tab-home .home-start-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+#screen-app #tab-home .home-start-chip {
+  padding:5px 11px; border-radius:999px; border:1px solid var(--border);
+  background:var(--surface2); color:var(--text); font-size:12px; cursor:pointer;
+}
+#screen-app #tab-home .home-start-chip:hover { border-color:var(--grn); }
+#screen-app #tab-home .home-more-drawer {
+  border:1px solid var(--border); border-radius:12px; background:var(--card-bg);
+  padding:0 12px; margin-bottom:12px;
+}
+#screen-app #tab-home .home-more-drawer > summary {
+  cursor:pointer; list-style:none; padding:12px 2px; font-size:13px; font-weight:600; color:var(--text);
+}
+#screen-app #tab-home .home-more-drawer > summary::-webkit-details-marker { display:none; }
+#screen-app #tab-home .home-more-drawer[open] > summary { border-bottom:1px solid var(--border); margin-bottom:10px; }
+/* 首页「今天做这件」大绿按钮降噪，视觉焦点让给一句话入口 */
+#screen-app #tab-home .value-entry-cta {
+  background:transparent !important; border-color:var(--border) !important;
+  color:var(--muted) !important; font-size:11px !important; min-height:28px !important;
+  padding:4px 9px !important; font-weight:500 !important;
+}
+#screen-app #tab-home .value-entry-pitch { font-size:12.5px; }
+/* 设置页长说明按需展开，中文态首屏无英文硬编码 */
+#screen-app #tab-settings .settings-note > summary { cursor:pointer; list-style:none; font-size:11.5px; color:var(--muted); }
+#screen-app #tab-settings .settings-note > summary::-webkit-details-marker { display:none; }
+#screen-app #tab-settings .settings-note > .settings-note-body { display:none; }
+#screen-app #tab-settings .settings-note[open] > .settings-note-body { display:block; margin-top:8px; }
+@media (max-width: 420px) {
+  #screen-app #tab-home .home-start-go { padding:0 13px; font-size:13px; }
 }
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
@@ -5866,6 +5910,22 @@ var qrcode = function() {
     <!-- TAB: HOME -->
     <section class="tab-panel active" id="tab-home">
   <h2 class="sr-only" data-i18n="nav_home">首页</h2>
+      <!-- v4.77 首页第一入口：一句话直达对话（与对话同一条发送链路，硬约束零绕过） -->
+      <div class="card home-start-card" id="homeStartCard">
+        <div class="home-start-row">
+          <input type="text" id="homePromptInput" class="home-start-input"
+            data-bi-ph="想做什么？直接说…|What do you want to make? Just say it…"
+            data-aria-bi="想做什么？直接说|What do you want to make? Just say it"
+            aria-label="想做什么？直接说" placeholder="想做什么？直接说…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();homePromptGo();}">
+          <button type="button" class="btn btn-primary home-start-go" id="homePromptSend"
+            onclick="homePromptGo()" data-bi="开始|Start" aria-label="开始" data-aria-bi="开始对话|Start chat">开始</button>
+        </div>
+        <div class="home-start-chips" role="group" data-bi-title="点一下就自动做出来|Tap to make it" title="点一下就自动做出来">
+          <button type="button" class="home-start-chip" onclick="homePromptGo(this)" data-bi="做个记账本|Make a ledger">做个记账本</button>
+          <button type="button" class="home-start-chip" onclick="homePromptGo(this)" data-bi="把记忆做成书|Turn memories into a book">把记忆做成书</button>
+        </div>
+      </div>
       <!-- v4.43 傻瓜式价值清单入口：首页第一屏，普通人一进平台就看到"今天能做什么、一键直达完整清单" -->
       <div class="card value-entry-card" id="valueEntryCard">
         <div class="card-title value-entry-head">
@@ -5874,6 +5934,9 @@ var qrcode = function() {
         </div>
         <div id="valueEntryBody"></div>
       </div>
+      <!-- v4.77 次级清单与真实读数按需展开：DOM / 读数 / 按钮 / 合规文本全部保留 -->
+      <details class="home-more-drawer" id="homeMoreDrawer">
+        <summary data-bi="▾ 真实读数 · 社交四步 · 价值地图 · 快捷入口|▾ Real numbers · 4 steps · value map · quick actions">▾ 真实读数 · 社交四步 · 价值地图 · 快捷入口</summary>
       <!-- v4.46 社交价值主线：把"记忆+社交+裂变+连接器+变现"串成普通人一眼懂的四步，社交不再藏在 tab 深处 -->
       <div class="card social-value-card" id="socialValueCard">
         <div class="card-title social-value-head">
@@ -5940,6 +6003,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm quick-act" data-bi="◈ 神经织物|◈ Neural Fabric" onclick="openNeuralFabricPanel()">◈ 神经织物</button>
         </div>
       </div>
+      </details>
 
       <!-- change: 记忆回声——回访时用真实原话让用户可验证"它被记住了"，零 LLM、零虚构 -->
       <div class="card" id="memoryEchoCard" style="display:none;border-color:var(--acc);">
@@ -7471,11 +7535,14 @@ var qrcode = function() {
             </optgroup>
           </select>
           <div id="providerNote" style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;"></div>
-          <!-- 诚实边界——CORS / 能力取决于 Key / 无官方关联 -->
-          <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;">
-            CORS 限制：部分厂商端点不允许浏览器直连，若直连失败请自建轻量代理并使用 Custom Endpoint；能力取决于你提供的 Key 与网络环境。本项目与上述厂商无官方关联。<br>
-            <span style="opacity:.8;">CORS limits: some vendor endpoints block direct browser calls — if direct connection fails, run your own lightweight proxy and use Custom Endpoint. Capability depends on your key and network. No official affiliation with these vendors.</span>
-          </div>
+          <!-- 诚实边界——CORS / 能力取决于 Key / 无官方关联（默认折叠，全文保留） -->
+          <details class="settings-note" style="margin-top:8px;border-left:2px solid var(--amb);padding-left:8px;">
+            <summary data-bi="▾ 直连说明与诚实边界|▾ Connection notes & honest limits">▾ 直连说明与诚实边界</summary>
+            <div class="settings-note-body" style="font-size:11px;color:var(--muted);line-height:1.6;">
+              CORS 限制：部分厂商端点不允许浏览器直连，若直连失败请自建轻量代理并使用 Custom Endpoint；能力取决于你提供的 Key 与网络环境。本项目与上述厂商无官方关联。<br>
+              <span style="opacity:.8;">CORS limits: some vendor endpoints block direct browser calls — if direct connection fails, run your own lightweight proxy and use Custom Endpoint. Capability depends on your key and network. No official affiliation with these vendors.</span>
+            </div>
+          </details>
         </div>
         <div style="margin-bottom:12px;">
           <label for="llmApiKey" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">API Key（只存本机，不上传）</label>
@@ -7492,14 +7559,14 @@ var qrcode = function() {
           <label for="llmCustomUrl" style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px;">Custom Base URL（本地模型可填 127.0.0.1 端点 / local endpoint）</label>
           <input type="text" id="llmCustomUrl" aria-label="Custom Base URL" placeholder="https://api.example.com/v1" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
         </div>
-        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:12px;" onclick="saveLLMSettings()">Save & Connect →</button>
-        <button class="btn btn-secondary" style="width:100%;justify-content:center;" onclick="testLLM()">Test Connection</button>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:12px;" onclick="saveLLMSettings()" data-bi="保存并连接 →|Save & Connect →">保存并连接 →</button>
+        <button class="btn btn-secondary" style="width:100%;justify-content:center;" onclick="testLLM()" data-bi="测试连接|Test Connection">测试连接</button>
         <div id="llmStatus" style="margin-top:12px;font-size:13px;"></div>
 
         <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
-          <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Usage Stats</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px;" data-bi="使用统计|Usage Stats">使用统计</div>
           <div id="llmUsage" style="font-size:13px;color:var(--muted);line-height:2;">
-            Not connected
+            未连接
           </div>
         </div>
       </div>
@@ -11022,6 +11089,13 @@ function applyChatLabels() {
       const gb = document.getElementById('guidesToggleBtn');
       if (gb) gb.textContent = bi(document.documentElement.classList.contains('guides-on') ? '▴ 收起新手引导' : '▾ 显示新手引导',
         document.documentElement.classList.contains('guides-on') ? '▴ Hide beginner guides' : '▾ Show beginner guides');
+    } catch (e) {}
+    // v4.77 切语言时同步设置页未连接态文案（已连接统计由 updateLLMUsage 渲染，不受影响）
+    try {
+      const u = document.getElementById('llmUsage');
+      if (u && !(window.LLMConnector && typeof LLMConnector.getStatus === 'function' && LLMConnector.getStatus().enabled)) {
+        u.textContent = bi('未连接', 'Not connected');
+      }
     } catch (e) {}
   } catch (e) {}
 }
@@ -31509,6 +31583,20 @@ function getValueEntrySteps() {
   ];
 }
 
+// v4.77 首页一句话直达对话：复用 sendChat 同一条链路，对话硬约束 / 1 秒换道 / 上下文零绕过
+function homePromptGo(src) {
+  var el = document.getElementById('homePromptInput');
+  var t = '';
+  if (typeof src === 'string' && src.trim()) t = src.trim();
+  else if (src && src.textContent) t = String(src.textContent).trim();
+  else if (el) t = String(el.value || '').trim();
+  if (!t) { if (el) el.focus(); return; }
+  if (el) el.value = '';
+  if (typeof switchTab === 'function') switchTab('chat');
+  if (typeof sendChat === 'function') sendChat(t);
+}
+window.homePromptGo = homePromptGo;
+
 function renderValueChecklistEntry() {
   var body = document.getElementById('valueEntryBody');
   var score = document.getElementById('valueEntryScore');
@@ -35729,14 +35817,14 @@ function updateLLMUsage() {
 
   if (status.enabled) {
     usageEl.innerHTML = `
-      <div>服务商：<strong>${esc(status.provider)}</strong></div>
-      <div>模型：<strong>${esc(status.model)}</strong></div>
-      <div>Tokens used: <strong>${(Number(status.tokensUsed)||0).toLocaleString()}</strong></div>
-      <div>Est. cost: <strong>$${(Number(status.costEstimate)||0).toFixed(4)}</strong></div>
-      <button onclick="LLMConnector.disconnect(); updateLLMUsage();" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;font-size:12px;">Disconnect</button>
+      <div>${bi('服务商：', 'Provider: ')}<strong>${esc(status.provider)}</strong></div>
+      <div>${bi('模型：', 'Model: ')}<strong>${esc(status.model)}</strong></div>
+      <div>${bi('已用 Tokens：', 'Tokens used: ')}<strong>${(Number(status.tokensUsed)||0).toLocaleString()}</strong></div>
+      <div>${bi('预估费用：', 'Est. cost: ')}<strong>$${(Number(status.costEstimate)||0).toFixed(4)}</strong></div>
+      <button onclick="LLMConnector.disconnect(); updateLLMUsage();" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;font-size:12px;">${bi('断开连接', 'Disconnect')}</button>
     `;
   } else {
-    usageEl.innerHTML = 'Not connected';
+    usageEl.innerHTML = bi('未连接', 'Not connected');
   }
 }
 
