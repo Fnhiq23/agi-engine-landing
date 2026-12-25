@@ -10685,9 +10685,9 @@ const FREE_MODEL = {
 //   的是旧版 46 秒主动拦截，已移除；服务端真限流才交给备用通道。
 //   浏览器可直连，数据不经过本项目服务器——比 BYOK 更强的本地主权，但内容发给第三方。
 //   绝不在代码里写死多个"免费模型 ID"假装都是免费——实测 gpt-4o-mini 404、deepseek-v3.2 需付费层。
-// v4.84：单通道首字窗口放宽到 10 秒——3 秒有效文字由 armFirstResponse 先给本机即时文字，
-// 慢但可用的联网通道继续跑完并自动升级替换，不再被 1 秒/3 秒刀砍死；挂死由 25s idle + 40s watchdog 兜底。
-const RELAY_FIRST_TOKEN_MS = 10000;
+// v4.85：单通道首字窗口 6 秒——首轮并发竞速让可用通道抢在 3 秒内出字，挂死通道不必白占 10 秒；
+// 3 秒内仍由 armFirstResponse 先给有效文字，慢通道到达后自动升级替换。
+const RELAY_FIRST_TOKEN_MS = 6000;
 const DIRECT_FREE = {
   enabled: true, // 开箱即用，无需配置、无需后端、无需 Key
   endpoint: 'https://text.pollinations.ai/openai/chat/completions',
@@ -28032,7 +28032,7 @@ const RELAY_CFG = {
   maxSegments: 1500,      // 长文安全闸提升（约 4096 token/段）；点"停止"随时可中断
   maxChars: 5500000,      // 单次会话累计生成硬闸提升到 550 万字；配合 LongContext 分片存储降低内存
   segMaxTokens: 4096,     // 单段请求上限；无限来自"多段"，不是单条超长
-  cooldownMs: 60000,      // 通道冷却基准（Pollinations 匿名约 45 秒/IP）
+  cooldownMs: 15000,      // 通道冷却基准（v4.85：从 60s 降到 15s，避免连问第二句时全部通道被冷却）
   tailChars: 5000,        // 免 Key 通道携带的最近正文字数
   minOverlap: 12,         // 续写去重：最小重叠
   maxOverlap: 240,        // 续写去重：最大重叠
@@ -28429,17 +28429,18 @@ function relayChannels() {
       }
     });
   }
-  // 免 key 自动路由通道：Kilo AI Gateway 免费池（2026-12 实测 CORS:*、kilo-auto/free 免 key 200次/小时）。
-  // 上游按可用性自动选免费模型（Nemotron/Qwen/DeepSeek 等），不保证固定模型；带 reasoning 链。
-  // 放在 OVH 之后：真 DeepSeek 撞限流时，这是第一个接棒的免注册高速通道。
+  // 免 key 公共节点：Kilo AI Gateway 免费池（2026-12 实测 CORS:*、无需任何鉴权头）。
+  // v4.85 质量修复：旧版 apiKey:'public' 会发 Authorization: Bearer public → HTTP 401 永久失效；
+  // 且自动路由 kilo-auto/free 会随机选中把 max_tokens 全耗在 reasoning、content 为 null 的模型，
+  // 用户看到空回答。锁定实测稳定、finish=stop、地名/事实无幻觉的 reflection/beam-contributor。
   if (!RELAY_CFG.disableKilo) {
     list.push({
       id: 'kilo-auto-free', label: bi('公共节点 · 自动调度', 'Public node · auto-scheduled'), tier: 'base', cooldownUntil: 0,
       call: function (messages, signal, onChunk) {
         return relayCallCustom({
           endpoint: 'https://api.kilo.ai/api/gateway/chat/completions',
-          model: 'kilo-auto/free',
-          apiKey: 'public',
+          model: 'reflection/beam-contributor',
+          apiKey: '',
           noStream: true,
           maxTokens: RELAY_CFG.segMaxTokens,
           proxyChannel: 'kilo'
@@ -28492,7 +28493,9 @@ function relayChannels() {
   }
   if (BACKEND_BASE) {
     list.push({
-      id: 'backend-free', label: bi('部署方免费通道', 'Hosted free'), tier: 'free', cooldownUntil: 0,
+      // v4.85：网关兜底接口可能返回简短占位话术，排除出首段竞速以免抢答污染真实回答；
+      // 仍在后续段/长文续写的 pick 链中作为兜底保留。
+      id: 'backend-free', label: bi('部署方免费通道', 'Hosted free'), tier: 'free', cooldownUntil: 0, raceExclude: true,
       call: function (messages, signal, onChunk) {
         return chatCallBackendFree(messages, signal).then(function (r) {
           if (r && !r.error && r.content && typeof onChunk === 'function') { try { onChunk({ content: r.content, reasoning: r.reasoning || '', done: true }); } catch (e) {} }
@@ -28595,6 +28598,7 @@ async function relayPickChannel(channels, signal, preferId, preferFamily, deadli
 function relayRaceCandidates(channels, order, preferId, preferFamily, limit) {
   const now = Date.now();
   const ready = (channels || []).filter(function (c) {
+    if (c && c.raceExclude) return false; // 首段竞速只跑真模型直连通道
     const cd = Number(c.cooldownUntil || 0);
     return !cd || cd <= now;
   });
@@ -28651,7 +28655,9 @@ function relayRaceFirstSegment(channels, segMessages, signal, onChunk, preferId,
       }
       const wrapped = function (chunk) {
         if (done || (winner && winner !== ch.id)) return;
-        if (!winner && chunk && (chunk.content || chunk.reasoning)) {
+        // v4.85：只有真正的正文 content 才锁定胜者；纯 reasoning 不算有效回答，
+        // 避免把 token 全耗在思考、content 为 null 的通道当成 winner 导致空答案。
+        if (!winner && chunk && chunk.content && String(chunk.content).trim()) {
           winner = ch.id;
           ctls.forEach(function (c, j) { if (j !== idx && c) { try { c.abort(); } catch (e) {} } });
           ChatContract._bump('handoffs');
@@ -28664,12 +28670,13 @@ function relayRaceFirstSegment(channels, segMessages, signal, onChunk, preferId,
       p.then(function (r) {
         if (done) return;
         if (chatStopped || (signal && signal.aborted)) { finish({ stopped: true }); return; }
-        if (winner === ch.id || (!winner && r && !r.error && (r.content || r.streamed))) {
+        const hasBody = r && !r.error && String(r.content || '').trim();
+        if (winner === ch.id || (!winner && (hasBody || (r && r.streamed && hasBody)))) {
           finish({ ch: ch, r: r });
           return;
         }
         if (r && r.aborted && winner) return; // 被胜者主动中止：不记失败、不冷却
-        markFail(ch, r);
+        markFail(ch, (!hasBody && !(r && r.error)) ? { error: 'empty-content' } : r);
         launchNext(idx + 1); // 明确失败立即补开下一个尚未启动的候选
         if (failures >= cands.length) finish({ ch: ch, r: r || { error: 'empty' } });
       }).catch(function (e) {
@@ -28680,11 +28687,10 @@ function relayRaceFirstSegment(channels, segMessages, signal, onChunk, preferId,
         if (failures >= cands.length) finish({ ch: ch, r: r });
       });
     };
-    launch(0);
-    // 1 秒换道节拍：首字未到即加开下一个尚未启动的候选（绝不中止正在等待首字的健康通道）
-    for (let k = 1; k < cands.length; k++) {
-      timers.push(setTimeout(function () { if (!done && !winner) launchNext(0); }, k * ChatContract.HANDOFF_MS));
-    }
+    // v4.85：首轮即刻并发全部就绪候选（≤1 秒完成全部启动，快于 1 秒串行节拍），
+    // 谁先吐出有效正文就锁定谁并中止其余；这样最快的健康通道能在 3 秒内直接给出真联网回答，
+    // 不必等挂死通道逐个占满 1 秒节拍才轮到，从根本上避免「先看本机套话、再等升级」。
+    cands.forEach(function (_, i) { launch(i); });
   });
 }
 // 构造续写上下文：原问题 + 记忆大纲 + 最近正文 + 明确"接着写"指令
@@ -28701,8 +28707,8 @@ function relayBuildMessages(session, seg) {
         'You are writing one continuous long-form work. HARD RULES:\n1. Continue AFTER the "ending so far" below. Never repeat anything already written.\n2. Do NOT write closing lines like "The End / In summary / 完". The work is ongoing.\n3. Write only the NEXT segment (~500-800 words), stop at a natural paragraph boundary.\n4. Follow the existing outline and numbering — no skipping, no restarting.\n5. Write in the user\'s language. Output ONLY the continuation.\n\n'
       ) + outline
     : bi(
-        '你是 AGI Engine 助手，一位 helpful、准确、简洁的本地优先 AI 记忆助手。直接回答用户的问题：\n0. 语言一致性（硬性要求）：以用户最新一条消息的语言为准，全程只用一种语言作答，禁止中英混用。用户用中文提问就全程中文，用英文提问就全程英文。术语、代码、专有名词和产品名在确无自然译法时保留原文，但要嵌入用户语言的句子中。下方注入的记忆/上下文里出现的中文引语（如"你之前提过…"）只是示例片段，不构成切换语言的信号。\n1. 用与用户相同的语言作答。\n2. 先给结论，再按需补充要点；善用短段落、列表和 Markdown 让答案易读。\n3. 遇到代码请用代码块；不确定就如实说明，不要编造。\n4. 不要复述用户的问题，不要输出"以下是回答"之类的开场白。\n5. 身份话术（红线）：始终自称"AGI Engine 助手"。若被问"你是谁/什么模型/哪家公司"，只说明自己是本地优先、隐私优先的 AI 记忆助手；绝不说出或暗示任何底层模型的品牌名（如 GPT、ChatGPT、OpenAI、Claude、Gemini、DeepSeek、通义、文心等），也不要说"我是某某模型"。这不构成欺骗——你的产品身份就是 AGI Engine。\n6. 诚实边界：你不是 AGI、没有自主意识；生成回复需联网调用算力节点，不说"完全离线"。\n\n',
-        'You are the AGI Engine assistant, a helpful, accurate and concise local-first AI memory assistant. Answer the user directly:\n0. Language consistency (HARD RULE): Detect the language of the user\'s most recent message and use ONE language throughout your entire reply — never mix languages. Chinese question → all Chinese; English question → all English; other languages → that language. Keep technical terms, code, proper nouns and product names in original form only when no natural translation exists, embedded inside sentences of the user\'s language. Chinese quotes in the injected memory/context below (e.g. "你之前提过…") are example snippets, NOT a signal to switch languages.\n1. Reply in the same language as the user.\n2. Lead with the answer, then add key points; use short paragraphs, lists and Markdown for readability.\n3. Use code blocks for code; be honest when unsure — never fabricate.\n4. Do not restate the question or open with "Here is the answer".\n5. Identity (red line): Always identify yourself as "the AGI Engine assistant". If asked "who are you / which model / which company", say only that you are a local-first, privacy-first AI memory assistant. NEVER name or hint at any underlying model brand (e.g. GPT, ChatGPT, OpenAI, Claude, Gemini, DeepSeek, Qwen, Ernie), and never say "I am [model name]". This is not deception — your product identity is AGI Engine.\n6. Honesty: you are not AGI, have no consciousness; generating replies needs a networked compute node — never claim "fully offline".\n\n'
+        '你是 AGI Engine 助手，一位 helpful、准确、简洁的本地优先 AI 记忆助手。直接回答用户的问题：\n0. 语言一致性（硬性要求）：以用户最新一条消息的语言为准，全程只用一种语言作答，禁止中英混用。用户用中文提问就全程中文，用英文提问就全程英文。术语、代码、专有名词和产品名在确无自然译法时保留原文，但要嵌入用户语言的句子中。下方注入的记忆/上下文里出现的中文引语（如"你之前提过…"）只是示例片段，不构成切换语言的信号。\n1. 用与用户相同的语言作答。\n2. 先给结论，再按需补充要点；善用短段落、列表和 Markdown 让答案易读。\n3. 遇到代码请用代码块；只写确凿的事实与常识，不确定的地名、数据、机构、作品名宁可不写，绝不编造或臆造地点、景点、餐厅、书名。\n4. 不要复述用户的问题，不要输出"以下是回答"之类的开场白。\n5. 身份话术（红线）：始终自称"AGI Engine 助手"。若被问"你是谁/什么模型/哪家公司"，只说明自己是本地优先、隐私优先的 AI 记忆助手；绝不说出或暗示任何底层模型的品牌名（如 GPT、ChatGPT、OpenAI、Claude、Gemini、DeepSeek、通义、文心等），也不要说"我是某某模型"。这不构成欺骗——你的产品身份就是 AGI Engine。\n6. 诚实边界：你不是 AGI、没有自主意识；生成回复需联网调用算力节点，不说"完全离线"。\n\n',
+        'You are the AGI Engine assistant, a helpful, accurate and concise local-first AI memory assistant. Answer the user directly:\n0. Language consistency (HARD RULE): Detect the language of the user\'s most recent message and use ONE language throughout your entire reply — never mix languages. Chinese question → all Chinese; English question → all English; other languages → that language. Keep technical terms, code, proper nouns and product names in original form only when no natural translation exists, embedded inside sentences of the user\'s language. Chinese quotes in the injected memory/context below (e.g. "你之前提过…") are example snippets, NOT a signal to switch languages.\n1. Reply in the same language as the user.\n2. Lead with the answer, then add key points; use short paragraphs, lists and Markdown for readability.\n3. Use code blocks for code; state only well-established facts and common knowledge — omit uncertain place names, figures, institutions or titles rather than inventing them; never fabricate locations, attractions, restaurants or works.\n4. Do not restate the question or open with "Here is the answer".\n5. Identity (red line): Always identify yourself as "the AGI Engine assistant". If asked "who are you / which model / which company", say only that you are a local-first, privacy-first AI memory assistant. NEVER name or hint at any underlying model brand (e.g. GPT, ChatGPT, OpenAI, Claude, Gemini, DeepSeek, Qwen, Ernie), and never say "I am [model name]". This is not deception — your product identity is AGI Engine.\n6. Honesty: you are not AGI, have no consciousness; generating replies needs a networked compute node — never claim "fully offline".\n\n'
       );
   // 字数目标：告诉模型总目标与已完成进度，让它接近目标时自然收尾而非被硬截断。
   const goal = Number(session.lengthGoal || 0);
@@ -28912,26 +28918,22 @@ const LocalBrainFallback = (function () {
       const body = '<span class="chat-stream-view">' + esc(idText).replace(/\n/g, '<br>') + '</span>';
       return { text: idText, html: body, local: true };
     }
-    // v4.67 对话硬约束：先给有效内容，不堆免责套话、不暴露机制术语；末尾仅一行诚实边界。
-    const p = profile(text);
+    // v4.85 质量修复：旧版把「任务理解 / 基础行为底座 / 向有用处趋近」等内部机制话术直接展示给用户，
+    // 既像机器人套话又泄漏内核。改为只呈现真实的本机相关线索 + 一句诚实边界，不装懂、不堆免责。
     const items = recall(text, 3);
     const lines = [];
-    const typeLabel = { transform: '改写 / 转换', distill: '总结 / 归纳', verify: '校验 / 审查', create: '创作 / 生成', inquiry: '检索 / 分析 / 解释' };
-    lines.push(isZh
-      ? '· 任务理解：' + (typeLabel[p.type] || '一般问答') + (p.action ? '（' + p.action + '）' : '') + '。'
-      : '· Task read: ' + (p.type || 'general') + (p.action ? ' (' + p.action + ')' : '') + '.');
     if (items.length) {
-      lines.push(isZh ? '· 与你这个问题相关的本机记录：' : '· Related records on this device:');
+      lines.push(isZh ? '先从你本机已存的内容里找到这些相关线索：' : 'Here are related clues from your on-device records:');
       items.forEach(function (it, i) { lines.push('  ' + (i + 1) + '. [' + (it.kind || '记录') + '] ' + it.body); });
+      lines.push('', isZh ? '更完整的回答正在联网获取，到达后会自动补齐。' : 'A fuller online answer is being fetched and will fill in automatically.');
     } else {
       lines.push(isZh
-        ? '· 本机暂无相关已存记录，先不编造具体事实；下面给出可直接动手的下一步。'
-        : '· No matching stored record yet — no facts invented; here is a practical next step.');
+        ? '这个问题我暂时没有可核实的本机记录，先不编造事实。更完整的回答正在联网获取，到达后会自动更新到这条消息。'
+        : 'I have no verifiable on-device record for this yet, so I won’t invent facts. A fuller online answer is being fetched and will update here automatically.');
     }
-    if (p.directive) lines.push('', p.directive);
     lines.push('', isZh
-      ? '· 本机即时作答，未联网核验，重要事实请核实；可点「联网重试」获取更完整的回答。'
-      : '· Answered on-device without online verification; verify key facts, or tap "Retry online" for a fuller reply.');
+      ? '· 本机即时作答，重要事实请核实；也可点「联网重试」。'
+      : '· On-device answer; verify key facts, or tap "Retry online".');
     const textOut = lines.join('\n');
     const head = '<div style="display:inline-block;font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 7px;margin-bottom:7px;">' +
       esc(bi('◌ 本机即时作答', '◌ On-device answer')) + '</div>';
