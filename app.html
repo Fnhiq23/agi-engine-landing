@@ -1225,22 +1225,28 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .streak-text { font-size: 12px; color: var(--muted); }
 
 /* Achievement */
+/* v4.84 轻提示收敛：顶部细条、不挡对话中部、不拦截点击；定时分账已改为静默入账不再弹窗 */
 .achievement-toast {
-  position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
-  background: var(--surface2); border: 1px solid var(--amb);
-  border-radius: 14px; padding: 14px 20px;
-  z-index: 999; display: none; align-items: center; gap: 12px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  animation: slideDown 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  max-width: 340px;
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+  background: var(--surface2); border: 1px solid rgba(255,183,77,.55);
+  border-radius: 10px; padding: 7px 11px;
+  z-index: 999; display: none; align-items: center; gap: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  animation: slideDown 0.25s ease-out;
+  max-width: min(340px, calc(100vw - 20px));
+  pointer-events: none;
 }
 .achievement-toast.show { display: flex; }
-@keyframes slideDown { from{transform:translateX(-50%) translateY(-20px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+@keyframes slideDown { from{transform:translateX(-50%) translateY(-10px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
 /* FIX(change): 成就图标用几何星章替代 emoji，避免方框 */
-.achievement-icon { width:32px; height:32px; flex:0 0 32px; border-radius:9px; background:linear-gradient(135deg,var(--amb),#FF6B00); position:relative; }
-.achievement-icon::after { content:''; position:absolute; inset:9px; border-radius:50%; background:#04120d; }
-.achievement-text { font-size: 13px; }
-.achievement-text strong { color: var(--amb); display: block; }
+.achievement-icon { width:20px; height:20px; flex:0 0 20px; border-radius:6px; background:linear-gradient(135deg,var(--amb),#FF6B00); position:relative; }
+.achievement-icon::after { content:''; position:absolute; inset:6px; border-radius:50%; background:#04120d; }
+.achievement-text { font-size: 11px; line-height: 1.35; min-width: 0; }
+.achievement-text strong { color: var(--amb); display: inline; margin-right: 6px; }
+/* v4.84：3 秒先给本机即时文字后、联网仍在途时的一行轻提示（联网到达即整段升级替换） */
+.chat-upgrade-note { margin-top: 8px; font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.chat-upgrade-note::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--pri); animation: chatUpgradePulse 1s ease-in-out infinite; }
+@keyframes chatUpgradePulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
 
 /* ── 后台任务小窗（右下角）：长文/视频/文件生成退到后台，用户可继续对话 ── */
 .bgt-fab { position:fixed; right:14px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:1180;
@@ -3269,6 +3275,32 @@ html.guides-on #screen-app .module-guide { display:block !important; }
 #screen-app .ns-next-ic { width:28px; height:28px; flex-basis:28px; font-size:14px; }
 #screen-app .ns-next-desc { display:none; }
 #screen-app .ns-next-title { font-size:12.5px; }
+
+/* v4.84 对话简洁收敛：功能零删减，只降视觉噪音、柔化聚焦、统一按钮色 */
+#screen-app #tab-chat .chat-build-badge { display: none !important; }
+#screen-app #tab-chat .cs-bar-head .cs-smart-btn,
+#screen-app #tab-chat .cs-bar-head .cs-more-btn,
+#screen-app #tab-chat .cs-bar-head .cs-min-btn {
+  border-color: transparent !important; background: transparent !important;
+  color: var(--muted) !important; opacity: .85;
+}
+#screen-app #tab-chat .cs-bar-head .cs-smart-btn:hover,
+#screen-app #tab-chat .cs-bar-head .cs-more-btn:hover { border-color: var(--border) !important; opacity: 1; }
+#screen-app #tab-chat .cs-demo-chip {
+  border-color: rgba(56,189,248,.35) !important;
+  background: rgba(56,189,248,.06) !important;
+  font-weight: 500 !important;
+}
+#screen-app #tab-chat .demo-chat-input-row textarea:focus {
+  border-color: rgba(56,189,248,.55) !important;
+  box-shadow: 0 0 0 2px rgba(56,189,248,.08) !important;
+  outline: none !important;
+}
+#screen-app #tab-chat .sess-btn.sess-new {
+  border-color: rgba(56,189,248,.45) !important;
+  color: var(--pri) !important;
+}
+#screen-app #tab-chat .sess-btn:not(.sess-new) { border-color: var(--border) !important; color: var(--muted) !important; }
 
 /* 4) 首页 / 赚积分：长诚实文本与重复大按钮降噪（关键词仍可见，全文可展开） */
 #screen-app #tab-home .gov-inline-notice { padding:8px 12px !important; margin-bottom:10px !important; }
@@ -9596,7 +9628,8 @@ function showAchievement(icon, title, desc) {
   document.getElementById('achievementTitle').textContent = title;
   document.getElementById('achievementDesc').textContent = desc;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 3000);
+  clearTimeout(showAchievement._t);
+  showAchievement._t = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 
 // change: 官方渠道核验（用户主动，非静默检测）
@@ -10652,6 +10685,9 @@ const FREE_MODEL = {
 //   的是旧版 46 秒主动拦截，已移除；服务端真限流才交给备用通道。
 //   浏览器可直连，数据不经过本项目服务器——比 BYOK 更强的本地主权，但内容发给第三方。
 //   绝不在代码里写死多个"免费模型 ID"假装都是免费——实测 gpt-4o-mini 404、deepseek-v3.2 需付费层。
+// v4.84：单通道首字窗口放宽到 10 秒——3 秒有效文字由 armFirstResponse 先给本机即时文字，
+// 慢但可用的联网通道继续跑完并自动升级替换，不再被 1 秒/3 秒刀砍死；挂死由 25s idle + 40s watchdog 兜底。
+const RELAY_FIRST_TOKEN_MS = 10000;
 const DIRECT_FREE = {
   enabled: true, // 开箱即用，无需配置、无需后端、无需 Key
   endpoint: 'https://text.pollinations.ai/openai/chat/completions',
@@ -14102,7 +14138,7 @@ function chatDotsHtml() {
 // 3 秒有效文字硬守护（v4.67 升级）：不再是"已收到，正在为你组织回答"的空转文案，
 // 而是到点直接兑现一段贴合上下文的有效文字，绝不让用户空等超过 3 秒。
 // 首字流式到达时 dataset.raw 已非空，守护自然放行；兑现时作废在途请求，杜绝晚到覆盖/重复落盘。
-function armFirstResponse(pending, myGen, text, myAbort) {
+function armFirstResponse(pending, myGen, text, myAbort, keepOnline) {
   if (!pending || typeof setTimeout !== 'function') return;
   // v4.67 硬约束：3 秒从「用户首次发出」绝对截止，而非每次重走 sendChat 都重新起算；
   // 这样首轮失败触发 selfFallback / reuseUser 重走时也绝不会突破 3 秒上限。
@@ -14118,14 +14154,23 @@ function armFirstResponse(pending, myGen, text, myAbort) {
       const b = pending.querySelector ? pending.querySelector('.demo-msg') : null;
       if (!b) return;
       if (String(b.dataset.raw || '').trim()) return;                 // 已有实质正文，放行
-      chatGen++;                                                      // 作废本轮所有在途回调
-      if (myAbort) { try { myAbort.abort(); } catch (e) {} }
-      if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+      // v4.84：免费主链 keepOnline=true 时，3 秒先给本机即时有效文字，但不作废在途联网请求；
+      // 最快联网通道一旦出字即自动把这段临时文字升级为真实联网回答，彻底消除"像联不上网"的体感。
+      if (!keepOnline) chatGen++;
+      if (myAbort && !keepOnline) { try { myAbort.abort(); } catch (e) {} }
+      if (chatAbort === myAbort) {
+        if (!keepOnline) chatAbort = null; // keepOnline 保留 abort 引用，用户点停止/发新消息仍可中止联网
+        chatSetBusy(false);
+      }
       pending.classList.remove('chat-pending');
-      if (pending.dataset) { pending.dataset.fastSettled = '1'; pending.dataset.settled = '1'; }
+      if (pending.dataset) {
+        pending.dataset.fastSettled = '1'; pending.dataset.settled = '1';
+        if (keepOnline) pending.dataset.upgrading = '1';
+      }
       ChatContract._mark('settledBy', 'on-device');
       ChatContract._mark('firstTextMs', ChatContract.FIRST_TEXT_MS);
-      b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b);
+      b.innerHTML = localBrainFallbackHtml(String(text || chatLastUserText || ''), 'first-text-deadline', 0, b)
+        + (keepOnline ? '<div class="chat-upgrade-note">' + bi('正在联网补充更完整的回答…', 'Fetching a fuller online answer…') + '</div>' : '');
       chatScroll(true); // 强制跟随到底，回答完整可见、不被输入框遮挡
     } catch (e) {}
   }, _wait);
@@ -15381,7 +15426,8 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
   };
   let res;
   try {
-    firstTimer = setTimeout(function () { timedOut = true; directAbort(); }, ChatContract.HANDOFF_MS);
+    // v4.84：同 relayCallCustom，1 秒换道由首段并发竞速承担，慢通道留足时间出字后自动升级。
+    firstTimer = setTimeout(function () { timedOut = true; directAbort(); }, RELAY_FIRST_TOKEN_MS);
     const _headers = { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' };
     const proxied = relayProxyWrap({ proxyChannel: 'pollin' }, _headers, body);
     res = await fetch(proxied ? proxied.url : DIRECT_FREE.endpoint, {
@@ -28118,25 +28164,28 @@ function relayProxyWrap(cfg, headers, body) {
 }
 
 // 底座健康缓存：true=可用 / false=不可用 / 0=未探测；带时间戳
-let relayBaseHealth = { ok: -1, at: 0 }; // -1=未探测, 1=在线, 0=离线
+let relayBaseHealth = { ok: -1, at: 0, failUntil: 0 }; // -1=未探测, 1=在线, 0=离线
 // 探测自有底座是否在线（GET /health，CORS:*）；超时或失败静默降级，不打扰用户。
+// v4.84：国内移动网络常不可达 workers.dev，探测压到 350ms 且离线后 5 分钟内不再重复白等，
+// 让首字时间不再被不可达底座拖走。
 async function relayBaseProbe() {
   const cfg = RELAY_CFG.base;
   if (!cfg || !cfg.enabled || !cfg.url) return false;
   const now = Date.now();
+  if (relayBaseHealth.failUntil > now) return false;
   if (relayBaseHealth.at > 0 && now - relayBaseHealth.at < (cfg.healthTtl || 60000)) {
     return relayBaseHealth.ok === 1;
   }
   try {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 700) : null;
+    const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 350) : null;
     const r = await fetch(cfg.url.replace(/\/$/, '') + '/health', { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     if (timer) clearTimeout(timer);
     const ok = !!r.ok;
-    relayBaseHealth = { ok: ok ? 1 : 0, at: now };
+    relayBaseHealth = ok ? { ok: 1, at: now, failUntil: 0 } : { ok: 0, at: now, failUntil: now + 5 * 60 * 1000 };
     return ok;
   } catch (e) {
-    relayBaseHealth = { ok: 0, at: now }; // 失败也缓存，避免每次都等超时
+    relayBaseHealth = { ok: 0, at: now, failUntil: now + 5 * 60 * 1000 }; // 失败缓存 5 分钟，避免每轮白等
     return false;
   }
 }
@@ -28237,7 +28286,9 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
   };
   let res;
   try {
-    firstTimer = setTimeout(function () { timedOut = true; relayAbort(); }, ChatContract.HANDOFF_MS);
+    // v4.84：单通道首字窗口 10 秒，不再用 1 秒刀砍掉正常 RTT 的健康通道；
+    // 「1 秒换道」由 relayGenerate 首段并发竞速兑现（1 秒未出字即加开下一通道，不中止在途通道）。
+    firstTimer = setTimeout(function () { timedOut = true; relayAbort(); }, RELAY_FIRST_TOKEN_MS);
     // 服务端代理：启用后把请求改写发往自有 Worker（真实端点已藏服务端）。
     const proxied = relayProxyWrap(cfg, headers, body);
     res = await fetch(proxied ? proxied.url : cfg.endpoint, {
@@ -28538,6 +28589,103 @@ async function relayPickChannel(channels, signal, preferId, preferFamily, deadli
     });
   }
   return null;
+}
+// v4.84 首段并发竞速：「1 秒换道」不再 abort 正常等待首字的通道，而是 1 秒加开下一就绪通道并行接话，
+// 3 秒内谁先吐出有效首字就锁定谁、持续输出并中止其余；换道复用同一 segMessages（上下文不丢）。
+function relayRaceCandidates(channels, order, preferId, preferFamily, limit) {
+  const now = Date.now();
+  const ready = (channels || []).filter(function (c) {
+    const cd = Number(c.cooldownUntil || 0);
+    return !cd || cd <= now;
+  });
+  const score = function (c) {
+    let s = 0;
+    if (preferId && c.id === preferId) s += 100;
+    if (preferFamily && relayFamily(c) === preferFamily) s += 10;
+    if (Array.isArray(order)) { const k = order.indexOf(c.id); if (k >= 0) s += 40 - k * 3; }
+    const rh = (typeof RelayHealth !== 'undefined' && RelayHealth.rate) ? RelayHealth.rate(c.id) : null;
+    // v4.84：实测连续失败的通道自动降权，避免把可用通道挤在竞速窗口之外
+    s += rh ? (rh.rate >= 0.5 ? 8 + rh.rate * 12 : -18 + rh.rate * 12) : 6;
+    return s;
+  };
+  return ready.sort(function (a, b) { return score(b) - score(a); }).slice(0, limit || 5);
+}
+function relayRaceFirstSegment(channels, segMessages, signal, onChunk, preferId, preferFamily, order) {
+  const cands = relayRaceCandidates(channels, order, preferId, preferFamily, 5);
+  if (!cands.length) return Promise.resolve({ ch: null, r: { error: bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly') } });
+  return new Promise(function (resolve) {
+    const ctls = [], timers = [], launched = [];
+    let winner = null, done = false, failures = 0;
+    const finish = function (v) {
+      if (done) return;
+      done = true;
+      timers.forEach(function (t) { clearTimeout(t); });
+      ctls.forEach(function (c) { try { if (c) c.abort(); } catch (e) {} });
+      resolve(v);
+    };
+    const markFail = function (ch, r) {
+      failures++;
+      if (typeof RelayHealth !== 'undefined' && !(r && r.authError)) RelayHealth.record(ch.id, false);
+      if (r && r.authError) ch.cooldownUntil = Date.now() + 6 * 60 * 60 * 1000;
+      else {
+        const cool = (r && r.retryAfterMs) ? r.retryAfterMs
+          : (r && (r.rateLimited || r.network)) ? RELAY_CFG.cooldownMs : 8000;
+        ch.cooldownUntil = Date.now() + cool;
+      }
+    };
+    const launchNext = function (from) {
+      if (done) return;
+      let idx = Math.max(0, from || 0);
+      while (idx < cands.length && launched[idx]) idx++;
+      if (idx < cands.length) launch(idx);
+    };
+    const launch = function (idx) {
+      if (done || idx >= cands.length || launched[idx]) return;
+      launched[idx] = true;
+      const ch = cands[idx];
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      ctls.push(ctl);
+      if (ctl && signal) {
+        if (signal.aborted) { try { ctl.abort(); } catch (e) {} }
+        else { try { signal.addEventListener('abort', function () { try { ctl.abort(); } catch (e) {} }, { once: true }); } catch (e) {} }
+      }
+      const wrapped = function (chunk) {
+        if (done || (winner && winner !== ch.id)) return;
+        if (!winner && chunk && (chunk.content || chunk.reasoning)) {
+          winner = ch.id;
+          ctls.forEach(function (c, j) { if (j !== idx && c) { try { c.abort(); } catch (e) {} } });
+          ChatContract._bump('handoffs');
+        }
+        if (typeof onChunk === 'function') onChunk(chunk);
+      };
+      let p;
+      try { p = Promise.resolve(ch.call(segMessages, ctl ? ctl.signal : signal, wrapped)); }
+      catch (e) { p = Promise.resolve({ error: String((e && e.message) || e) }); }
+      p.then(function (r) {
+        if (done) return;
+        if (chatStopped || (signal && signal.aborted)) { finish({ stopped: true }); return; }
+        if (winner === ch.id || (!winner && r && !r.error && (r.content || r.streamed))) {
+          finish({ ch: ch, r: r });
+          return;
+        }
+        if (r && r.aborted && winner) return; // 被胜者主动中止：不记失败、不冷却
+        markFail(ch, r);
+        launchNext(idx + 1); // 明确失败立即补开下一个尚未启动的候选
+        if (failures >= cands.length) finish({ ch: ch, r: r || { error: 'empty' } });
+      }).catch(function (e) {
+        if (done) return;
+        const r = { error: String((e && e.message) || e) };
+        markFail(ch, r);
+        launchNext(idx + 1);
+        if (failures >= cands.length) finish({ ch: ch, r: r });
+      });
+    };
+    launch(0);
+    // 1 秒换道节拍：首字未到即加开下一个尚未启动的候选（绝不中止正在等待首字的健康通道）
+    for (let k = 1; k < cands.length; k++) {
+      timers.push(setTimeout(function () { if (!done && !winner) launchNext(0); }, k * ChatContract.HANDOFF_MS));
+    }
+  });
 }
 // 构造续写上下文：原问题 + 记忆大纲 + 最近正文 + 明确"接着写"指令
 function relayBuildMessages(session, seg) {
@@ -29040,15 +29188,35 @@ async function relayGenerate(opt) {
       // 成功后粘性锁首段（prefId 优先于任务序，保持文风连续）；
       //   首段无粘性偏好时才用大脑调度序；失败换道由下方协同邻接写入 prefId。
       const orderForPick = prefId ? null : computeOrder;
-      // 对话硬约束：普通问答首段选道不超过 1 秒（对齐 ChatContract.HANDOFF_MS），
-      // 全部通道冷却时立即让出，由 3 秒守护兑现有效文字，绝不空等 20 秒。
-      const pickDeadline = (!endless && seg === 0) ? ChatContract.HANDOFF_MS : undefined;
-      const ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline, orderForPick);
-      if (!ch) { if (!endless && seg === 0) lastErr = bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly'); break; }
+      // v4.84 对话硬约束正确兑现：普通问答首段并发竞速——1 秒未出字即加开下一通道并行接话，
+      // 绝不中止正常等待首字的通道；3 秒内任一通道吐出有效首字即锁定持续输出，换道复用同一上下文。
       const segMessages = relayBuildMessages(session, seg);
-      let r;
-      try { r = await ch.call(segMessages, opt.signal, onChunk); }
-      catch (e) { r = { error: String((e && e.message) || e) }; }
+      let ch = null, r = null;
+      if (seg === 0 && !endless) {
+        const race = await relayRaceFirstSegment(channels, segMessages, opt.signal, onChunk, prefId, prefFamily, computeOrder);
+        if (race.stopped) break;
+        ch = race.ch; r = race.r;
+        if (!ch) { lastErr = String((r && r.error) || 'empty'); break; }
+        if (r && (r.error || (!r.content && !r.streamed))) {
+          errors++;
+          lastErr = String((r && r.error) || 'empty');
+          // 协同换道：失败节点按算力调度网络的同能力超边找邻接接棒者
+          try {
+            if (computePlan && typeof ComputeHypergraph !== 'undefined' && typeof ComputeHypergraph.synergyNext === 'function') {
+              const nx = ComputeHypergraph.synergyNext(computePlan, ch.id);
+              if (nx && session.mem) session.mem.prefId = nx;
+            }
+          } catch (e) {}
+          if (errors >= Math.max(2, channels.length * 2)) break;
+          continue;
+        }
+      } else {
+        const pickDeadline = (seg === 0) ? ChatContract.HANDOFF_MS : undefined;
+        ch = await relayPickChannel(channels, opt.signal, prefId, prefFamily, pickDeadline, orderForPick);
+        if (!ch) { if (seg === 0) lastErr = bi('节点暂时繁忙，请稍后再试', 'Nodes are busy — please try again shortly'); break; }
+        try { r = await ch.call(segMessages, opt.signal, onChunk); }
+        catch (e) { r = { error: String((e && e.message) || e) }; }
+      }
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
       if (r && r.aborted) break;
       if (!r || r.error || (!r.content && !r.streamed)) {
@@ -29307,7 +29475,7 @@ function relayBaseSave() {
     if (RELAY_CFG.base.key && typeof KeyGuard !== 'undefined') Promise.resolve(KeyGuard.seal(RELAY_CFG.base.key)).then(persist).catch(function () { persist(null); });
     else persist(null);
   } catch (e) {}
-  relayBaseHealth = { ok: -1, at: 0 }; // 强制下次重新探测
+  relayBaseHealth = { ok: -1, at: 0, failUntil: 0 }; // 强制下次重新探测
   const box = document.getElementById('relayBaseTest');
   if (box) box.textContent = bi('已保存。将在使用时自动检测连接。', 'Saved. Connection will be checked on next use.');
 }
@@ -29318,7 +29486,7 @@ async function relayBaseTestFn() {
   if (!box) return;
   if (urlEl) RELAY_CFG.base.url = String(urlEl.value || '').trim().replace(/\/$/, '') || RELAY_CFG.base.url;
   if (keyEl) RELAY_CFG.base.key = String(keyEl.value || '');
-  relayBaseHealth = { ok: -1, at: 0 };
+  relayBaseHealth = { ok: -1, at: 0, failUntil: 0 };
   box.textContent = bi('正在测试…', 'Testing…');
   const ok = await relayBaseProbe();
   box.textContent = ok
@@ -30142,7 +30310,7 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
-    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
+    armFirstResponse(pending, myGen, text, myAbort, true); // 3秒有效文字硬守护 + 联网在途自动升级
     // 全局硬超时兜底定时器（下方 isLongTask 判定后启动，任一正常终态经 finish 清理）。
     let watchdog = null;
     const finish = function () {
@@ -30182,8 +30350,11 @@ function sendChat(preset, opts) {
       // 这样即使后续重试链较长，用户问题也不会"发送后消失"，随时可重发/编辑。
       try { chatRestoreText(text); } catch (e) {}
       const b = bubble();
-      if (b) b.innerHTML = '<div class="relay-status relay-running"><span class="relay-dot"></span>' +
-        esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
+      // v4.84：3 秒已先给本机即时有效文字时，重连状态不得覆盖它（联网到达后自动升级）
+      if (b && !(pending.dataset && pending.dataset.fastSettled === '1')) {
+        b.innerHTML = '<div class="relay-status relay-running"><span class="relay-dot"></span>' +
+          esc(bi('连接不太稳，正在自动换线重连（第 ' + n + ' 次）…', 'Connection unstable — auto-reconnecting (attempt ' + n + ')…')) + '</div>';
+      }
       chatScroll();
     };
     // 全局硬超时兜底（v162）：普通问答从发出起最多 40s 必须收敛到终态——无论卡在
@@ -30320,7 +30491,8 @@ function sendChat(preset, opts) {
           } catch (e) {}
         }
       })).then(function (out) {
-        if (!pending.isConnected || myGen !== chatGen) return; // 旧请求结果作废，绝不落盘成新回答
+        // v4.84：3 秒兜底后保留在途联网（upgrading=1），真实回答到达时自动升级替换临时文字
+        if (!pending.isConnected || (myGen !== chatGen && pending.dataset.upgrading !== '1')) return;
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
           finish();
           // 关键：out.result.content 是本轮已生成的完整内容，停止时绝不丢弃——固化并升级。
@@ -30342,7 +30514,9 @@ function sendChat(preset, opts) {
             const cardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(chatRecallCards) : '';
             b.innerHTML = chatAnswerHtml(content, reasoning) + relayDoneBar(out) + recallHtml + cardsHtml;
             b.dataset.raw = content; b.dataset.reasoning = reasoning;
+            if (pending.dataset) delete pending.dataset.upgrading;
           }
+          ChatContract._mark('settledBy', 'online');
           addFreeTokens(content);
           const iso = new Date().toISOString();
           GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
@@ -30367,12 +30541,16 @@ function sendChat(preset, opts) {
         } else {
           finish(); const b = bubble();
           // v262 本项目大脑保底：换线耗尽后由本机大脑用真实本机数据作答，联网重试仍保留。
-          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
-          chatRestoreText(text);
+          // v4.84：若 3 秒已先给临时有效文字，联网最终未达则保留它、只收起"正在联网补充"提示，不闪换内容。
+          if (pending.dataset && pending.dataset.fastSettled === '1') {
+            const note = b && b.querySelector('.chat-upgrade-note'); if (note) note.remove();
+            delete pending.dataset.upgrading;
+          } else if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
+          if (!(pending.dataset && pending.dataset.fastSettled === '1')) chatRestoreText(text);
           chatScroll();
         }
       }).catch(function (err) {
-        if (!pending.isConnected || myGen !== chatGen) return; // 旧请求异常作废
+        if (!pending.isConnected || (myGen !== chatGen && pending.dataset.upgrading !== '1')) return;
         if (chatStopped || (callOpts.signal && callOpts.signal.aborted)) {
           finish();
           settleStoppedChat(pending, null); // abort 通常在此落地：保住已生成内容
@@ -30386,8 +30564,11 @@ function sendChat(preset, opts) {
         } else {
           finish(); const b = bubble();
           // v262 本项目大脑保底：网络/异常路径同样由本机大脑作答，绝不留"重试"死胡同。
-          if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
-          chatRestoreText(text); // 网络/异常路径同样保留用户问题，避免输入丢失
+          if (pending.dataset && pending.dataset.fastSettled === '1') {
+            const note = b && b.querySelector('.chat-upgrade-note'); if (note) note.remove();
+            delete pending.dataset.upgrading;
+          } else if (b) b.innerHTML = localBrainFallbackHtml(text, lastErr, tries, b);
+          if (!(pending.dataset && pending.dataset.fastSettled === '1')) chatRestoreText(text);
           chatStopped = false; chatScroll();
         }
       });
@@ -41949,15 +42130,18 @@ const CreatorSettlement = {
     s.messages.unshift(msg);
     if (s.messages.length > 60) s.messages = s.messages.slice(0, 60);
     t.unread = (Number(t.unread) || 0) + 1;
-    try {
-      if (typeof showAchievement === 'function') {
-        var usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.eq(msg.pts) : '';
-        showAchievement('✦',
-          this._bi('分账到账 +' + msg.pts + ' 积分', 'Auto-split +' + msg.pts + ' pts'),
-          this._bi('第 ' + msg.runs + ' 笔 ' + (msg.source === 'scheduled' ? '定时' : '手动') + '自动分账 · ' + usd + ' · 站内积分，非现金',
-            'Split #' + msg.runs + ' (' + msg.source + ') · ' + usd + ' · on-site points, not cash'));
-      }
-    } catch (e) {}
+    // v4.84：定时自动分账静默入账 + 站内未读角标，绝不弹窗打断对话；
+    // 仅用户主动点「一键体验」时弹一次轻提示（预期内的即时反馈）。
+    if (msg.source === 'manual') {
+      try {
+        if (typeof showAchievement === 'function') {
+          var usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.eq(msg.pts) : '';
+          showAchievement('✦',
+            this._bi('分账到账 +' + msg.pts + ' 积分', 'Auto-split +' + msg.pts + ' pts'),
+            this._bi('手动体验 · ' + usd + ' · 站内积分，非现金', 'Manual split · ' + usd + ' · on-site points, not cash'));
+        }
+      } catch (e) {}
+    }
     return msg;
   },
   autoNotifyStatus: function () {
@@ -42003,7 +42187,7 @@ const CreatorSettlement = {
       (n.unread > 0 ? '<button id="asNotifyRead" class="btn btn-secondary btn-sm" onclick="CreatorSettlement.markAutoNotifyRead()">' + B('✓ 标为已读','✓ Mark read') + '</button>' : '') +
       '</div>' +
       '<details class="as-notify-details" style="margin-top:6px;"><summary id="asNotifySummary" style="min-height:30px;display:flex;align-items:center;font-size:10.5px;color:var(--muted);cursor:pointer;">' +
-      B('▾ 查看分账消息','▾ View split messages') + ' (' + n.total + ')</summary>' +
+      B('▾ 查看分账消息（不弹窗，点此看）','▾ View split messages (no popups)') + ' (' + n.total + ')</summary>' +
       '<div id="asNotifyList">' + (items || '<div style="font-size:10.5px;color:var(--muted);padding:5px 0;">' + B('（到点自动分账后，消息会发到这里）','(Messages appear here when auto-splits fire)') + '</div>') + '</div></details></div>';
   },
   // 局部刷新主卡读数与定时状态（不重建 DOM，避免打断输入框/焦点）
@@ -42064,7 +42248,7 @@ const CreatorSettlement = {
       }
     }
     var nsum = document.getElementById('asNotifySummary');
-    if (nsum) nsum.textContent = self._bi('▾ 查看分账消息','▾ View split messages') + ' (' + n.total + ')';
+    if (nsum) nsum.textContent = self._bi('▾ 查看分账消息（不弹窗，点此看）','▾ View split messages (no popups)') + ' (' + n.total + ')';
     var nlist = document.getElementById('asNotifyList');
     if (nlist) {
       var msgs = ((this.ensure() || {}).messages || []).slice(0, 8);
