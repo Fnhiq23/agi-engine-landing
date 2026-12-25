@@ -7421,7 +7421,7 @@ var qrcode = function() {
       <div class="card">
         <div class="card-title" data-bi="◈ 站内自动结算 · 分成即时到账|◈ On-site auto-settlement · instant share">◈ 站内自动结算 · 分成即时到账</div>
         <!-- v4.57 免责式声明：真实资金通道默认关闭、仅本机演示记账，与 earn 免责对齐 -->
-        <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。|Honest limits: this settlement area is a compliance-ready skeleton, fail-closed by default, on-device demo bookkeeping only — no claim of withdrawability, no income promise. Real rails open only after server-side verification; creator share is taxed as labour remuneration. Not virtual currency, not cash-out, not unlicensed payment, not a Ponzi scheme.">诚实边界：本结算区为合规就绪骨架，默认 fail-closed，仅做本机演示记账，不虚报已可提现、不承诺收益；真实资金通道须服务端证件校验通过后才开启，创作者分成按劳务报酬依法代扣个税；非虚拟货币、非套现、非无牌支付、非资金盘。</div>
+        <div style="font-size:10.5px;color:var(--amb);line-height:1.65;margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--amb);background:var(--surface2);border-radius:0 6px 6px 0;" data-bi="诚实边界：站内积分自动结算为本机价值记账，非现金、非代币、不可提现/不可转让、不承诺收益、无跨用户结算；现金提现须服务端持牌资质达标才开启，默认关闭；非虚拟货币、非套现、非无牌支付、非资金盘。|Honest limits: on-site auto-settlement of points is on-device value bookkeeping — not cash, not a token, not withdrawable/transferable, no income promise, no cross-user settlement; cash payout opens only after server-side licensed qualifications, off by default. Not virtual currency, not cash-out, not unlicensed payment, not a Ponzi scheme.">诚实边界：站内积分自动结算为本机价值记账，非现金、非代币、不可提现/不可转让、不承诺收益、无跨用户结算；现金提现须服务端持牌资质达标才开启，默认关闭；非虚拟货币、非套现、非无牌支付、非资金盘。</div>
         <div id="settlementBox"></div>
       </div>
       </details>
@@ -41954,8 +41954,11 @@ const CreatorSettlement = {
       '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:var(--ok);">✓ ' + B('站内自动结算已开启','On-site auto-settlement is ON') + '</span>' +
       '<span class="value-pill" style="font-size:10px;">' + B('无需后台 · 无需 PayPal · 无需申请','No backend · no PayPal · no claim') + '</span></div>' +
       '<div style="font-size:11.5px;line-height:1.7;color:var(--muted);margin-bottom:10px;">' +
-      B('作品被解锁、被打赏或分享裂变时，系统自动按 <b>90% 创作者 / 10% 平台</b> 分账，分成<b>即时到账</b>为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台。',
-        'When a work is unlocked, tipped, or shared, the system auto-splits <b>90% creator / 10% platform</b> and <b>credits your share instantly</b> as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend to log into.') + '</div>' +
+      B('作品被解锁、被打赏或分享裂变时，系统自动按 ','When a work is unlocked, tipped, or shared, the system auto-splits ') +
+      '<b>' + B('90% 创作者 / 10% 平台','90% creator / 10% platform') + '</b>' +
+      B(' 分账，分成',', ') + '<b>' + B('即时到账','credits your share instantly') + '</b>' +
+      B('为可用积分——站内直接用来解锁书与电影、抵扣充值、继续创作。全程全自动，不用进任何支付后台。',
+        ' as spendable points — use them in-site to unlock books & films, offset top-ups, or keep creating. Fully automatic, no payment backend to log into.') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
       '<span class="value-pill">' + B('可用积分','Balance') + ' <b' + (_u ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
       '<span class="value-pill">' + B('累计自动结算','Auto-settled') + ' <b' + (_u ? ' data-usd-pts="' + st.earnTotal + '"' : '') + '>' + st.earnTotal + '</b></span>' +
