@@ -12329,7 +12329,7 @@ const ChatStudioHD = (function () {
       '<footer>' + disc + ' · ' + esc(B('由 AGI Engine 本机高清生成，浏览器「打印 / 另存为 PDF」即得高清电子书。', 'HD book generated on-device by AGI Engine; use Print / Save as PDF for a high-resolution ebook.')) + '</footer></div></body></html>';
   }
   // 高清电影 HTML（全屏高清影厅 + 逐幕高清帧 + 播放 + 下载高清帧 + 录制 WebM）
-  function filmHtml(w, frames) {
+  function filmHtml(w, frames, autoPlay) {
     const title = esc(w.title);
     const data = JSON.stringify(frames);
     return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' · ' + esc(B('高清影厅', 'HD Theater')) + '</title>' +
@@ -12348,7 +12348,9 @@ const ChatStudioHD = (function () {
       'r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{if(timer)clearInterval(timer);var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(ch,{type:"video/webm"}));a.download="hd-film.webm";a.click();};' +
       'var left=F.length;F.forEach((src,k)=>{var im=new Image();im.onload=()=>{imgs[k]=im;if(--left===0)start();};im.onerror=()=>{if(--left===0)start();};im.src=src;});' +
       'function start(){r.start(250);timer=setInterval(()=>{var el=Date.now()-t0,k=Math.min(F.length-1,Math.floor(el/ms));x.fillStyle="#081020";x.fillRect(0,0,1280,720);if(imgs[k])x.drawImage(imgs[k],0,0,1280,720);x.fillStyle="rgba(0,229,160,.9)";x.fillRect(0,714,1280*Math.min(1,el/end),6);if(el>=end){r.stop();return;}},33);}' +
-      '}catch(e){alert("'+esc(B('当前浏览器不支持 WebM 录制，可用「下载高清帧」保存 1080P 画面。', 'WebM recording unsupported; use Save HD frame for 1080P PNG.'))+'");}}show();<\/script></body></html>';
+      '}catch(e){alert("'+esc(B('当前浏览器不支持 WebM 录制，可用「下载高清帧」保存 1080P 画面。', 'WebM recording unsupported; use Save HD frame for 1080P PNG.'))+'");}}show();' +
+      (autoPlay ? 'setTimeout(function(){try{play();}catch(e){}},450);' : '') +
+      '<\/script></body></html>';
   }
   async function renderFrames(w) {
     const eps = (w.eps || []).length ? w.eps : [{ no: 1, title: w.title, text: w.desc || B('把记忆写成第一幕。', 'Write memory as scene one.'), media: [] }];
@@ -12362,6 +12364,78 @@ const ChatStudioHD = (function () {
   // v4.58 真实分享记录：只在真实调起系统分享/复制/打开推荐链接时写入，绝不编造
   const SHARE_LOG_K = 'agi_share_log_v1';
   let _frames = [], _thumbs = [];
+  // v4.95：对话内直接播放（不再只能去剧场/下载 HTML）。缓存最近 3 部作品的分镜帧，
+  //   点击卡片「▶ 播放电影」即可在当前对话页弹出高清影厅播放器；数据全在本机，零上传。
+  let _filmLastId = '';
+  const _filmCache = {};
+  function lastFilmId() { return _filmLastId || ''; }
+  function closeFilm() {
+    const mask = document.getElementById('hdFilmMask');
+    if (mask) { try { mask.remove(); } catch (e) {} }
+    try { document.removeEventListener('keydown', filmEsc); } catch (e) {}
+  }
+  function filmEsc(e) { if (e && e.key === 'Escape') closeFilm(); }
+  function filmMask() {
+    let mask = document.getElementById('hdFilmMask');
+    if (mask) return mask;
+    mask = document.createElement('div');
+    mask.id = 'hdFilmMask';
+    mask.setAttribute('role', 'dialog');
+    mask.setAttribute('aria-modal', 'true');
+    mask.setAttribute('aria-label', B('高清电影播放', 'HD film player'));
+    mask.style.cssText = 'position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;background:rgba(3,8,16,.94);padding:8px;';
+    mask.innerHTML =
+      '<div style="width:100%;max-width:960px;height:88vh;display:flex;flex-direction:column;background:#0a1426;border:1px solid #1e3350;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,.7);">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1e3350;flex:0 0 auto;">' +
+          '<b id="hdFilmTitle" style="font-size:13px;color:#e8f1ff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></b>' +
+          '<button type="button" id="hdFilmClose" aria-label="' + esc(B('关闭播放', 'Close player')) + '" style="min-height:32px;padding:4px 10px;border:1px solid #2b4669;border-radius:8px;background:#101e33;color:#e8f1ff;cursor:pointer;font-size:12px;font-family:inherit;">✕ ' + esc(B('关闭', 'Close')) + '</button>' +
+        '</div>' +
+        '<div id="hdFilmBody" style="flex:1 1 auto;min-height:0;position:relative;background:#05080f;">' +
+          '<div id="hdFilmMsg" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8aa4c2;font-size:13px;text-align:center;padding:20px;line-height:1.7;"></div>' +
+        '</div>' +
+        '<div style="padding:6px 10px;font-size:10.5px;color:#6b829c;border-top:1px solid #1e3350;flex:0 0 auto;line-height:1.5;">' + esc(B('对话内直接播放：高清分镜影厅（逐幕 1920×1080 帧，可自动播放/切换/保存帧/录 WebM）；本机分镜渲染 · 非 AI 文生视频大模型 · 不承诺收益', 'Plays in chat: HD storyboard theater (1920×1080 frames; autoplay/next/save frame/record WebM); on-device storyboard, not AI text-to-video · no income promise')) + '</div>' +
+      '</div>';
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeFilm(); });
+    document.body.appendChild(mask);
+    const cb = document.getElementById('hdFilmClose');
+    if (cb) cb.addEventListener('click', closeFilm);
+    document.addEventListener('keydown', filmEsc);
+    return mask;
+  }
+  async function playFilm(id) {
+    const old = document.getElementById('hdFilmMask');
+    if (old) { try { old.remove(); } catch (e) {} }
+    const w = getWork(id);
+    const mask = filmMask();
+    const msg = document.getElementById('hdFilmMsg');
+    const titleEl = document.getElementById('hdFilmTitle');
+    if (!w) { if (msg) msg.textContent = B('剧场还没有作品，先生成一部电影', 'No work yet — generate a film first'); return { ok: false, msg: B('剧场还没有作品，先生成一部电影', 'No work yet — generate a film first') }; }
+    _filmLastId = w.id;
+    if (titleEl) titleEl.textContent = w.title || '';
+    if (msg) msg.textContent = B('正在渲染高清分镜帧，马上播放…（本机画布 1920×1080，非 AI 文生视频）', 'Rendering HD storyboard frames, playing shortly… (on-device 1920×1080 canvas, not AI text-to-video)');
+    try {
+      const sig = String((w.eps || []).length) + ':' + String(w.updated || 0);
+      let c = _filmCache[w.id];
+      if (!c || c.sig !== sig || !c.frames || !c.frames.length) {
+        const frames = await renderFrames(w);
+        c = { frames: frames, sig: sig, html: '' };
+        _filmCache[w.id] = c;
+        const keys = Object.keys(_filmCache);
+        if (keys.length > 3) delete _filmCache[keys[0]];
+      }
+      if (!document.getElementById('hdFilmMask') || document.getElementById('hdFilmMask') !== mask) return { ok: false, closed: true };
+      if (!c.html) c.html = filmHtml(w, c.frames, true);
+      const body = document.getElementById('hdFilmBody');
+      if (!body) return { ok: false };
+      body.innerHTML = '<iframe id="hdFilmFrame" title="' + esc(B('高清电影播放器', 'HD film player')) + '" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-downloads allow-modals" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#05080f;"></iframe>';
+      const fr = document.getElementById('hdFilmFrame');
+      if (fr) fr.srcdoc = c.html;
+      return { ok: true, work: w, frames: c.frames.length };
+    } catch (e) {
+      if (msg) msg.textContent = B('播放器渲染失败：', 'Player render failed: ') + String((e && e.message) || e);
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }
   function thumbOf(src) {
     return new Promise(resolve => {
       const im = new Image();
@@ -12500,6 +12574,9 @@ const ChatStudioHD = (function () {
     framesHtml: framesHtml,
     renderGallery: renderGallery,
     downloadFrame: downloadFrame,
+    playFilm: playFilm,
+    lastFilmId: lastFilmId,
+    closeFilm: closeFilm,
     frames: function () { return _frames.slice(); },
     uiShare: function (id) {
       const r = shareWork(id);
@@ -12516,9 +12593,11 @@ const ChatStudioHD = (function () {
     exportFilm: async function (id) {
       const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
       const frames = await renderFrames(w);
+      _filmLastId = w.id;
+      _filmCache[w.id] = { frames: frames, sig: String((w.eps || []).length) + ':' + String(w.updated || 0), html: '' };
       dl((w.title || 'memory-film').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD-Film.html', filmHtml(w, frames), 'text/html;charset=utf-8');
       markTheater(w, 'film'); pts(3, 'hd_film');
-      return B('已从剧场《' + w.title + '》导出高清电影（1920×1080 逐幕高清帧 + 影厅播放/录 WebM；本机分镜渲染非 AI 文生视频；+3 分）', 'Exported HD film from "' + w.title + '" (1920×1080 scenes + player/WebM; on-device storyboard, not AI text-to-video; +3 pts)');
+      return B('已从剧场《' + w.title + '》导出高清电影（1920×1080 逐幕高清帧 + 影厅播放/录 WebM；可在对话卡片点「▶ 播放电影」直接观看；本机分镜渲染非 AI 文生视频；+3 分）', 'Exported HD film from "' + w.title + '" (1920×1080 scenes + player/WebM; tap "▶ Play film" on the chat card to watch; on-device storyboard, not AI text-to-video; +3 pts)');
     },
     // 对话一键成书/成片：从一句话建剧场作品 -> 高清导出（深度关联）
     fromLine: async function (text, kind) {
@@ -30444,13 +30523,11 @@ function sendChat(preset, opts) {
       window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + cool;
       try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
     };
-    // 并行取开域理解（v4.14）+ 神经织物编排选路（v4.17，渐进增强，失败不影响生成）
-    const ouP = (typeof openUnderstand === 'function')
-      ? openUnderstand(text).catch(function () { return null; }) : Promise.resolve(null);
-    const fabP = (typeof NeuralFabric !== 'undefined' && NeuralFabric.route)
-      ? NeuralFabric.route(text, 'chat').catch(function () { return null; }) : Promise.resolve(null);
+    // v4.95 保密修复：此前把「开域理解 / 神经织物编排（v4.17）选路依据 / 健康感知 / 边界」
+    //   直接拼进用户可见对话气泡，等于自动泄漏内部编排与机制。现在不计算、不展示任何内部选路细节；
+    //   对外只保留中性的来源与诚实边界说明（不暴露内部模块名、路由名、模型/供应商）。
     // 渲染完成态（来源卡 + 历史 + XP）：流式与非流式共用，零重复逻辑
-    const renderDone = function (d, ou, fab) {
+    const renderDone = function (d) {
       if (!pending.isConnected || myGen !== chatGen) return;
       clearSelfStall();
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
@@ -30481,7 +30558,7 @@ function sendChat(preset, opts) {
       //   也不展示具体上游供应商或模型名。
       if (d.viaRelay) {
         html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-          '<div>◈ ' + bi('联网算力 · 自动选路', 'Online compute · auto-routed') + '</div>' +
+          '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
           '<div>' + bi('诚实边界：本回答由联网算力节点生成，经本站服务端聚合转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
             'Honest note: generated by a networked compute node and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
       } else {
@@ -30492,18 +30569,6 @@ function sendChat(preset, opts) {
           (d.streamed ? ' · ' + bi('流式输出', 'Streamed') : '') + '</div>' +
           '<div>' + bi('诚实边界：非自研、非 GPT-4 级、1.5B 小模型可能出错或幻觉，重要事实请核实；零付费 API、内容不出服务器。',
             'Honest note: not self-developed, not GPT-4 class, 1.5B model may err or hallucinate — verify key facts; no paid API, content stays on server.') + '</div>';
-      }
-      if (ou && ou.coherent) {
-        html += '<div>' + bi('开域理解：', 'Open understanding: ') + esc(ou.topTopic || '') +
-          ' · ' + esc(ou.act || '') + ' · ' + esc(ou.capability || '') + '</div>';
-      }
-      if (fab && fab.ok && fab.route) {
-        html += '<div>' + bi('神经织物编排（v4.17）：', 'Neural Fabric routing (v4.17): ') +
-          esc((fab.route || []).join(' → ')) + ' · ' + esc(fab.matched || '') + '</div>';
-        html += '<div>' + bi('选路依据：', 'Route reason: ') + esc(fab.reason || '—') +
-          (fab.healthAware ? ' · ' + bi('健康感知', 'health-aware') : '') +
-          ((fab.excludedOffline && fab.excludedOffline.length) ? ' · ' + bi('已剔除离线', 'excluded offline') + '：' + esc(fab.excludedOffline.join('、')) : '') + '</div>';
-        if (fab.note) html += '<div>' + bi('边界：', 'Note: ') + esc(fab.note) + '</div>';
       }
       html += '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
@@ -30518,10 +30583,8 @@ function sendChat(preset, opts) {
       chatScroll();
     };
     const nonStream = function () {
-      return Promise.all([
-        SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 }),
-        ouP, fabP,
-      ]).then(function (pair) { renderDone(pair[0], pair[1], pair[2]); })
+      return SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 })
+        .then(function (d) { renderDone(d); })
         .catch(function (err) {
           if (!pending.isConnected || myGen !== chatGen) return;
           if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
@@ -30549,7 +30612,7 @@ function sendChat(preset, opts) {
       }).then(function (d) {
         if (!pending.isConnected || myGen !== chatGen) return;
         if (chatStopped) { settleStoppedChat(pending, d && d.ok ? { result: { content: d.content } } : null); chatStopped = false; return; }
-        return Promise.all([ouP, fabP]).then(function (pair) { renderDone(d, pair[0], pair[1]); });
+        return renderDone(d);
       }).catch(function (err) {
         if (!pending.isConnected || myGen !== chatGen) return;
         if (String((err && err.message) || err).indexOf('abort') >= 0) return; // 用户主动停止
@@ -31476,15 +31539,21 @@ const ChatIntent = (function () {
       const r = (typeof ChatStudio !== 'undefined' && ChatStudio._bookOrFilm)
         ? await ChatStudio._bookOrFilm(d.kind, text) : B('高清引擎未就绪', 'HD engine not ready');
       if (myGen !== chatGen) return null; // 期间已连发/切会话：旧结果卡作废
+      const filmId = (d.kind === 'film' && typeof ChatStudioHD !== 'undefined' && ChatStudioHD.lastFilmId)
+        ? ChatStudioHD.lastFilmId() : '';
+      const filmNote = d.kind === 'film'
+        ? B(' · 点「▶ 播放电影」就在对话中直接观看', ' · tap “▶ Play film” to watch right in chat')
+        : '';
+      const acts = [];
+      if (d.kind === 'film' && filmId) acts.push({ act: 'play_film', val: filmId, label: B('▶ 播放电影', '▶ Play film') });
+      acts.push({ act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') });
+      acts.push({ act: 'open_view', val: 'book', label: B('🎞 分镜帧与分享', '🎞 Frames & share') });
       return deliver({
         kind: d.kind, icon: d.kind === 'book' ? '📖' : '🎬', question: text,
         title: d.kind === 'book' ? B('高清书已生成并上架书架', 'HD book ready on shelf') : B('高清电影已生成并上架书架', 'HD film ready on shelf'),
-        detail: String(r || '') + B(' · 已在剧场书架，可分享裂变并查看站内分账消息（站内积分，非现金）',
+        detail: String(r || '') + filmNote + B(' · 已在剧场书架，可分享裂变并查看站内分账消息（站内积分，非现金）',
           ' · on the Theater shelf — share to spread and view on-site split messages (points, not cash)'),
-        actions: [
-          { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') },
-          { act: 'open_view', val: 'book', label: B('🎞 分镜帧与分享', '🎞 Frames & share') }
-        ]
+        actions: acts
       });
     }
     if (d.kind === 'iterate') {
@@ -31680,6 +31749,10 @@ const ChatIntent = (function () {
           : { ok: false, msg: B('视频引擎未就绪', 'Video engine not ready') };
         if (r && r.msg && typeof vStatus === 'function') vStatus(r.msg);
         if (r && r.ok && typeof switchTab === 'function') switchTab('theater');
+        return;
+      }
+      if (act === 'play_film') {
+        if (typeof ChatStudioHD !== 'undefined' && ChatStudioHD.playFilm) { try { ChatStudioHD.playFilm(val || ''); } catch (e) {} }
         return;
       }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
