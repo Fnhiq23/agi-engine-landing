@@ -29007,8 +29007,8 @@ const LocalBrainFallback = (function () {
       lines.push('', isZh ? '以上是本机诚实答复，未联网核验；可点「联网重试」获取更完整的回答。' : 'This is an honest on-device answer, not verified online; tap "Retry online" for a fuller reply.');
     } else {
       lines.push(isZh
-        ? '联网暂时没接通，本机也没有可核实的相关记录；我不编造事实。可点「联网重试」再试一次。'
-        : 'Online is unreachable right now, and I have no verifiable on-device record for this; I won’t invent facts. Tap "Retry online" to try again.');
+        ? '联网暂时没接通，本机也没有找到与这句话相关的记录；我不编造事实。可以点「联网重试」，或换个说法再问；也可先说「记住：…」把信息存进本机。'
+        : 'Online is unreachable right now, and I found no related on-device record for this; I won’t invent facts. Tap "Retry online", rephrase, or say "remember: …" to save it on this device.');
     }
     lines.push('', isZh
       ? '· 本机诚实作答（未联网），重要事实请核实；也可点「联网重试」。'
@@ -29753,28 +29753,27 @@ function selfLLMFailed() {
 function chatRefreshMode() {
   let byok = false;
   try { byok = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled; } catch (e) {}
-  // v4.15：同源自托管且本地开源 LLM 在线时，优先显示为"本地开源模型"通道（优先于平台免费池）。
+  // v4.88：同源在线时主通道是服务端聚合的联网算力，不再冒称"本地开源模型"（回退小模型时来源卡会如实标注）。
   const selfOn = !byok && (typeof SelfLLM !== 'undefined') && SelfLLM.online()
     && !selfLLMFailed();
   const free = !byok && !selfOn && FREE_MODEL.available;
   // 内核池只做"显示与选择建议"，不改变 useLLM/self/useFree/演示四条执行路径。
   const badge = document.getElementById('chatModeBadge');
   if (badge) {
-    setBi(badge, byok ? '已接入模型' : (selfOn ? '本地开源模型' : (free ? '已接入节点' : '本地模式')),
-      byok ? 'Connected' : (selfOn ? 'Local LLM' : (free ? 'Ready' : 'Local')));
+    setBi(badge, byok ? '已接入模型' : (selfOn ? '已接入节点' : (free ? '已接入节点' : '本地模式')),
+      byok ? 'Connected' : (selfOn ? 'Ready' : (free ? 'Ready' : 'Local')));
     badge.className = 'chat-mode-badge' + ((byok || free || selfOn) ? ' online' : '');
-    // 绿框移除后，数据去向披露迁入徽章 title（悬停可见），诚实边界不丢。
-    // 同步写 data-bi-title，确保切语言后 applyChatLabels 按当前语言重绘（技能池提示同样并入）。
-    const baseZh = '当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器';
-    const baseEn = 'Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server';
+    // 数据去向披露迁入徽章 title（悬停可见），诚实边界不丢。
+    const baseZh = '当前对话模式 · 记忆只留本机；联网回答经本站服务端聚合算力节点生成（不展示具体供应商），重要事实请核实';
+    const baseEn = 'Chat mode · memory stays on this device; online answers are relayed via this app server across compute nodes (provider not shown) — verify key facts';
     // 通道 label 自带中英混排，不并入徽章 title（保持单语纪律）；通道细节在设置页/内核池面板查看。
     badge.setAttribute('data-bi-title', baseZh + '|' + baseEn);
     setBiTitle(badge, baseZh, baseEn);
     // v242：抽屉内模式副本同步（工具条并入顶栏后状态入口移到 ⋯ 抽屉）
     const dup = document.getElementById('chatModeBadgeDup');
     if (dup) {
-      dup.textContent = (byok ? '已接入模型' : (free ? '已接入节点' : '本地模式'));
-      dup.className = 'hdr-drawer-mode' + ((byok || free) ? ' online' : '');
+      dup.textContent = (byok ? '已接入模型' : ((selfOn || free) ? '已接入节点' : '本地模式'));
+      dup.className = 'hdr-drawer-mode' + ((byok || free || selfOn) ? ' online' : '');
     }
   }
   // #chatFreeStatus 绿框及其 statusText/statusNotice 已移除（对话页不再被提示条占据）。
@@ -29963,44 +29962,60 @@ var SelfLLM = (function () {
       max_tokens: opts.maxTokens || 512,
       temperature: (opts.temperature != null) ? opts.temperature : 0.7,
     };
-    return fetch(base() + '/api/brain/chat/stream' + scSuffix(), {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload), signal: signal,
-    }).then(function (r) {
-      if (!r.ok || !r.body || !r.body.getReader) throw new Error('stream-unavailable-' + r.status);
-      var reader = r.body.getReader();
-      var decoder = new TextDecoder('utf-8');
-      var buf = '', content = '', meta = null;
-      function processText() {
-        var idx;
-        while ((idx = buf.indexOf('\n\n')) >= 0) {
-          var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
-          var line = raw.split('\n').filter(function (l) { return l.indexOf('data:') === 0; })
-            .map(function (l) { return l.slice(5); }).join('');
-          if (!line) continue;
-          var ev; try { ev = JSON.parse(line); } catch (e) { continue; }
-          if (typeof ev.delta === 'string' && ev.delta) {
-            content += ev.delta;
-            if (typeof onDelta === 'function') onDelta(content);
+    // 单次 SSE 流式读取（同一解析器复用于聚合入口与旧主通道）
+    function readStream(path, viaRelay) {
+      return fetch(base() + path + scSuffix(), {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload), signal: signal,
+      }).then(function (r) {
+        if (!r.ok || !r.body || !r.body.getReader) throw new Error('stream-unavailable-' + r.status);
+        var reader = r.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buf = '', content = '', meta = null;
+        function processText() {
+          var idx;
+          while ((idx = buf.indexOf('\n\n')) >= 0) {
+            var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+            var line = raw.split('\n').filter(function (l) { return l.indexOf('data:') === 0; })
+              .map(function (l) { return l.slice(5); }).join('');
+            if (!line) continue;
+            var ev; try { ev = JSON.parse(line); } catch (e) { continue; }
+            if (typeof ev.delta === 'string' && ev.delta) {
+              content += ev.delta;
+              if (typeof onDelta === 'function') onDelta(content);
+            }
+            if (ev.done) meta = ev;
           }
-          if (ev.done) meta = ev;
         }
-      }
-      function pump() {
-        return reader.read().then(function (part) {
-          if (part.done) { processText();
-            if (!meta) meta = {};
-            return { ok: true, content: content, usage: meta.usage || {},
-                     baseModel: meta.baseModel || 'Qwen2.5-1.5B', quant: meta.quant || 'Q4_K_M',
-                     license: meta.license || 'Apache-2.0', honesty: meta.honesty || '', streamed: true };
-          }
-          buf += decoder.decode(part.value, { stream: true });
-          processText();
-          return pump();
-        });
-      }
-      return pump();
-    });
+        function pump() {
+          return reader.read().then(function (part) {
+            if (part.done) { processText();
+              if (!meta) meta = {};
+              // v4.88：聚合入口明确报错且无正文 → 抛错让调用方回退旧主通道
+              if (meta.error && !content) throw new Error('relay-' + meta.error);
+              return { ok: true, content: content, usage: meta.usage || {},
+                       baseModel: meta.baseModel || 'Qwen2.5-1.5B', quant: meta.quant || 'Q4_K_M',
+                       license: meta.license || 'Apache-2.0', honesty: meta.honesty || '', streamed: true,
+                       viaRelay: !!viaRelay };
+            }
+            buf += decoder.decode(part.value, { stream: true });
+            processText();
+            return pump();
+          });
+        }
+        return pump();
+      });
+    }
+    // v4.88 第一性原理修复：同源在线（手机只连国内可达的发布域名）时，先走服务端聚合入口
+    //   /api/chat/stream —— 由服务端并发竞速可用算力节点，手机不再直连境外公共池、也不再被
+    //   沙箱 CPU 小模型 40s 慢推理拖死；聚合入口不可用时才回退旧主通道 /api/brain/chat/stream。
+    if (online()) {
+      return readStream('/api/chat/stream', true).catch(function (err) {
+        if (signal && signal.aborted) throw err;
+        return readStream('/api/brain/chat/stream', false);
+      });
+    }
+    return readStream('/api/brain/chat/stream', false);
   }
   if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19';
   return { online: online, probe: probe, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
@@ -30202,22 +30217,26 @@ function sendChat(preset, opts) {
     armFirstResponse(pending, myGen, text, myAbort, true);
     let selfStall = null;
     const clearSelfStall = function () { if (selfStall) { clearTimeout(selfStall); selfStall = null; } };
-    // v4.87 卡死兜底：平台同源通道 4.5 秒仍无任何正文 → 立即切到外部算力池（而不是干等或直接放弃）。
+    // v4.87 卡死兜底：通道仍无任何正文 → 自动切外部算力池（而不是干等或直接放弃）。
+    // v4.88：同源聚合入口正常 1.5–4 秒出正文，在线时把卡死窗口放宽到 12s，避免误杀正在聚合的请求；
+    //   非同源（纯静态页直连外部池）仍 4.5s 快速轮换。
+    const selfStallMs = (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true) ? 12000 : 4500;
     selfStall = setTimeout(function () {
       selfStall = null;
       if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
       const bb = pending.querySelector('.demo-msg');
       if (bb && String(bb.dataset.raw || '').trim()) return;
-      selfFallback('stall-4.5s');
-    }, 4500);
+      selfFallback('stall-' + selfStallMs);
+    }, selfStallMs);
     const selfFallback = function (reason) {
       clearSelfStall();
       if (!pending.isConnected) { chatRestoreText(text); }
       else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
-      // 降级：本通道失败 → 冷却 60s 后自动重试，期间此轮走外部算力池（避免一次抖动被永久赶出主通道）。
+      // 降级：本通道失败 → 短冷却后自动重试（v4.88：60s 太长，一次抖动会把接下来 1 分钟全赶去
+      //   境外直连池，手机网络不可达 → 每条都落本机兜底；收紧到 4s 让下一条仍优先走同源）。
       window.__AGI_SELF_LLM_FAILED__ = true;
-      window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + 60000;
+      window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + 4000;
       try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
     };
     // 并行取开域理解（v4.14）+ 神经织物编排选路（v4.17，渐进增强，失败不影响生成）
@@ -30243,13 +30262,22 @@ function sendChat(preset, opts) {
       } catch (e) {}
       const b = pending.querySelector('.demo-msg');
       let html = chatAnswerHtml(content, '');
-      // 诚实来源卡：开源底座/非自研/非GPT4级/可能幻觉 + 开域理解（若有）
-      html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-        '<div>◈ ' + bi('本地开源模型', 'Local open-source model') + ' · ' + esc(d.baseModel || 'Qwen2.5-1.5B') +
-        ' · ' + esc(d.quant || 'Q4_K_M') + ' · ' + esc(d.license || 'Apache-2.0') +
-        (d.streamed ? ' · ' + bi('流式输出', 'Streamed') : '') + '</div>' +
-        '<div>' + bi('诚实边界：非自研、非 GPT-4 级、1.5B 小模型可能出错或幻觉，重要事实请核实；零付费 API、内容不出服务器。',
-          'Honest note: not self-developed, not GPT-4 class, 1.5B model may err or hallucinate — verify key facts; no paid API, content stays on server.') + '</div>';
+      // v4.88：同源聚合（服务端选路联网算力）用中性诚实来源卡：不冒称"本地模型/内容不出服务器"，
+      //   也不展示具体上游供应商或模型名。
+      if (d.viaRelay) {
+        html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
+          '<div>◈ ' + bi('联网算力 · 自动选路', 'Online compute · auto-routed') + (d.baseModel ? ' · ' + esc(d.baseModel) : '') + '</div>' +
+          '<div>' + bi('诚实边界：本回答由联网算力节点生成，经本站服务端聚合转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
+            'Honest note: generated by a networked compute node and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
+      } else {
+        // 诚实来源卡：开源底座/非自研/非GPT4级/可能幻觉 + 开域理解（若有）
+        html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
+          '<div>◈ ' + bi('本地开源模型', 'Local open-source model') + ' · ' + esc(d.baseModel || 'Qwen2.5-1.5B') +
+          ' · ' + esc(d.quant || 'Q4_K_M') + ' · ' + esc(d.license || 'Apache-2.0') +
+          (d.streamed ? ' · ' + bi('流式输出', 'Streamed') : '') + '</div>' +
+          '<div>' + bi('诚实边界：非自研、非 GPT-4 级、1.5B 小模型可能出错或幻觉，重要事实请核实；零付费 API、内容不出服务器。',
+            'Honest note: not self-developed, not GPT-4 class, 1.5B model may err or hallucinate — verify key facts; no paid API, content stays on server.') + '</div>';
+      }
       if (ou && ou.coherent) {
         html += '<div>' + bi('开域理解：', 'Open understanding: ') + esc(ou.topTopic || '') +
           ' · ' + esc(ou.act || '') + ' · ' + esc(ou.capability || '') + '</div>';
@@ -31022,6 +31050,13 @@ const ChatIntent = (function () {
     if (/^(?:我的|查看|看看)?(?:本机)?(?:积分|点数|贡献分)(?:有多少|是多少)?[？?。！!]?$/i.test(s)) return { kind: 'op_points' };
     if (/^(?:打开|生成|分享)?(?:我的)?(?:分享)?海报[。！!]?$/i.test(s)) return { kind: 'op_poster' };
     if (/^(?:开个|新建|开启|开始)?(?:一段)?新对话[。！!]?$/i.test(s)) return { kind: 'op_new' };
+    // v4.88 本机记忆直达：用户明确点名「用本机记忆」时，零网络、即时用本机真实数据回答，
+    //   不再转去联网、最后回一句「联网未接通、也没有记录」（点名了数据源，就该用那个数据源）。
+    if (/^(?:请|帮我|帮)?\s*(?:用|按|根据|只按|仅用|只查|查一下|看)?\s*(?:我的)?本机记忆(?:回答|来回答|来答|作答|查询|查|看看|回顾|总结|一下)?[。！!？?]*$/i.test(s)
+        || /^(?:请|帮我|帮)?\s*(?:看看|查看|列出|回忆一下|回顾一下|梳理一下)?\s*(?:我的|本机)?记忆(?:里|中)?(?:有什么|有哪些|都有什么|内容|列表|记录)?[。！!？?]*$/i.test(s)
+        || /^(?:use|from)?\s*(?:on-device|local)?\s*memor(?:y|ies)(?:\s+only)?[.!?]*$/i.test(s)) return { kind: 'op_memview' };
+    m = s.match(/^(?:请|帮我|帮)?\s*(?:用|按|根据|只按|仅用|只查|查一下|从)\s*(?:我的)?本机记忆\s*(?:回答|查|找|看|回忆)?(?:一下)?\s*[:：，,]?\s*(.{1,200})$/i);
+    if (m && m[1].trim() && !/^(?:回答|查询|看看|回顾)?[。！!？?]*$/.test(m[1].trim())) return { kind: 'op_memask', text: m[1].trim() };
     return null;
   }
   // 连续对话闭环：刚做过小应用时，一句明确的修改指令直接迭代同一个应用
@@ -31260,6 +31295,41 @@ const ChatIntent = (function () {
           kind: 'op_mem', icon: '◇', question: text,
           title: B('已记在本机：', 'Remembered on this device: ') + d.text.slice(0, 40),
           detail: B('记忆只留在这台设备 · 想看可点「打开记忆」', 'Memory stays on this device · tap to view'),
+          actions: [ { act: 'open_tab', val: 'memory', label: B('打开记忆', 'Open memories') } ]
+        });
+      }
+      if (d.kind === 'op_memview' || d.kind === 'op_memask') {
+        // v4.88：本机记忆问答/回顾 —— 零网络、即时、只用本机真实记录，不编造。
+        const mems = (Array.isArray(g.memories) ? g.memories : []).filter(function (x) { return x && !x.deleted && String(x.content || '').trim(); });
+        if (d.kind === 'op_memask') {
+          const items = (typeof LocalBrainFallback !== 'undefined' && typeof LocalBrainFallback.recall === 'function')
+            ? (LocalBrainFallback.recall(d.text, 4) || []) : [];
+          if (items.length) {
+            const lines = items.map(function (it, i) { return (i + 1) + '. [' + (it.kind || '记录') + '] ' + String(it.body || '').slice(0, 120); });
+            return deliver({
+              kind: 'op_mem', icon: '◈', question: text,
+              title: B('本机记忆里找到 ' + items.length + ' 条相关记录（零网络）', items.length + ' related on-device record(s) · no network'),
+              detail: lines.join('\n') + '\n' + B('以上来自你本机已存的内容，未联网核验。', 'From your on-device records, not verified online.'),
+              actions: [ { act: 'open_tab', val: 'memory', label: B('打开记忆', 'Open memories') } ]
+            });
+          }
+          return deliver({
+            kind: 'op_mem', icon: '◈', question: text,
+            title: B('本机记忆里没有找到相关记录（零网络）', 'No related on-device record · no network'),
+            detail: B('我不会编造。可以换个关键词再问，或先说「记住：…」把信息存进本机；要联网查就正常提问即可。', 'I will not make things up. Try another keyword, or say “remember: …” to save it on this device; ask normally to search online.'),
+            actions: [ { act: 'open_tab', val: 'memory', label: B('打开记忆', 'Open memories') } ]
+          });
+        }
+        const recent = mems.slice(-5).reverse();
+        const detail = mems.length
+          ? B('本机共 ' + mems.length + ' 条记忆（只在这台设备，零网络）：', mems.length + ' on-device memories (this device only, no network):') + '\n' +
+            recent.map(function (x, i) { return (i + 1) + '. ' + String(x.content).replace(/\s+/g, ' ').slice(0, 70); }).join('\n') +
+            '\n' + B('想按问题找，说「用本机记忆回答：…」。', 'Ask “from on-device memory: …” to search by question.')
+          : B('本机还没有记忆。对我说「记住：…」就能存一条，只留在这台设备。', 'No on-device memories yet. Say “remember: …” to save one — it stays on this device.');
+        return deliver({
+          kind: 'op_mem', icon: '◈', question: text,
+          title: B('已用本机记忆作答（零网络 · 即时）', 'Answered from on-device memory (no network · instant)'),
+          detail: detail,
           actions: [ { act: 'open_tab', val: 'memory', label: B('打开记忆', 'Open memories') } ]
         });
       }
