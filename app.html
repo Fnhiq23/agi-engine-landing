@@ -28501,7 +28501,12 @@ const ChatPacing = (function () {
     e.n = (e.n || 0) + 1; e.at = Date.now(); o['lat:' + id] = e; save(o);
   }
   function latency(id) { const e = load()['lat:' + id]; return (e && e.v > 0) ? Number(e.v) : 0; }
-  // 连续失败 → 指数退避（带抖动）；限流尊重 Retry-After；成功清零
+  // 失败学习（与同源聚合入口同一套规则，区别只是存在本机 sessionStorage，零上传）：
+  //   backoff(id)：连续失败 n 次 → min(maxMs, baseMs × 2^(n-1)) 再乘 [0.85, 1.15] 抖动；
+  //                上游给 Retry-After 就取「退避值与 Retry-After」的较大者（封顶 60s）；
+  //                同一通道越挫越冷静，避免抖动期狂打它，但也不会一次失败就永久拉黑。
+  //   clearFail(id)：一旦成功立即清零失败计数与冷却，下次请求照常优先用它（自动恢复）。
+  //   调用点：竞速失败/换道（baseMs 600–900）、外部免费池超时（1200）、主通道失败（1500→30s）。
   function backoff(id, opts) {
     opts = opts || {};
     const o = load(), e = o['fail:' + id] || { n: 0 };
@@ -30370,6 +30375,9 @@ function sendChat(preset, opts) {
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       // 降级：本通道失败 → 冷却后自动重试（v4.89 自动调：连续失败指数退避 1.5s→30s 封顶，成功即清零；
       //   不再手调固定秒数，偶发抖动不连累整分钟，持续故障也不会狂打主通道）。
+      // 失败学习要点：backoff('online') 负责累加连续失败 -> 冷却指数放大（含抖动）；
+      //   成稿回调成功时执行 clearFail('online') + 0 化连续计数；冷却到期后下一条会再次优先尝试同源通道。
+      //   所以「一次联网抖动」只影响随后几秒，不会像旧版 60 秒冷却那样连累一整分钟。
       let cool = 4000;
       if (typeof ChatPacing !== 'undefined') {
         cool = ChatPacing.backoff('online', { baseMs: 1500, maxMs: 30000 });
