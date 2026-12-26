@@ -29736,12 +29736,26 @@ function chatCallBackendFree(messages, signal) {
     return { error: '网络错误 / Network error：' + String((err && err.message) || err) };
   });
 }
+// v4.87：平台同源通道上次失败的冷却判定。失败后只冷却 60s 再自动重试，
+// 避免一次慢/抖动就把后续所有问题永久赶去外部池；测试里只置 __AGI_SELF_LLM_FAILED__=true 仍为永久停用语义。
+function selfLLMFailed() {
+  try {
+    if (!(window && window.__AGI_SELF_LLM_FAILED__)) return false;
+    const until = Number(window.__AGI_SELF_LLM_FAILED_UNTIL__ || 0);
+    if (until && Date.now() > until) {
+      window.__AGI_SELF_LLM_FAILED__ = false;
+      window.__AGI_SELF_LLM_FAILED_UNTIL__ = 0;
+      return false;
+    }
+    return true;
+  } catch (e) { return !!(window && window.__AGI_SELF_LLM_FAILED__); }
+}
 function chatRefreshMode() {
   let byok = false;
   try { byok = typeof LLMConnector !== 'undefined' && LLMConnector.getStatus().enabled; } catch (e) {}
   // v4.15：同源自托管且本地开源 LLM 在线时，优先显示为"本地开源模型"通道（优先于平台免费池）。
   const selfOn = !byok && (typeof SelfLLM !== 'undefined') && SelfLLM.online()
-    && !(window && window.__AGI_SELF_LLM_FAILED__);
+    && !selfLLMFailed();
   const free = !byok && !selfOn && FREE_MODEL.available;
   // 内核池只做"显示与选择建议"，不改变 useLLM/self/useFree/演示四条执行路径。
   const badge = document.getElementById('chatModeBadge');
@@ -30051,7 +30065,7 @@ function sendChat(preset, opts) {
   // v4.15：同源自托管后端在线时，本地开源 LLM 作为最优先的免费真实通道（优先于平台外部中继节点）。
   // 它内容不出服务器、零付费 API、真实开放域生成；失败可降级回平台免费池/demo。
   // 纯静态部署（无后端注入）时 SelfLLM.online()=false → 保持原有链路，零副作用。
-  const useSelf = !useLocal && !useLLM && !(window && window.__AGI_SELF_LLM_FAILED__)
+  const useSelf = !useLocal && !useLLM && !selfLLMFailed()
     && (typeof SelfLLM !== 'undefined') && SelfLLM.online();
   const useFree = !useLocal && !useLLM && !useSelf && FREE_MODEL.available;
   chatRefreshMode();
@@ -30183,13 +30197,27 @@ function sendChat(preset, opts) {
     const myGen = ++chatGen;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
-    armFirstResponse(pending, myGen, text, myAbort);
+    // v4.87 根因修复：这里此前漏传 keepOnline → 3 秒守护直接 abort 在途联网并写「本机诚实作答/联网未接通」，
+    // 手机端首字稍慢（>3s）时每条都变成"老联不上"。改为只更新诚实等待文案，在途联网继续跑完一次成稿。
+    armFirstResponse(pending, myGen, text, myAbort, true);
+    let selfStall = null;
+    const clearSelfStall = function () { if (selfStall) { clearTimeout(selfStall); selfStall = null; } };
+    // v4.87 卡死兜底：平台同源通道 4.5 秒仍无任何正文 → 立即切到外部算力池（而不是干等或直接放弃）。
+    selfStall = setTimeout(function () {
+      selfStall = null;
+      if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
+      const bb = pending.querySelector('.demo-msg');
+      if (bb && String(bb.dataset.raw || '').trim()) return;
+      selfFallback('stall-4.5s');
+    }, 4500);
     const selfFallback = function (reason) {
+      clearSelfStall();
       if (!pending.isConnected) { chatRestoreText(text); }
       else { const b = pending.querySelector('.demo-msg'); if (b) b.innerHTML = ''; pending.remove(); }
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
-      // 降级：清掉 useSelf 判定重走 demo（避免死循环）。设置一个一次性标志。
+      // 降级：本通道失败 → 冷却 60s 后自动重试，期间此轮走外部算力池（避免一次抖动被永久赶出主通道）。
       window.__AGI_SELF_LLM_FAILED__ = true;
+      window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + 60000;
       try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
     };
     // 并行取开域理解（v4.14）+ 神经织物编排选路（v4.17，渐进增强，失败不影响生成）
@@ -30200,11 +30228,19 @@ function sendChat(preset, opts) {
     // 渲染完成态（来源卡 + 历史 + XP）：流式与非流式共用，零重复逻辑
     const renderDone = function (d, ou, fab) {
       if (!pending.isConnected || myGen !== chatGen) return;
+      clearSelfStall();
       if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
       pending.classList.remove('chat-pending');
       if (chatStopped) { settleStoppedChat(pending, d && d.ok ? { result: { content: d.content } } : null); chatStopped = false; return; }
       if (!d || !d.ok || !d.content) { selfFallback((d && d.error) || 'empty'); return; }
       const content = d.content;
+      // v4.87：主通道成稿同样记入对话硬约束指标（此前只有外部池路径打点，主通道成功时 settledBy 一直为空）。
+      try {
+        if (typeof ChatContract !== 'undefined') {
+          if (!ChatContract.metrics().firstTextMs) ChatContract._mark('firstTextMs', Math.max(0, Date.now() - Number(window.__chatTurnStartedAt || Date.now())));
+          ChatContract._mark('settledBy', 'online');
+        }
+      } catch (e) {}
       const b = pending.querySelector('.demo-msg');
       let html = chatAnswerHtml(content, '');
       // 诚实来源卡：开源底座/非自研/非GPT4级/可能幻觉 + 开域理解（若有）
@@ -30254,6 +30290,7 @@ function sendChat(preset, opts) {
     if (canStream) {
       SelfLLM.chatStream(messages, { signal: myAbort ? myAbort.signal : null, maxTokens: 512 }, function (acc) {
         if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
+        if (acc) clearSelfStall(); // 已有正文到达：解除 6 秒卡死兜底
         const bb = pending.querySelector('.demo-msg');
         if (bb) { bb.innerHTML = chatAnswerHtml(acc, '') + '<span style="opacity:.6">▍</span>'; chatSyncAriaLabel(bb); bb.dataset.raw = acc; }
         chatScroll();
@@ -30309,7 +30346,8 @@ function sendChat(preset, opts) {
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
     const callOpts = chatAbort ? { signal: chatAbort.signal } : {};
-    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
+    // v4.87：BYOK 也是联网在途——3 秒只更新等待文案，绝不 abort 请求再塞本机假答案。
+    armFirstResponse(pending, myGen, text, myAbort, true);
     // change/N4: 内联错误并回滚，不静默失败；"停止生成"真正中断 fetch。
     Promise.resolve(LLMConnector.chat(messages, callOpts)).then(result => {
       if (!pending.isConnected || myGen !== chatGen) return; // 已被新一轮接管：旧回调彻底作废
