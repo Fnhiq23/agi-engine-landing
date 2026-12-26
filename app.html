@@ -9210,6 +9210,36 @@ var CHAT_MSGCAP = 400; // 单会话保留上限（原为 50），长会话不再
 var CHAT_HISTORY_TURNS = 6; // 普通问答注入上下文的最近轮数（一问一答为 1 轮），兼顾记忆与 token
 var CHAT_PAGE_SIZE = 60; // 分页加载：首屏渲染最近一批，更早的消息按需加载，避免超长对话 DOM 过重
 
+// v4.90 上下文预算压缩（第一性原理：历史再长也不能把「当前一句话」拖成 413/超时/整轮失败）。
+//   线上复现：写完长篇后历史累计约 24 万字符 → 请求体 UTF-8 超 600KB → 服务端 413 → 原样重试 3 次全挂
+//   → 10 秒内落「本机诚实作答 · 联网未接通」。根因不是网络，而是把整篇旧长文每轮都重发一遍。
+//   规则：只带最近 maxMsgs 条历史；每条旧消息按 perMsg 截成首 45% + 尾 55% 摘要；
+//   历史总字符不超过 maxChars（从最新往回装，装不下就丢最旧的轮次）；当前问题由调用方完整附加。
+function chatCompactHistory(hist, opts) {
+  opts = opts || {};
+  var maxMsgs = Math.max(2, Number(opts.maxMsgs) || 8);
+  var maxChars = Math.max(800, Number(opts.maxChars) || 5200);
+  var perMsg = Math.max(300, Number(opts.perMsg) || 1200);
+  var cut = function (c, lim) {
+    c = String(c == null ? '' : c).trim();
+    if (c.length <= lim) return c;
+    var head = Math.floor(lim * 0.45);
+    var tail = lim - head - 12;
+    return c.slice(0, head) + ' …〔中间略〕… ' + c.slice(-Math.max(60, tail));
+  };
+  var src = (Array.isArray(hist) ? hist : []).filter(function (m) {
+    return m && (m.role === 'user' || m.role === 'assistant') && !m.demo && String(m.content || '').trim();
+  }).slice(-maxMsgs);
+  var out = [], used = 0;
+  for (var i = src.length - 1; i >= 0; i--) {
+    var c = cut(src[i].content, perMsg);
+    if (used + c.length > maxChars && out.length) break;
+    out.unshift({ role: src[i].role, content: c });
+    used += c.length;
+  }
+  return out;
+}
+
 function sessNewId() {
   return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -29247,9 +29277,8 @@ async function relayGenerate(opt) {
     origin: String((opt && opt.origin) || ''),
     ctxPrefix: String((opt && opt.ctxPrefix) || ''),
     // 多轮记忆：当前会话最近的真实 Q&A（不含本轮未发出的问题），仅取文本角色。
-    history: (Array.isArray(opt.history) ? opt.history : []).filter(function (m) {
-      return m && (m.role === 'user' || m.role === 'assistant') && !m.demo && m.content;
-    }).slice(-CHAT_HISTORY_TURNS * 2),
+    // v4.90：历史按预算压缩（长文写完后旧回答只留首尾摘要，避免请求体膨胀触发 413/超时）
+    history: chatCompactHistory(opt.history, { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1500 }),
     // 个人记忆/身份层：把用户真正存下的东西接进默认免费通道（此前只有 BYOK 才有）。
     personal: String((opt && opt.personal) || ''),
     fullContent: seed,
@@ -30095,10 +30124,13 @@ var SelfLLM = (function () {
       temperature: (opts.temperature != null) ? opts.temperature : 0.7,
     };
     // 单次 SSE 流式读取（同一解析器复用于聚合入口与旧主通道）
-    function readStream(path, viaRelay) {
+    function readStream(path, viaRelay, msgsOverride) {
+      var bodyObj = msgsOverride
+        ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature }
+        : payload;
       return fetch(base() + path + scSuffix(), {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload), signal: signal,
+        body: JSON.stringify(bodyObj), signal: signal,
       }).then(function (r) {
         if (!r.ok || !r.body || !r.body.getReader) throw new Error('stream-unavailable-' + r.status);
         var reader = r.body.getReader();
@@ -30144,7 +30176,17 @@ var SelfLLM = (function () {
     if (online()) {
       return readStream('/api/chat/stream', true).catch(function (err) {
         if (signal && signal.aborted) throw err;
-        return readStream('/api/brain/chat/stream', false);
+        // v4.90：聚合失败（413/上下文过大/节点全失败）→ 先用「只带当前问题」紧凑重试一次聚合入口，
+        //   成功则完全无感；仍失败才回退旧主通道（不再原样重发大上下文等死）。
+        var lastUser = null;
+        for (var i = messages.length - 1; i >= 0; i--) {
+          if (messages[i] && messages[i].role === 'user') { lastUser = { role: 'user', content: messages[i].content }; break; }
+        }
+        var again = lastUser ? readStream('/api/chat/stream', true, [lastUser]) : Promise.reject(err);
+        return again.catch(function (e2) {
+          if (signal && signal.aborted) throw e2;
+          return readStream('/api/brain/chat/stream', false);
+        });
       });
     }
     return readStream('/api/brain/chat/stream', false);
@@ -30268,7 +30310,7 @@ function sendChat(preset, opts) {
   if (useLocal) {
     // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
     const messages = [
-      ...(GAME.chatHistory || []).filter(function (m) { return !m.demo; }).slice(-CHAT_HISTORY_TURNS * 2),
+      ...chatCompactHistory(GAME.chatHistory, { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
       { role: 'user', content: ctxPrefix + text }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
@@ -30335,8 +30377,9 @@ function sendChat(preset, opts) {
   if (useSelf) {
     // v4.15 本地开源生成式 LLM 开放域问答：同源自托管，内容不出服务器，零付费 API。
     // 与 v4.14 开域理解层融合：理解层给主题/可处理性，生成层给回答，二者诚实分开展示。
+    // v4.90：只发送压缩后的历史（不含 time 等冗余字段），当前问题完整；长文历史不再撑爆请求体
     const messages = [
-      ...(GAME.chatHistory || []).filter(function (m) { return !m.demo && !m.local; }).slice(-CHAT_HISTORY_TURNS * 2),
+      ...chatCompactHistory((GAME.chatHistory || []).filter(function (m) { return !m.local; }), { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
       { role: 'user', content: ctxPrefix + text }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
@@ -30358,8 +30401,9 @@ function sendChat(preset, opts) {
       if (typeof ChatPacing === 'undefined') return (typeof window !== 'undefined' && window.AGI_BACKEND_ONLINE === true) ? 12000 : 4500;
       const lat = ChatPacing.latency('online');
       const onl = (typeof SelfLLM !== 'undefined' && SelfLLM.online());
-      if (lat > 0) return ChatPacing.clamp(Math.round(lat * 3 + 2500), onl ? 4000 : 4500, 15000);
-      return onl ? 8500 : 4500;
+      // v4.90：慢备份节点（约 5–6.3s）也要给到窗口；按实测首字延迟放宽为 4×lat+3500（6s–15s 有界）
+      if (lat > 0) return ChatPacing.clamp(Math.round(lat * 4 + 3500), onl ? 6000 : 4500, 15000);
+      return onl ? 10000 : 4500;
     })();
     selfStall = setTimeout(function () {
       selfStall = null;
@@ -30522,7 +30566,7 @@ function sendChat(preset, opts) {
     const llmRecallHtml = (typeof chatRecallBadgeHtml === 'function') ? chatRecallBadgeHtml(chatRecallSources) : '';
     const llmCardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(llmCards) : '';
     const messages = [
-      ...(GAME.chatHistory || []).filter(m => !m.demo).slice(-CHAT_HISTORY_TURNS * 2),
+      ...chatCompactHistory(GAME.chatHistory, { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
       { role: 'user', content: ctxPrefix + text },
     ];
     // MMAttach：仅当用户勾选"发图给模型"且当前模型确为 vision 模型时，
