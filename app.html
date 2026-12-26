@@ -9240,6 +9240,16 @@ function chatCompactHistory(hist, opts) {
   return out;
 }
 
+function chatClipText(text, lim) {
+  // v4.91：当前问题也按预算保留首尾（头 40% + 尾 60%）。
+  // 极端长文（几十万字）不再整包上传拖慢手机；末尾那句指令（“只回复收到/帮我总结”）始终保留。
+  var s = String(text == null ? '' : text);
+  lim = Math.max(400, Number(lim) || 12000);
+  if (s.length <= lim) return s;
+  var head = Math.floor(lim * 0.4);
+  var tail = lim - head - 10;
+  return s.slice(0, head) + '\n…〔中间略〕…\n' + s.slice(-Math.max(200, tail));
+}
 function sessNewId() {
   return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -28914,12 +28924,12 @@ function relayBuildMessages(session, seg) {
       if (c) msgs.push({ role: m.role, content: c });
     });
     if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
-    msgs.push({ role: 'user', content: String(session.origin).slice(0, 20000) });
+    msgs.push({ role: 'user', content: chatClipText(session.origin, 20000) });
     return msgs;
   }
   // 长文续写：原问题作方向 + 已写结尾片段 + "接着写"指令。
   if (session.ctxPrefix) msgs.push({ role: 'user', content: String(session.ctxPrefix).slice(0, 12000) });
-  msgs.push({ role: 'user', content: bi('用户的原始要求（只作为写作方向，不要重新回答）：\n', 'Original request (direction only — do not re-answer):\n') + session.origin.slice(0, 2000) });
+  msgs.push({ role: 'user', content: bi('用户的原始要求（只作为写作方向，不要重新回答）：\n', 'Original request (direction only — do not re-answer):\n') + chatClipText(session.origin, 2000) });
   if (session.fullContent || (session.mem && session.mem.recent)) {
     const tail = (session.mem && session.mem.recent)
       ? session.mem.recent
@@ -30311,7 +30321,7 @@ function sendChat(preset, opts) {
     // L0 端侧推理：本机小模型，内容不出设备；失败自动降级回 BYOK/免费池。
     const messages = [
       ...chatCompactHistory(GAME.chatHistory, { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
-      { role: 'user', content: ctxPrefix + text }
+      { role: 'user', content: chatClipText(ctxPrefix + text, 12000) }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     if (!pending) return;
@@ -30380,7 +30390,7 @@ function sendChat(preset, opts) {
     // v4.90：只发送压缩后的历史（不含 time 等冗余字段），当前问题完整；长文历史不再撑爆请求体
     const messages = [
       ...chatCompactHistory((GAME.chatHistory || []).filter(function (m) { return !m.local; }), { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
-      { role: 'user', content: ctxPrefix + text }
+      { role: 'user', content: chatClipText(ctxPrefix + text, 12000) }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     if (!pending) return;
@@ -30567,7 +30577,7 @@ function sendChat(preset, opts) {
     const llmCardsHtml = (typeof chatSourceCardsHtml === 'function') ? chatSourceCardsHtml(llmCards) : '';
     const messages = [
       ...chatCompactHistory(GAME.chatHistory, { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
-      { role: 'user', content: ctxPrefix + text },
+      { role: 'user', content: chatClipText(ctxPrefix + text, 12000) },
     ];
     // MMAttach：仅当用户勾选"发图给模型"且当前模型确为 vision 模型时，
     // 才把最后一轮 user content 换成 OpenAI 多模态数组；否则保持纯文本（诚实边界）。
