@@ -3266,6 +3266,10 @@ html.chat-view #tab-chat .demo-chat-input-row.is-busy textarea {
 #screen-app #tab-chat .chat-head .sess-btn > span[data-bi="对话|Chats"] { display:none; }
 /* 顶部一行更轻，视觉焦点让给对话与产出 */
 #screen-app #tab-chat .cs-bar-title { font-size:11.5px; opacity:.85; }
+/* v5.01 输入意图预告：紧贴输入行上方的一行轻提示，默认 hidden 不占空间 */
+#screen-app .chat-intent-hint { font-size:11px; color:var(--accent,#7aa2f7); padding:3px 8px; margin:0 2px 4px;
+  border-left:2px solid var(--accent,#7aa2f7); background:rgba(122,162,247,.08); border-radius:0 6px 6px 0; }
+#screen-app .chat-intent-hint[hidden] { display:none !important; }
 #screen-app #tab-chat .cs-demo-chip { font-weight:600; }
 #screen-app #tab-chat .chat-head .sess-btn.sess-new { padding:3px 9px; }
 #screen-app #tab-chat .chat-head .sess-cur { text-transform:none; }
@@ -5797,7 +5801,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v262
+    AGI Engine · build v5.00
   </div>
 </div>
 
@@ -5887,7 +5891,7 @@ var qrcode = function() {
         <!-- 状态行：模式 + 版本保留可见 -->
         <div class="hdr-drawer-status" id="hdrDrawerStatus">
           <span class="hdr-drawer-mode" id="chatModeBadgeDup" data-bi="本地模式|Local mode">本地模式</span>
-          <span class="hdr-drawer-build" data-build-version>v262</span>
+          <span class="hdr-drawer-build" data-build-version>v5.00</span>
         </div>
         <div class="hdr-drawer-sec">
           <div class="hdr-drawer-sec-title" data-bi="常用工具|Quick tools">常用工具</div>
@@ -6171,7 +6175,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v262</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v5.00</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -6240,6 +6244,8 @@ var qrcode = function() {
             <button type="button" id="chatSendBtn" class="btn btn-primary btn-sm chat-send-btn" onclick="chatSendAsync()" title="Enter 发送 · Shift+Enter 换行" data-bi-title="Enter 发送 · Shift+Enter 换行|Enter to send · Shift+Enter for newline" data-bi="发送|Send">发送</button>
             <button type="button" id="chatStopBtn" class="btn btn-secondary btn-sm chat-stop-btn" onclick="chatStop()" style="display:none;" data-bi="停止|Stop">停止</button>
           </div>
+          <!-- v5.01：输入时零网络意图预告，让「一句话直达」可预期，不占首屏（默认 hidden） -->
+          <div id="chatIntentHint" class="chat-intent-hint" aria-live="polite" hidden></div>
           <!-- v4.65 / 命令面板：输入 / 时按需浮出，键盘 ↑↓ Enter 直达能力，不占首屏 -->
           <div class="chat-cmd-menu" id="chatCmdMenu" role="listbox" aria-label="快捷命令" data-bi-title="快捷命令|Quick commands" hidden></div>
           <!-- 移除输入区下方的 Enter/语音常驻提示（含双语）；快捷键与语音联网说明并入发送/语音按钮 title -->
@@ -8349,7 +8355,7 @@ var qrcode = function() {
       <button class="level-info-close" onclick="closeLevelInfo()" aria-label="关闭">×</button>
       <h3 id="levelInfoTitle" data-bi="等级说明|Level guide">等级说明</h3>
       <div class="level-info-body" id="levelInfoBody"></div>
-      <div class="level-info-foot">AGI Engine · v262</div>
+      <div class="level-info-foot">AGI Engine · v5.00</div>
     </div>
   </div>
 
@@ -9139,7 +9145,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v262</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v5.00</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -9246,8 +9252,11 @@ function chatCompactHistory(hist, opts) {
     var tail = lim - head - 12;
     return c.slice(0, head) + ' …〔中间略〕… ' + c.slice(-Math.max(60, tail));
   };
+  // v5.01：本机一句直达的结果卡也带纯文本摘要（localAction:true），保留一行让后续对话接得上，
+  //   不再出现「用户问过『做个待办清单』、模型却看不到已生成清单」的上下文断裂。
   var src = (Array.isArray(hist) ? hist : []).filter(function (m) {
-    return m && (m.role === 'user' || m.role === 'assistant') && !m.demo && String(m.content || '').trim();
+    return m && (m.role === 'user' || m.role === 'assistant') && !(m.demo && !m.localAction)
+      && String(m.content || '').trim();
   }).slice(-maxMsgs);
   var out = [], used = 0;
   for (var i = src.length - 1; i >= 0; i--) {
@@ -9257,6 +9266,29 @@ function chatCompactHistory(hist, opts) {
     used += c.length;
   }
   return out;
+}
+
+// v5.01 智能化：把与当前问题相关的本机记忆（≤3 条、每条 ≤220 字）轻量带进默认在线主链。
+//   纯本地、零网络、确定性有界；无相关记忆时返回空串，不制造噪音、不撑大请求体。
+function chatMemoryBrief(text) {
+  try {
+    var mems = (typeof GAME !== 'undefined' && GAME && Array.isArray(GAME.memories))
+      ? GAME.memories.filter(function (m) { return m && !m.deleted && String(m.content || '').trim(); }) : [];
+    if (!mems.length) return '';
+    var rel = (typeof rankRelevantMemories === 'function') ? rankRelevantMemories(String(text || ''), mems, 3) : mems.slice(-3);
+    if (!rel.length) return '';
+    var lines = rel.map(function (m) { return '· ' + chatClipText(String(m.content).trim().replace(/\s+/g, ' '), 220); });
+    return '以下是我此前记住的本机偏好/事实（若与问题无关请忽略）：\n' + lines.join('\n') + '\n\n────────\n';
+  } catch (e) { return ''; }
+}
+
+// v5.01 智能化：分享链接保留权威入口的 sharecode 与 src/sid 归因，不再被 split('?')[0] 抹掉
+function shareBaseUrl() {
+  try {
+    const u = new URL(location.href);
+    ['ref', 'app', 'work'].forEach(k => u.searchParams.delete(k));
+    return u.origin + u.pathname + u.search;
+  } catch (e) { return location.href.split('?')[0]; }
 }
 
 function chatClipText(text, lim) {
@@ -11851,7 +11883,8 @@ const ChatStudio = (function () {
     points(3, 'share_app');
     const r = settleApp('share', app);
     const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
-    const url = location.href.split('?')[0] + (ref ? '?ref=' + ref + '&app=' + encodeURIComponent(app.id) : '');
+    const base = shareBaseUrl(), sep = base.indexOf('?') >= 0 ? '&' : '?';
+    const url = base + (ref ? sep + 'ref=' + encodeURIComponent(ref) + '&app=' + encodeURIComponent(app.id) : '');
     const text = B('我用一句话做了「' + app.title + '」，你也来试试：', 'I made "' + app.title + '" in one sentence — try it: ') + url;
     try {
       if (navigator.share) navigator.share({ title: 'AGI Engine', text: text, url: url }).catch(() => {});
@@ -12336,7 +12369,8 @@ const ChatStudioHD = (function () {
     if (!r || !r.ok) return null;
     // 把本机记忆/对话作为首幕写入剧场（零 LLM、零上传）
     const mems = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories : [];
-    const body = mems.slice(0, 6).map(x => '· ' + String(x && x.text || '').trim()).filter(x => x.length > 3).join('\n') || s;
+    // v5.01：记忆真源是 .content（.text 为旧字段），此前只读 .text 导致成书首幕丢掉全部记忆
+    const body = mems.slice(-6).map(x => '· ' + String((x && (x.content || x.text)) || '').trim()).filter(x => x.length > 3).join('\n') || s;
     m.addEpisode(r.work.id, { title: B('开篇', 'Opening'), text: B('主题：', 'Theme: ') + s + '\n\n' + body, source: 'chat' });
     try { m.record('hd_create', 0, r.work.id, 'hd-book-from-line'); } catch (e) {}
     // v4.99：新建书影后剧场选中态指向新作品，避免点「去剧场看书架」仍显示旧作品
@@ -12572,7 +12606,8 @@ const ChatStudioHD = (function () {
     const w = getWork(id); if (!w) return { ok: false, msg: B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first') };
     try { const m = mt(); if (m && m.record) m.record('share', 0, w.id, 'share-work:' + w.title); } catch (e) {}
     const ref = (typeof GAME !== 'undefined' && GAME.referralCode) ? GAME.referralCode : '';
-    const url = location.href.split('?')[0] + '?ref=' + ref + '&work=' + encodeURIComponent(w.id);
+    const base = shareBaseUrl(), sep = base.indexOf('?') >= 0 ? '&' : '?';
+    const url = base + sep + 'ref=' + ref + '&work=' + encodeURIComponent(w.id);
     const text = B('我用 AGI Engine 把记忆做成了《' + w.title + '》，你也来写一部：', 'I turned my memories into "' + w.title + '" on AGI Engine — make your own: ') + url;
     const entry = { channel: '', workId: w.id, workTitle: w.title, url: url, ref: ref };
     let how = B('浏览器不支持系统分享/复制，未记录分享（不虚报）', 'Neither system share nor clipboard available — not recorded (no fabrication)');
@@ -14658,7 +14693,36 @@ function chatInputHasText() {
   const i = document.getElementById('chatInput');
   return !!(i && String(i.value || '').trim());
 }
+// v5.01：输入时零网络意图预告——让用户提前知道「这一句会直达执行什么」，不占首屏、不调模型
+function chatIntentHint() {
+  const el = document.getElementById('chatIntentHint');
+  const inp = document.getElementById('chatInput');
+  if (!el || !inp) return;
+  const q = String(inp.value || '').trim();
+  let d = null;
+  try { if (typeof ChatIntent !== 'undefined' && ChatIntent.detect) d = ChatIntent.detect(q); } catch (e) {}
+  const MAP = {
+    calc: ['将直接计算', 'Will calculate'], unit: ['将直接换算单位', 'Will convert units'],
+    json: ['将格式化 JSON', 'Will format JSON'], text: ['将统计文本', 'Will count text'],
+    random: ['将直接生成', 'Will generate'], file: ['将生成文件', 'Will make a file'],
+    book: ['将生成高清书', 'Will make a book'], film: ['将生成高清电影', 'Will make a film'],
+    video: ['将生成视频', 'Will make a video'], app: ['将生成小应用', 'Will make an app'],
+    find: ['将检索剧场作品', 'Will search the theater'],
+    op_mem: ['将记住这条', 'Will remember this'], op_goal: ['将添加目标', 'Will add a goal'],
+    op_export: ['将导出对话', 'Will export chat'], op_points: ['将查看积分', 'Will show points'],
+    op_poster: ['将打开海报', 'Will open poster'], op_new: ['将开启新对话', 'Will start a new chat'],
+    op_memview: ['将零网络查看记忆', 'Will read memory offline'],
+    op_memask: ['将零网络查记忆回答', 'Will answer from memory offline'],
+    iterate: ['将迭代上次的应用', 'Will refine the last app']
+  };
+  const pair = d && MAP[d.kind];
+  if (!q || !pair) { el.hidden = true; el.textContent = ''; return; }
+  el.textContent = '✦ ' + bi(pair[0], pair[1]) + ' · ' + bi('回车直达', 'Press Enter');
+  el.hidden = false;
+}
 function refreshChatEmpty() {
+  const hint = document.getElementById('chatIntentHint');
+  if (hint) { hint.hidden = true; hint.textContent = ''; }
   const history = document.getElementById('chatHistory');
   const empty = document.getElementById('chatEmpty');
   if (!history || !empty) return;
@@ -28691,11 +28755,27 @@ const RelayHealth = (function () {
   return { record: record, rate: rate, KEY: KEY };
 })();
 // v4.89 自适应时序（第一性原理：冷却/超时不应靠人肉反复调参，而由实测延迟与连续失败自动推导）。
-// 全部本机 sessionStorage，零网络、零上传；有界：延迟 EWMA 平滑，失败指数退避，成功立即清零。
+// v5.01：改为 localStorage 主存 + 24h TTL，刷新/重开标签不再从零学起；零网络、零上传，
+//   有界：延迟 EWMA 平滑，失败指数退避，成功立即清零。
 const ChatPacing = (function () {
   const KEY = 'agi_chat_pacing_v1';
-  function load() { try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
-  function save(o) { try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  const TTL = 86400000;
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || '{}');
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+      const now = Date.now(), out = {};
+      Object.keys(o).forEach(function (k) {
+        const e = o[k];
+        if (e && typeof e === 'object' && (!e.at || now - Number(e.at) < TTL)) out[k] = e;
+      });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function save(o) {
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+    try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   // 实测延迟 EWMA（首字/首段）：供卡死窗口、池超时、竞速上限自动推导
   function noteLatency(id, ms) {
@@ -29958,21 +30038,6 @@ function checkFreeModelStatus() {
     .catch(function () { return legacy(); })
     .then(finish);
 }
-// POST 免费模型聊天。autoMode 下走 /api/model/auto-chat（服务端按优先级自动调转，
-// body 只含 messages/clientId）；旧后端回退 /api/model/chat（指定 provider/model）。绝不带任何 Key。
-function chatCallFreeModel(messages, signal) {
-  // 第一路径=纯前端零 Key 直连（不经我方服务器、不需后端）。
-  // 限流/停止如实返回；其他失败且有后端兜底时才回退后端 auto-chat。
-  if (FREE_MODEL.directMode !== false) {
-    return chatCallDirectFree(messages, signal).then(function (r) {
-      const fatal = r && (r.rateLimited || r.aborted || (r.content && r.content.length > 0));
-      if (fatal) return r; // 成功 / 限流 / 停止：不再回退，如实呈现
-      // 直连失败：若有后端兜底则回退
-      return (BACKEND_BASE && FREE_MODEL.backendFallback) ? chatCallBackendFree(messages, signal) : r;
-    });
-  }
-  return chatCallBackendFree(messages, signal);
-}
 // 后端代理兜底（原逻辑原样保留）：auto-chat 按 priority 调转，或旧 /api/model/chat。绝不带 Key。
 function chatCallBackendFree(messages, signal) {
   if (!BACKEND_BASE) return Promise.resolve({ error: '后端未配置 / Backend not configured' });
@@ -30368,7 +30433,16 @@ var SelfLLM = (function () {
     }
     return readStream('/api/brain/chat/stream', false);
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89';
+  // v5.01 断网重连自愈：网络恢复立即重探同源入口并清失效短冷却，不要求用户刷新页面
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('online', function () {
+      try { if (window.AGI_BACKEND_ONLINE === false) window.AGI_BACKEND_ONLINE = undefined; } catch (e) {}
+      try { sessionStorage.removeItem(SELF_ENTRY_KEY); } catch (e) {}
+      try { if (typeof ChatPacing !== 'undefined') ChatPacing.clearFail('online'); } catch (e) {}
+      try { probeEntry(); } catch (e) {}
+    });
+  }
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.01';
   return { online: online, probe: probe, probeEntry: probeEntry, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -30562,7 +30636,8 @@ function sendChat(preset, opts) {
     // v4.90：只发送压缩后的历史（不含 time 等冗余字段），当前问题完整；长文历史不再撑爆请求体
     const messages = [
       ...chatCompactHistory((GAME.chatHistory || []).filter(function (m) { return !m.local; }), { maxMsgs: CHAT_HISTORY_TURNS * 2, maxChars: 5200, perMsg: 1200 }),
-      { role: 'user', content: chatClipText(ctxPrefix + text, 12000) }
+      // v5.01：用户「记住」的偏好/事实自动随默认在线主链带上，无需每次手打「根据我的记忆」
+      { role: 'user', content: chatClipText(ctxPrefix + chatMemoryBrief(text) + text, 12000) }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     if (!pending) return;
@@ -30658,20 +30733,12 @@ function sendChat(preset, opts) {
       } catch (e) {}
       const b = pending.querySelector('.demo-msg');
       let html = chatAnswerHtml(content, '');
-      // v4.88：同源聚合（服务端选路联网算力）用中性诚实来源卡：不冒称"本地模型/内容不出服务器"，
-      //   也不展示具体上游供应商或模型名。
-      if (d.viaRelay) {
-        html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-          '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
-          '<div>' + bi('诚实边界：本回答由联网算力节点生成，经本站服务端聚合转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
-            'Honest note: generated by a networked compute node and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
-      } else {
-        // v4.98 保密一致性：非聚合通道同样只给中性来源与诚实边界，不暴露模型名/量化/许可/基础设施细节
-        html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-          '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
-          '<div>' + bi('诚实边界：本回答由联网算力生成，经本站服务端转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
-            'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
-      }
+      // v5.00 简洁化：合并两条近乎逐字重复的来源卡分支为单一中性来源卡（保留「联网算力」「诚实边界」
+      //   关键词与保密口径：不展示具体上游供应商/模型/量化/许可/基础设施细节）。
+      html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
+        '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
+        '<div>' + bi('诚实边界：本回答由联网算力生成，经本站服务端转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
+          'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
       const iso = new Date().toISOString();
       GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
@@ -31165,7 +31232,8 @@ const CHAT_TOOLS = [
 
 // ① 计算器：递归下降解析，白名单字符集，绝不使用 eval / Function
 function chatToolCalc(input) {
-  const s = String(input == null ? '' : input).trim();
+  // v5.01：常见中文乘除号与全角括号归一化后再解析，输入「算一下 12×8」也能直达
+  const s = String(input == null ? '' : input).trim().replace(/×/g, '*').replace(/÷/g, '/').replace(/（/g, '(').replace(/）/g, ')');
   if (!s) return { ok: false, error: '请输入表达式 / Enter an expression' };
   if (!/^[0-9+\-*/().\s]+$/.test(s)) return { ok: false, error: '只允许数字与 + - * / ( ) / Only digits and + - * / ( )' };
   let i = 0;
@@ -31374,7 +31442,9 @@ const ChatIntent = (function () {
     if (um) return { kind: 'tool', id: 'unit', payload: s };
     const tm = s.match(/^(统计|数一下|字数)\s*[:：]?\s*([\s\S]+)/);
     if (tm && tm[2].trim().length > 1) return { kind: 'tool', id: 'text', payload: tm[2].trim() };
-    if (/^[\d\s+\-*/().]+$/.test(s) && /[+\-*/]/.test(s) && /\d/.test(s) && !/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) {
+    var cm = s.match(/^(?:请|帮我|帮)?\s*(?:算一下|计算一下|计算|算算|等于多少|what\s+is|calc(?:ulate)?)\s*[:：]?\s*([0-9\s+\-*/×÷().（）]+)\s*[=？?。！!]*$/i);
+    if (cm && /[+\-*/×÷]/.test(cm[1]) && /\d/.test(cm[1])) return { kind: 'tool', id: 'calc', payload: cm[1].trim() };
+    if (/^[\d\s+\-*/×÷().（）]+$/.test(s) && /[+\-*/×÷]/.test(s) && /\d/.test(s) && !/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) {
       return { kind: 'tool', id: 'calc', payload: s };
     }
     return null;
@@ -31413,11 +31483,11 @@ const ChatIntent = (function () {
   function detectStudio(s) {
     // v4.97：统一中英文「制造/导出」动词，并先按目标品类（文件→书→电影→视频）再判应用，
     //   避免「做个电影 / 做一本书 / 拍个短片 / make a book」漏判，或「make a book」被应用模板抢走。
-    const MAKE = /(?:做个|做一个|做一款|做一本|做一部|生成|建个|建一个|造个|写个|写一本|弄个|拍个|拍一部|录个|来个|做成|导出|转成|create|make|build|generate|produce)/i;
+    const MAKE = /(?:做个|做一个|做一款|做一本|做一部|写一部|生成|建个|建一个|造个|写个|写一本|弄个|拍个|拍一部|录个|来个|做成|导出|转成|create|make|build|generate|produce|write)/i;
     const fm = s.match(/(?:生成|导出|转成|做成|写个|来个|create|make|generate)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv)\s*(?:文件|文档|表格)?/i);
     if (fm) return { kind: 'file', fmt: fm[1].toLowerCase() === 'markdown' ? 'md' : fm[1].toLowerCase(), body: s };
     if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
-    if ((MAKE.test(s) && /(?:高清书|电子书|一本书|一本.{0,6}书|成书|故事书|书稿|book|ebook)/i.test(s)) || /把.{0,16}做成书/.test(s)) return { kind: 'book' };
+    if ((MAKE.test(s) && /(?:高清书|电子书|一本书|一本.{0,6}书|成书|故事书|书稿|小说|book|ebook|novel)/i.test(s)) || /把.{0,16}做成书/.test(s)) return { kind: 'book' };
     if (MAKE.test(s) && /(?:高清电影|电影|分镜|影片|短片|film|storyboard|movie)/i.test(s)) return { kind: 'film' };
     if (MAKE.test(s) && /(?:视频|片子|webm|video|clip)/i.test(s)) return { kind: 'video', body: s };
     const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
@@ -31461,7 +31531,8 @@ const ChatIntent = (function () {
     const id = getLastApp();
     if (!id || typeof ChatStudio === 'undefined' || !ChatStudio._list) return null;
     if (!ChatStudio._list().some(a => a && a.id === id)) return null;
-    if (!/(?:换成|改为|改成|换色|深色|浅色|暗色|大字号|字号|圆角|标题叫|命名为|导出数据|导出CSV|加个|去掉|再优化|优化一下|调整)/i.test(s)) return null;
+    // v5.01：口语化修改指令也直达迭代（改配色/字体大一点/加一列/换个语气）
+    if (!/(?:换成|改为|改成|换色|换配色|改配色|深色|浅色|暗色|大字号|字号|字体大|圆角|标题叫|命名为|导出数据|导出CSV|加个|加一列|去掉|再优化|优化一下|调整|换个语气|改一下)/i.test(s)) return null;
     return { kind: 'iterate', id: id };
   }
 
@@ -32230,6 +32301,7 @@ document.addEventListener('DOMContentLoaded', function () {
   input.addEventListener('input', function () {
     chatAutoGrow(input);
     if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
+    if (typeof chatIntentHint === 'function') chatIntentHint();
   });
   input.addEventListener('keydown', chatInputKeydown);
   input.addEventListener('focus', function () {
@@ -34800,7 +34872,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v262 initialized');
+  log('info', 'AGI Engine build v5.00 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -43143,8 +43215,10 @@ const CreatorSettlement = {
       B('诚实边界：站内积分为本机价值记账，非现金、非代币、不可提现/不可转让、不承诺收益、无跨用户结算；不进 PayPal 不等于可兑现。', 'Honest limits: on-site points are on-device value bookkeeping — not cash, not a token, not withdrawable/transferable, no income promise, no cross-user settlement; skipping PayPal does not mean cash-out.') + '</div></div>';
     // 进阶：现金提现 / 持牌资质 / KYC / 个税（可选折叠，不再占据主视图）
     h += '<details class="soc-advanced" style="margin-bottom:10px;"><summary style="min-height:38px;display:flex;align-items:center;">' + B('▸ 进阶：现金提现 · 资质与合规（可选，需服务端持牌）','▸ Advanced: cash payout · qualifications & compliance (optional, server-licensed)') + '</summary><div style="padding-top:8px;">';
-    h += '<div class="privacy-note" data-bi="技术先行、合规为本：真实作品对价的创作者分成依法提现是国家法律允许的（劳务报酬代扣个税+实名+持牌通道）；虚拟货币、积分套现、无牌支付、资金盘一律禁止。当前真实资金通道默认关闭，仅本机演示记账，不虚报具备提现能力、不承诺收益。|Technology first, compliance always: creator share from real work is a lawful withdrawal (income tax withheld + KYC + licensed rail); virtual currency, point cash-out, unlicensed payment and Ponzi schemes are prohibited. Real payout rail is off by default; on-device demo bookkeeping only, no false claims, no yield promise.">' +
-      B('技术先行、合规为本：真实作品对价的创作者分成依法提现合法（劳务报酬代扣个税+实名+持牌通道）；虚拟货币/套现/无牌支付/资金盘禁止。当前真实资金通道默认关闭，仅本机演示记账。', 'Technology first, compliance always: lawful creator share withdrawal; virtual currency/cash-out/unlicensed payment prohibited. Payout rail off by default, on-device demo only.') + '</div>';
+    // v5.00 简洁化：删去与上方诚实边界重复的 data-bi 双写长文，单一 B() 文案保留合规底线
+    h += '<div class="privacy-note">' +
+      B('真实作品对价的创作者分成须走持牌通道（实名+代扣个税）；虚拟货币/积分套现/无牌支付禁止。真实资金通道默认关闭，仅本机演示记账，不承诺收益。',
+        'Real creator payouts require a licensed rail (KYC + tax withholding); virtual currency, point cash-out and unlicensed payment are prohibited. Off by default; on-device demo only, no yield promise.') + '</div>';
     var _usd = (typeof CreditsUSD !== 'undefined') ? CreditsUSD : null;
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">' +
       '<span class="value-pill">' + B('可用积分','Balance') + ' <b' + (_usd ? ' data-usd-pts="' + this.balance() + '"' : '') + '>' + this.balance() + '</b></span>' +
