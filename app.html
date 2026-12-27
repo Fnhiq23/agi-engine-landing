@@ -8793,6 +8793,25 @@ function initSubscriptionButtons() {
 }
 document.addEventListener('DOMContentLoaded', initSubscriptionButtons);
 
+// v4.99.2：记住所有曾属于本机的推荐码（服务端 /api/referral/me 会异步覆盖本机随机码），
+//   防止用户拿旧自身码在新标签自刷推广分账。有界数组，最多 10 个。
+function selfRefCodes() {
+  const out = [];
+  try {
+    const a = JSON.parse(localStorage.getItem('agi_self_referral_codes') || '[]');
+    if (Array.isArray(a)) a.forEach(x => { if (typeof x === 'string' && x) out.push(x.toUpperCase().slice(0, 16)); });
+  } catch (e) {}
+  try { const one = localStorage.getItem('agi_self_referral_code'); if (one) out.push(String(one).toUpperCase().slice(0, 16)); } catch (e) {}
+  return out;
+}
+function rememberSelfRefCode(code) {
+  const clean = String(code || '').toUpperCase().slice(0, 16);
+  if (!clean) return;
+  try {
+    const set = selfRefCodes(); if (set.indexOf(clean) < 0) set.push(clean);
+    localStorage.setItem('agi_self_referral_codes', JSON.stringify(set.slice(-10)));
+  } catch (e) {}
+}
 // Read referral attribution robustly: agi_ref_by stores a JSON object {code, ts}.
 function readRefBy() {
   try {
@@ -9534,7 +9553,7 @@ function loadGame() {
   if (!GAME.referralCode) {
     // Offline fallback; online users get a server-issued code via /api/referral/me
     GAME.referralCode = 'AGI-' + Math.random().toString(36).substr(2, 6).toUpperCase();
-    try { localStorage.setItem('agi_self_referral_code', String(GAME.referralCode).toUpperCase().slice(0, 16)); } catch (e) {}
+    rememberSelfRefCode(GAME.referralCode);
   }
 
   // Check daily streak
@@ -12508,7 +12527,7 @@ const ChatStudioHD = (function () {
           if (GAME.referralCode) out.push(String(GAME.referralCode).toUpperCase().slice(0, 16));
           if (GAME.clientId) out.push(String(GAME.clientId).toUpperCase().slice(0, 16));
         }
-        try { const saved = localStorage.getItem('agi_self_referral_code'); if (saved) out.push(String(saved).toUpperCase().slice(0, 16)); } catch (e) {}
+        selfRefCodes().forEach(c => { if (out.indexOf(c) < 0) out.push(c); });
         return out;
       })();
       if (cleanRef && selfCodes.indexOf(cleanRef) >= 0) return;
@@ -12531,7 +12550,7 @@ const ChatStudioHD = (function () {
               if (GAME.referralCode) mine.push(String(GAME.referralCode).toUpperCase().slice(0, 16));
               if (GAME.clientId) mine.push(String(GAME.clientId).toUpperCase().slice(0, 16));
             }
-            try { const saved = localStorage.getItem('agi_self_referral_code'); if (saved) mine.push(String(saved).toUpperCase().slice(0, 16)); } catch (e) {}
+            selfRefCodes().forEach(c => { if (mine.indexOf(c) < 0) mine.push(c); });
             if (cleanRef && mine.indexOf(cleanRef) >= 0) return;
             const list = (typeof ChatStudio !== 'undefined' && ChatStudio._list) ? ChatStudio._list() : [];
             const a = list.find(x => x && x.id === app);
@@ -34824,7 +34843,7 @@ function showApp() {
         if (d && d.code) {
           GAME.referralCode = d.code;
           // v4.98：服务端签发码异步覆盖本机随机码，持久化后供推荐自归因校验（防新标签自刷）
-          try { localStorage.setItem('agi_self_referral_code', String(d.code).toUpperCase().slice(0, 16)); } catch (e) {}
+          rememberSelfRefCode(d.code);
           const codeEl = document.getElementById('referralCode');
           if (codeEl) codeEl.textContent = d.code;
           loadReferralStats(d);
