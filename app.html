@@ -5886,18 +5886,18 @@ var qrcode = function() {
         </div>
         <!-- 状态行：模式 + 版本保留可见 -->
         <div class="hdr-drawer-status" id="hdrDrawerStatus">
-          <span class="hdr-drawer-mode" id="chatModeBadgeDup">本地模式</span>
+          <span class="hdr-drawer-mode" id="chatModeBadgeDup" data-bi="本地模式|Local mode">本地模式</span>
           <span class="hdr-drawer-build" data-build-version>v262</span>
         </div>
         <div class="hdr-drawer-sec">
           <div class="hdr-drawer-sec-title" data-bi="常用工具|Quick tools">常用工具</div>
           <div class="hdr-drawer-grid">
             <button type="button" onclick="drawerGo('root')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--pri,#38bdf8);">◈ ROOT</button>
-            <button type="button" onclick="drawerGo('mail')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
-            <button type="button" onclick="drawerGo('gov')" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);">⚖ 治理</button>
-            <button type="button" onclick="drawerGo('auto')" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);">⚡ 智驾</button>
+            <button type="button" onclick="drawerGo('mail')" data-bi="✉ 邮箱|✉ Mail" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--grn,#00e5a0);">✉ 邮箱</button>
+            <button type="button" onclick="drawerGo('gov')" data-bi="⚖ 治理|⚖ Governance" style="border:1px solid var(--border,#222e3b);background:var(--surface2,#141b24);color:var(--amb,#ffb84d);">⚖ 治理</button>
+            <button type="button" onclick="drawerGo('auto')" data-bi="⚡ 智驾|⚡ Auto" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);">⚡ 智驾</button>
             <button type="button" onclick="drawerGo('fabric')" style="border:1px solid var(--grn,#00e5a0);background:rgba(0,229,160,.1);color:var(--grn,#00e5a0);" data-bi="◈ 织物|◈ Fabric">◈ 织物</button>
-            <button type="button" onclick="drawerGo('auth')" style="border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);">🔐 授权</button>
+            <button type="button" onclick="drawerGo('auth')" data-bi="🔐 授权|🔐 Auth" style="border:1px solid var(--red,#ff5c7a);background:var(--surface2,#141b24);color:var(--red,#ff5c7a);">🔐 授权</button>
           </div>
           <div class="hdr-drawer-grid" style="margin-top:9px;grid-template-columns:1fr 1fr;">
             <button type="button" onclick="drawerGo('find')" style="border:1px solid var(--pri,#38bdf8);background:rgba(56,189,248,.1);color:var(--pri,#38bdf8);" data-bi="⌕ 找功能|⌕ Find">⌕ 找功能</button>
@@ -5957,7 +5957,7 @@ var qrcode = function() {
     <button class="tab-btn" data-tab="grid" data-bi="⚡ 算力网络|⚡ Compute Grid">⚡ 算力网络</button>
     <button class="tab-btn" data-tab="settings" data-i18n="nav_settings">◇ Settings</button>
     <button class="tab-btn" data-tab="pro" data-i18n="nav_pro">Pro</button>
-    <button class="tab-btn" data-tab="govern">治理中心</button>
+    <button class="tab-btn" data-tab="govern" data-bi="治理中心|Governance">治理中心</button>
     <button type="button" class="tab-more-btn" id="tabMoreBtn" onclick="toggleHdrDrawer()" data-bi="⋯ 全部|⋯ All">⋯ 全部</button>
   </nav>
 
@@ -8347,7 +8347,7 @@ var qrcode = function() {
   <div class="level-info-mask" id="levelInfoMask" role="dialog" aria-modal="true" aria-labelledby="levelInfoTitle" onclick="if(event.target===this)closeLevelInfo();" onkeydown="if(event.key==='Escape')closeLevelInfo();">
     <div class="level-info-modal">
       <button class="level-info-close" onclick="closeLevelInfo()" aria-label="关闭">×</button>
-      <h3 id="levelInfoTitle">等级说明</h3>
+      <h3 id="levelInfoTitle" data-bi="等级说明|Level guide">等级说明</h3>
       <div class="level-info-body" id="levelInfoBody"></div>
       <div class="level-info-foot">AGI Engine · v262</div>
     </div>
@@ -8366,7 +8366,7 @@ var qrcode = function() {
     <button class="bottom-btn nav-core" data-tab="earn">◆<span data-i18n="nav_earn">Earn</span></button>
       <button class="bottom-btn" data-tab="settings">◇<span data-i18n="nav_settings">LLM</span></button>
       <button class="bottom-btn" data-tab="pro">⭐<span data-i18n="nav_pro">Pro</span></button>
-      <button class="bottom-btn" data-tab="govern">⚙<span>治理</span></button>
+      <button class="bottom-btn" data-tab="govern">⚙<span data-bi="治理|Govern">治理</span></button>
     <button type="button" class="bottom-btn nav-more-btn" id="bottomMoreBtn" onclick="toggleHdrDrawer()">⋯<span data-bi="全部|All">全部</span></button>
   </nav>
   <!-- change: 可见署名（来源标识，非技术防复制）。MIT 开源允许合法复制，此行公示权属与官方渠道。 -->
@@ -9318,7 +9318,7 @@ function sessMigrate() {
 // 切到某个会话：先镜像当前，再载入目标，然后重绘对话区
 function sessSwitch(id) {
   if (id === GAME.activeSessionId) return false;
-  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); // 切换即放弃当前生成，避免卡死与串台
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true, reason: 'switch' }); // 切换即放弃当前生成，避免卡死与串台
   sessSyncCurrent();
   const target = GAME.chatSessions.find(function (s) { return s && s.id === id; });
   if (!target) return false;
@@ -9331,7 +9331,7 @@ function sessSwitch(id) {
 
 // 新建会话
 function sessNew() {
-  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
+  if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true, reason: 'switch' });
   sessSyncCurrent();
   const id = sessNewId();
   GAME.chatSessions.unshift({
@@ -9552,13 +9552,15 @@ function loadGame() {
           saveGame(); // 无完整快照时也要恢复 IDB 写入（此前被 6543 的 skipIdb 暂缓）
           return false;
         }
+        // v4.98：slim 副本按「末尾对齐」与完整快照配对，避免同毫秒同角色 time|role 键碰撞；
+        //   会话按 id 查找，避免新会话 unshift 后按数组下标错配。
         const patchMsgs = function (thin, fullMsgs) {
           if (!Array.isArray(thin) || !Array.isArray(fullMsgs)) return thin;
-          const map = {};
-          fullMsgs.forEach(function (m) { const k = String((m && m.time) || '') + '|' + (m && m.role); if (m && !map[k]) map[k] = m; });
-          return thin.map(function (m) {
-            const k = String((m && m.time) || '') + '|' + (m && m.role);
-            const fm = map[k];
+          const offset = Math.max(0, fullMsgs.length - thin.length);
+          const byId = {};
+          fullMsgs.forEach(function (m) { if (m && m.id) byId[String(m.id)] = m; });
+          return thin.map(function (m, i) {
+            const fm = (m && m.id && byId[String(m.id)]) || fullMsgs[offset + i];
             if (fm && typeof fm.content === 'string' && fm.content.length > String(m && m.content || '').length) {
               const c = Object.assign({}, m); c.content = fm.content; if (fm.reasoning) c.reasoning = fm.reasoning; return c;
             }
@@ -9568,7 +9570,7 @@ function loadGame() {
         let changed = false;
         if (Array.isArray(full.chatSessions) && Array.isArray(GAME.chatSessions)) {
           GAME.chatSessions.forEach(function (s, i) {
-            const f = full.chatSessions[i];
+            const f = full.chatSessions.find(function (x) { return x && s && x.id === s.id; }) || full.chatSessions[i];
             if (s && f && Array.isArray(s.messages) && Array.isArray(f.messages)) { s.messages = patchMsgs(s.messages, f.messages); changed = true; }
           });
         }
@@ -9579,7 +9581,8 @@ function loadGame() {
         // 无论是否发生补全，都恢复正常 IDB 写入（6543 处 skipIdb 暂缓的那次）。
         saveGame();
         if (changed) {
-          if (typeof chatRestore === 'function') { try { chatRestore(); } catch (e) {} }
+          // v4.98：IDB 补全后强制重绘（否则 chatRestored='1' 守卫会让气泡仍显示 slim 截断正文）
+          if (typeof chatRestore === 'function') { try { chatRestore(true); } catch (e) {} }
           if (typeof log === 'function') log('info', '已从本地数据库恢复完整对话正文；建议导出备份并清理冗余。');
         }
         return true;
@@ -9717,6 +9720,8 @@ function showScreen(id) {
 // 首页快捷入口 → 切到社交 tab 并滚动定位到积分商城卡片（商城已上移出折叠区，一进即可见）。
 function gotoPointsMall() {
   if (typeof switchTab === 'function') switchTab('social');
+  // v4.99：目标卡可能收在「更多能力」中，先展开再定位，避免跳转后看不到目标
+  if (typeof ModuleTidy !== 'undefined' && ModuleTidy.setExpanded) ModuleTidy.setExpanded('social', true);
   setTimeout(function () {
     var el = document.getElementById('pointsMallCard');
     if (!el) return;
@@ -9818,8 +9823,8 @@ function renderModuleGuides() {
       '<div class="module-guide-pitch" data-bi="' + esc2(g.dzh + '|' + g.den) + '">' + esc2(B(g.dzh, g.den)) + '</div>' +
       '<div class="module-guide-foot">' + statHTML +
       '<button type="button" class="btn btn-grn btn-sm" onclick="_mgGo(\'' + g.act + '\')" ' +
-      'data-bi="' + esc2(B('去看看 →', 'Explore →') + '|Explore →') + '" ' +
-      'data-aria-bi="' + esc2(B('去看看 →', 'Explore →') + '|Explore →') + '" ' +
+      'data-bi="' + esc2('去看看 →|Explore →') + '" ' +
+      'data-aria-bi="' + esc2('去看看 →|Explore →') + '" ' +
       'aria-label="' + esc2(B('去看看 →', 'Explore →')) + '">' + esc2(B('去看看 →', 'Explore →')) + '</button></div>';
   }
 }
@@ -9936,8 +9941,8 @@ function renderNextStepCards() {
           '<div class="ns-next-desc" data-bi="' + esc2(step.dzh + '|' + step.den) + '">' + esc2(B(step.dzh, step.den)) + '</div>' +
         '</div>' +
         '<button type="button" class="btn btn-grn btn-sm ns-next-btn" onclick="_nsGo(\'' + def.mod + '\')" ' +
-        'data-bi="' + esc2(B(step.bzh, step.ben) + '|' + step.ben) + '" ' +
-        'data-aria-bi="' + esc2(B(step.bzh, step.ben) + '|' + step.ben) + '" ' +
+        'data-bi="' + esc2(step.bzh + '|' + step.ben) + '" ' +
+        'data-aria-bi="' + esc2(step.bzh + '|' + step.ben) + '" ' +
         'aria-label="' + esc2(B(step.bzh, step.ben)) + '">' + esc2(B(step.bzh, step.ben)) + '</button>' +
       '</div>';
   }
@@ -10048,6 +10053,12 @@ function switchTab(tab) {
   // 对话页单视口自洽——仅 chat tab 激活时挂 chat-view，
   // 让 app 屏锁满一屏、只有消息流滚动（键盘弹起时由 :not(.kb-open) 自动让位）。
   document.documentElement.classList.toggle('chat-view', tab === 'chat');
+  // v4.99：切离对话页时退出创作台最小化态并隐藏「展开对话」悬浮按钮，避免压在其它 tab 上
+  if (tab !== 'chat') {
+    document.documentElement.classList.remove('cs-minimized');
+    const csFab = document.getElementById('csRestoreFab');
+    if (csFab) csFab.hidden = true;
+  }
 
   // v4.49 引导读数随切 tab 刷新，保证"本机真实读数"不过期（新增后切回来即更新）。
   if (typeof renderModuleGuides === 'function') { try { renderModuleGuides(); } catch (e) {} }
@@ -11658,7 +11669,7 @@ const ChatStudio = (function () {
     try {
       if (typeof GAME === 'undefined') return;
       GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + delta);
-      if (typeof GAME._save === 'function') GAME._save();
+      if (typeof saveGame === 'function') saveGame();
       if (typeof Analytics !== 'undefined' && Analytics.track) Analytics.track('cs_points', { delta: delta, reason: reason });
     } catch (e) {}
   }
@@ -11755,6 +11766,10 @@ const ChatStudio = (function () {
       '<body' + (dark ? ' class="dark"' : '') + '><h2>' + title + '</h2>' + body + expRow + '<div class="ft">' + esc(B('本机生成 · 数据只存在这台设备 · 非代币/不承诺收益', 'On-device · data stays here · not a token / no income promise')) + '</div>' +
       '<script>try{if(!document.body.classList.contains("dark")&&parent&&parent.document&&parent.document.documentElement.classList.contains("dark"))document.body.classList.add("dark")}catch(e){}<\/script></body></html>';
   }
+  // v4.97：面板/对话双入口统一「最近应用」锚点，保证下一句「换成绿色」迭代的是刚建的应用
+  function anchorLastApp(id) {
+    try { if (typeof ChatIntent !== 'undefined' && ChatIntent.setLastApp) ChatIntent.setLastApp(id); } catch (e) {}
+  }
   function createApp(text) {
     const s = String(text || '').trim();
     if (!s) return null;
@@ -11766,6 +11781,7 @@ const ChatStudio = (function () {
       deployed: true, deployedAt: Date.now(), zone: 'light-apps', earned: 0, referralVisits: 0 };
     app.html = buildHtml(app);
     const list = load(); list.unshift(app); save(list);
+    anchorLastApp(id);
     points(2, 'create_app');
     toast('已生成并部署到应用专区 +2 分', 'App created & deployed to zone +2 pts');
     return app;
@@ -11779,6 +11795,7 @@ const ChatStudio = (function () {
     app.html = buildHtml(app);
     app.deployed = true; app.deployedAt = Date.now(); // 迭代即重新上架到专区
     save(list);
+    anchorLastApp(id);
     points(1, 'iterate_app');
     toast('已按你的话优化并更新上架 +1 分', 'Refined & republished +1 pt');
     return app;
@@ -11881,6 +11898,8 @@ const ChatStudio = (function () {
   function restore() {
     document.documentElement.classList.remove('cs-minimized');
     const f = q('csRestoreFab'); if (f) f.hidden = true;
+    // v4.99：悬浮「展开对话」按钮点了必须回到对话页，否则当前页无变化像"点了没反应"
+    try { switchTab('chat'); } catch (e) {}
   }
   function panelHtml() {
     const v = state.view;
@@ -11917,7 +11936,7 @@ const ChatStudio = (function () {
         '<div class="cs-app-meta">' + esc((CATS.find(c => c.id === a.cat) || CATS[0]).zh) + ' · v' + (a.cfg && a.cfg.round || 1) +
         ' · <span style="color:var(--pri);">' + esc(a.deployed !== false ? B('✓ 已部署到应用专区', '✓ Deployed to zone') : B('未上架', 'Not deployed')) + '</span>' +
         ' · ' + esc(B('用 ' + (a.uses || 0) + ' 次 · 分享 ' + (a.shares || 0) + ' 次 · 回流 ' + (a.referralVisits || 0) + ' 次', (a.uses || 0) + ' uses · ' + (a.shares || 0) + ' shares · ' + (a.referralVisits || 0) + ' referrals')) + '</div>' +
-        '<div class="cs-app-meta">' + esc(B('使用/分享/推广累计分账 ', 'Use/share/promo split ')) + '<b data-usd-pts="' + (Number(a.earned) || 0) + '">+' + (Number(a.earned) || 0) + ' ' + B('积分', 'pts') + '</b>' + (usd(Number(a.earned) || 0) ? ' ' + esc(usd(Number(a.earned) || 0)) : '') + '</div>' +
+        '<div class="cs-app-meta">' + esc(B('使用/分享/推广累计分账 ', 'Use/share/promo split ')) + '<b data-usd-pts="' + (Number(a.earned) || 0) + '">+' + (Number(a.earned) || 0) + ' ' + B('积分', 'pts') + '</b></div>' +
         '<div class="cs-app-actions">' +
         '<button type="button" onclick="ChatStudio.runApp(\'' + esc(a.id) + '\')">' + esc(B('▶ 运行', '▶ Run')) + '</button>' +
         '<button type="button" onclick="ChatStudio.showIter(\'' + esc(a.id) + '\')">' + esc(B('✎ 再优化', '✎ Refine')) + '</button>' +
@@ -11926,15 +11945,17 @@ const ChatStudio = (function () {
         '</div></div>').join('') + '</div>'
         : '<div class="cs-out">' + esc(B('还没有小应用。上面一句话就能做一个，比如「做个记账本」或「做个待办清单」，生成即自动上架。', 'No light apps yet. Type one sentence above, e.g. "make an expense log" — it deploys to the zone automatically.')) + '</div>';
       const stats = '<div class="cs-stats">' + esc(B('已部署 ', 'Deployed ')) + '<b>' + deployed + '</b>' + esc(B(' 个 · 应用分账 ', ' · app split ')) +
-        '<b data-usd-pts="' + earnedSum + '">' + earnedSum + '</b>' + esc(B(' 积分', ' pts')) + (usd(earnedSum) ? ' ' + esc(usd(earnedSum)) : '') +
+        '<b data-usd-pts="' + earnedSum + '">' + earnedSum + '</b>' + esc(B(' 积分', ' pts')) +
         ' · ' + esc(B('本机积分 ', 'on-device points ')) + '<b>' + ((typeof GAME !== 'undefined' && Number(GAME.contributionPoints)) || 0) + '</b>' + esc(B('（非代币/不可提现）', ' (not a token / not withdrawable)')) + '</div>';
       const promo = (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.appPromoStats)
         ? (function () {
             const p = CreatorSettlement.appPromoStats();
+            // v4.97：动作奖励(points)与 90/10 分账分开读到；推广口径只算分享/推荐回流，不与应用使用混淆
             return '<div class="cs-stats" style="font-size:11px;">' + esc(B('推广回流 ', 'Promo referrals ')) + '<b>' + p.referrals + '</b>' +
-              esc(B(' · 分账事件 ', ' · split events ')) + '<b>' + p.events + '</b>' +
+              esc(B(' · 全部分账事件 ', ' · all split events ')) + '<b>' + p.events + '</b>' +
               esc(B(' · 分账合计 ', ' · split total ')) + '<b data-usd-pts="' + p.pts + '">' + p.pts + '</b>' + esc(B(' 积分', ' pts')) +
-              (usd(p.pts) ? ' ' + esc(usd(p.pts)) : '') + ' · ' + esc(B('站内演示记账，可到「结算」回看每笔消息', 'on-site demo bookkeeping — view each message in Settlement')) + '</div>';
+              esc(B(' · 其中推广 ', ' · promo ')) + '<b data-usd-pts="' + p.promoPts + '">' + p.promoPts + '</b>' + esc(B(' 积分', ' pts')) +
+              ' · ' + esc(B('站内演示记账，可到「结算」回看每笔消息', 'on-site demo bookkeeping — view each message in Settlement')) + '</div>';
           })() : '';
       const form = '<div class="cs-row"><input class="cs-input" id="csAppInput" maxlength="120" aria-label="' + esc(B('一句话描述想要的小应用', 'Describe your light app in one sentence')) + '" placeholder="' + esc(B('一句话说想要什么，如「做个习惯打卡」', 'One sentence, e.g. "make a habit tracker"')) + '"><button type="button" class="cs-btn cs-btn-primary" onclick="ChatStudio.doCreate()">' + esc(B('✦ 生成并上架 +2', '✦ Create & deploy +2')) + '</button></div>';
       const iter = state.editingId ? '<div class="cs-row"><input class="cs-input" id="csIterInput" maxlength="120" aria-label="' + esc(B('迭代优化指令', 'Refinement instruction')) + '" placeholder="' + esc(B('怎么改？如「换成绿色，标题叫我的清单」', 'How to refine? e.g. "green, rename to My List"')) + '"><button type="button" class="cs-btn" onclick="ChatStudio.doIter()">' + esc(B('✎ 优化一版 +1', '✎ Refine +1')) + '</button></div>' : '';
@@ -12031,7 +12052,7 @@ const ChatStudio = (function () {
       const a = createApp(t);
       if (a) { state.activeId = a.id; state.editingId = a.id; if (el) el.value = ''; render(); }
     },
-    showIter: function (id) { state.editingId = id; state.activeId = id; render(); const el = q('csIterInput'); if (el) el.focus(); },
+    showIter: function (id) { state.editingId = id; state.activeId = id; anchorLastApp(id); render(); const el = q('csIterInput'); if (el) el.focus(); },
     doIter: function () {
       const el = q('csIterInput'); const t = el ? el.value : '';
       if (state.editingId && t.trim()) { iterateApp(state.editingId, t); if (el) el.value = ''; render(); }
@@ -12162,7 +12183,7 @@ const ChatStudioHD = (function () {
     try {
       if (typeof GAME !== 'undefined') {
         GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + n);
-        if (typeof GAME._save === 'function') GAME._save();
+        if (typeof saveGame === 'function') saveGame();
       }
       if (typeof Analytics !== 'undefined' && Analytics.track) Analytics.track('cs_hd', { delta: n, reason: reason });
     } catch (e) {}
@@ -12298,6 +12319,8 @@ const ChatStudioHD = (function () {
     const body = mems.slice(0, 6).map(x => '· ' + String(x && x.text || '').trim()).filter(x => x.length > 3).join('\n') || s;
     m.addEpisode(r.work.id, { title: B('开篇', 'Opening'), text: B('主题：', 'Theme: ') + s + '\n\n' + body, source: 'chat' });
     try { m.record('hd_create', 0, r.work.id, 'hd-book-from-line'); } catch (e) {}
+    // v4.99：新建书影后剧场选中态指向新作品，避免点「去剧场看书架」仍显示旧作品
+    try { window.__theaterCur = r.work.id; m.render(); } catch (e) {}
     pts(2, 'hd_create');
     return r.work;
   }
@@ -12476,18 +12499,34 @@ const ChatStudioHD = (function () {
       const u = new URL(location.href);
       const ref = u.searchParams.get('ref'), work = u.searchParams.get('work'), app = u.searchParams.get('app');
       if (!ref && !work && !app) return;
+      // v4.97：拒绝自归因（新标签/新会话不能靠自己的推荐码自刷 +63 分）
+      const selfCode = String((typeof GAME !== 'undefined' && (GAME.referralCode || GAME.clientId)) || '').toUpperCase().slice(0, 16);
+      const cleanRef = String(ref || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+      const selfId = String((typeof GAME !== 'undefined' && GAME.clientId) || '').toUpperCase().slice(0, 16);
+      if (cleanRef && selfCode && (cleanRef === selfCode || (selfId && cleanRef === selfId))) return;
       const key = 'agi_share_visit_' + (ref || '') + '_' + (work || '') + '_' + (app || '');
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
       recordShare({ channel: 'referral_visit', ref: ref || '', workId: work || '', appId: app || '', workTitle: work || (app ? B('应用推荐链接', 'App referral link') : B('推荐链接', 'Referral link')), url: location.href.split('#')[0] });
-      // v4.86：应用推荐码回流 → 同一账本记一次推广分账（等全部脚本与 DOM 就绪，避免模块加载顺序依赖）
+      // v4.86/v4.97：应用推荐码回流 → 同一账本记一次推广分账；仅本机存在该应用才结算，
+      //   持久化幂等防新标签/新会话重复计分，并与 Analytics 推荐读数对齐。
       if (app) {
+        const pKey = 'agi_share_settled_' + cleanRef + '_' + app;
+        let already = false;
+        try { already = localStorage.getItem(pKey) === '1'; } catch (e) {}
+        if (already) return;
         const runReferral = function () {
           try {
+            // v4.98：入口执行时 GAME 可能尚未由 loadGame 恢复，必须在 load 后复核自归因
+            const myCode = String((typeof GAME !== 'undefined' && (GAME.referralCode || GAME.clientId)) || '').toUpperCase().slice(0, 16);
+            const myId = String((typeof GAME !== 'undefined' && GAME.clientId) || '').toUpperCase().slice(0, 16);
+            if (cleanRef && myCode && (cleanRef === myCode || (myId && cleanRef === myId))) return;
             const list = (typeof ChatStudio !== 'undefined' && ChatStudio._list) ? ChatStudio._list() : [];
             const a = list.find(x => x && x.id === app);
-            if (a && typeof ChatStudio._settleApp === 'function') ChatStudio._settleApp('referral', a);
-            else if (typeof CreatorSettlement !== 'undefined' && CreatorSettlement.settleAppEvent) CreatorSettlement.settleAppEvent('referral', app, app);
+            if (!a || typeof ChatStudio._settleApp !== 'function') return; // 不存在的应用不结算（不虚报分账）
+            try { localStorage.setItem(pKey, '1'); } catch (e) {}
+            ChatStudio._settleApp('referral', a);
+            try { if (typeof Analytics !== 'undefined' && Analytics.track) Analytics.track('referral_success', { channel: 'referral' }); } catch (e) {}
           } catch (e) {}
         };
         // bootstrapApp 在 load 中调用 loadGame() 恢复 GAME；必须等它完成后再分账，否则会用空 GAME 覆盖主存档
@@ -12594,6 +12633,7 @@ const ChatStudioHD = (function () {
       const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
       const frames = await renderFrames(w);
       _filmLastId = w.id;
+      try { window.__theaterCur = w.id; } catch (e) {}
       _filmCache[w.id] = { frames: frames, sig: String((w.eps || []).length) + ':' + String(w.updated || 0), html: '' };
       dl((w.title || 'memory-film').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD-Film.html', filmHtml(w, frames), 'text/html;charset=utf-8');
       markTheater(w, 'film'); pts(3, 'hd_film');
@@ -12751,7 +12791,7 @@ const VideoStudio = (function () {
           ChatStudioHD.markTheater(w, 'video');
           if (typeof GAME !== 'undefined') {
             GAME.contributionPoints = Math.max(0, (Number(GAME.contributionPoints) || 0) + 3);
-            if (typeof GAME._save === 'function') GAME._save();
+            if (typeof saveGame === 'function') saveGame();
           }
         } catch (e) {}
         const store = (typeof VideoStore !== 'undefined') ? VideoStore.put('', '', r.blob, name) : null;
@@ -14610,15 +14650,17 @@ function chatUseSuggest(i) {
 // 用户主动发送的异步入口——先等所有附件处理完成，再从托盘冻结卡片。
 // 这是"上传成功却在对话框看不见"竞态的根治点：绝不在附件 processing 时 sendChat()。
 let chatSendSerial = 0;
+let chatSendBtnPrevLabel = null; // v4.98：原标签只记录一次，避免连点把「准备附件…」误当原标签
 async function chatSendAsync() {
   const my = ++chatSendSerial; // 每次点击都作废之前仍在等待的发送，只让最后一次生效。
   if (typeof MMAttach !== 'undefined' && MMAttach.hasPending && MMAttach.hasPending()) {
     // 给按钮一个明确的"准备中"反馈，避免用户以为没响应而连点。
     const btn = document.getElementById('chatSendBtn');
-    const prev = btn ? btn.textContent : '';
+    if (chatSendBtnPrevLabel === null && btn) chatSendBtnPrevLabel = btn.textContent;
     if (btn) btn.textContent = '⏳ ' + (typeof bi === 'function' ? bi('准备附件…', 'Preparing…') : '准备附件…');
     try { await MMAttach.whenReady(); } catch (e) {}
-    if (btn && btn.textContent.indexOf('⏳') >= 0) btn.textContent = prev;
+    if (btn && btn.textContent.indexOf('⏳') >= 0) btn.textContent = chatSendBtnPrevLabel || bi('发送', 'Send');
+    chatSendBtnPrevLabel = null;
   }
   // 守卫原本只在"附件等待分支"内，无附件的普通连点（快速两次Enter）会
   // 两次同步落地 sendChat，第二次 silent abort 第一条却不清理气泡 → 首条永久卡"思考中"。
@@ -15322,6 +15364,14 @@ function chatContinue(btn) {
 function chatRegen(btn) {
   if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+  // v4.98：只允许重生成最新一条回答——旧版对任意历史气泡重生成会静默删除其后全部对话且无二次确认
+  const hist = document.getElementById('chatHistory');
+  const ais = hist ? hist.querySelectorAll('.chat-msg-ai') : [];
+  const lastAi = ais.length ? ais[ais.length - 1] : null;
+  if (wrap && lastAi && wrap !== lastAi) {
+    try { if (typeof showAchievement === 'function') showAchievement('i', bi('只能重生成最新一条回答', 'Only the latest reply can be regenerated'), bi('这样不会删掉后面的对话', 'This keeps later turns intact')); } catch (e) {}
+    return;
+  }
   const q = (wrap && wrap.dataset.q) || chatLastUserText;
   if (!q) return;
   if (wrap) {
@@ -15525,11 +15575,15 @@ function abortActiveChat(opts) {
           b.removeAttribute('aria-label'); b.removeAttribute('role'); b.removeAttribute('tabindex');
         }
       } else {
-        // silent 中断（连发/切会话）时若气泡仍是转圈 spinner，给一个明确终态，
-        // 否则首条气泡永久停在"正在深度思考…"。不落盘、不编造内容，只清 UI 指示。
+        // v4.98：切会话/新建会话中断时，若已产出部分正文则固化落盘（否则切回后正文丢失）；
+        // 仅 spinner 无正文时按原因给准确终态文案，不再一律谎称「已由新消息取代」。
         const b = node.querySelector('.demo-msg');
-        if (b && b.querySelector('.chat-dots')) {
-          b.innerHTML = bi('已由新消息取代', 'Superseded by a newer message');
+        if (o.reason === 'switch' && b && String(b.dataset.raw || '').trim()) {
+          try { settleStoppedChat(node, null); } catch (e) {}
+        } else if (b && b.querySelector('.chat-dots')) {
+          b.innerHTML = o.reason === 'switch'
+            ? bi('已中断（切换会话）', 'Interrupted (switched chat)')
+            : bi('已由新消息取代', 'Superseded by a newer message');
           b.removeAttribute('aria-label'); b.removeAttribute('role'); b.removeAttribute('tabindex');
         }
       }
@@ -29067,7 +29121,8 @@ function friendlyErr(raw) {
   const s = String(raw == null ? '' : raw);
   // 界面泄露核查：补齐 ovh/openrouter/groq/generativelanguage 等上游域名脱敏，
   // 与出网脱敏词表对齐——技术细节也不得暴露上游服务商。
-  let detail = s.replace(/deepseek|openai|gpt[-\s]?\d*|claude|anthropic|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|orcarouter|unorouter|doubao|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b|generativelanguage|\br1\b|\bv3\b/gi, '节点')
+  // v4.98：补齐 @cf/、workers ai、KernelBridge、本机端口与错误码等基础设施痕迹脱敏
+  let detail = s.replace(/@cf\/|cf-|mistral|workers\s*ai|KernelBridge|127\.0\.0\.1:\d+|localhost:\d+|0\.0\.0\.0:\d+|llm-unavailable|relay-unavailable|Q4_K_M|Apache-2\.0|deepseek|openai|gpt[-\s]?\d*|claude|anthropic|gemini|qwen|通义|llama|kilo|pollinations|\bhorde\b|orcarouter|unorouter|doubao|豆包|kimi|文心|\bovh\b|openrouter|\bgroq\b|generativelanguage|\br1\b|\bv3\b/gi, '节点')
                 .replace(/https?:\/\/[^\s)"']+/g, '节点地址').slice(0, 300);
   let text;
   // 图片类错误（400/413/415/422/image/dataURL）——此前全落 fallback 无信息，
@@ -29987,7 +30042,8 @@ function chatRefreshMode() {
     // v242：抽屉内模式副本同步（工具条并入顶栏后状态入口移到 ⋯ 抽屉）
     const dup = document.getElementById('chatModeBadgeDup');
     if (dup) {
-      dup.textContent = (byok ? '已接入模型' : ((selfOn || free) ? '已接入节点' : '本地模式'));
+      setBi(dup, byok ? '已接入模型' : ((selfOn || free) ? '已接入节点' : '本地模式'),
+        byok ? 'Model connected' : ((selfOn || free) ? 'Node connected' : 'Local mode'));
       dup.className = 'hdr-drawer-mode' + ((byok || free || selfOn) ? ' online' : '');
     }
   }
@@ -30075,9 +30131,9 @@ function chatRefreshLoadBar(history, total) {
   bar.title = bi('仅加载显示，历史一直都在', 'Display only — your history is always kept');
 }
 // 首屏只渲染最近 CHAT_PAGE_SIZE 条；更早的按需加载。检索/上下文注入始终基于完整会话，不受分页影响。
-function chatRestore() {
+function chatRestore(force) {
   const history = document.getElementById('chatHistory');
-  if (!history || history.dataset.chatRestored === '1') return;
+  if (!history || (history.dataset.chatRestored === '1' && !force)) return;
   history.dataset.chatRestored = '1';
   history.innerHTML = '';
   const all = (Array.isArray(GAME.chatHistory) ? GAME.chatHistory : []).slice(-CHAT_MSGCAP);
@@ -30265,15 +30321,16 @@ var SelfLLM = (function () {
     if (online()) {
       return readStream('/api/chat/stream', true).catch(function (err) {
         if (signal && signal.aborted) throw err;
-        // v4.90：聚合失败（413/上下文过大/节点全失败）→ 先用「只带当前问题」紧凑重试一次聚合入口，
-        //   成功则完全无感；仍失败才回退旧主通道（不再原样重发大上下文等死）。
-        var lastUser = null;
-        for (var i = messages.length - 1; i >= 0; i--) {
-          if (messages[i] && messages[i].role === 'user') { lastUser = { role: 'user', content: messages[i].content }; break; }
-        }
-        var again = lastUser ? readStream('/api/chat/stream', true, [lastUser]) : Promise.reject(err);
+        // v4.98：4xx 是该载荷终态（如空消息/非法 gzip），不做无意义级联换线；
+        //   重试仍发完整 messages（服务端按 12KB+5.2KB 预算压缩），不再只发 [lastUser]
+        //   丢掉 system 身份/语言红线与多轮上下文，避免降质重试。
+        var code = Number((String((err && err.message) || '').match(/(\d{3})/) || [])[1]) || 0;
+        if (code >= 400 && code < 500) throw err;
+        var again = readStream('/api/chat/stream', true, messages);
         return again.catch(function (e2) {
           if (signal && signal.aborted) throw e2;
+          var code2 = Number((String((e2 && e2.message) || '').match(/(\d{3})/) || [])[1]) || 0;
+          if (code2 >= 400 && code2 < 500) throw e2;
           return readStream('/api/brain/chat/stream', false);
         });
       });
@@ -30297,6 +30354,8 @@ function sendChat(preset, opts) {
   if (chatAbort) { if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true }); }
   // v4.67c：新回合开始，清除上一轮停止标志，避免 ChatIntent/意图直达分支不重置时误伤后续重试判定。
   chatStopped = false;
+  // v4.98：仅用户新发消息时重置同源失败重走深度，避免连续故障触发无限递归
+  if (!(opts && opts.reuseUser)) window.__agiFallbackDepth = 0;
   // 后台任务收尾：上一轮若有长文在小窗生成，被本轮新消息取代则标记完成，避免永久卡在"进行中"。
   if (typeof BackgroundTasks !== 'undefined' && window.__chatBgOwner) {
     try { BackgroundTasks.finishByOwner(window.__chatBgOwner, '', '',
@@ -30390,7 +30449,10 @@ function sendChat(preset, opts) {
   const frozenCtx = { mmText: mmText, ctxPrefix: ctxPrefix, mmVisionContent: mmVisionContent, attachCards: attachCards };
 
   // v4.65 一句话直达：明确可执行的意图在本机直接跑出结果卡，纯聊天零误伤继续走原通道。
+  // v4.97：直达分支同样自增 chatGen——否则书/电影 await 期间再发一条直达意图，
+  //   chatGen 不变会让旧结果卡串台到新一轮对话（异步竞态守卫失效）。
   if (typeof ChatIntent !== 'undefined' && ChatIntent.isEnabled()) {
+    chatGen++;
     if (ChatIntent.tryRun(text)) { finishTurn(); return; }
   } else {
     window.__chatLastIntent = (typeof ChatIntent !== 'undefined' && !ChatIntent.isEnabled()) ? 'off' : 'chat';
@@ -30519,8 +30581,19 @@ function sendChat(preset, opts) {
         window.__AGI_SELF_LLM_FAIL_STREAK__ = n;
         cool = Math.min(30000, 1500 * Math.pow(2, n - 1));
       }
-      window.__AGI_SELF_LLM_FAILED__ = true;
-      window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + cool;
+      // v4.98：单次流失败先中止本轮孤儿在途请求，不立刻把全局同源入口禁用——
+      //   否则下一句绕回境外直连公共池，正是「老联不上/反复换线」的根因。
+      //   仅连续失败 ≥2 次才启用短冷却（≤6s 自动恢复），保证故障时有终态兜底且无递归死循环。
+      if (myAbort && typeof myAbort.abort === 'function') { try { myAbort.abort(); } catch (e) {} }
+      const depth = (Number(window.__agiFallbackDepth) || 0) + 1;
+      window.__agiFallbackDepth = depth;
+      if (depth >= 2) {
+        window.__AGI_SELF_LLM_FAILED__ = true;
+        window.__AGI_SELF_LLM_FAILED_UNTIL__ = Date.now() + Math.min(cool, 6000);
+      } else {
+        window.__AGI_SELF_LLM_FAILED__ = false;
+        window.__AGI_SELF_LLM_FAILED_UNTIL__ = 0;
+      }
       try { sendChat(text, { reuseUser: true, frozen: frozenCtx }); } catch (e) {}
     };
     // v4.95 保密修复：此前把「开域理解 / 神经织物编排（v4.17）选路依据 / 健康感知 / 边界」
@@ -30562,15 +30635,12 @@ function sendChat(preset, opts) {
           '<div>' + bi('诚实边界：本回答由联网算力节点生成，经本站服务端聚合转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
             'Honest note: generated by a networked compute node and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
       } else {
-        // 诚实来源卡：开源底座/非自研/非GPT4级/可能幻觉 + 开域理解（若有）
+        // v4.98 保密一致性：非聚合通道同样只给中性来源与诚实边界，不暴露模型名/量化/许可/基础设施细节
         html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-          '<div>◈ ' + bi('本地开源模型', 'Local open-source model') + ' · ' + esc(d.baseModel || 'Qwen2.5-1.5B') +
-          ' · ' + esc(d.quant || 'Q4_K_M') + ' · ' + esc(d.license || 'Apache-2.0') +
-          (d.streamed ? ' · ' + bi('流式输出', 'Streamed') : '') + '</div>' +
-          '<div>' + bi('诚实边界：非自研、非 GPT-4 级、1.5B 小模型可能出错或幻觉，重要事实请核实；零付费 API、内容不出服务器。',
-            'Honest note: not self-developed, not GPT-4 class, 1.5B model may err or hallucinate — verify key facts; no paid API, content stays on server.') + '</div>';
+          '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
+          '<div>' + bi('诚实边界：本回答由联网算力生成，经本站服务端转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
+            'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
       }
-      html += '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
       const iso = new Date().toISOString();
       GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
@@ -30615,7 +30685,9 @@ function sendChat(preset, opts) {
         return renderDone(d);
       }).catch(function (err) {
         if (!pending.isConnected || myGen !== chatGen) return;
-        if (String((err && err.message) || err).indexOf('abort') >= 0) return; // 用户主动停止
+        // v4.98：只有用户主动停止（或本轮 AbortController 被中止）才静默收尾；
+        //   网络层以 AbortError 中断时若直接 return，气泡会永久卡 pending 半截正文。
+        if (chatStopped || (myAbort && myAbort.signal.aborted)) return;
         // 流式失败（未产出任何内容）→ 清空 pending 回退非流式
         const bb = pending.querySelector('.demo-msg'); if (bb) bb.innerHTML = '';
         nonStream();
@@ -31248,6 +31320,7 @@ const ChatIntent = (function () {
   'use strict';
   const KEY = 'agi_chat_intent_v1';
   let enabled = true;
+  let pendingVideoPublish = null; // v4.97：先点「发布剧场」而视频未录完时排队，完成后自动兑现
   try { enabled = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
   function B(z, e) { return typeof bi === 'function' ? bi(z, e) : z; }
   function esc(s) { try { if (typeof esc2 === 'function') return esc2(String(s == null ? '' : s)); } catch (e) {} return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -31307,18 +31380,20 @@ const ChatIntent = (function () {
     return { kind:'find', filter:f, keyword:kw };
   }
   function detectStudio(s) {
-    const make = /(?:做个|做一个|做一款|生成|建个|建一个|造个|写个|弄个|create|make|build)/i.test(s);
-    const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
-    const hitTpl = tpls.find(t => t.id !== 'generic' && t.kw.test(s));
-    if (make && (/(?:小应用|轻应用|应用|app|小工具|网页|页面)/i.test(s) || (hitTpl && /(?:做个|做一个|做一款|生成|建个|写个|弄个|create|make|build)/i.test(s)))) {
-      return { kind: 'app', tpl: hitTpl ? hitTpl.id : 'generic' };
-    }
-    const fm = s.match(/(?:生成|导出|转成|做成|写个|来个)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv)\s*(?:文件|文档|表格)?/i);
+    // v4.97：统一中英文「制造/导出」动词，并先按目标品类（文件→书→电影→视频）再判应用，
+    //   避免「做个电影 / 做一本书 / 拍个短片 / make a book」漏判，或「make a book」被应用模板抢走。
+    const MAKE = /(?:做个|做一个|做一款|做一本|做一部|生成|建个|建一个|造个|写个|写一本|弄个|拍个|拍一部|录个|来个|做成|导出|转成|create|make|build|generate|produce)/i;
+    const fm = s.match(/(?:生成|导出|转成|做成|写个|来个|create|make|generate)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv)\s*(?:文件|文档|表格)?/i);
     if (fm) return { kind: 'file', fmt: fm[1].toLowerCase() === 'markdown' ? 'md' : fm[1].toLowerCase(), body: s };
     if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
-    if (/(?:做成|导出|生成|出).{0,8}(?:高清书|电子书|一本书|成书|故事书|book)/i.test(s) || /把.{0,12}做成书/.test(s)) return { kind: 'book' };
-    if (/(?:做成|导出|生成|出).{0,8}(?:高清电影|电影|分镜|短片|film|storyboard)/i.test(s)) return { kind: 'film' };
-    if (/(?:生成|做|来|出|录|拍|create|make).{0,14}(?:视频|片子|webm|video)/i.test(s)) return { kind: 'video', body: s };
+    if ((MAKE.test(s) && /(?:高清书|电子书|一本书|一本.{0,6}书|成书|故事书|书稿|book|ebook)/i.test(s)) || /把.{0,16}做成书/.test(s)) return { kind: 'book' };
+    if (MAKE.test(s) && /(?:高清电影|电影|分镜|影片|短片|film|storyboard|movie)/i.test(s)) return { kind: 'film' };
+    if (MAKE.test(s) && /(?:视频|片子|webm|video|clip)/i.test(s)) return { kind: 'video', body: s };
+    const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
+    const hitTpl = tpls.find(t => t.id !== 'generic' && t.kw.test(s));
+    if (MAKE.test(s) && (/(?:小应用|轻应用|应用|app|小工具|网页|页面|小组件|widget)/i.test(s) || hitTpl)) {
+      return { kind: 'app', tpl: hitTpl ? hitTpl.id : 'generic' };
+    }
     if (/(?:让|用|通过)\s*agent.{0,20}(?:连接器|平台|帮我|办事|授权)|agent\s*(?:连接器|计划)/i.test(s)) return { kind: 'agent' };
     if (/(?:模块联动|联动图谱|模块链路|数据流图)/.test(s)) return { kind: 'link' };
     if (/(?:创作定价|积分订阅|给我的作品定价|有偿订阅)/.test(s)) return { kind: 'pricing' };
@@ -31530,6 +31605,16 @@ const ChatIntent = (function () {
           if (typeof appendChatMsg === 'function') appendChatMsg('ai', esc(r.msg), new Date().toISOString(), r.msg, '', '', false);
           if (typeof chatScroll === 'function') chatScroll(true);
         } catch (e) {}
+        // v4.97：兑现「尚未录完就点了发布剧场」的延迟发布请求
+        if (pendingVideoPublish && r.ok) {
+          const opt = pendingVideoPublish; pendingVideoPublish = null;
+          try {
+            const pr = (typeof VideoStudio !== 'undefined' && VideoStudio.publishToTheater)
+              ? VideoStudio.publishToTheater({ free: opt.free, price: opt.price, genre: opt.genre, clipKey: r.clipKey }) : null;
+            if (pr && pr.msg && typeof vStatus === 'function') vStatus(pr.msg);
+            if (pr && pr.ok && typeof switchTab === 'function') switchTab('theater');
+          } catch (e) {}
+        }
       } });
       return card;
     }
@@ -31744,9 +31829,16 @@ const ChatIntent = (function () {
       }
       if (act === 'app_dl') { if (typeof ChatStudio !== 'undefined') ChatStudio.dlApp(val); return; }
       if (act === 'publish_video') {
+        const opt = { free: val !== 'paid', price: 10, genre: 'other' };
         const r = (typeof VideoStudio !== 'undefined' && VideoStudio.publishToTheater)
-          ? VideoStudio.publishToTheater({ free: val !== 'paid', price: 10, genre: 'other' })
+          ? VideoStudio.publishToTheater(opt)
           : { ok: false, msg: B('视频引擎未就绪', 'Video engine not ready') };
+        // v4.97：结果卡先于 WebM 录制完成出现——排队等 makeClip 完成后自动兑现发布，不再静默失败
+        if (r && r.error === 'no-clip') {
+          pendingVideoPublish = opt;
+          if (typeof vStatus === 'function') vStatus(B('视频还在生成中，完成后会自动发布到剧场…', 'Clip still rendering — will publish to theater automatically when ready…'));
+          return;
+        }
         if (r && r.msg && typeof vStatus === 'function') vStatus(r.msg);
         if (r && r.ok && typeof switchTab === 'function') switchTab('theater');
         return;
@@ -32514,13 +32606,13 @@ function renderSmartStart() {
   var ctaBtn;
   if (started && claimed && mems > 0) {
     ctaBtn = '<button type="button" class="btn btn-secondary btn-sm ss-cta-btn" onclick="switchTab(\'earn\')" ' +
-      'data-bi="' + esc2(B('查看完整价值清单 →', 'See full value checklist →') + '|' + 'See full value checklist →') + '" ' +
-      'data-aria-bi="' + esc2(B('查看完整价值清单 →', 'See full value checklist →') + '|' + 'See full value checklist →') + '" ' +
+      'data-bi="' + esc2('查看完整价值清单 →|See full value checklist →') + '" ' +
+      'data-aria-bi="' + esc2('查看完整价值清单 →|See full value checklist →') + '" ' +
       'aria-label="' + esc2(B('查看完整价值清单', 'See full value checklist')) + '">' + esc2(B('查看完整价值清单 →', 'See full value checklist →')) + '</button>';
   } else {
     ctaBtn = '<button type="button" class="btn btn-grn btn-sm ss-cta-btn" onclick="smartStart()" ' +
-      'data-bi="' + esc2(B('一键智能起步', 'Smart start in one tap') + '|' + 'Smart start in one tap') + '" ' +
-      'data-aria-bi="' + esc2(B('一键智能起步', 'Smart start in one tap') + '|' + 'Smart start in one tap') + '" ' +
+      'data-bi="' + esc2('一键智能起步|Smart start in one tap') + '" ' +
+      'data-aria-bi="' + esc2('一键智能起步|Smart start in one tap') + '" ' +
       'aria-label="' + esc2(B('一键智能起步', 'Smart start in one tap')) + '">' + esc2(B('一键智能起步', 'Smart start in one tap')) + '</button>';
   }
   var ctaTitle = (started && claimed && mems > 0) ? B('起步完成，继续累积价值', 'Getting started done — keep building value') : B('懒人模式：一键帮你起步', 'Lazy mode: get started in one tap');
@@ -32887,14 +32979,17 @@ function renderSocialValue() {
 function openSocial() { if (typeof switchTab === 'function') switchTab('social'); }
 function openInvite() {
   if (typeof switchTab === 'function') switchTab('social');
+  // v4.99：socInviteBox 不存在（死引用），真实锚点是 socInviteText；并确保所在区已展开
+  if (typeof ModuleTidy !== 'undefined' && ModuleTidy.setExpanded) ModuleTidy.setExpanded('social', true);
   setTimeout(function () {
     if (typeof socJump === 'function') socJump('invite');
-    var el = document.getElementById('socInviteBox');
+    var el = document.getElementById('socInviteText');
     if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
   }, 140);
 }
 function openImport() {
   if (typeof switchTab === 'function') switchTab('social');
+  if (typeof ModuleTidy !== 'undefined' && ModuleTidy.setExpanded) ModuleTidy.setExpanded('social', true);
   setTimeout(function () {
     var el = document.getElementById('importValueCard');
     if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} el.style.transition = 'box-shadow .4s'; el.style.boxShadow = '0 0 0 2px var(--grn)'; setTimeout(function () { el.style.boxShadow = ''; }, 1600); }
@@ -32904,6 +32999,7 @@ function openImport() {
 }
 function openConn() {
   if (typeof switchTab === 'function') switchTab('social');
+  if (typeof ModuleTidy !== 'undefined' && ModuleTidy.setExpanded) ModuleTidy.setExpanded('social', true);
   setTimeout(function () {
     try { localStorage.setItem('agi_v46_conn_seen', '1'); } catch (e) {}
     var el = document.getElementById('connPanoramaCard');
@@ -32990,7 +33086,7 @@ function renderConnPanorama() {
     : '<div class="conn-empty">' + esc2(B('没有匹配的平台', 'No matching platforms')) + '</div>';
   var toolbar = '<div class="conn-toolbar">' +
     '<span class="conn-prog" role="status" aria-live="polite">' + esc2(B('本机已标记已连 ' + doneTotal + '/' + all.length + ' 个（未核验）', 'Marked connected on this device ' + doneTotal + '/' + all.length + ' (unverified)')) + '</span>' +
-    '<button type="button" class="conn-copy" onclick="connCopyList()" data-bi="' + esc2(B('复制我的连接清单', 'Copy my connector list') + '|Copy my connector list') + '" data-aria-bi="' + esc2(B('复制我的连接清单', 'Copy my connector list') + '|Copy my connector list') + '" aria-label="' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '">' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '</button>' +
+    '<button type="button" class="conn-copy" onclick="connCopyList()" data-bi="' + esc2('复制我的连接清单|Copy my connector list') + '" data-aria-bi="' + esc2('复制我的连接清单|Copy my connector list') + '" aria-label="' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '">' + esc2(B('复制我的连接清单', 'Copy my connector list')) + '</button>' +
     '</div>';
   var foot = '<div class="conn-foot">' + esc2(B(
     '这里只列真实存在平台的公开入口元数据，按类别整理方便你找到官方文档。默认全部未连接，点平台名只打开官方文档。"我已按官方流程连上"只是你在自己账号里完成授权后的本机自记，方便你追踪进度——本应用不代登录、不读取账号、不保管密钥、不接入该平台数据，也未核验真伪，绝不把未连接说成已连接。',
@@ -33133,10 +33229,10 @@ function renderImportValue() {
     '<textarea class="import-textarea" id="thirdPartyImportText" placeholder="' + esc2(B('每行一条，例如：\n我关注 AI 与教育\n想做一个助老助手\n推荐列表：Notion / Obsidian…', 'One item per line, e.g.:\nI care about AI and education\nWant to build an elder-care assistant\nReading list: Notion / Obsidian…')) + '"></textarea>' +
     '<input type="file" class="import-file" id="importFileInput" accept=".txt,.md,.csv,.json,text/*,application/json" aria-label="' + esc2(B('选择本地文件导入', 'Choose a local file to import')) + '" onchange="importReadFile(this)" style="display:none">';
   var btn = '<div class="import-row">' +
-    '<button type="button" class="btn btn-grn btn-sm" onclick="importThirdPartyText()" data-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" data-aria-bi="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory') + '|Import to on-device memory') + '" aria-label="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '">' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '</button>' +
-    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPasteClipboard()" data-bi="' + esc2(B('从剪贴板读取', 'Read from clipboard') + '|Read from clipboard') + '" data-aria-bi="' + esc2(B('从剪贴板读取', 'Read from clipboard') + '|Read from clipboard') + '" aria-label="' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '">' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '</button>' +
-    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPickFile()" data-bi="' + esc2(B('从文件读取', 'Read from file') + '|Read from file') + '" data-aria-bi="' + esc2(B('从文件读取', 'Read from file') + '|Read from file') + '" aria-label="' + esc2(B('从文件读取', 'Read from file')) + '">' + esc2(B('从文件读取', 'Read from file')) + '</button>' +
-    '<button type="button" class="btn btn-secondary btn-sm" onclick="gotoValueChecklist()" data-bi="' + esc2(B('导入后怎么变现 →', 'How to build value after import →') + '|How to build value after import →') + '" data-aria-bi="' + esc2(B('导入后怎么变现', 'How to build value after import') + '|How to build value after import') + '" aria-label="' + esc2(B('导入后怎么变现', 'How to build value after import')) + '">' + esc2(B('导入后怎么变现 →', 'How to build value after import →')) + '</button></div>';
+    '<button type="button" class="btn btn-grn btn-sm" onclick="importThirdPartyText()" data-bi="' + esc2('一键导入到本机记忆|Import to on-device memory') + '" data-aria-bi="' + esc2('一键导入到本机记忆|Import to on-device memory') + '" aria-label="' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '">' + esc2(B('一键导入到本机记忆', 'Import to on-device memory')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPasteClipboard()" data-bi="' + esc2('从剪贴板读取|Read from clipboard') + '" data-aria-bi="' + esc2('从剪贴板读取|Read from clipboard') + '" aria-label="' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '">' + esc2(B('从剪贴板读取', 'Read from clipboard')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="importPickFile()" data-bi="' + esc2('从文件读取|Read from file') + '" data-aria-bi="' + esc2('从文件读取|Read from file') + '" aria-label="' + esc2(B('从文件读取', 'Read from file')) + '">' + esc2(B('从文件读取', 'Read from file')) + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="gotoValueChecklist()" data-bi="' + esc2('导入后怎么变现 →|How to build value after import →') + '" data-aria-bi="' + esc2('导入后怎么变现|How to build value after import') + '" aria-label="' + esc2(B('导入后怎么变现', 'How to build value after import')) + '">' + esc2(B('导入后怎么变现 →', 'How to build value after import →')) + '</button></div>';
   var result = '<div class="import-result" id="importResult" role="status" aria-live="polite"></div>';
   var foot = '<div class="import-foot">' + esc2(B(
     '导入只是把文字变成你的本机记忆，不承诺收益、不代表余额、不能提现；真实资金通道需持牌资质，当前未启用。不会读取你的第三方账号，也不会把资料发给任何平台。',
@@ -36036,7 +36132,8 @@ const Analytics = {
       daily: this.daily,
       lastSaved: new Date().toISOString(),
     };
-    localStorage.setItem('agi_analytics_v4', JSON.stringify(data));
+    // v4.98：统计落盘失败（配额满）必须静默降级，绝不能中断 finishTurn 并把已发问题回填输入框
+    try { localStorage.setItem('agi_analytics_v4', JSON.stringify(data)); } catch (e) {}
   },
 
   /**
@@ -37406,6 +37503,13 @@ function setLang(code) {
   if (typeof applyChatLabels === 'function') applyChatLabels();
   // v4.55: 深度模块未标注中文文案按当前语言补 data-bi 标注（60语言一并覆盖）
   if (typeof applyDeepI18n === 'function') applyDeepI18n();
+  // v4.99：所有 data-bi 槽位统一按当前语言刷新，保证中英往返零残留（含常驻导航与动态按钮）
+  document.querySelectorAll('[data-bi]').forEach(el => {
+    const raw = el.getAttribute('data-bi') || '';
+    const sep = raw.indexOf('|');
+    if (sep < 0) return;
+    el.textContent = bi(raw.slice(0, sep), raw.slice(sep + 1));
+  });
   // hint 文案由 chatRefreshMode 用 bi() 动态写入、不带 data-bi——切语言时须主动重刷，否则残留旧语言。
   if (typeof chatRefreshMode === 'function') chatRefreshMode();
   // v4.78: 美元等值按当前语言用 Intl.NumberFormat 重排，切语言即时刷新。
@@ -42289,10 +42393,17 @@ const CreatorSettlement = {
         kycSubmission: null, // {submitId,status,decision,ts} 证件提交状态（仅哈希/元数据，无姓名/证件明文）
         autoTimer: { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0, notify:true, unread:0 }, // v4.81 定时自动分账 / v4.82 自动分账提醒
         messages: [], // v4.82 创作者站内分账消息收件箱 {id,ts,pts,gross,fee,runs,source}
-        stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 }
+        stats: { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0,
+          appEvents:0, appPts:0, appReferrals:0, appPromoEvents:0, appPromoPts:0 } // v4.97 汇总真源，流水截断不丢口径
       };
     }
     // 兼容旧存档：补齐定时自动分账与提醒状态
+    if (!GAME.creatorSettlement.stats) GAME.creatorSettlement.stats = { topups:0, spends:0, grossEarned:0, platformFee:0, taxWithheld:0, withdrawals:0 };
+    if (GAME.creatorSettlement.stats.appEvents === undefined) {
+      GAME.creatorSettlement.stats.appEvents = 0; GAME.creatorSettlement.stats.appPts = 0;
+      GAME.creatorSettlement.stats.appReferrals = 0; GAME.creatorSettlement.stats.appPromoEvents = 0;
+      GAME.creatorSettlement.stats.appPromoPts = 0;
+    }
     if (!GAME.creatorSettlement.autoTimer) {
       GAME.creatorSettlement.autoTimer = { enabled:true, intervalMs:15000, runs:0, lastAt:0, elapsed:0, notify:true, unread:0 };
     }
@@ -42307,7 +42418,8 @@ const CreatorSettlement = {
   // 幂等流水 kind: topup/spend/earn/platform_fee/withhold/withdraw
   record: function (kind, amount, ref, note) {
     var s = this.ensure(); if (!s) return null;
-    var sig = this._sig(String(kind)+'|'+String(amount)+'|'+String(ref||'')+'|'+String(note||'')+'|'+s.ledger.length);
+    // v4.97：sig 不再混入 ledger.length（流水截断后同事件会算作不同签名），保证幂等口径稳定
+    var sig = this._sig(String(kind)+'|'+String(amount)+'|'+String(ref||'')+'|'+String(note||''));
     var ev = { id:'cs_'+Date.now().toString(36)+'_'+sig.slice(0,6), sig:sig, kind:String(kind),
       amount:Number(amount)||0, ref:String(ref||'').slice(0,48), note:String(note||'').slice(0,140), ts:Date.now() };
     s.ledger.unshift(ev);
@@ -42529,13 +42641,18 @@ const CreatorSettlement = {
   // v4.78 美元主口径充值：用户输入的 USD 按其对照的 CNY 入账，沿用既有订单结构零破坏。
   createTopUpUSD: function (amountUSD) {
     var usd = Math.max(0.01, Math.min(10000, Number(amountUSD) || 0));
-    return this.createTopUp(Math.round(usd * (typeof CreditsUSD !== 'undefined' ? CreditsUSD.CNY_PER_USD : 7)));
+    var pts = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.ptsOf(usd) : Math.round(usd * this.POINTS_PER_USD);
+    var cny = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.cnyOf(pts) : usd * (CreditsUSD.CNY_PER_USD || 7);
+    // v4.97：演示入账与 CreditsUSD.previewTopUp 用同一 ptsOf 口径，小额 $0.01–$0.07 不再统一跳到 10 分
+    return this.createTopUp(cny, pts);
   },
-  createTopUp: function (amountCNY) {
+  createTopUp: function (amountCNY, exactPoints) {
     var s = this.ensure(); if (!s) return { ok:false, error:'no-state' };
     var cny = Math.max(1, Math.min(100000, Math.round(Number(amountCNY) || 0)));
     var c = this.compliance();
-    var points = cny * this.POINTS_PER_CNY;
+    var points = (exactPoints !== undefined && exactPoints !== null)
+      ? Math.max(0, Math.min(1000000, Math.round(Number(exactPoints) || 0)))
+      : cny * this.POINTS_PER_CNY;
     var order = { id:'tu_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),
       amountCNY:cny, points:points, status: c.realMoneyEnabled ? 'pending_payment' : 'simulation_only',
       channel: c.realMoneyEnabled ? 'licensed_acquiring' : 'on-device_demo', ts:Date.now() };
@@ -42603,24 +42720,45 @@ const CreatorSettlement = {
     if (typeof GAME !== 'undefined') GAME.contributionPoints = this.balance() + share;
     this.record('earn', share, ref, note);
     this.record('platform_fee', fee, ref, 'app-platform:' + kind + ':' + String(appTitle || appId || ''));
+    // v4.97：独立持久化汇总计数器为真源，流水截断至 160 条后「推广分账合计」仍与应用卡读数一致
+    var st = (this.ensure() || {}).stats;
+    if (st) {
+      st.appEvents = (Number(st.appEvents) || 0) + 1;
+      st.appPts = (Number(st.appPts) || 0) + share;
+      if (kind === 'referral') st.appReferrals = (Number(st.appReferrals) || 0) + 1;
+      if (kind === 'share' || kind === 'referral') {
+        st.appPromoEvents = (Number(st.appPromoEvents) || 0) + 1;
+        st.appPromoPts = (Number(st.appPromoPts) || 0) + share;
+      }
+    }
     this._save();
     var r = { ok:true, price:gross, platformFee:fee, creatorShare:share, realMoney:false,
       appKind: String(kind || ''), appId: String(appId || ''), appTitle: String(appTitle || '') };
     this.pushAutoSplitMessage(r, 'app_' + kind);
     return r;
   },
-  // 应用推广与分账可回看读数（从真实账本聚合，不估算）
+  // 应用推广与分账可回看读数（持久化汇总为真源，兼容旧存档 ledger 聚合）
   appPromoStats: function () {
-    var s = this.ensure(), led = (s && s.ledger) || [];
-    var events = 0, pts = 0, referrals = 0;
+    var s = this.ensure(), led = (s && s.ledger) || [], st = (s && s.stats) || {};
+    var events = 0, pts = 0, referrals = 0, promoEvents = 0, promoPts = 0;
     for (var i = 0; i < led.length; i++) {
       var e = led[i];
       if (e && e.kind === 'earn' && typeof e.note === 'string' && e.note.indexOf('app:') === 0) {
         events++; pts += (Number(e.delta) || Number(e.amount) || 0);
         if (e.note.indexOf('app:referral:') === 0) referrals++;
+        if (e.note.indexOf('app:share:') === 0 || e.note.indexOf('app:referral:') === 0) {
+          promoEvents++; promoPts += (Number(e.delta) || Number(e.amount) || 0);
+        }
       }
     }
-    return { events: events, pts: pts, referrals: referrals };
+    // 计数器只在真正超过窗口统计时更高（旧存档为 0 时用 ledger 聚合兜底，不回滚）
+    return {
+      events: Math.max(events, Number(st.appEvents) || 0),
+      pts: Math.max(pts, Number(st.appPts) || 0),
+      referrals: Math.max(referrals, Number(st.appReferrals) || 0),
+      promoEvents: Math.max(promoEvents, Number(st.appPromoEvents) || 0),
+      promoPts: Math.max(promoPts, Number(st.appPromoPts) || 0)
+    };
   },
   // 一键体验自动结算（手动立即触发一次）
   uiAutoSettleDemo: function () {
@@ -42717,20 +42855,25 @@ const CreatorSettlement = {
     this._save();
     this.autoSettlePaint();
   },
+  // v4.97：消息标签单一真相源——autoNotifyHtml 与 autoSettlePaint 共用，
+  //   避免每秒重绘把「应用推广分账」误刷成「第 0 笔自动分账」。
+  messageLabel: function (m) {
+    var self = this, B = function (z, e) { return self._esc(self._bi(z, e)); };
+    var src = String((m && m.source) || 'scheduled');
+    if (src.indexOf('app_') === 0) {
+      return (src === 'app_use' ? B('应用使用分账', 'App use split')
+        : src === 'app_share' ? B('应用推广分账', 'App promo split')
+        : B('推荐回流分账', 'Referral split')) + (m && m.appTitle ? ' · ' + self._esc(m.appTitle) : '');
+    }
+    return B('第 ', 'Split #') + (Number(m && m.runs) || 0) + B(' 笔自动分账', '');
+  },
   autoNotifyHtml: function () {
     var self = this, n = this.autoNotifyStatus(), s = this.ensure();
     var B = function (z, e) { return self._esc(self._bi(z, e)); };
     var items = (s && s.messages ? s.messages : []).slice(0, 8).map(function (m) {
       var d = new Date(m.ts || Date.now());
       var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
-      // v4.86：应用使用/分享/推荐回流分账与定时分账同收件箱，标签按来源区分，不误标定时笔数
-      var src = String(m.source || 'scheduled');
-      var tag = src.indexOf('app_') === 0
-        ? (src === 'app_use' ? B('应用使用分账', 'App use split')
-          : src === 'app_share' ? B('应用推广分账', 'App promo split')
-          : B('推荐回流分账', 'Referral split')) +
-          (m.appTitle ? ' · ' + m.appTitle : '')
-        : B('第 ', 'Split #') + m.runs + B(' 笔自动分账', '');
+      var tag = self.messageLabel(m);
       return '<div style="padding:5px 0;border-top:1px solid var(--border);font-size:10.5px;line-height:1.6;">' +
         '<span style="color:var(--muted);">' + tm + '</span> · ' + tag + ' · ' +
         '<b data-usd-pts="' + m.pts + '">+' + m.pts + ' ' + B('积分','pts') + '</b>' +
@@ -42815,7 +42958,7 @@ const CreatorSettlement = {
         var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
         return '<div style="padding:5px 0;border-top:1px solid var(--border);font-size:10.5px;line-height:1.6;">' +
           '<span style="color:var(--muted);">' + tm + '</span> · ' +
-          self._bi('第 ', 'Split #') + m.runs + self._bi(' 笔自动分账', '') + ' · ' +
+          self.messageLabel(m) + ' · ' +
           '<b data-usd-pts="' + m.pts + '">+' + m.pts + ' ' + self._bi('积分','pts') + '</b>' +
           ' <span style="color:var(--muted);">' + self._bi('（站内积分，非现金）','(on-site points, not cash)') + '</span></div>';
       }).join('') : '<div style="font-size:10.5px;color:var(--muted);padding:5px 0;">' + self._bi('（到点自动分账后，消息会发到这里）','(Messages appear here when auto-splits fire)') + '</div>';
@@ -43075,10 +43218,11 @@ const CreatorSettlement = {
         self.uiTopUp((usd * 7).toFixed(2));
         return;
       }
+      var credited = (typeof CreditsUSD !== 'undefined') ? CreditsUSD.ptsOf(usd) : Math.round(self.POINTS_PER_USD * usd);
       self.createTopUpUSD(usd);
       if (typeof vStatus === 'function') {
-        vStatus(self._bi('演示入账：$' + usd.toFixed(2) + ' ≈ ' + self.POINTS_PER_USD * usd + ' 积分（非真实支付，不承诺收益）',
-          'Demo credit: $' + usd.toFixed(2) + ' ≈ ' + self.POINTS_PER_USD * usd + ' pts (not real payment, no income promise)'));
+        vStatus(self._bi('演示入账：$' + usd.toFixed(2) + ' ≈ ' + credited + ' 积分（非真实支付，不承诺收益）',
+          'Demo credit: $' + usd.toFixed(2) + ' ≈ ' + credited + ' pts (not real payment, no income promise)'));
       }
       self.render();
     });
@@ -51318,9 +51462,10 @@ const ModuleTidy = (function () {
     // 按元素身份动态判定次级区：延迟挂载的卡片也能被正确收纳，不靠固定索引
     const secs = [];
     Array.prototype.slice.call(panel.children).forEach(function (el) {
+      // v4.99：动态引导卡 mg-* / ns-* 由 showApp/switchTab 注入，属核心引导，不能被折叠隐藏
       if (el.hasAttribute('data-mp-core') || el.hasAttribute('data-mp-bar') ||
           el.hasAttribute('data-mp-backplane') || el.classList.contains('sr-only') ||
-          el.id === 'govInlineNotice' || isFloat(el)) return;
+          /^mg-|^ns-/.test(el.id || '') || el.id === 'govInlineNotice' || isFloat(el)) return;
       el.setAttribute('data-mp-sec', '1');
       secs.push(el);
     });
