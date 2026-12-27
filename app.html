@@ -9534,6 +9534,7 @@ function loadGame() {
   if (!GAME.referralCode) {
     // Offline fallback; online users get a server-issued code via /api/referral/me
     GAME.referralCode = 'AGI-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+    try { localStorage.setItem('agi_self_referral_code', String(GAME.referralCode).toUpperCase().slice(0, 16)); } catch (e) {}
   }
 
   // Check daily streak
@@ -12500,10 +12501,17 @@ const ChatStudioHD = (function () {
       const ref = u.searchParams.get('ref'), work = u.searchParams.get('work'), app = u.searchParams.get('app');
       if (!ref && !work && !app) return;
       // v4.97：拒绝自归因（新标签/新会话不能靠自己的推荐码自刷 +63 分）
-      const selfCode = String((typeof GAME !== 'undefined' && (GAME.referralCode || GAME.clientId)) || '').toUpperCase().slice(0, 16);
       const cleanRef = String(ref || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
-      const selfId = String((typeof GAME !== 'undefined' && GAME.clientId) || '').toUpperCase().slice(0, 16);
-      if (cleanRef && selfCode && (cleanRef === selfCode || (selfId && cleanRef === selfId))) return;
+      const selfCodes = (function () {
+        const out = [];
+        if (typeof GAME !== 'undefined') {
+          if (GAME.referralCode) out.push(String(GAME.referralCode).toUpperCase().slice(0, 16));
+          if (GAME.clientId) out.push(String(GAME.clientId).toUpperCase().slice(0, 16));
+        }
+        try { const saved = localStorage.getItem('agi_self_referral_code'); if (saved) out.push(String(saved).toUpperCase().slice(0, 16)); } catch (e) {}
+        return out;
+      })();
+      if (cleanRef && selfCodes.indexOf(cleanRef) >= 0) return;
       const key = 'agi_share_visit_' + (ref || '') + '_' + (work || '') + '_' + (app || '');
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
@@ -12518,9 +12526,13 @@ const ChatStudioHD = (function () {
         const runReferral = function () {
           try {
             // v4.98：入口执行时 GAME 可能尚未由 loadGame 恢复，必须在 load 后复核自归因
-            const myCode = String((typeof GAME !== 'undefined' && (GAME.referralCode || GAME.clientId)) || '').toUpperCase().slice(0, 16);
-            const myId = String((typeof GAME !== 'undefined' && GAME.clientId) || '').toUpperCase().slice(0, 16);
-            if (cleanRef && myCode && (cleanRef === myCode || (myId && cleanRef === myId))) return;
+            const mine = [];
+            if (typeof GAME !== 'undefined') {
+              if (GAME.referralCode) mine.push(String(GAME.referralCode).toUpperCase().slice(0, 16));
+              if (GAME.clientId) mine.push(String(GAME.clientId).toUpperCase().slice(0, 16));
+            }
+            try { const saved = localStorage.getItem('agi_self_referral_code'); if (saved) mine.push(String(saved).toUpperCase().slice(0, 16)); } catch (e) {}
+            if (cleanRef && mine.indexOf(cleanRef) >= 0) return;
             const list = (typeof ChatStudio !== 'undefined' && ChatStudio._list) ? ChatStudio._list() : [];
             const a = list.find(x => x && x.id === app);
             if (!a || typeof ChatStudio._settleApp !== 'function') return; // 不存在的应用不结算（不虚报分账）
@@ -12530,7 +12542,7 @@ const ChatStudioHD = (function () {
           } catch (e) {}
         };
         // bootstrapApp 在 load 中调用 loadGame() 恢复 GAME；必须等它完成后再分账，否则会用空 GAME 覆盖主存档
-        const afterLoad = function () { setTimeout(runReferral, 0); };
+        const afterLoad = function () { setTimeout(runReferral, 350); }; // 等服务签发自身码回填后再复核自归因
         if (document.readyState === 'complete') afterLoad();
         else window.addEventListener('load', afterLoad, { once: true });
       }
@@ -34811,6 +34823,8 @@ function showApp() {
       .then(r => r.json()).then(d => {
         if (d && d.code) {
           GAME.referralCode = d.code;
+          // v4.98：服务端签发码异步覆盖本机随机码，持久化后供推荐自归因校验（防新标签自刷）
+          try { localStorage.setItem('agi_self_referral_code', String(d.code).toUpperCase().slice(0, 16)); } catch (e) {}
           const codeEl = document.getElementById('referralCode');
           if (codeEl) codeEl.textContent = d.code;
           loadReferralStats(d);
