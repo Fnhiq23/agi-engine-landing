@@ -32495,7 +32495,7 @@ const ChatIntent = (function () {
           return deliver({
             kind: 'film', icon: '🎬', question: text,
             title: B('外部 AI 真电影已生成并上架剧场', 'External AI film ready on theater'),
-            detail: ai.msg + B(' · 点「▶ 播放真电影」在对话内直接观看 MP4', ' · tap "▶ Play film" to watch the MP4 right in chat'),
+            detail: ai.msg + B(' · 点「▶ 播放真电影」在对话中直接观看 MP4', ' · tap "▶ Play film" to watch the MP4 right in chat'),
             actions: [
               { act: 'play_film', val: ai.data.id, label: B('▶ 播放真电影', '▶ Play film') },
               { act: 'deploy_dl', val: ai.item.id, label: B('⬇ 下载 MP4', 'Download MP4') },
