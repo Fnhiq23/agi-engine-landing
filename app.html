@@ -32029,11 +32029,12 @@ var SmartStudio = (function () {
     const base = aiApiUrl('');
     if (!s || base === null) return Promise.resolve({ ok: false, error: 'ai-unavailable' });
     const c = new AbortController();
-    // v5.05 多供应算力池轮换：单路限流时自动切下一路，给足有界等待（≤240s）
-    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 240000);
+    // v5.05.5 后台立项 + 轮询：绕开发布网关单请求超时（504），多供应轮换总预算 ≤300s
+    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 300000);
+    const deadline = Date.now() + 295000;
     const inp = document.getElementById('chatInput');
     const oldPh = inp ? inp.placeholder : '';
-    if (inp) inp.placeholder = B('多路算力轮换生成真电影中，约 1–2 分钟…', 'Multi-pool AI film rendering, ~1–2 min…');
+    if (inp) inp.placeholder = B('多路算力后台生成真电影中，约 1–2 分钟…', 'Multi-pool AI film rendering, ~1–2 min…');
     const restorePh = function () { if (inp) inp.placeholder = oldPh; };
     return fetch(aiApiUrl('/api/ai/film'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -32044,6 +32045,26 @@ var SmartStudio = (function () {
         return d;
       });
     })
+      .then(function (start) {
+        if (start && start.ok && start.url) return start;
+        if (!start || !start.jobId) throw new Error((start && start.error) || 'ai-film-empty');
+        return new Promise(function (resolve, reject) {
+          let timer = null;
+          const stop = function (fn, v) { clearTimeout(timer); try { c.abort(); } catch (e) {} fn(v); };
+          const poll = function () {
+            if (Date.now() > deadline || c.signal.aborted) { stop(reject, new Error('ai-film-timeout')); return; }
+            fetch(aiApiUrl('/api/ai/film/status?id=' + encodeURIComponent(start.jobId)), { signal: c.signal })
+              .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { r: r, d: d }; }); })
+              .then(function (x) {
+                const d = x.d || {};
+                if (d.status === 'done' && d.url) { stop(resolve, Object.assign({ ok: true }, d)); return; }
+                if (d.status === 'failed' || (!x.r.ok && d.error)) { stop(reject, new Error(d.error || 'ai-film-failed')); return; }
+                timer = setTimeout(poll, 3500);
+              }).catch(function (e) { stop(reject, e); });
+          };
+          timer = setTimeout(poll, 2500);
+        });
+      })
       .then(function (d) {
         clearTimeout(tm); restorePh();
         if (!d || !d.ok || !d.url) throw new Error('ai-film-empty');
