@@ -5803,7 +5803,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v5.03
+    AGI Engine · build v5.05
   </div>
 </div>
 
@@ -5893,7 +5893,7 @@ var qrcode = function() {
         <!-- 状态行：模式 + 版本保留可见 -->
         <div class="hdr-drawer-status" id="hdrDrawerStatus">
           <span class="hdr-drawer-mode" id="chatModeBadgeDup" data-bi="本地模式|Local mode">本地模式</span>
-          <span class="hdr-drawer-build" data-build-version>v5.03</span>
+          <span class="hdr-drawer-build" data-build-version>v5.05</span>
         </div>
         <div class="hdr-drawer-sec">
           <div class="hdr-drawer-sec-title" data-bi="常用工具|Quick tools">常用工具</div>
@@ -6177,7 +6177,7 @@ var qrcode = function() {
           <span class="chat-head-badges">
             <span class="chat-mode-badge" id="chatModeBadge" title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器" data-bi-title="当前对话模式 · 记忆只留本机；云模型由你直连模型商，不经过本项目服务器|Chat mode · memory stays on this device; cloud models connect directly to the provider, not via this app server">本地模式</span>
             <!-- 顶部常驻版本徽标，用户一眼确认加载的是否最新版（配合 SW 缓存清理）。 -->
-            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v5.03</span>
+            <span class="chat-build-badge" id="chatBuildBadge" data-build-version title="当前版本 · 若非最新请刷新 / Build · refresh if outdated">build v5.05</span>
           </span>
         </div>
         <!-- 会话目录抽屉：默认隐藏，点「对话」展开 -->
@@ -8357,7 +8357,7 @@ var qrcode = function() {
       <button class="level-info-close" onclick="closeLevelInfo()" aria-label="关闭">×</button>
       <h3 id="levelInfoTitle" data-bi="等级说明|Level guide">等级说明</h3>
       <div class="level-info-body" id="levelInfoBody"></div>
-      <div class="level-info-foot">AGI Engine · v5.03</div>
+      <div class="level-info-foot">AGI Engine · v5.05</div>
     </div>
   </div>
 
@@ -9147,7 +9147,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v5.03</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v5.05</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -12034,7 +12034,7 @@ const ChatStudio = (function () {
         '<option value="180">' + esc(B('3 分钟 · 需后端算力', '3 min · server needed')) + '</option>' +
         '<option value="900">' + esc(B('15 分钟 · 需后端算力', '15 min · server needed')) + '</option></select>' +
         '<button type="button" class="cs-btn" onclick="ChatStudio.doVideoLong()">' + esc(B('⏱ 后台生成（缩到右下角）', '⏱ Background (corner dock)')) + '</button></div>' +
-        '<div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；视频由本机分镜帧实时录成 WebM 短片可直接播放，非 AI 文生视频大模型，绝不冒充。长视频可放后台右下角、继续对话。', 'Pick a format to generate & download; video is a real WebM clip recorded from on-device storyboard frames, not AI text-to-video. Long tasks run in the corner dock while you keep chatting.')) + '</div>' +
+        '<div class="cs-out" id="csDocOut">' + esc(B('选一种格式即可生成并下载；≥60 秒视频走多供应 AI 长片工程（逐幕真 AI 生图、逐章 MP4 上架剧场），≤30 秒为本机分镜短片（非 AI 文生视频，绝不冒充）。', 'Pick a format to generate & download; ≥60s video starts a multi-pool AI feature (real AI frames, chapter MP4s in Theater), ≤30s is an on-device storyboard clip (not AI text-to-video).')) + '</div>' +
         '<div id="csPublishBox" style="margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:8px;">' +
         '<div style="font-size:11.5px;font-weight:700;color:var(--pri);margin-bottom:6px;">' + esc(B('📺 发布到剧场 · 创作者设定无偿 / 有偿观看', '📺 Publish to Theater · set free / paid access')) + '</div>' +
         '<div class="cs-row">' +
@@ -12131,6 +12131,24 @@ const ChatStudio = (function () {
       if (!s) { if (out) out.textContent = B('先写一句话描述视频内容', 'Describe your video first'); return null; }
       const sec = Math.max(1, Math.min(900, Number(dur ? dur.value : 5) || 5));
       const label = sec >= 60 ? (sec / 60) + B(' 分钟', ' min') : sec + B(' 秒', ' s');
+      // v5.05：≥60 秒走服务端 15 分钟 AI 长片工程（多供应逐幕真 AI 生图 + 逐章 MP4 上架剧场）
+      if (sec >= 60 && typeof SmartStudio !== 'undefined' && SmartStudio.makeLongFilm) {
+        SmartStudio.makeLongFilm(s, sec).then(function (j) {
+          if (out) out.textContent = (j && j.ok)
+            ? B('已立项 ' + (j.durationSec / 60) + ' 分钟 AI 长片 · ' + j.totalScenes + ' 幕 / ' + j.totalChapters + ' 章，后台多供应算力逐幕真生成，每章 MP4 增量上架剧场；可继续对话，进度在对话卡或剧场查看。',
+                'Started ' + (j.durationSec / 60) + '-min AI feature · ' + j.totalScenes + ' scenes / ' + j.totalChapters + ' chapters, generating in background.')
+            : B('AI 长片立项失败：' + ((j && j.error) || 'unavailable') + '（未用本机分镜冒充）',
+                'AI feature failed: ' + ((j && j.error) || 'unavailable'));
+          if (j && j.ok && typeof appendChatMsg === 'function') {
+            appendChatMsg('ai', B('🎞 ' + (j.durationSec / 60) + ' 分钟 AI 长片已立项（' + j.totalScenes + ' 幕 / ' + j.totalChapters + ' 章）· 后台逐幕真生成，去剧场追更即可。',
+              '🎞 ' + (j.durationSec / 60) + '-min AI feature started (' + j.totalScenes + ' scenes / ' + j.totalChapters + ' chapters) · follow in theater.'),
+              new Date().toISOString(), j.jobId);
+          }
+        });
+        // 不在此处 autoMinimize：它会重建面板 DOM，把刚写入的立项反馈抹掉
+        if (out) out.textContent = B('正在立项 ' + label + ' AI 长片…', 'Starting ' + label + ' AI feature…');
+        return null;
+      }
       const id = (typeof BackgroundTasks !== 'undefined' && BackgroundTasks.submitVideo)
         ? BackgroundTasks.submitVideo({ title: B('视频生成 · ', 'Video · ') + label, prompt: s, durationSec: sec }) : null;
       try { if (typeof ChatStudio.autoMinimize === 'function') ChatStudio.autoMinimize(); } catch (e) {}
@@ -31982,7 +32000,7 @@ var SmartStudio = (function () {
     const base = aiApiUrl('');
     if (base === null) return makeImageLocal(text);
     const c = new AbortController();
-    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 45000);
+    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 90000);
     return fetch(aiApiUrl('/api/ai/image'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: s }), signal: c.signal
@@ -32011,7 +32029,12 @@ var SmartStudio = (function () {
     const base = aiApiUrl('');
     if (!s || base === null) return Promise.resolve({ ok: false, error: 'ai-unavailable' });
     const c = new AbortController();
-    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 90000);
+    // v5.05 多供应算力池轮换：单路限流时自动切下一路，给足有界等待（≤240s）
+    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 240000);
+    const inp = document.getElementById('chatInput');
+    const oldPh = inp ? inp.placeholder : '';
+    if (inp) inp.placeholder = B('多路算力轮换生成真电影中，约 1–2 分钟…', 'Multi-pool AI film rendering, ~1–2 min…');
+    const restorePh = function () { if (inp) inp.placeholder = oldPh; };
     return fetch(aiApiUrl('/api/ai/film'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: s }), signal: c.signal
@@ -32022,7 +32045,7 @@ var SmartStudio = (function () {
       });
     })
       .then(function (d) {
-        clearTimeout(tm);
+        clearTimeout(tm); restorePh();
         if (!d || !d.ok || !d.url) throw new Error('ai-film-empty');
         const item = SmartDeploy.register({ kind: 'film', title: s.slice(0, 40), fileName: d.id + '.mp4',
           mime: 'video/mp4', url: d.url, aiGenerated: true,
@@ -32049,10 +32072,35 @@ var SmartStudio = (function () {
           msg: B('外部 AI 生成 ' + d.aiFrames + ' 幕真实画面并编码为 ' + d.duration + ' 秒 MP4 真电影 · 已上架剧场（+2 分）',
             'External AI created ' + d.aiFrames + ' scenes and encoded a ' + d.duration + 's MP4 film · on the theater shelf (+2 pts)') };
       })
-      .catch(function (e) { clearTimeout(tm); return { ok: false, error: String((e && e.message) || e) }; });
+      .catch(function (e) { clearTimeout(tm); restorePh(); return { ok: false, error: String((e && e.message) || e) }; });
+  }
+  // v5.05 15 分钟 AI 长片工程：后台逐幕真实 AI 生图，立即立项不阻塞对话
+  function makeLongFilm(text, durationSec) {
+    const s = String(text || '').trim();
+    const base = aiApiUrl('');
+    if (!s || base === null) return Promise.resolve({ ok: false, error: 'ai-unavailable' });
+    const c = new AbortController();
+    const tm = setTimeout(function () { try { c.abort(); } catch (e) {} }, 30000);
+    return fetch(aiApiUrl('/api/ai/film/long'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt: s, durationSec: durationSec || 900 }), signal: c.signal
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok && !d.ok) throw new Error((d && d.error) || ('long-film-' + r.status));
+        return d;
+      });
+    }).catch(function (e) { return { ok: false, error: String((e && e.message) || e) }; })
+      .finally(function () { clearTimeout(tm); });
+  }
+  function longFilmProgress(jobId) {
+    const base = aiApiUrl('');
+    if (!jobId || base === null) return Promise.resolve({ ok: false, error: 'ai-unavailable' });
+    return fetch(aiApiUrl('/api/ai/film/long?jobId=' + encodeURIComponent(jobId)))
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'progress-failed' }; });
   }
   return { SmartDeploy: SmartDeploy, makeFile: makeFile, makeFeasibility: makeFeasibility,
-           makeImage: makeImage, makeAIFilm: makeAIFilm, zipStore: zipStore, crc32: crc32 };
+           makeImage: makeImage, makeAIFilm: makeAIFilm, makeLongFilm: makeLongFilm,
+           longFilmProgress: longFilmProgress, zipStore: zipStore, crc32: crc32 };
 })();
 try { window.SmartStudio = SmartStudio; } catch (e) {}
 
@@ -32419,6 +32467,26 @@ const ChatIntent = (function () {
       return card;
     }
     if (d.kind === 'book' || d.kind === 'film') {
+      // v5.05 15 分钟 AI 长片：后台逐幕真 AI 生图、逐章 MP4 增量上架剧场，撑起剧场正片时长
+      if (d.kind === 'film' && /(?:15\s*分钟|十五分钟|900\s*秒|长片|正片|完整电影|短剧|15\s*min|feature\s*film)/i.test(text) &&
+          typeof SmartStudio !== 'undefined' && SmartStudio.makeLongFilm) {
+        const lr = await SmartStudio.makeLongFilm(text, 900);
+        if (myGen !== chatGen) return null;
+        if (lr && lr.ok) {
+          return deliver({
+            kind: 'film', icon: '🎞', question: text,
+            title: B('15 分钟 AI 长片已立项 · 后台逐幕真生成', '15-min AI feature started'),
+            detail: B('目标 ' + (lr.durationSec / 60) + ' 分钟 / ' + lr.totalScenes + ' 幕 / ' + lr.totalChapters +
+              ' 章。多供应算力逐幕生成真实 AI 画面，每章 MP4 增量上架剧场；不以本机分镜冒充，可随时查进度。',
+              'Target ' + (lr.durationSec / 60) + ' min / ' + lr.totalScenes + ' scenes / ' + lr.totalChapters +
+              ' chapters. Multi-pool AI frames, chapter MP4s published incrementally to Theater.'),
+            actions: [
+              { act: 'long_film_progress', val: lr.jobId, label: B('📊 查看生成进度', '📊 Progress') },
+              { act: 'open_theater', label: B('◈ 去剧场追更', '◈ Follow in theater') }
+            ]
+          });
+        }
+      }
       // v5.03 真电影：优先外部 AI 真实生成关键帧 + 真 MP4，绝不以本机确定性分镜冒充
       if (d.kind === 'film' && typeof SmartStudio !== 'undefined' && SmartStudio.makeAIFilm) {
         const ai = await SmartStudio.makeAIFilm(text);
@@ -32440,7 +32508,7 @@ const ChatIntent = (function () {
           title: B('外部 AI 真电影暂不可用', 'External AI film temporarily unavailable'),
           detail: B('未用本机分镜冒充真电影（', 'No deterministic storyboard passed off as an AI film (') +
             ((ai && ai.error === 'ai-quota-exhausted')
-              ? B('外部 AI 额度暂尽，稍后自动恢复', 'External AI quota exhausted — resumes automatically')
+              ? B('多路算力额度暂尽/暂忙，已自动轮换仍无空闲，稍后自动恢复', 'All compute pools exhausted/busy — resumes automatically')
               : String((ai && ai.error) || 'ai-unavailable')) +
             B('）；可点「重试真电影」，或去剧场看书架。', '); retry or open the theater shelf.'),
           actions: [
@@ -32679,6 +32747,23 @@ const ChatIntent = (function () {
       }
       if (act === 'retry_film') {
         try { sendChat(typeof chatLastUserText === 'string' ? chatLastUserText : '生成电影'); } catch (e) {}
+        return;
+      }
+      if (act === 'long_film_progress') {
+        if (typeof SmartStudio !== 'undefined' && SmartStudio.longFilmProgress) {
+          SmartStudio.longFilmProgress(val).then(function (j) {
+            const msg = j && j.ok
+              ? B('🎞 长片进度 ' + j.progressPct + '%（' + j.done + '/' + j.totalScenes + ' 幕 · ' +
+                  (j.chapters || []).length + '/' + j.totalChapters + ' 章上架' +
+                  (j.etaSec ? ' · 预计还需约 ' + Math.ceil(j.etaSec / 60) + ' 分钟' : '') + '）' +
+                  (j.fullUrl ? ' · 完整正片已就绪' : ''),
+                  '🎞 Feature ' + j.progressPct + '% (' + j.done + '/' + j.totalScenes + ' scenes · ' +
+                  (j.chapters || []).length + '/' + j.totalChapters + ' chapters)')
+              : B('进度暂不可查，稍后再试', 'Progress unavailable');
+            if (detailEl) detailEl.textContent = msg;
+            if (typeof appendChatMsg === 'function') appendChatMsg('ai', msg, new Date().toISOString(), 'long_progress');
+          });
+        }
         return;
       }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
@@ -35619,7 +35704,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v5.03 initialized');
+  log('info', 'AGI Engine build v5.05 initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
