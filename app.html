@@ -14707,6 +14707,8 @@ function chatIntentHint() {
     random: ['将直接生成', 'Will generate'], file: ['将生成文件', 'Will make a file'],
     book: ['将生成高清书', 'Will make a book'], film: ['将生成高清电影', 'Will make a film'],
     video: ['将生成视频', 'Will make a video'], app: ['将生成小应用', 'Will make an app'],
+    report: ['将生成可研报告', 'Will write a feasibility report'],
+    image: ['将生成图片并下载', 'Will generate an image'],
     find: ['将检索剧场作品', 'Will search the theater'],
     op_mem: ['将记住这条', 'Will remember this'], op_goal: ['将添加目标', 'Will add a goal'],
     op_export: ['将导出对话', 'Will export chat'], op_points: ['将查看积分', 'Will show points'],
@@ -15457,6 +15459,8 @@ function chatContinue(btn) {
 }
 
 function chatRegen(btn) {
+  // v5.02：点重试时先主动重探同源入口，配合后台有界退避重探，不再靠用户反复手点联线
+  try { if (typeof SelfLLM !== 'undefined' && SelfLLM.probeEntry) SelfLLM.probeEntry(); } catch (e) {}
   if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   const wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
   // v4.98：只允许重生成最新一条回答——旧版对任意历史气泡重生成会静默删除其后全部对话且无二次确认
@@ -29447,6 +29451,29 @@ function localBrainFallbackHtml(text, lastErr, tries, bubble) {
       (bubble.closest ? bubble.closest('.chat-msg') : null),
       { source: 'on-device-fallback' });
   }
+  // v5.02 断线自愈：终态后系统后台自动重连（有界 10s / 26s 两次就绪探测），
+  //   一旦同源节点恢复且用户未发新消息，静默补发原问题；不替换已落盘的本机诚实答复、零闪烁，
+  //   不再把「再点联线」甩给用户。用户停止或发新消息即作废本次排程。
+  try {
+    if (!chatStopped && text && typeof SelfLLM !== 'undefined' && SelfLLM.readyProbe) {
+      const myGen = chatGen, waits = [10000, 26000];
+      let idx = 0;
+      const step = function () {
+        if (idx >= waits.length || myGen !== chatGen || chatStopped) return;
+        setTimeout(function () {
+          if (myGen !== chatGen || chatStopped) return;
+          SelfLLM.readyProbe().then(function (ok) {
+            if (!ok || myGen !== chatGen || chatStopped) { idx++; step(); return; }
+            const hist = document.getElementById('chatHistory');
+            const last = hist && hist.querySelector('.chat-msg-ai:last-of-type');
+            if (!last || !/本机诚实作答|On-device answer/.test(last.textContent || '')) return;
+            try { sendChat(text, { reuseUser: true, autoReconnect: true }); } catch (e) {}
+          }).catch(function () { idx++; step(); });
+        }, waits[idx]);
+      };
+      step();
+    }
+  } catch (e) {}
   try { chatScroll(true); } catch (e) {} // 强制跟随到底，回答完整可见、不被输入框遮挡
   return htmlOut;
 }
@@ -30279,6 +30306,20 @@ var SelfLLM = (function () {
   var _probeT = 0;
   var _entryAuto = null; // v4.89：同源聚合入口自动探测（null=未探测 / true=可用 / false=不可用）
   var SELF_ENTRY_KEY = 'agi_self_entry_v1';
+  // v5.02 断线自愈：入口探测失败不再一次性判死，后台按 3/8/15/30s 有界退避自动重探，
+  // 成功即清除定时器与失效冷却；用户无需手动点「重试/联线」，下一句自动接回同源大模脑。
+  var _entryRetryT = 0, _entryFails = 0;
+  var ENTRY_RETRY_STEPS = [3000, 8000, 15000, 30000];
+  function cancelEntryRetry() { if (_entryRetryT) { try { clearTimeout(_entryRetryT); } catch (e) {} _entryRetryT = 0; } }
+  function scheduleEntryRetry() {
+    if (typeof window === 'undefined' || !window.addEventListener || _entryRetryT) return;
+    const delay = ENTRY_RETRY_STEPS[Math.min(Math.max(_entryFails - 1, 0), ENTRY_RETRY_STEPS.length - 1)];
+    _entryRetryT = setTimeout(function () {
+      _entryRetryT = 0;
+      try { sessionStorage.removeItem(SELF_ENTRY_KEY); } catch (e) {}
+      probeEntry();
+    }, delay);
+  }
   function online() {
     if (typeof window === 'undefined') return false;
     if (window.AGI_BACKEND_ONLINE === true) return true;
@@ -30303,8 +30344,9 @@ var SelfLLM = (function () {
     if (_entryAuto === true) return Promise.resolve(true);
     try {
       var c = JSON.parse(sessionStorage.getItem(SELF_ENTRY_KEY) || 'null');
-      if (c && c.ok === true && Date.now() - Number(c.at || 0) < 120000) { _entryAuto = true; return Promise.resolve(true); }
-      if (c && c.ok === false && Date.now() - Number(c.at || 0) < 30000) return Promise.resolve(false);
+      if (c && c.ok === true && Date.now() - Number(c.at || 0) < 120000) { _entryAuto = true; cancelEntryRetry(); return Promise.resolve(true); }
+      // v5.02：失败缓存从 30s 缩到 2.5s，且任何缓存命中都保证后台自动重探已排程
+      if (c && c.ok === false && Date.now() - Number(c.at || 0) < 2500) { scheduleEntryRetry(); return Promise.resolve(false); }
     } catch (e) {}
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 900) : null;
@@ -30314,6 +30356,12 @@ var SelfLLM = (function () {
         if (timer) clearTimeout(timer);
         _entryAuto = !!(d && d.ok === true && d.service === 'chat-aggregate');
         try { sessionStorage.setItem(SELF_ENTRY_KEY, JSON.stringify({ ok: _entryAuto, at: Date.now() })); } catch (e2) {}
+        if (_entryAuto) {
+          cancelEntryRetry(); _entryFails = 0;
+          try { if (typeof ChatPacing !== 'undefined') ChatPacing.clearFail('online'); } catch (e2) {}
+        } else {
+          _entryFails++; scheduleEntryRetry();
+        }
         if (_entryAuto && typeof chatRefreshMode === 'function') { try { chatRefreshMode(); } catch (e2) {} }
         return _entryAuto;
       })
@@ -30321,8 +30369,18 @@ var SelfLLM = (function () {
         if (timer) clearTimeout(timer);
         _entryAuto = false;
         try { sessionStorage.setItem(SELF_ENTRY_KEY, JSON.stringify({ ok: false, at: Date.now() })); } catch (e2) {}
+        _entryFails++; scheduleEntryRetry();
         return false;
       });
+  }
+  // v5.02：后台自动重连就绪探测——只关心同源聚合入口是否有可用节点（ready>0），
+  //   不改变 online() 契约，不向前端暴露任何上游供应商/模型信息。
+  function readyProbe() {
+    if (typeof window === 'undefined') return Promise.resolve(false);
+    return fetch(base() + '/api/chat/stream' + scSuffix(), { method: 'GET', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return !!(d && d.ok === true && d.service === 'chat-aggregate' && Number(d.ready || 0) > 0); })
+      .catch(function () { return false; });
   }
   function probe() {
     if (!online()) return Promise.resolve(false);
@@ -30435,20 +30493,36 @@ var SelfLLM = (function () {
   }
   // v5.01 断网重连自愈：网络恢复立即重探同源入口并清失效短冷却，不要求用户刷新页面
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('online', function () {
+    const reProbeEntry = function () {
       try { if (window.AGI_BACKEND_ONLINE === false) window.AGI_BACKEND_ONLINE = undefined; } catch (e) {}
       try { sessionStorage.removeItem(SELF_ENTRY_KEY); } catch (e) {}
       try { if (typeof ChatPacing !== 'undefined') ChatPacing.clearFail('online'); } catch (e) {}
       try { probeEntry(); } catch (e) {}
+    };
+    window.addEventListener('online', reProbeEntry);
+    // v5.02：切回页面立即重探，避免后台标签期间入口恢复却仍停在旧失败态
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.01';
-  return { online: online, probe: probe, probeEntry: probeEntry, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02';
+  return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
 try { if (typeof SelfLLM !== 'undefined' && SelfLLM.probeEntry) setTimeout(function () { SelfLLM.probeEntry(); }, 0); } catch (e) {}
+// v5.02：时效性问题的「公开核验」入口——由用户主动在浏览器打开公开搜索页，
+//   应用不抓取、不复制、不转述第三方检索内容，规避授权与版权风险；用户可把结果贴回对话继续分析。
+try {
+  document.addEventListener('click', function (e) {
+    const b = e.target && e.target.closest && e.target.closest('[data-action="public-verify"]');
+    if (!b) return;
+    const q = b.getAttribute('data-verify-q') || '';
+    try { window.open('https://www.bing.com/search?q=' + encodeURIComponent(q), '_blank', 'noopener'); } catch (err) {}
+  });
+} catch (e) {}
 
-function sendChat(preset, opts) {
+async function sendChat(preset, opts) {
+  const myEntryGen = chatGen;
   const input = document.getElementById('chatInput');
   if (!input) return;
   const given = (typeof preset === 'string' && preset.trim()) ? preset.trim() : '';
@@ -30509,6 +30583,12 @@ function sendChat(preset, opts) {
   // v4.15：同源自托管后端在线时，本地开源 LLM 作为最优先的免费真实通道（优先于平台外部中继节点）。
   // 它内容不出服务器、零付费 API、真实开放域生成；失败可降级回平台免费池/demo。
   // 纯静态部署（无后端注入）时 SelfLLM.online()=false → 保持原有链路，零副作用。
+  // v5.02 断线自愈：入口尚未接通且未被显式禁用时，发送前主动重探一次（≤900ms），
+  //   不再因首次探测超时而在整页生命周期里永久旁路同源大模脑、把重连甩给「再点重试」。
+  if (!useLocal && !useLLM && !selfLLMFailed() && typeof SelfLLM !== 'undefined' && !SelfLLM.online()) {
+    try { await SelfLLM.probeEntry(); } catch (e) {}
+    if (myEntryGen !== chatGen) return; // 重探期间用户已发新消息：本轮作废，避免串台
+  }
   const useSelf = !useLocal && !useLLM && !selfLLMFailed()
     && (typeof SelfLLM !== 'undefined') && SelfLLM.online();
   const useFree = !useLocal && !useLLM && !useSelf && FREE_MODEL.available;
@@ -30738,7 +30818,9 @@ function sendChat(preset, opts) {
       html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
         '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
         '<div>' + bi('诚实边界：本回答由联网算力生成，经本站服务端转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
-          'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div></div>';
+          'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div>' +
+        (d.verifyHint ? '<div style="margin-top:6px;"><button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
+          esc(bi('🔍 公开核验最新信息', '🔍 Verify online')) + '</button></div>' : '') + '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
       const iso = new Date().toISOString();
       GAME.chatHistory.push(Object.assign({ role: 'user', content: text, time: iso }, attachField));
@@ -31415,6 +31497,373 @@ function chatToolBase64(input) {
      创作/工具/图谱能力一步到位。所有执行均委托既有单一真源（ChatStudio / CHAT_TOOLS），
      纯本机确定性、零网络、零资金承诺；卡片可一键关掉自动直达。
    ═══════════════════════════════════════════════════════════════════════════ */
+// ── v5.02 整体智能化：一句话生成（电影/书/文件/可研/生图）与自动部署归档 ──
+// 设计原则：零外部依赖、零密钥、纯本机确定性生成；所有产物统一登记到本机作品区，
+// 做到「一句话 → 生成 → 自动部署上架 → 查看/下载/分享」闭环，不虚报 AI 大模型能力。
+var SmartStudio = (function () {
+  const DEPLOY_KEY = 'agi_smart_deploy_v1';
+  const B = (z, e) => (typeof bi === 'function' ? bi(z, e) : z);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  const h = (s) => { let x = 2166136261; for (const ch of String(s || '')) { x ^= ch.codePointAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
+  const dl = (name, content, mime) => {
+    try { if (typeof downloadFile === 'function') { downloadFile(name, content, mime); return; } } catch (e) {}
+    try {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    } catch (e) {}
+  };
+
+  // 统一自动部署归档：每条一句话产物都自动上架到本机作品区（有界、可下载、可查看）
+  const SmartDeploy = (function () {
+    function list() {
+      try { const a = JSON.parse(localStorage.getItem(DEPLOY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function save(a) {
+      try { localStorage.setItem(DEPLOY_KEY, JSON.stringify(a.slice(-120))); } catch (e) {
+        try { localStorage.setItem(DEPLOY_KEY, JSON.stringify(a.slice(-20))); } catch (e2) {}
+      }
+    }
+    function register(o) {
+      const item = Object.assign({
+        id: 'sd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        kind: 'file', deployed: true, zone: '本机作品区',
+        title: String(o.title || '未命名作品').slice(0, 120),
+        fileName: o.fileName || 'file.txt', mime: o.mime || 'text/plain;charset=utf-8',
+        content: typeof o.content === 'string' ? o.content.slice(0, 220000) : '',
+        preview: o.preview || '', createdAt: new Date().toISOString()
+      }, o);
+      const a = list(); a.push(item); save(a);
+      try { if (typeof points === 'function') points(1, 'smart_deploy'); } catch (e) {}
+      return item;
+    }
+    function get(id) { return list().find(x => x.id === id) || null; }
+    function download(id) {
+      const it = get(id); if (!it) return false;
+      dl(it.fileName, it.preview || it.content, it.mime);
+      return true;
+    }
+    function view(id) {
+      const it = get(id); if (!it) return false;
+      try {
+        const w = window.open('', '_blank');
+        if (!w) return false;
+        const payload = it.preview || ('<pre style="white-space:pre-wrap;font:14px/1.7 system-ui;padding:24px">' + esc(it.content) + '</pre>');
+        if (/^\s*<!doctype/i.test(payload)) { w.document.write(payload); }
+        else {
+          const inner = /^\s*<svg[\s>]/i.test(payload)
+            ? '<div style="text-align:center">' + payload.replace('width="1200" height="800"', 'style="max-width:100%;height:auto"') + '</div>'
+            : payload;
+          w.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(it.title) + '</title>' +
+            '<body style="margin:0;background:#0b1016;color:#e6edf3;font:15px/1.7 system-ui">' +
+            '<div style="max-width:980px;margin:0 auto;padding:24px"><h2>' + esc(it.title) + '</h2>' + inner + '</div></body>');
+        }
+        w.document.close();
+        return true;
+      } catch (e) { return false; }
+    }
+    function showAll() {
+      try {
+        const w = window.open('', '_blank'); if (!w) return false;
+        const rows = list().slice().reverse().map(it =>
+          '<li style="padding:10px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;gap:12px">' +
+          '<span><b>' + esc(it.title) + '</b><br><small style="color:#94a3b8">' + esc(it.kind) + ' · ' + esc(it.fileName) + ' · ' + esc(String(it.createdAt).slice(0, 10)) + '</small></span>' +
+          '<button onclick="window.opener&&window.opener.SmartStudio&&window.opener.SmartStudio.SmartDeploy.view(\'' + esc(it.id) + '\')" style="background:#1e3a8a;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer">查看</button></li>').join('');
+        w.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(B('本机自动部署作品区', 'On-device deployed works')) + '</title>' +
+          '<body style="margin:0;background:#0b1016;color:#e6edf3;font:15px/1.7 system-ui"><div style="max-width:900px;margin:0 auto;padding:24px">' +
+          '<h1>' + esc(B('本机自动部署作品区', 'On-device deployed works')) + '</h1>' +
+          '<p style="color:#94a3b8">' + esc(B('一句话生成的电影、书、文件、可研、图片均自动登记在这里；仅本机存储，非服务器部署。',
+            'One-line films, books, files, reports and images are registered here; on-device only, not server deployment.')) + '</p>' +
+          '<ul style="list-style:none;padding:0">' + (rows || '<li>' + esc(B('暂无作品', 'No works yet')) + '</li>') + '</ul></div></body>');
+        w.document.close();
+        return true;
+      } catch (e) { return false; }
+    }
+    return { list: list, register: register, get: get, download: download, view: view, showAll: showAll };
+  })();
+
+  // CRC32 + ZIP(store)：无依赖真压缩包，任何系统解压工具可开
+  function crc32(bytes) {
+    let c = -1;
+    for (let i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+    }
+    return (c ^ -1) >>> 0;
+  }
+  function zipStore(files) {
+    const enc = new TextEncoder(), chunks = [], central = [];
+    let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+      const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+      lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true); lh.set(name, 30);
+      chunks.push(lh, data);
+      const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true); cv.setUint32(42, off, true);
+      ch.set(name, 46); central.push(ch);
+      off += lh.length + data.length;
+    }
+    const cdSize = central.reduce((a, b) => a + b.length, 0);
+    const eo = new Uint8Array(22), ev = new DataView(eo.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true); ev.setUint32(12, cdSize, true); ev.setUint32(16, off, true);
+    return new Blob([...chunks, ...central, eo], { type: 'application/zip' });
+  }
+
+  // 一句话生成文件：md/html/json/csv/txt/doc(Word)/xls(Excel)/pdf(打印版)/ppt(幻灯片)/zip(真压缩包)
+  function makeFile(fmt, text) {
+    const s = String(text || '').trim();
+    if (!s) return { ok: false, msg: B('先写一句话或一段内容', 'Write a line first') };
+    const d = stamp(), title = s.length > 28 ? s.slice(0, 28) : s;
+    const foot = B('本机确定性生成 · 非 AI 创作 · 不承诺收益', 'On-device deterministic · not AI-authored · no income promise');
+    let name = '', content = '', mime = 'text/plain;charset=utf-8', preview = '';
+    const f = String(fmt || 'md').toLowerCase();
+    if (f === 'json') {
+      name = 'agi-' + d + '.json'; mime = 'application/json;charset=utf-8';
+      content = JSON.stringify({ title: title, content: s, created: d, note: foot }, null, 2);
+    } else if (f === 'csv') {
+      name = 'agi-' + d + '.csv'; mime = 'text/csv;charset=utf-8';
+      content = 'field,value\n"' + B('内容', 'Content') + '","' + s.replace(/"/g, '""') + '"\n"created","' + d + '"\n';
+    } else if (f === 'html' || f === 'pdf' || f === 'ppt') {
+      const body = f === 'ppt'
+        ? s.split(/\n{2,}|(?<=[。！？.!?])\s+/).filter(Boolean).slice(0, 24).map((p, i) =>
+            '<section style="page-break-after:always;min-height:70vh;padding:48px 36px;border-bottom:1px solid #dbe3ec">' +
+            '<small style="color:#64748b">' + (i + 1) + ' / ' + Math.min(24, s.split(/\n{2,}|(?<=[。！？.!?])\s+/).filter(Boolean).length) + '</small>' +
+            '<h2 style="font-size:28px;line-height:1.5">' + esc(p.slice(0, 180)) + '</h2></section>').join('')
+        : '<p>' + esc(s).replace(/\n/g, '<br>') + '</p>';
+      const tip = f === 'pdf' ? '<div style="padding:10px 14px;background:#eff6ff;border-radius:8px;color:#1e40af;font-size:13px">' +
+        B('这是打印友好 HTML：按 Ctrl/Cmd+P → 另存为 PDF 即得真 PDF 文件（本机无第三方字体依赖，中文不乱码）。',
+          'Print-ready HTML: press Ctrl/Cmd+P → Save as PDF for a real PDF (no third-party font dependency, Chinese renders correctly).') + '</div>' : '';
+      name = 'agi-' + d + (f === 'pdf' ? '-print.html' : f === 'ppt' ? '-slides.html' : '.html');
+      mime = 'text/html;charset=utf-8';
+      content = '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + esc(title) + '</title><style>body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;' +
+        'max-width:820px;margin:32px auto;padding:0 18px;line-height:1.8;color:#0f172a}h1{font-size:26px}hr{margin:24px 0;border:0;border-top:1px solid #e2e8f0}</style>' +
+        '<body><h1>' + esc(title) + '</h1>' + tip + body + '<hr><small style="color:#64748b">' + esc(foot) + '</small></body></html>';
+      preview = content;
+    } else if (f === 'doc' || f === 'docx') {
+      name = 'agi-' + d + '.doc'; mime = 'application/msword;charset=utf-8';
+      content = '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">' +
+        '<head><meta charset="utf-8"><title>' + esc(title) + '</title></head><body style="font-family:SimSun,serif;line-height:1.8">' +
+        '<h1>' + esc(title) + '</h1><p>' + esc(s).replace(/\n/g, '<br>') + '</p><hr><small>' + esc(foot) + '</small></body></html>';
+    } else if (f === 'xls' || f === 'xlsx') {
+      name = 'agi-' + d + '.xls'; mime = 'application/vnd.ms-excel;charset=utf-8';
+      const rows = s.split('\n').map((line, i) =>
+        '<Row>' + (i === 0 ? '<Cell><Data ss:Type="String">' + esc(B('序号', 'No.')) + '</Data></Cell>' : '') +
+        '<Cell><Data ss:Type="String">' + esc(B('内容', 'Content')) + '</Data></Cell></Row>').join('') +
+        '<Row><Cell><Data ss:Type="String">' + esc(d) + '</Data></Cell><Cell><Data ss:Type="String">' + esc(foot) + '</Data></Cell></Row>';
+      content = '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+        '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+        '<Worksheet ss:Name="Sheet1"><Table>' + rows + '</Table></Worksheet></Workbook>';
+    } else if (f === 'zip') {
+      name = 'agi-' + d + '.zip'; mime = 'application/zip';
+      const enc = new TextEncoder();
+      const readme = '# ' + title + '\n\n' + s + '\n\n' + foot + '\n';
+      const blob = zipStore([
+        { name: 'README.md', data: enc.encode(readme) },
+        { name: 'content.md', data: enc.encode('# ' + title + '\n\n' + s + '\n') },
+        { name: 'data.csv', data: enc.encode('field,value\n"title","' + title.replace(/"/g, '""') + '"\n"created","' + d + '"\n') }
+      ]);
+      const item = SmartDeploy.register({ kind: 'file', title: title, fileName: name, mime: mime, content: readme });
+      dl(name, blob, mime);
+      try { if (typeof points === 'function') points(1, 'gen_file'); } catch (e) {}
+      return { ok: true, item: item, name: name, msg: B('已自动部署并下载 ' + name + '（含 README / 正文 / 数据表，+1 分）',
+        'Deployed & downloaded ' + name + ' (README / content / data, +1 pt)') };
+    } else if (f === 'txt') {
+      name = 'agi-' + d + '.txt'; mime = 'text/plain;charset=utf-8';
+      content = title + '\n\n' + s + '\n\n' + foot + '\n';
+    } else {
+      name = 'agi-' + d + '.md'; mime = 'text/markdown;charset=utf-8';
+      content = '# ' + title + '\n\n' + s + '\n\n---\n' + foot + '\n';
+    }
+    const item = SmartDeploy.register({ kind: 'file', title: title, fileName: name, mime: mime, content: content, preview: preview });
+    dl(name, content, mime);
+    try { if (typeof points === 'function') points(1, 'gen_file'); } catch (e) {}
+    return { ok: true, item: item, name: name,
+      msg: B('已自动部署并下载 ' + name + '（本机确定性模板，非 AI 创作；+1 分）',
+        'Deployed & downloaded ' + name + ' (on-device template, not AI-authored; +1 pt)') };
+  }
+
+  // 一句话生成可行性研究报告：八章结构 + 本机记忆参考，明确测算为占位示例
+  function makeFeasibility(text) {
+    const s = String(text || '').trim();
+    if (!s) return { ok: false, msg: B('先写一句话说明项目主题', 'Write a project topic first') };
+    const topic = s.replace(/^(?:写|做|生成|帮我写|帮我做|给我写|给我做|起草|编制|create|make|write|draft)\s*/i, '')
+      .replace(/(?:的)?(?:可行性研究报告|可行性报告|可研报告|可研|立项报告|项目评估报告|feasibility\s*(?:study|report)|business\s*case)/ig, '')
+      .replace(/^[一份个、\s:：]+|[。！!？?\s]+$/g, '').trim() || s.slice(0, 40);
+    const d = stamp();
+    const mems = (function () {
+      try {
+        const all = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories : [];
+        return all.filter(x => x && !x.deleted && String(x.content || '').trim()).slice(-3).map(x => '· ' + String(x.content).slice(0, 120));
+      } catch (e) { return []; }
+    })();
+    const placeholder = B('以下数值为占位示例，需由项目方按实际调研替换；本报告不构成投资、法律或财务建议。',
+      'Figures below are placeholders to be replaced after real research; this report is not investment, legal or financial advice.');
+    const md = [
+      '# ' + topic + ' · ' + B('可行性研究报告', 'Feasibility Study Report'),
+      '',
+      '> ' + B('生成日期', 'Date') + '：' + d + ' ｜ ' + B('本机确定性模板，非 AI 调研', 'On-device deterministic template, not AI research'),
+      '> ' + placeholder, '',
+      '## ' + B('一、项目概述', '1. Executive Summary'),
+      B('本项目围绕「', 'This project focuses on "') + topic + B('」展开，目标是明确需求、技术路径、投入产出与主要风险，为立项决策提供结构化依据。',
+        '" and defines requirements, technical path, cost-benefit and key risks for a go/no-go decision.'), '',
+      '## ' + B('二、背景与需求分析', '2. Background & Demand'),
+      '- ' + B('问题定义：', 'Problem: ') + B('梳理「', 'Frame "') + topic + B('」当前痛点、目标人群与使用场景。', '" pain points, target users and scenarios.'),
+      '- ' + B('需求验证：', 'Demand validation: ') + B('建议通过访谈、问卷或小规模试点获取一手数据，避免仅凭假设立项。', 'Gather first-hand evidence via interviews, surveys or a pilot before committing.'), '',
+      '## ' + B('三、市场与竞争分析', '3. Market & Competition'),
+      '- ' + B('市场规模与增长：', 'Market size & growth: ') + B('〔待填：公开行业报告口径、统计年份与来源链接〕', '[To fill: published industry report, year and source link]'),
+      '- ' + B('竞争格局：', 'Competitive landscape: ') + B('〔待填：直接/间接竞品、差异化定位与进入壁垒〕', '[To fill: direct/indirect alternatives, differentiation and barriers]'), '',
+      '## ' + B('四、技术方案与实施路径', '4. Technical Approach'),
+      '- ' + B('核心方案：', 'Core approach: ') + B('按最小可行方案（MVP）先验证关键假设，再分阶段扩展。', 'Validate key assumptions with an MVP first, then scale in phases.'),
+      '- ' + B('关键依赖：', 'Key dependencies: ') + B('数据合规、接口稳定性、运维成本与可替代性。', 'Data compliance, interface reliability, operating cost and substitutability.'), '',
+      '## ' + B('五、组织与实施计划', '5. Execution Plan'),
+      '| ' + B('阶段', 'Phase') + ' | ' + B('周期', 'Duration') + ' | ' + B('交付物', 'Deliverable') + ' |',
+      '|---|---|---|',
+      '| P1 ' + B('调研与验证', 'Research') + ' | ' + B('2 周', '2 wks') + ' | ' + B('需求清单与验证结论', 'Requirements & findings') + ' |',
+      '| P2 ' + B('原型与试点', 'Pilot') + ' | ' + B('4 周', '4 wks') + ' | ' + B('MVP 与试点反馈', 'MVP & feedback') + ' |',
+      '| P3 ' + B('正式落地', 'Launch') + ' | ' + B('6 周', '6 wks') + ' | ' + B('上线版本与复盘报告', 'Release & retrospective') + ' |', '',
+      '## ' + B('六、投资估算与财务测算（占位示例）', '6. Budget & Financials (placeholders)'),
+      '- ' + B('一次性投入：', 'Upfront: ') + '〔' + B('待填', 'TBD') + '〕；' + B('月度运维：', 'Monthly O&M: ') + '〔' + B('待填', 'TBD') + '〕',
+      '- ' + B('收入模型与盈亏平衡：', 'Revenue model & break-even: ') + B('〔待填：单价、转化率、回收周期〕', '[To fill: price, conversion, payback period]'),
+      '- ' + B('合规提醒：任何收益测算均不得承诺回报。', 'Compliance: never promise returns in any projection.'), '',
+      '## ' + B('七、风险识别与对策', '7. Risks & Mitigations'),
+      '| ' + B('风险', 'Risk') + ' | ' + B('影响', 'Impact') + ' | ' + B('对策', 'Mitigation') + ' |',
+      '|---|---|---|',
+      '| ' + B('需求不实', 'Unvalidated demand') + ' | ' + B('高', 'High') + ' | ' + B('先试点再投入', 'Pilot before investing') + ' |',
+      '| ' + B('数据合规', 'Data compliance') + ' | ' + B('高', 'High') + ' | ' + B('最小必要采集、明确授权', 'Data minimization & consent') + ' |',
+      '| ' + B('成本超支', 'Cost overrun') + ' | ' + B('中', 'Medium') + ' | ' + B('分阶段预算 gates', 'Phased budget gates') + ' |', '',
+      '## ' + B('八、结论与建议', '8. Conclusion & Recommendation'),
+      B('在完成需求验证与合规审查前，建议按「有条件推进」处理：先执行 P1，达标后再进入 P2/P3。',
+        'Recommend "conditional go": complete P1 and compliance review before P2/P3.'), '',
+      (mems.length ? '## ' + B('附：本机参考记忆', 'Appendix: on-device memory') + '\n' + mems.join('\n') + '\n\n' : '') +
+      '---\n' + B('本机确定性模板 · 非 AI 调研 · 不承诺收益 · 重要决策请核实一手资料',
+        'On-device deterministic template · not AI research · no income promise · verify primary sources')
+    ].join('\n');
+    const name = 'agi-feasibility-' + d + '.md';
+    const item = SmartDeploy.register({ kind: 'report', title: topic + ' · ' + B('可研报告', 'Feasibility'), fileName: name, mime: 'text/markdown;charset=utf-8', content: md });
+    dl(name, md, 'text/markdown;charset=utf-8');
+    try { if (typeof points === 'function') points(2, 'gen_report'); } catch (e) {}
+    return { ok: true, item: item, name: name, topic: topic, msg: B('已自动部署并下载八章可研报告 ' + name + '（本机确定性模板，数值为占位示例，+2 分）',
+      'Deployed & downloaded 8-section feasibility report ' + name + ' (on-device template, figures are placeholders, +2 pts)') };
+  }
+
+  // 一句话生图：确定性矢量海报/插画（SVG）+ PNG 下载，零外部模型、零密钥
+  const PALETTES = [
+    ['#0f172a', '#1e3a8a', '#38bdf8', '#f8fafc'],
+    ['#1e1b4b', '#6d28d9', '#f472b6', '#fef3c7'],
+    ['#064e3b', '#0d9488', '#5eead4', '#ecfdf5'],
+    ['#431407', '#c2410c', '#fbbf24', '#fff7ed'],
+    ['#0c1445', '#312e81', '#818cf8', '#e0e7ff'],
+    ['#111827', '#374151', '#9ca3af', '#f9fafb']
+  ];
+  function makeImage(text) {
+    const s = String(text || '').trim();
+    if (!s) return Promise.resolve({ ok: false, msg: B('先写一句话描述画面', 'Describe the image first') });
+    const topic = s.replace(/^(?:画|生成|做|来|设计|create|make|draw|generate)\s*/i, '')
+      .replace(/(?:一张|一幅|一个|张|幅|个)?(?:图片|插画|海报|封面|配图|头像|logo|图|image|picture|poster|illustration)/ig, '')
+      .replace(/^[一份个、\s:：]+|[。！!？?\s]+$/g, '').trim() || s.slice(0, 24);
+    const seed = h(topic), pal = PALETTES[seed % PALETTES.length];
+    const scene = /星|宇宙|夜|太空|未来|space|star|night/i.test(s) ? 'cosmos'
+      : /山|海|自然|风景|森林|landscape|mountain|ocean/i.test(s) ? 'mountains'
+      : /城|楼|街|建筑|city|urban|building/i.test(s) ? 'city'
+      : /花|春|爱|心|温暖|flower|bloom|love/i.test(s) ? 'bloom' : 'waves';
+    const shapes = [];
+    if (scene === 'mountains') {
+      shapes.push('<path d="M0 620 L220 380 L420 560 L660 300 L920 540 L1200 360 L1200 800 L0 800Z" fill="' + pal[1] + '" opacity=".85"/>');
+      shapes.push('<path d="M0 680 L260 470 L520 640 L820 430 L1200 650 L1200 800 L0 800Z" fill="' + pal[2] + '" opacity=".55"/>');
+      shapes.push('<circle cx="960" cy="190" r="74" fill="' + pal[3] + '" opacity=".9"/>');
+    } else if (scene === 'cosmos') {
+      shapes.push('<circle cx="880" cy="240" r="130" fill="' + pal[2] + '" opacity=".25"/>');
+      shapes.push('<circle cx="880" cy="240" r="82" fill="' + pal[3] + '" opacity=".9"/>');
+      for (let i = 0; i < 28; i++) {
+        const x = (seed * (i + 3) * 37) % 1200, y = (seed * (i + 7) * 53) % 620, r = 1 + (i % 3);
+        shapes.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + pal[3] + '" opacity=".75"/>');
+      }
+      shapes.push('<path d="M0 660 Q300 560 600 660 T1200 660 L1200 800 L0 800Z" fill="' + pal[1] + '" opacity=".8"/>');
+    } else if (scene === 'city') {
+      for (let i = 0; i < 12; i++) {
+        const bw = 60 + ((seed + i * 29) % 50), bh = 160 + ((seed + i * 71) % 300), bx = i * 104 - 20;
+        shapes.push('<rect x="' + bx + '" y="' + (720 - bh) + '" width="' + bw + '" height="' + bh + '" rx="4" fill="' + pal[1] + '" opacity="' + (0.65 + (i % 3) * 0.1) + '"/>');
+        for (let wy = 720 - bh + 24; wy < 700; wy += 34) {
+          shapes.push('<rect x="' + (bx + 10) + '" y="' + wy + '" width="' + Math.max(8, bw - 20) + '" height="8" rx="2" fill="' + pal[2] + '" opacity=".65"/>');
+        }
+      }
+    } else if (scene === 'bloom') {
+      for (let i = 0; i < 7; i++) {
+        const cx = 180 + i * 140, cy = 520 + ((seed + i * 43) % 120);
+        shapes.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (42 + (i % 3) * 14) + '" fill="' + pal[2] + '" opacity=".35"/>');
+        shapes.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (16 + (i % 2) * 8) + '" fill="' + pal[3] + '" opacity=".85"/>');
+      }
+    } else {
+      for (let i = 0; i < 5; i++) {
+        shapes.push('<path d="M0 ' + (460 + i * 70) + ' Q300 ' + (380 + i * 60) + ' 600 ' + (470 + i * 60) + ' T1200 ' + (440 + i * 65) +
+          ' L1200 800 L0 800Z" fill="' + (i % 2 ? pal[1] : pal[2]) + '" opacity="' + (0.18 + i * 0.12) + '"/>');
+      }
+      shapes.push('<circle cx="920" cy="200" r="92" fill="' + pal[3] + '" opacity=".82"/>');
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">' +
+      '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + pal[0] + '"/>' +
+      '<stop offset="1" stop-color="' + pal[1] + '"/></linearGradient></defs>' +
+      '<rect width="1200" height="800" fill="url(#bg)"/>' + shapes.join('') +
+      '<rect x="64" y="64" width="1072" height="672" rx="18" fill="none" stroke="' + pal[3] + '" stroke-opacity=".28" stroke-width="2"/>' +
+      '<text x="110" y="170" font-family="system-ui,PingFang SC,Microsoft YaHei,sans-serif" font-size="22" letter-spacing="4" fill="' + pal[3] + '" opacity=".75">' +
+      esc(B('AGI ENGINE · 一句话生图', 'AGI ENGINE · ONE-LINE IMAGE')) + '</text>' +
+      '<text x="110" y="255" font-family="system-ui,PingFang SC,Microsoft YaHei,sans-serif" font-size="56" font-weight="700" fill="' + pal[3] + '">' +
+      esc(topic.slice(0, 18)) + '</text>' +
+      '<text x="110" y="700" font-family="system-ui,sans-serif" font-size="18" fill="' + pal[3] + '" opacity=".7">' +
+      esc(B('本机确定性矢量生成 · 非 AI 文生图大模型 · ', 'On-device deterministic vector · not AI text-to-image · ') + stamp()) + '</text></svg>';
+    const safe = topic.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 24) || 'image';
+    const name = 'agi-image-' + safe + '-' + stamp();
+    const item = SmartDeploy.register({ kind: 'image', title: topic, fileName: name + '.svg',
+      mime: 'image/svg+xml;charset=utf-8', content: svg, preview: svg });
+    return new Promise((resolve) => {
+      try {
+        const img = new Image();
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+        img.onload = function () {
+          try {
+            const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 800;
+            cv.getContext('2d').drawImage(img, 0, 0);
+            cv.toBlob(function (blob) {
+              URL.revokeObjectURL(url);
+              if (blob) {
+                item.fileName = name + '.png'; item.mime = 'image/png';
+                dl(name + '.png', blob, 'image/png');
+                try { if (typeof points === 'function') points(1, 'gen_image'); } catch (e) {}
+                resolve({ ok: true, item: item, name: name + '.png', msg: B('已自动部署并下载高清 PNG 图片（1200×800，本机确定性矢量渲染，非 AI 文生图大模型，+1 分）',
+                  'Deployed & downloaded HD PNG (1200×800, on-device deterministic vector, not AI text-to-image, +1 pt)') });
+              } else {
+                dl(name + '.svg', svg, 'image/svg+xml;charset=utf-8');
+                resolve({ ok: true, item: item, name: name + '.svg', msg: B('已自动部署并下载 SVG 矢量图（本机确定性渲染，+1 分）',
+                  'Deployed & downloaded SVG vector (on-device deterministic, +1 pt)') });
+              }
+            }, 'image/png');
+          } catch (e) { URL.revokeObjectURL(url); dl(name + '.svg', svg, 'image/svg+xml;charset=utf-8'); resolve({ ok: true, item: item, name: name + '.svg' }); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); dl(name + '.svg', svg, 'image/svg+xml;charset=utf-8'); resolve({ ok: true, item: item, name: name + '.svg' }); };
+        img.src = url;
+      } catch (e) {
+        dl(name + '.svg', svg, 'image/svg+xml;charset=utf-8');
+        resolve({ ok: true, item: item, name: name + '.svg' });
+      }
+    });
+  }
+
+  return { SmartDeploy: SmartDeploy, makeFile: makeFile, makeFeasibility: makeFeasibility,
+           makeImage: makeImage, zipStore: zipStore, crc32: crc32 };
+})();
+try { window.SmartStudio = SmartStudio; } catch (e) {}
+
 const ChatIntent = (function () {
   'use strict';
   const KEY = 'agi_chat_intent_v1';
@@ -31484,8 +31933,24 @@ const ChatIntent = (function () {
     // v4.97：统一中英文「制造/导出」动词，并先按目标品类（文件→书→电影→视频）再判应用，
     //   避免「做个电影 / 做一本书 / 拍个短片 / make a book」漏判，或「make a book」被应用模板抢走。
     const MAKE = /(?:做个|做一个|做一款|做一本|做一部|写一部|生成|建个|建一个|造个|写个|写一本|弄个|拍个|拍一部|录个|来个|做成|导出|转成|create|make|build|generate|produce|write)/i;
-    const fm = s.match(/(?:生成|导出|转成|做成|写个|来个|create|make|generate)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv)\s*(?:文件|文档|表格)?/i);
-    if (fm) return { kind: 'file', fmt: fm[1].toLowerCase() === 'markdown' ? 'md' : fm[1].toLowerCase(), body: s };
+    // v5.02 可研直达：明确要「出报告」才算，纯提问/科普一律不吞
+    if (/(?:可研|可行性研究|可行性报告|立项报告|项目评估报告|feasibility\s*(?:study|report)|business\s*case)/i.test(s)
+        && !/(?:什么|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to)/i.test(s)) return { kind: 'report', body: s };
+    // v5.02 生图直达：明确创作动词 + 画面目标，自动产出 PNG/SVG 并上架；纯解释/提问不吞
+    if (/(?:图片|插画|海报|封面|配图|头像|logo|壁纸|生图|绘图|svg|png|jpe?g|image|picture|poster|illustration|wallpaper)/i.test(s)
+        && /(?:生成|画|做|设计|来|create|make|draw|generate|design|生图)/i.test(s)
+        && !/(?:什么是|解释|介绍|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to)/i.test(s)) return { kind: 'image', body: s };
+    const FMT_ALIAS = { markdown:'md', docx:'doc', word:'doc', xlsx:'xls', excel:'xls', pptx:'ppt', 压缩包:'zip' };
+    const fm = s.match(/(?:生成|导出|转成|做成|写个|写份|来个|来份|做个|打包(?:成)?|create|make|generate)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv|txt|doc|docx|word|excel|xls|xlsx|pdf|ppt|pptx|zip|压缩包)\s*(?:文件|文档|表格|报告|幻灯片)?/i);
+    if (fm) {
+      const raw = fm[1].toLowerCase();
+      return { kind: 'file', fmt: FMT_ALIAS[raw] || raw, body: s };
+    }
+    const fm2 = s.match(/(?:生成|导出|做成|写(?:一)?份|写个|来份|做个|打包(?:成)?|create|make|generate)\s*(?:一)?(?:份|个)?\s*(word|excel|pdf|ppt|zip|压缩包|文档|文件|表格|幻灯片)/i);
+    if (fm2) {
+      const raw2 = fm2[1].toLowerCase();
+      return { kind: 'file', fmt: FMT_ALIAS[raw2] || (raw2 === '文档' || raw2 === '文件' ? 'md' : raw2 === '表格' ? 'xls' : raw2 === '幻灯片' ? 'ppt' : raw2), body: s };
+    }
     if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
     if ((MAKE.test(s) && /(?:高清书|电子书|一本书|一本.{0,6}书|成书|故事书|书稿|小说|book|ebook|novel)/i.test(s)) || /把.{0,16}做成书/.test(s)) return { kind: 'book' };
     if (MAKE.test(s) && /(?:高清电影|电影|分镜|影片|短片|film|storyboard|movie)/i.test(s)) return { kind: 'film' };
@@ -31659,12 +32124,53 @@ const ChatIntent = (function () {
       });
     }
     if (d.kind === 'file') {
-      const r = (typeof ChatStudio !== 'undefined' && ChatStudio._generateDoc) ? ChatStudio._generateDoc(d.fmt, d.body) : '';
+      const r = (typeof SmartStudio !== 'undefined' && SmartStudio.makeFile)
+        ? SmartStudio.makeFile(d.fmt, d.body)
+        : { ok: false, msg: B('文件生成引擎未就绪', 'File generator not ready') };
       return deliver({
         kind: 'file', icon: '▤', question: text,
-        title: B('已生成并下载 ', 'Generated & downloaded ') + d.fmt.toUpperCase(),
-        detail: r,
-        actions: [ { act: 'open_view', val: 'files', label: B('打开生成面板', 'Open generator') } ]
+        title: r.ok ? B('已自动部署并下载 ', 'Deployed & downloaded ') + String(r.name || d.fmt.toUpperCase())
+                    : B('文件生成未完成', 'File generation failed'),
+        detail: r.msg || '',
+        actions: r.ok ? [
+          { act: 'deploy_view', val: r.item.id, label: B('🖼 查看内容', 'View') },
+          { act: 'deploy_dl', val: r.item.id, label: B('⬇ 再次下载', 'Download') },
+          { act: 'open_view', val: 'files', label: B('打开生成面板', 'Open generator') }
+        ] : []
+      });
+    }
+    if (d.kind === 'report') {
+      const r = (typeof SmartStudio !== 'undefined' && SmartStudio.makeFeasibility)
+        ? SmartStudio.makeFeasibility(d.body || text)
+        : { ok: false, msg: B('报告引擎未就绪', 'Report engine not ready') };
+      return deliver({
+        kind: 'report', icon: '▤', question: text,
+        title: r.ok ? B('已自动部署可研报告：', 'Deployed feasibility report: ') + r.topic
+                    : B('可研报告未生成', 'Report generation failed'),
+        detail: (r.msg || '') + B(' · 已上架本机作品区，可一键查看/下载/分享', ' · Deployed to on-device works, view/download/share anytime'),
+        actions: r.ok ? [
+          { act: 'deploy_view', val: r.item.id, label: B('📄 打开报告', 'Open report') },
+          { act: 'deploy_dl', val: r.item.id, label: B('⬇ 下载 MD', 'Download MD') },
+          { act: 'deploy_list', label: B('◈ 本机作品区', '◈ Works zone') }
+        ] : []
+      });
+    }
+    if (d.kind === 'image') {
+      // 画布转 PNG 异步；先 await 完成，保证一次成稿、零闪烁/零占位替换
+      const r = (typeof SmartStudio !== 'undefined' && SmartStudio.makeImage)
+        ? await SmartStudio.makeImage(d.body || text)
+        : { ok: false, msg: B('生图引擎未就绪', 'Image engine not ready') };
+      if (myGen !== chatGen) return null;
+      return deliver({
+        kind: 'image', icon: '🖼', question: text,
+        title: r.ok ? B('已自动部署并下载图片：', 'Deployed & downloaded image: ') + (r.item && r.item.title || '').slice(0, 24)
+                    : B('图片未生成', 'Image generation failed'),
+        detail: (r.msg || '') + B(' · 已上架本机作品区，可一键预览/再次下载', ' · Deployed to on-device works, preview/download anytime'),
+        actions: r.ok ? [
+          { act: 'deploy_view', val: r.item.id, label: B('🖼 预览大图', 'Preview image') },
+          { act: 'deploy_dl', val: r.item.id, label: B('⬇ 再次下载', 'Download') },
+          { act: 'deploy_list', label: B('◈ 本机作品区', '◈ Works zone') }
+        ] : []
       });
     }
     if (d.kind === 'video') {
@@ -31954,6 +32460,10 @@ const ChatIntent = (function () {
       if (act === 'close_view') { if (typeof ChatStudio !== 'undefined') ChatStudio.close(); return; }
       if (act === 'close_poster') { if (typeof chatClosePoster === 'function') chatClosePoster(); return; }
       if (act === 'open_tab') { if (typeof switchTab === 'function') switchTab(val); return; }
+      // v5.02：一句话产物的统一自动部署归档动作（预览/再次下载/作品清单）
+      if (act === 'deploy_view') { if (typeof SmartStudio !== 'undefined') SmartStudio.SmartDeploy.view(val); return; }
+      if (act === 'deploy_dl') { if (typeof SmartStudio !== 'undefined') SmartStudio.SmartDeploy.download(val); return; }
+      if (act === 'deploy_list') { if (typeof SmartStudio !== 'undefined') SmartStudio.SmartDeploy.showAll(); return; }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
