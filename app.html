@@ -32015,7 +32015,12 @@ var SmartStudio = (function () {
     return fetch(aiApiUrl('/api/ai/film'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: s }), signal: c.signal
-    }).then(function (r) { if (!r.ok) throw new Error('ai-film-' + r.status); return r.json(); })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error((d && d.error) || ('ai-film-' + r.status));
+        return d;
+      });
+    })
       .then(function (d) {
         clearTimeout(tm);
         if (!d || !d.ok || !d.url) throw new Error('ai-film-empty');
@@ -32434,8 +32439,14 @@ const ChatIntent = (function () {
           kind: 'film', icon: '⚠', question: text,
           title: B('外部 AI 真电影暂不可用', 'External AI film temporarily unavailable'),
           detail: B('未用本机分镜冒充真电影（', 'No deterministic storyboard passed off as an AI film (') +
-            String((ai && ai.error) || 'ai-unavailable') + B('）；请稍后重试。', '); please retry shortly.'),
-          actions: []
+            ((ai && ai.error === 'ai-quota-exhausted')
+              ? B('外部 AI 额度暂尽，稍后自动恢复', 'External AI quota exhausted — resumes automatically')
+              : String((ai && ai.error) || 'ai-unavailable')) +
+            B('）；可点「重试真电影」，或去剧场看书架。', '); retry or open the theater shelf.'),
+          actions: [
+            { act: 'retry_film', label: B('↻ 重试真电影', '↻ Retry AI film') },
+            { act: 'open_theater', label: B('◈ 去剧场看书架', '◈ Open theater shelf') }
+          ]
         });
       }
       // v4.86：书/电影与对话统一「先诚实等待、一次成稿」——绝不先弹本机假答案再瞬间替换；
@@ -32664,6 +32675,10 @@ const ChatIntent = (function () {
       }
       if (act === 'play_film') {
         if (typeof ChatStudioHD !== 'undefined' && ChatStudioHD.playFilm) { try { ChatStudioHD.playFilm(val || ''); } catch (e) {} }
+        return;
+      }
+      if (act === 'retry_film') {
+        try { sendChat(typeof chatLastUserText === 'string' ? chatLastUserText : '生成电影'); } catch (e) {}
         return;
       }
       if (act === 'open_theater') { if (typeof ChatStudio !== 'undefined') ChatStudio.openTheater(); return; }
