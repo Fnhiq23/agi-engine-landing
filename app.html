@@ -464,7 +464,7 @@ body {
 .chat-jump-bottom.show { opacity:1; pointer-events:auto; transform:translateY(0); }
 .demo-chat {
   height: clamp(240px, 42vh, 480px);
-  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
+  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto; /* v5.09：流式跟随必须瞬时，smooth 动画会永久追不上内容增长 */
   margin-bottom: 10px; text-align: left; padding: 2px 4px 2px 0;
 }
 .chat-msg { display: flex; flex-direction: column; margin-bottom: 10px; }
@@ -2100,6 +2100,7 @@ input::placeholder, textarea::placeholder { color: #6b7684; opacity: 1; }
   height: clamp(280px, 50dvh, 620px) !important;
   padding: 6px 4px 10px !important;
   -webkit-overflow-scrolling: touch;
+  overflow-anchor: none; /* v5.09：关闭浏览器滚动锚定，避免上滑后被自动拽回 */
 }
 .chat-msg { margin-bottom: 14px; }
 /* 头像：给每条消息一个视觉锚点，更自然 */
@@ -2363,6 +2364,19 @@ h1, h2, h3 { line-height: 1.25; }
 .chat-h3 { font-size: 1.1em; }
 .chat-h4 { font-size: 1.04em; }
 .chat-h5 { font-size: 1em; color: var(--pri); }
+/* v5.09 列表与表格：紧凑、窄屏可横向滚动，不撑破气泡 */
+.chat-list { margin: 6px 0; padding-left: 20px; line-height: 1.75; }
+.chat-list li { margin: 2px 0; }
+.chat-table { border-collapse: collapse; margin: 8px 0; max-width: 100%; font-size: 12px; display: block; overflow-x: auto; }
+.chat-table th, .chat-table td { border: 1px solid var(--border, #2b3a4a); padding: 6px 10px; text-align: left; white-space: nowrap; }
+.chat-table th { background: var(--bg, #111a24); font-weight: 700; }
+.chat-source-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  font-size: 10px; line-height: 1.6; color: var(--muted);
+  margin-top: 8px; padding: 5px 9px; border-radius: 7px;
+  border: 1px solid var(--border, #222e3b); opacity: .82;
+}
+.chat-source-note .chat-icon-btn { margin: 2px 0 0; }
 /* 朗读进行中的视觉反馈 */
 .chat-icon-btn.speaking { color: var(--pri) !important; border-color: var(--pri) !important; font-weight: 800; }
 /* 永动接力状态条——生成中显示段数/字数/换道，完成后显示继续写入口 */
@@ -14834,7 +14848,39 @@ function renderAi(text) {
   s = s.replace(/^###\s+(.+)$/gm, '<span class="chat-h3">$1</span>');
   s = s.replace(/^##\s+(.+)$/gm, '<span class="chat-h2">$1</span>');
   s = s.replace(/^#\s+(.+)$/gm, '<span class="chat-h2">$1</span>');
-  s = s.replace(/\n/g, '<br>');
+  // v5.09 白名单块级渲染：大模型高频输出的有序/无序列表与 Markdown 表格。
+  //  数据已 esc、沿用 \u0000CBn\u0000 占位符机制，代码块内部不受影响，零 XSS 注入面。
+  const _lines = s.split('\n');
+  const _out = [];
+  const _li = /^\s*([-*+]|\d+[.)])\s+(.+)$/;
+  const _tsep = /^\s*\|?[\s:|-]*-{2,}[\s:|-]*\|?\s*$/;
+  const _row = (ln) => ln.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  for (let i = 0; i < _lines.length; ) {
+    if (_lines[i].indexOf('|') >= 0 && i + 1 < _lines.length && _tsep.test(_lines[i + 1])) {
+      const head = _row(_lines[i]); i += 2;
+      const body = [];
+      while (i < _lines.length && _lines[i].indexOf('|') >= 0 && _lines[i].trim()) { body.push(_row(_lines[i])); i++; }
+      const h = head.map((c) => '<th>' + c + '</th>').join('');
+      const r = body.map((cells) => '<tr>' + cells.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('');
+      _out.push('\u0000CB' + (blocks.push('<table class="chat-table"><thead><tr>' + h + '</tr></thead><tbody>' + r + '</tbody></table>') - 1) + '\u0000');
+      continue;
+    }
+    const m = _li.exec(_lines[i]);
+    if (m) {
+      const ordered = /^\d/.test(m[1]);
+      const items = [];
+      while (i < _lines.length) {
+        const mm = _li.exec(_lines[i]);
+        if (!mm || (/^\d/.test(mm[1]) !== ordered)) break;
+        items.push('<li>' + mm[2] + '</li>'); i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      _out.push('\u0000CB' + (blocks.push('<' + tag + ' class="chat-list">' + items.join('') + '</' + tag + '>') - 1) + '\u0000');
+      continue;
+    }
+    _out.push(_lines[i]); i++;
+  }
+  s = _out.join('\n').replace(/\n/g, '<br>');
   return s.replace(/\u0000CB(\d+)\u0000/g, (m, i) => blocks[Number(i)] || '')
           .replace(/\u0000CT(\d+)\u0000/g, (m, i) => renderThink(thoughts[Number(i)]));
 }
@@ -14945,16 +14991,15 @@ function chatAnswerHtml(content, reasoning) {
   const thought = renderThink(reasoning);
   return (thought && !answerHtml.includes('class="chat-think"')) ? thought + answerHtml : answerHtml;
 }
-// UX：智能跟随——用户上滑离开底部时暂停自动滚动，避免长文生成时把视线拽回底部。
+// UX：智能跟随——只有「用户主动上滑」才暂停跟随，流式内容自然增长绝不误判为上滑。
+// v5.09 根因修复：旧版用 gap<=80 判定跟随，小屏流式每涨 >80px 就把 chatFollowBottom 关掉，
+// 导致最新回答停在视口外；改由 scroll 事件区分「用户上滑」与「内容增长」。
 let chatFollowBottom = true;
-function chatScroll(force) {
-  const history = document.getElementById('chatHistory');
-  if (!history) return;
-  // 用户主动发消息(force)时强制跟随；否则距底部 80px 内视为“正在跟随”，上滑则暂停。
-  const gap = history.scrollHeight - history.scrollTop - history.clientHeight;
-  if (force) chatFollowBottom = true;
-  else chatFollowBottom = gap <= 80;
+let chatLastScrollTop = 0;
+function chatUpdateJumpBtn(history) {
   const btn = document.getElementById('chatJumpBottom');
+  if (!btn) return;
+  const gap = history.scrollHeight - history.scrollTop - history.clientHeight;
   // BUGFIX: 「回到底部」按钮只在【真实消息超出一屏 + 用户确实上滑 + 未输入中】时才显示。
   // 空对话无需回到底部；iOS Safari 键盘弹起会平移视口，绝对定位的按钮会错位露在左侧，
   // 故正在输入(键盘弹起)时强制隐藏，blur 后再按条件显示。
@@ -14962,15 +15007,38 @@ function chatScroll(force) {
   const isEmpty = emptyEl && getComputedStyle(emptyEl).display !== 'none';
   const hasOverflow = history.scrollHeight > history.clientHeight + 240;
   const typing = document.activeElement === document.getElementById('chatInput');
-  const canJump = !isEmpty && hasOverflow && !typing;
-  if (btn) btn.classList.toggle('show', canJump && !chatFollowBottom && gap > 160);
-  if (chatFollowBottom) history.scrollTop = history.scrollHeight;
+  btn.classList.toggle('show', !isEmpty && hasOverflow && !typing && !chatFollowBottom && gap > 160);
+}
+function chatInstallScrollFollow() {
+  const history = document.getElementById('chatHistory');
+  if (!history || history.__followBound) return;
+  history.__followBound = true;
+  chatLastScrollTop = history.scrollTop;
+  history.addEventListener('scroll', function () {
+    const gap = history.scrollHeight - history.scrollTop - history.clientHeight;
+    if (history.scrollTop < chatLastScrollTop - 24) chatFollowBottom = false;
+    else if (gap <= 32) chatFollowBottom = true;
+    chatLastScrollTop = history.scrollTop;
+    chatUpdateJumpBtn(history); // 用户上滑即时露出「回到底部」，不等下一次内容更新
+  }, { passive: true });
+}
+function chatScroll(force) {
+  const history = document.getElementById('chatHistory');
+  if (!history) return;
+  chatInstallScrollFollow();
+  if (force) chatFollowBottom = true;
+  if (chatFollowBottom) {
+    history.scrollTop = history.scrollHeight;
+    chatLastScrollTop = history.scrollTop;
+  }
+  chatUpdateJumpBtn(history);
 }
 function chatJumpToBottom() {
   const history = document.getElementById('chatHistory');
   if (!history) return;
   chatFollowBottom = true;
   history.scrollTop = history.scrollHeight;
+  chatLastScrollTop = history.scrollTop;
   const btn = document.getElementById('chatJumpBottom');
   if (btn) btn.classList.remove('show');
 }
@@ -31201,14 +31269,17 @@ async function sendChat(preset, opts) {
       let html = chatAnswerHtml(content, '');
       // v5.00 简洁化：合并两条近乎逐字重复的来源卡分支为单一中性来源卡（保留「联网算力」「诚实边界」
       //   关键词与保密口径：不展示具体上游供应商/模型/量化/许可/基础设施细节）。
-      html += '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#222e3b);border-radius:8px;">' +
-        '<div>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</div>' +
-        '<div>' + bi('诚实边界：本回答由联网算力生成，经本站服务端转发（不展示具体供应商）；可能出错或过时，重要事实请核实。',
-          'Honest note: generated by networked compute and relayed through this server (provider not shown); may be wrong or outdated — verify key facts.') + '</div>' +
-        (d.verifyHint ? '<div style="margin-top:6px;"><button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
-          esc(bi('🔍 公开核验最新信息', '🔍 Verify online')) + '</button></div>' : '') +
-        (d.knowledgeUsed ? '<div style="margin-top:6px;"><button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
-          esc(bi('📚 已调用本体知识库 ' + d.knowledgeUsed + ' 条 · 随时调用', '📚 Knowledge base called: ' + d.knowledgeUsed + ' items')) + '</button></div>' : '') +
+      // v5.09 简洁化：来源与诚实边界收敛为一行轻提示，保留全部中性关键词与保密口径，
+      //   不再每条刷屏 3 行、不再出现「不展示具体供应商」等内部机制措辞。
+      html += '<div class="chat-source-note">' +
+        '<span>◈ ' + bi('联网算力 · 服务端聚合', 'Online compute · server relay') + '</span>' +
+        '<span>·</span>' +
+        '<span>' + bi('诚实边界：可能出错或过时，重要事实请核实',
+          'Honest note: may be wrong or outdated — verify key facts') + '</span>' +
+        (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
+          esc(bi('🔍 公开核验', '🔍 Verify')) + '</button>' : '') +
+        (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
+          esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
       // v5.03：上游截断/半截时复用既有「继续生成」机制，把正文与原问题一并带入续写，上下文不断
