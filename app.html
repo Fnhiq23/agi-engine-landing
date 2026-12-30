@@ -802,7 +802,11 @@ html.chat-view:not(.kb-open) #tab-chat #csPanel { max-height: min(28dvh, 240px);
 html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { position: sticky; bottom: 0; z-index: 15; }
 /* 用户主动打开创作台/Agent 面板时，首启引导卡自动让位，面板与分镜帧/分享记录完整可见；收起即恢复 */
 html.cs-open #tab-chat #smartStartCard { display: none !important; }
-html.cs-minimized #tab-chat > .cs-bar, html.cs-minimized #tab-chat #smartStartCard, html.cs-minimized #tab-chat .chat-shell { display: none; }
+/* v5.10：创作台缩小时只隐藏消息区/面板，保留输入行常驻，绝不让「输入框找不见」 */
+html.cs-minimized #tab-chat > .cs-bar, html.cs-minimized #tab-chat #smartStartCard { display: none; }
+html.cs-minimized #tab-chat .chat-shell { display: flex !important; }
+html.cs-minimized #tab-chat .chat-shell > :not(.demo-chat-input-row) { display: none !important; }
+html.cs-minimized #tab-chat .demo-chat-input-row { position: sticky; bottom: 0; z-index: 20; }
 /* v4.65 一旦真正开始对话，上手引导自动退场，把垂直像素还给消息区与结果卡 */
 html.chat-started #tab-chat #smartStartCard { display: none !important; }
 /* v4.65 一句话直达结果卡 + / 命令面板（按需出现，不占首屏） */
@@ -2713,13 +2717,13 @@ body { overflow-wrap: anywhere; }
  *   ③工具条 READY绿胶囊 + BUILD灰字虚线框 风格不一、视觉噪音。
  * 修复：纯CSS、仅竖屏(max-width:520px)、限定 #tab-chat 内，零JS改动。 */
 @media (max-width: 520px) {
-  /* ① 输入行：压缩右侧按钮让出输入空间，placeholder 单行省略不溢出 */
+  /* ① 输入行：压缩右侧按钮让出输入空间；v5.10 恢复换行与滚动，长输入不再只露首行或被压出视口 */
   html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { gap: 6px !important; }
   html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row textarea {
     padding: 10px 12px !important;
-    white-space: nowrap !important;
-    text-overflow: ellipsis !important;
-    overflow: hidden !important;
+    white-space: pre-wrap !important;
+    overflow-y: auto !important;
+    max-height: 5.5em !important;
   }
   html.chat-view:not(.kb-open) #tab-chat .chat-voice-btn { min-width: 36px !important; width: 36px !important; }
   html.chat-view:not(.kb-open) #tab-chat .chat-tools-fab { min-width: 30px !important; width: 30px !important; }
@@ -12829,6 +12833,26 @@ const ChatStudioHD = (function () {
       }
       return { ok: true, aiFilm: true, url: url };
     }
+    // v5.10：15 分钟长片正片/章节 MP4 可直接传入媒体地址，在对话中点开播放，闭环不断
+    if (/^(?:https?:\/\/|\/api\/media\/)/i.test(String(id || ''))) {
+      const mask = filmMask();
+      const titleEl = document.getElementById('hdFilmTitle');
+      const msgEl = document.getElementById('hdFilmMsg');
+      const body = document.getElementById('hdFilmBody');
+      if (titleEl) titleEl.textContent = B('AI 长片正片', 'AI feature film');
+      if (msgEl) msgEl.textContent = B('正在载入长片 MP4…', 'Loading feature MP4…');
+      const url = /^https?:/i.test(String(id)) ? String(id) : aiApiUrl(String(id));
+      if (body) {
+        body.innerHTML = '<video id="hdFilmVideo" controls autoplay playsinline preload="auto" src="' + esc(url) +
+          '" style="position:absolute;inset:0;width:100%;height:100%;background:#05080f;object-fit:contain;"></video>';
+        const v = document.getElementById('hdFilmVideo');
+        if (v) {
+          v.addEventListener('loadeddata', function () { if (msgEl) msgEl.textContent = ''; });
+          v.addEventListener('error', function () { if (msgEl) msgEl.textContent = B('长片载入失败，请重试', 'Failed to load film'); });
+        }
+      }
+      return { ok: true, aiFilm: true, url: url };
+    }
     const w = getWork(id);
     const mask = filmMask();
     const msg = document.getElementById('hdFilmMsg');
@@ -15846,7 +15870,7 @@ function chatMarkTruncated(bubble, receivedText) {
   setBi(btn, '继续生成 →', 'Continue →');
   btn.setAttribute('onclick', 'chatContinue(this)');
   btn.style.cssText = 'border-color:var(--pri)!important;color:var(--pri)!important;font-weight:700;';
-  btn.dataset.partial = String(receivedText || '').slice(-2000);
+  btn.dataset.partial = String(receivedText || '').slice(-8000);
   bar.appendChild(label); bar.appendChild(btn);
   wrap.appendChild(bar);
   chatScroll();
@@ -16167,6 +16191,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     if (idleTimer) clearTimeout(idleTimer);
     idleTimer = setTimeout(function () { try { directAbort(); } catch (e) {} }, 25000);
   };
+  let lastEmittedContent = '', lastEmittedReason = '';
   const emit = function (content, reasoning, done) {
     if (done) {
       if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -16174,7 +16199,13 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     } else if (content && !firstToken) { firstToken = true; if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; } armIdle(); }
     else if (content || reasoning) armIdle();
     if (typeof onChunk !== 'function') return;
-    try { onChunk({ content: content, reasoning: reasoning, done: !!done }); } catch (e) {}
+    // v5.10：relayGenerate 的 onChunk 按增量追加；这里把累计正文/推理切成增量，杜绝流式期正文反复重复与闪烁
+    const fullC = String(content || ''), fullR = String(reasoning || '');
+    const addedC = fullC.slice(lastEmittedContent.length), addedR = fullR.slice(lastEmittedReason.length);
+    lastEmittedContent = fullC; lastEmittedReason = fullR;
+    if (addedC || addedR || done) {
+      try { onChunk({ content: addedC, reasoning: addedR, done: !!done }); } catch (e) {}
+    }
   };
   const combinedSignal = function () {
     if (!ctl) return signal;
@@ -16856,9 +16887,9 @@ const LongContext = {
     const totalH = blocks * LONG_CFG.VIRTUAL_H;
     const viewH = Math.min(totalH, 560);
     const label = (typeof bi === 'function')
-      ? bi('本机已存 ' + s.length + ' 字 · 虚拟滚动（仅渲染可视区）· 全文不一次读入模型',
-           s.length + ' chars stored on device · virtual scroll (viewport only) · full text never fed to model at once')
-      : ('本机已存 ' + s.length + ' 字 · 虚拟滚动');
+      ? bi('本机已存 ' + s.length + ' 字 · 长文分段浏览',
+           s.length + ' chars stored on device · paged long-text view')
+      : ('本机已存 ' + s.length + ' 字');
     return '<div class="lc-virtual" data-lc-key="' + key + '" data-lc-ready="0" style="height:' + viewH +
       'px;overflow:auto;position:relative;border:1px solid var(--border);border-radius:8px;">' +
       '<div class="lc-spacer" style="height:' + totalH + 'px;position:relative;">' +
@@ -29875,6 +29906,9 @@ function localBrainFallbackHtml(text, lastErr, tries, bubble) {
             const hist = document.getElementById('chatHistory');
             const last = hist && hist.querySelector('.chat-msg-ai:last-of-type');
             if (!last || !/本机诚实作答|On-device answer/.test(last.textContent || '')) return;
+            // v5.10：同气泡升级——先撤掉已落盘的诚实兜底气泡，再让联网回答落在原位，
+            //   杜绝「本机一条 + 联网一条」双回答与反复替换闪烁。
+            try { last.remove(); } catch (e) {}
             try { sendChat(text, { reuseUser: true, autoReconnect: true }); } catch (e) {}
           }).catch(function () { idx++; step(); });
         }, waits[idx]);
@@ -29898,7 +29932,6 @@ function relayErrorHtml(msg, autoTried) {
     ? '<div style="color:var(--muted);font-size:11px;margin-bottom:4px;">' + esc(bi('已自动为你换线重连 ' + tries + ' 次仍未连上。', 'Auto-reconnected ' + tries + ' times but still offline.')) + '</div>'
     : '';
   return '<div>' + lead + esc(e.text) + '</div>' +
-    '<div style="color:var(--muted);font-size:11px;margin-top:3px;" title="' + escAttr(e.detail) + '">' + bi('（悬停可看技术详情）', '(hover for technical detail)') + '</div>' +
     "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;'>" +
       "<button type='button' class='chat-icon-btn' onclick='chatRegen(this)' data-bi='重试|Retry'>" + esc(bi('重试', 'Retry')) + '</button>' +
       (needSetup ? "<button type='button' class='chat-icon-btn' data-action='goto-settings' data-bi='设置通道 →|Channels →'>" + esc(bi('设置通道 →', 'Channels →')) + '</button>' : '') +
@@ -30565,8 +30598,8 @@ function chatRefreshMode() {
       byok ? 'Connected' : (selfOn ? 'Ready' : (free ? 'Ready' : 'Local')));
     badge.className = 'chat-mode-badge' + ((byok || free || selfOn) ? ' online' : '');
     // 数据去向披露迁入徽章 title（悬停可见），诚实边界不丢。
-    const baseZh = '当前对话模式 · 记忆只留本机；联网回答经本站服务端聚合算力节点生成（不展示具体供应商），重要事实请核实';
-    const baseEn = 'Chat mode · memory stays on this device; online answers are relayed via this app server across compute nodes (provider not shown) — verify key facts';
+    const baseZh = '当前对话模式 · 记忆只留本机；联网回答由在线算力生成，重要事实请核实';
+    const baseEn = 'Chat mode · memory stays on this device; online answers are generated by connected compute — verify key facts';
     // 通道 label 自带中英混排，不并入徽章 title（保持单语纪律）；通道细节在设置页/内核池面板查看。
     badge.setAttribute('data-bi-title', baseZh + '|' + baseEn);
     setBiTitle(badge, baseZh, baseEn);
@@ -30930,8 +30963,11 @@ function aiApiUrl(path) {
   let b = '', sc = '';
   try { b = (typeof SelfLLM !== 'undefined' && SelfLLM.base) ? (SelfLLM.base() || '') : ''; } catch (e) {}
   try { sc = (typeof SelfLLM !== 'undefined' && SelfLLM.scSuffix) ? SelfLLM.scSuffix() : ''; } catch (e) {}
-  if (String(path || '').indexOf('?') >= 0) return b + path;
-  return b + path + sc;
+  const p = String(path || '');
+  const scPair = sc.replace(/^[?&]/, '');
+  if (!scPair) return b + p;
+  // v5.10：带查询串的 AI/知识/媒体请求也必须保留 sharecode（发布网关强制校验）
+  return b + p + (p.indexOf('?') >= 0 ? (p.slice(-1) === '?' || p.slice(-1) === '&' ? '' : '&') + scPair : sc);
 }
 // v5.02：时效性问题的「公开核验」入口——由用户主动在浏览器打开公开搜索页。
 // v5.03：本体知识库已自动扫描公开摘要入库并在对话中随时调用；此处提供状态/手动补扫/随时召回。
@@ -31110,7 +31146,7 @@ async function sendChat(preset, opts) {
     const myGen = ++chatGen;
     chatAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const myAbort = chatAbort;
-    armFirstResponse(pending, myGen, text, myAbort); // 3秒有效文字硬守护
+    armFirstResponse(pending, myGen, text, myAbort, true); // v5.10：L0 失败会转联网，首字期不塞本机假答案
     let acc = ''; // 流式累积正文
     const fallback = function (reason) {
       // 引擎异常：卸载关闭 L0，恢复用户文本，重走既有链路（reuseUser 避免重复追加用户气泡）。
@@ -32020,7 +32056,10 @@ var AIGenProgress = (function () {
       const b = SelfLLM.base();
       if (b === null || b === undefined) return null;
       const sc = SelfLLM.scSuffix ? SelfLLM.scSuffix() : '';
-      return b + path + (path.indexOf('?') >= 0 ? '' : sc);
+      const p = String(path || '');
+      const scPair = sc.replace(/^[?&]/, '');
+      if (!scPair) return b + p;
+      return b + p + (p.indexOf('?') >= 0 ? (p.slice(-1) === '?' || p.slice(-1) === '&' ? '' : '&') + scPair : sc);
     } catch (e) { return null; }
   }
   function etaText(sec) {
@@ -32059,6 +32098,16 @@ var AIGenProgress = (function () {
     box.style.bottom = bottom + 'px';
   }
   try { window.addEventListener('resize', place); window.addEventListener('scroll', place, true); } catch (e) {}
+  const ACTIVE_KEY = 'agi_aigen_active_v510';
+  function remember(p) {
+    try {
+      if (p && p.jobId && p.status !== 'done' && p.status !== 'failed') {
+        localStorage.setItem(ACTIVE_KEY, JSON.stringify({ kind: p.kind, jobId: p.jobId, title: p.title, at: Date.now() }));
+      } else if (p && (p.status === 'done' || p.status === 'failed')) {
+        localStorage.removeItem(ACTIVE_KEY);
+      }
+    } catch (e) {}
+  }
   function syncDom(p) {
     const html = barHtml(p);
     document.querySelectorAll('[data-aigen-slot]').forEach((el) => {
@@ -32066,16 +32115,23 @@ var AIGenProgress = (function () {
     });
     let box = document.getElementById('aiGenProgress');
     if (!box) return;
+    const resumeBtn = p.status === 'paused'
+      ? '<button type="button" class="aigen-min" onclick="AIGenProgress.resumeJob()" aria-label="' + esc(B('继续生成', 'Resume generation')) + '" title="' + esc(B('继续生成', 'Resume generation')) + '">▶</button>'
+      : '';
     box.innerHTML = '<div class="aigen-head"><span>' + esc(p.title || B('🎞 生成中', '🎞 Generating')) + '</span>' +
+      resumeBtn +
       '<button type="button" class="aigen-min" onclick="AIGenProgress.toggleMini()" aria-label="' + esc(B('收起/展开进度', 'Collapse/expand progress')) + '">' +
       (box.classList.contains('mini') ? '▴' : '▾') + '</button>' +
       '<button type="button" class="aigen-min" onclick="AIGenProgress.hide()" aria-label="' + esc(B('关闭进度条', 'Close progress')) + '">×</button></div>' +
-      html + '<div class="aigen-tip">' + esc(B('生成时间较长，可继续对话；长片后台逐章产出', 'May take a while — keep chatting')) + '</div>';
+      html + '<div class="aigen-tip">' + esc(p.status === 'paused'
+        ? B('已暂停，点 ▶ 从已完成章节继续', 'Paused — tap ▶ to resume from completed chapters')
+        : B('生成时间较长，可继续对话；长片后台逐章产出', 'May take a while — keep chatting')) + '</div>';
     box.classList.toggle('aigen-finished', p.status === 'done' || p.status === 'failed' || p.status === 'paused');
     place();
   }
   function show(p) {
     state = Object.assign({ kind: 'short', progressPct: 0, stage: 'storyboard', status: 'running' }, p || {});
+    remember(state);
     let box = document.getElementById('aiGenProgress');
     if (!box) {
       box = document.createElement('div');
@@ -32088,13 +32144,32 @@ var AIGenProgress = (function () {
   }
   function update(patch) {
     state = Object.assign(state || {}, patch || {});
+    remember(state);
     syncDom(state);
   }
   function hide() {
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     const box = document.getElementById('aiGenProgress');
     if (box) box.remove();
-    state = null;
+    // v5.10：关掉浮层不丢后台任务，刷新后可由 AIGenProgress.resume() 自动重挂进度
+  }
+  function resumeJob() {
+    const s = state || readActive();
+    if (!s || !s.jobId || s.kind !== 'long') return;
+    fetch(aiApiUrl('/api/ai/film/long/resume'), { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jobId: s.jobId }) })
+      .then((r) => r.json()).then((d) => {
+        if (d && d.ok) watch({ kind: 'long', jobId: s.jobId, title: s.title });
+      }).catch(() => {});
+  }
+  function readActive() {
+    try { return JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function resume() {
+    const a = readActive();
+    if (a && a.jobId && Date.now() - (a.at || 0) < 30 * 60 * 1000) {
+      watch({ kind: a.kind === 'long' ? 'long' : 'short', jobId: a.jobId, title: a.title });
+    }
   }
   function toggleMini() {
     const box = document.getElementById('aiGenProgress');
@@ -32126,6 +32201,7 @@ var AIGenProgress = (function () {
           if (kind === 'long') p.chapters = (d.chapters || []).length;
           if (state) update(p); else syncDom(p);
           if (o.onTick) o.onTick(d);
+          remember(p);
           if (d.status === 'done' || d.status === 'failed' || d.status === 'paused') {
             if (o.onEnd) o.onEnd(d);
             if (kind === 'short' || d.status === 'done') hideTimer = setTimeout(hide, d.status === 'done' ? 1500 : 4000);
@@ -32136,9 +32212,9 @@ var AIGenProgress = (function () {
     }
     tick();
   }
-  return { show, update, hide, toggleMini, watch, barHtml, slotHtml, etaText };
+  return { show, update, hide, toggleMini, watch, resume, resumeJob, barHtml, slotHtml, etaText };
 })();
-try { window.AIGenProgress = AIGenProgress; } catch (e) {}
+try { window.AIGenProgress = AIGenProgress; setTimeout(function () { AIGenProgress.resume(); }, 1500); } catch (e) {}
 
 // ── v5.02 整体智能化：一句话生成（电影/书/文件/可研/生图）与自动部署归档 ──
 // 设计原则：零外部依赖、零密钥、纯本机确定性生成；所有产物统一登记到本机作品区，
@@ -32719,10 +32795,11 @@ const ChatIntent = (function () {
     // v5.02 可研直达：明确要「出报告」才算，纯提问/科普一律不吞
     if (/(?:可研|可行性研究|可行性报告|立项报告|项目评估报告|feasibility\s*(?:study|report)|business\s*case)/i.test(s)
         && !/(?:什么|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to)/i.test(s)) return { kind: 'report', body: s };
-    // v5.02 生图直达：明确创作动词 + 画面目标，自动产出 PNG/SVG 并上架；纯解释/提问不吞
+    // v5.10 生图直达：创作动词必须锚定在句首/祈使位，且排除「原来/来看看/make sense of」等误解；
+    //   纯解释/提问/分析一律回退联网对话，不再误触发生图。
     if (/(?:图片|插画|海报|封面|配图|头像|logo|壁纸|生图|绘图|svg|png|jpe?g|image|picture|poster|illustration|wallpaper)/i.test(s)
-        && /(?:生成|画|做|设计|来|create|make|draw|generate|design|生图)/i.test(s)
-        && !/(?:什么是|解释|介绍|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to)/i.test(s)) return { kind: 'image', body: s };
+        && /^(?:请|帮我|帮|给我|来(?:一|个|张)?|画(?:一|个|张)?|做(?:一|个|张)?|设计(?:一|个|张)?|生成|create|make|draw|generate|design|生图)/i.test(s.trim())
+        && !/(?:原来|来看看|看一看|分析|评价|什么是|解释|介绍|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to|make sense|understand)/i.test(s)) return { kind: 'image', body: s };
     const FMT_ALIAS = { markdown:'md', docx:'doc', word:'doc', xlsx:'xls', excel:'xls', pptx:'ppt', 压缩包:'zip' };
     const fm = s.match(/(?:生成|导出|转成|做成|写个|写份|来个|来份|做个|打包(?:成)?|create|make|generate)\s*(?:一份|一个)?\s*(md|markdown|html|json|csv|txt|doc|docx|word|excel|xls|xlsx|pdf|ppt|pptx|zip|压缩包)\s*(?:文件|文档|表格|报告|幻灯片)?/i);
     if (fm) {
@@ -32735,12 +32812,16 @@ const ChatIntent = (function () {
       return { kind: 'file', fmt: FMT_ALIAS[raw2] || (raw2 === '文档' || raw2 === '文件' ? 'md' : raw2 === '表格' ? 'xls' : raw2 === '幻灯片' ? 'ppt' : raw2), body: s };
     }
     if (/(?:生成|导出|做成).{0,10}(?:文档|文件)/.test(s)) return { kind: 'file', fmt: 'md', body: s };
+    // v5.10 通用报告直达：明确要求「写/生成一份报告」时产出可下载文档并上架作品区，
+    //   不再落入纯聊天回答「我无法直接创建和部署」。
+    if (/^(?:请|帮我|帮|给我)?\s*(?:写|生成|做|create|make|write|generate)\s*(?:一)?(?:份|个)?\s*(?:[^\n，。？?]{0,40})?(?:报告|report)\s*[。！!]?$/i.test(s.trim())
+        && !/(?:什么是|解释|介绍|怎么|如何|区别|含义|意思|吗|？|\?|explain|what is|how to)/i.test(s)) return { kind: 'file', fmt: 'doc', body: s };
     if ((MAKE.test(s) && /(?:高清书|电子书|一本书|一本.{0,6}书|成书|故事书|书稿|小说|book|ebook|novel)/i.test(s)) || /把.{0,16}做成书/.test(s)) return { kind: 'book' };
     if (MAKE.test(s) && /(?:高清电影|电影|分镜|影片|短片|film|storyboard|movie)/i.test(s)) return { kind: 'film' };
     if (MAKE.test(s) && /(?:视频|片子|webm|video|clip)/i.test(s)) return { kind: 'video', body: s };
     const tpls = (typeof ChatStudio !== 'undefined' && ChatStudio._tpls) ? ChatStudio._tpls : [];
     const hitTpl = tpls.find(t => t.id !== 'generic' && t.kw.test(s));
-    if (MAKE.test(s) && (/(?:小应用|轻应用|应用|app|小工具|网页|页面|小组件|widget)/i.test(s) || hitTpl)) {
+    if (MAKE.test(s) && (/(?:小应用|轻应用|应用|app|小工具|网页|页面|网站|站点|website|web\s*site|小组件|widget)/i.test(s) || hitTpl)) {
       return { kind: 'app', tpl: hitTpl ? hitTpl.id : 'generic' };
     }
     if (/(?:让|用|通过)\s*agent.{0,20}(?:连接器|平台|帮我|办事|授权)|agent\s*(?:连接器|计划)/i.test(s)) return { kind: 'agent' };
@@ -33035,7 +33116,17 @@ const ChatIntent = (function () {
           if (pg) {
             pg.show({ kind: 'long', slot: lr.jobId, title: title, stage: lr.stage || 'chapter',
               progressPct: lr.progressPct || 0, status: lr.status || 'running' });
-            pg.watch({ kind: 'long', jobId: lr.jobId, slot: lr.jobId, title: title });
+            pg.watch({ kind: 'long', jobId: lr.jobId, slot: lr.jobId, title: title,
+              onEnd: function (d) {
+                if (!d || d.status !== 'done') return;
+                const u = d.fullUrl || (d.chapters && d.chapters[0] && d.chapters[0].url) || '';
+                if (!u) return;
+                const msg = B('🎞 15 分钟 AI 长片已完成，正片已上架剧场，可直接在对话中点开观看。',
+                  '🎞 15-min AI feature is ready — watch it right here or in Theater.');
+                const play = '<div style="margin-top:8px;"><button type="button" class="chat-icon-btn" data-ci-act="play_film" data-ci-val="' + esc(u) + '">' +
+                  esc(B('▶ 播放 AI 长片正片', '▶ Play AI feature')) + '</button></div>';
+                try { appendChatMsg('ai', esc(msg) + play, new Date().toISOString(), msg, '', '', false); chatScroll(true); } catch (e) {}
+              } });
           }
           return card;
         }
@@ -33241,9 +33332,10 @@ const ChatIntent = (function () {
     if (!hist || hist.dataset.ciInit === '1') return;
     hist.dataset.ciInit = '1';
     hist.addEventListener('click', function (e) {
-      const btn = e.target.closest && e.target.closest('[data-ci-act]');
+      // v5.10：同时委托 [data-ci-act] 与来源卡 [data-action]，修复「📚 知识库」「🔍 公开核验」点了没反应
+      const btn = e.target.closest && e.target.closest('[data-ci-act],[data-action]');
       if (!btn) return;
-      const act = btn.dataset.ciAct, val = btn.dataset.ciVal || '';
+      const act = btn.dataset.ciAct || btn.dataset.action, val = btn.dataset.ciVal || btn.dataset.verifyQ || '';
       const card = btn.closest('.ci-card');
       const detailEl = card ? card.querySelector('.ci-detail') : null;
       const detail = detailEl ? detailEl.innerText : '';
@@ -33345,7 +33437,12 @@ const ChatIntent = (function () {
         }
         return;
       }
-      if (act === 'knowledge-open') { try { KnowledgeDesk.show((typeof chatLastUserText === 'string' ? chatLastUserText : '') || ''); } catch (e) {} return; }
+      if (act === 'knowledge-open') { try { KnowledgeDesk.show(val || (typeof chatLastUserText === 'string' ? chatLastUserText : '') || ''); } catch (e) {} return; }
+      if (act === 'public-verify') {
+        // v5.10：补齐「🔍 公开核验」真实跳转，避免按钮点了没反应
+        try { window.open('https://cn.bing.com/search?q=' + encodeURIComponent(String(val || chatLastUserText || '').slice(0, 120)), '_blank', 'noopener'); } catch (e) {}
+        return;
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -39340,8 +39437,8 @@ const BackgroundTasks = (function () {
     if (resultText != null) t.resultText = String(resultText);
     if (note != null) t.note = String(note);
     if (extra && extra.videoKey) t.videoKey = String(extra.videoKey);
-    render();
-    open = true; render(); persist(); // 完成时自动弹出小窗，让用户看到结果
+    // v5.10：完成只点亮右下角角标、不强制弹出小窗遮挡对话；用户点角标再展开查看结果
+    render(); persist();
   }
   function fail(id, msg) {
     const t = find(id); if (!t) return;
