@@ -3449,6 +3449,272 @@ html.guides-on #screen-app #tab-home .gov-inline-notice > span > span:not(strong
 .cs-rate-bar small { color:var(--muted); font-size:10.5px; }
 /* 结算折叠未展开时彻底不占位，剧场首屏仍极简；展开后一键可达 */
 #settlementDrawer:not([open]) > .card { display:none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5.07 剧场「大厂级影厅」视觉升级：沉浸 Hero / 海报墙 / 影院播放器
+   第一性原理：剧场是作品馆，不是管理后台。用影院级留白、海报比例、光影层次与
+   明确的主次按钮，让作品成为唯一主角；功能、DOM 语义、双语、分润与合规零改动。
+   ═══════════════════════════════════════════════════════════════════════════ */
+#tab-theater {
+  background-image:
+    radial-gradient(110% 40% at 50% -4%, rgba(56,189,248,.10), transparent 64%),
+    radial-gradient(70% 30% at 92% 2%, rgba(168,85,247,.07), transparent 62%);
+}
+#tab-theater > .card {
+  border:0 !important; background:transparent !important; padding:0 !important;
+  box-shadow:none !important;
+}
+#theaterBox { padding:0 2px; }
+
+/* 1) 影厅 Hero：影院氛围 + 在映焦点，取代干瘪的一行标题 */
+#theaterBox .mt-hero {
+  position:relative; overflow:hidden; isolation:isolate;
+  display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+  margin:-2px 0 18px; padding:24px 28px;
+  border:1px solid rgba(255,255,255,.09); border-radius:18px;
+  background:
+    radial-gradient(88% 140% at 8% 0%, rgba(56,189,248,.16), transparent 56%),
+    radial-gradient(64% 130% at 96% 8%, rgba(168,85,247,.15), transparent 62%),
+    linear-gradient(135deg, #121c29 0%, #0c121b 56%, #0a1018 100%);
+  box-shadow:0 18px 48px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.06);
+}
+#theaterBox .mt-hero::before {
+  content:''; position:absolute; inset:0; z-index:-1; opacity:.24;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size:38px 38px;
+  -webkit-mask-image:linear-gradient(180deg, #000, transparent 84%);
+  mask-image:linear-gradient(180deg, #000, transparent 84%);
+}
+#theaterBox .mt-hero::after {
+  content:''; position:absolute; left:0; right:0; top:0; height:2px;
+  background:linear-gradient(90deg, transparent, rgba(56,189,248,.75), rgba(168,85,247,.55), transparent);
+}
+#theaterBox .mt-hero-main { min-width:0; flex:1 1 300px; }
+#theaterBox .mt-hero-kicker {
+  font-size:10.5px; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(125,211,252,.9); margin-bottom:8px;
+}
+#theaterBox .mt-hero-title {
+  font-size:30px; font-weight:800; letter-spacing:.03em; line-height:1.2;
+  color:#f4f8fc; text-shadow:0 4px 24px rgba(56,189,248,.18);
+}
+#theaterBox .mt-hero-sub {
+  font-size:12.5px; color:var(--muted); margin-top:7px; line-height:1.65;
+}
+#theaterBox .mt-hero-stats { display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; }
+#theaterBox .mt-hero-stats span {
+  font-size:11.5px; color:var(--muted); display:inline-flex; align-items:baseline; gap:5px;
+}
+#theaterBox .mt-hero-stats b {
+  font-size:17px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;
+}
+#theaterBox .mt-hero-spot {
+  flex:0 1 286px; min-width:0; display:flex; align-items:center; gap:12px;
+  padding:10px; text-align:left; cursor:pointer; color:var(--text);
+  border:1px solid rgba(255,255,255,.11); border-radius:14px;
+  background:rgba(255,255,255,.04);
+  transition:border-color .2s, transform .2s, background .2s;
+}
+#theaterBox .mt-hero-spot:hover {
+  border-color:rgba(56,189,248,.55); background:rgba(56,189,248,.08); transform:translateY(-2px);
+}
+#theaterBox .mt-hero-spot-cover {
+  position:relative; flex:0 0 64px; height:74px; border-radius:10px; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; isolation:isolate;
+  background:linear-gradient(135deg,#1b3552,#2a2044 62%,#123a35);
+}
+#theaterBox .mt-hero-spot-cover::after {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(circle at 78% 14%, rgba(255,255,255,.26), transparent 52%),
+             linear-gradient(180deg, transparent 38%, rgba(0,0,0,.48));
+}
+#theaterBox .mt-hero-spot-cover .mt-cover-glyph { font-size:20px; letter-spacing:1px; }
+#theaterBox .mt-hero-spot-tx { display:flex; flex-direction:column; gap:4px; min-width:0; }
+#theaterBox .mt-hero-spot-tx small {
+  font-size:9.5px; font-weight:700; letter-spacing:.16em; color:var(--pri);
+}
+#theaterBox .mt-hero-spot-tx b {
+  font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#theaterBox .mt-hero-spot-tx i {
+  font-style:normal; font-size:10.5px; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* 2) 操作条与新建主按钮 */
+#theaterBox .mt-toolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px;
+}
+#theaterBox .mt-title-sm { font-size:15px; font-weight:700; letter-spacing:.02em; color:var(--text); }
+#theaterBox .mt-new-btn {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:36px; padding:0 17px; border-radius:999px; border:0;
+  background:linear-gradient(135deg, #38bdf8, #2563eb);
+  color:#04121d !important; font-size:12px; font-weight:800;
+  box-shadow:0 6px 18px rgba(56,189,248,.24);
+  transition:transform .18s, box-shadow .18s, filter .18s;
+}
+#theaterBox .mt-new-btn:hover { transform:translateY(-1px); filter:brightness(1.08); box-shadow:0 9px 24px rgba(56,189,248,.32); }
+
+/* 3) 搜索与题材直达：玻璃质感 + 清晰激活态 */
+#theaterBox .mt-searchbar { gap:10px; margin-bottom:14px; }
+#theaterBox .mt-search-wrap {
+  min-height:44px; border-radius:12px; padding:0 14px;
+  border:1px solid rgba(255,255,255,.1); background:rgba(15,20,27,.92);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.24);
+}
+#theaterBox .mt-search-wrap:focus-within {
+  border-color:rgba(56,189,248,.62); box-shadow:0 0 0 3px rgba(56,189,248,.12);
+}
+#theaterBox .mt-count { font-size:11.5px; font-variant-numeric:tabular-nums; }
+#theaterBox .mt-genre-nav { gap:8px; margin:0 0 14px; }
+#theaterBox .mt-genre-entry {
+  min-height:36px; padding:0 14px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.03);
+  color:var(--muted); font-weight:600; transition:all .18s;
+}
+#theaterBox .mt-genre-entry:hover { border-color:rgba(56,189,248,.42); color:var(--text); }
+#theaterBox .mt-genre-nav .mt-genre-entry.on {
+  border-color:transparent; color:#04121d !important; font-weight:800;
+  background:linear-gradient(135deg, #7dd3fc, #38bdf8);
+  box-shadow:0 6px 16px rgba(56,189,248,.22);
+}
+#theaterBox .mt-chip {
+  border-radius:999px; border-color:rgba(255,255,255,.1);
+  background:rgba(255,255,255,.03); min-height:30px; padding:4px 11px;
+}
+#theaterBox .mt-chip.on { border-color:rgba(56,189,248,.6); background:rgba(56,189,248,.14); color:var(--pri); }
+#theaterBox .mt-stage-btn {
+  min-height:64px; border-radius:13px; border-color:rgba(255,255,255,.09);
+  background:linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+}
+#theaterBox .mt-stage-btn.on { border-color:rgba(56,189,248,.55); background:linear-gradient(135deg, rgba(56,189,248,.16), rgba(56,189,248,.04)); }
+#theaterBox .mt-stage-ic {
+  width:34px; height:34px; flex:0 0 34px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:10px; background:rgba(56,189,248,.1); color:var(--pri); font-size:18px;
+}
+#theaterBox .mt-filter-drawer { margin:0 0 4px; }
+
+/* 4) 海报墙：16:10 影视角、深浅分层、悬浮光晕 */
+#theaterBox .mt-shelf-grid {
+  grid-template-columns:repeat(auto-fill, minmax(206px, 1fr)) !important;
+  gap:16px; margin:14px 0 18px;
+}
+#theaterBox .mt-shelf-grid .mt-card.value-pill {
+  border-radius:16px !important; border:1px solid rgba(255,255,255,.085);
+  background:linear-gradient(180deg, #131b26, #0d131c);
+  box-shadow:0 10px 28px rgba(0,0,0,.28);
+  transition:transform .22s cubic-bezier(.2,.7,.2,1), border-color .22s, box-shadow .22s;
+}
+#theaterBox .mt-shelf-grid .mt-card.value-pill:hover {
+  transform:translateY(-4px); border-color:rgba(56,189,248,.45);
+  box-shadow:0 18px 38px rgba(0,0,0,.42), 0 0 0 1px rgba(56,189,248,.16);
+}
+#theaterBox .mt-shelf-grid .mt-card.value-pill.on {
+  border-color:rgba(56,189,248,.78);
+  box-shadow:0 0 0 1px rgba(56,189,248,.46), 0 14px 34px rgba(56,189,248,.12);
+}
+#theaterBox .mt-cover {
+  height:132px; overflow:hidden; isolation:isolate;
+  background:linear-gradient(135deg, #1a304b, #2a1f42 60%, #12352f);
+}
+#theaterBox .mt-cover::before {
+  opacity:.7;
+  background:radial-gradient(circle at 78% 16%, rgba(255,255,255,.26), transparent 48%),
+             radial-gradient(circle at 10% 96%, rgba(0,0,0,.56), transparent 58%),
+             linear-gradient(180deg, transparent 42%, rgba(4,8,14,.62));
+}
+#theaterBox .mt-cover::after {
+  right:-26px; bottom:-34px; width:112px; height:112px; border-radius:26px;
+  border:1px solid rgba(255,255,255,.13);
+}
+#theaterBox .mt-cover[data-g="knowledge"] { background:linear-gradient(135deg, #123b58, #0e2238 62%, #0b1726); }
+#theaterBox .mt-cover[data-g="story"]      { background:linear-gradient(135deg, #43285e, #2b1c3c 60%, #181426); }
+#theaterBox .mt-cover[data-g="emotion"]    { background:linear-gradient(135deg, #5a2e36, #382028 58%, #1a141b); }
+#theaterBox .mt-cover[data-g="life"]       { background:linear-gradient(135deg, #145046, #153438 60%, #0d1b22); }
+#theaterBox .mt-cover[data-g="create"]     { background:linear-gradient(135deg, #5d4324, #382a20 60%, #1b1715); }
+#theaterBox .mt-cover-glyph {
+  font-size:34px; font-weight:800; letter-spacing:3px; color:rgba(255,255,255,.94);
+  text-shadow:0 3px 16px rgba(0,0,0,.55); padding:0 12px;
+}
+#theaterBox .mt-kind-tag {
+  top:9px; left:9px; font-size:9.5px; font-weight:700; padding:3px 8px; border-radius:7px;
+  background:rgba(6,10,16,.62); color:rgba(255,255,255,.92);
+  border:1px solid rgba(255,255,255,.18); backdrop-filter:blur(8px);
+}
+#theaterBox .mt-badge {
+  top:9px; right:9px; font-size:9.5px; font-weight:700; padding:3px 8px; border-radius:999px;
+  background:rgba(6,10,16,.66); color:var(--grn); border:1px solid rgba(0,229,160,.38);
+  backdrop-filter:blur(8px);
+}
+#theaterBox .mt-badge.paid { color:var(--amb); border-color:rgba(255,184,77,.42); }
+#theaterBox .mt-card-body { padding:11px 13px 13px; gap:5px; }
+#theaterBox .mt-card-title { font-size:13.5px; font-weight:700; }
+#theaterBox .mt-card-meta { font-size:11px; }
+#theaterBox .mt-empty {
+  border-radius:14px; border:1px dashed rgba(255,255,255,.14);
+  background:rgba(255,255,255,.02); padding:26px 16px; font-size:12.5px;
+}
+
+/* 5) 作品详情与影院播放区 */
+#theaterBox .mt-detail {
+  border:1px solid rgba(255,255,255,.1) !important; border-radius:16px !important;
+  padding:18px 20px !important;
+  background:linear-gradient(180deg, #131c28, #0d131c) !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.3);
+}
+#theaterBox .mt-detail-title { font-size:18px !important; font-weight:800; letter-spacing:.01em; }
+#theaterBox .mt-detail .btn { border-radius:9px; min-height:34px; }
+#theaterBox .mt-play-zone {
+  margin:14px 0 !important; padding:14px !important; border-radius:12px !important;
+  border:1px solid rgba(56,189,248,.18) !important;
+  background:linear-gradient(180deg, rgba(5,9,15,.94), rgba(10,15,23,.96)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+#theaterBox .mt-video {
+  border-radius:10px !important; border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 12px 30px rgba(0,0,0,.55);
+}
+#theaterBox .mt-pager button {
+  border-radius:9px; min-height:32px; padding:4px 11px;
+  border-color:rgba(255,255,255,.1); background:rgba(255,255,255,.03);
+}
+#theaterBox .mt-pager button.on {
+  border-color:transparent; color:#04121d; font-weight:800;
+  background:linear-gradient(135deg, #7dd3fc, #38bdf8);
+}
+
+@media (max-width: 640px) {
+  #theaterBox .mt-hero { padding:15px 15px; margin-bottom:12px; border-radius:14px; gap:11px; }
+  #theaterBox .mt-hero-title { font-size:22px; }
+  #theaterBox .mt-hero-kicker { font-size:9.5px; margin-bottom:5px; }
+  #theaterBox .mt-hero-sub { margin-top:4px; font-size:11.5px; }
+  #theaterBox .mt-hero-stats { margin-top:10px; gap:14px; }
+  #theaterBox .mt-hero-spot { flex:1 1 100%; padding:8px; }
+  #theaterBox .mt-hero-spot-cover { flex-basis:54px; height:62px; }
+  #theaterBox .mt-shelf-grid { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:10px; }
+  #theaterBox .mt-cover { height:104px; }
+  #theaterBox .mt-cover-glyph { font-size:26px; letter-spacing:2px; }
+  #theaterBox .mt-genre-nav { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  #theaterBox .mt-genre-entry {
+    flex-direction:column; min-height:52px; padding:6px 2px; font-size:11px; border-radius:12px;
+  }
+  #theaterBox .mt-genre-nav .mt-genre-entry[data-mt-genre="all"] {
+    grid-column:span 2; flex-direction:row;
+  }
+  #theaterBox .mt-detail { padding:14px !important; }
+  #theaterBox .mt-detail-title { font-size:16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #theaterBox .mt-hero-spot, #theaterBox .mt-shelf-grid .mt-card.value-pill,
+  #theaterBox .mt-new-btn { transition:none; }
+}
+@media (forced-colors: active) {
+  #theaterBox .mt-hero::before, #theaterBox .mt-hero::after,
+  #theaterBox .mt-cover::before, #theaterBox .mt-cover::after { display:none; }
+  #theaterBox .mt-cover-glyph { text-shadow:none; }
+}
 </style>
 <!-- QR Code Generator (MIT, Kazuhiko Arase) — 用于本机凭证二维码，无网络 -->
 <script>
@@ -42956,6 +43222,33 @@ const MemoryTheater = {
     var hasFilter = flt.kind !== 'all' || flt.genre !== 'all' || flt.access !== 'all' || !!flt.keyword || !!flt.tag || (flt.quick && flt.quick !== 'all') || flt.mine;
     var catOn = TI ? TI.hasCatalogProvider() : false;
 
+    // v5.07 大厂级影厅 Hero：影院氛围 + 在映焦点（用户价值文案，零内核外泄）
+    var w = m.works.find(function (x) { return x.id === cur; });
+    var filmCount = m.works.filter(function (x) { return x.kind === 'video'; }).length;
+    var heroHtml = '<div class="mt-hero">' +
+      '<div class="mt-hero-main">' +
+        '<div class="mt-hero-kicker">' + B('MEMORY THEATER · 作品馆', 'MEMORY THEATER · CREATOR STAGE') + '</div>' +
+        '<div class="mt-hero-title">' + B('记忆剧场', 'Theater') + '</div>' +
+        '<div class="mt-hero-sub">' + B('把对话与记忆，写成书、连载与电影', 'Turn conversations into books, series & films') + '</div>' +
+        '<div class="mt-hero-stats">' +
+          '<span><b>' + m.works.length + '</b>' + B(' 部作品', ' works') + '</span>' +
+          '<span><b>' + filmCount + '</b>' + B(' 部影像', ' films') + '</span>' +
+        '</div>' +
+      '</div>' +
+      (w ? (function () {
+        var gid = TI ? TI.inferGenre(w) : 'other';
+        var gx = TI ? (TI.GENRES.find(function (g) { return g.id === gid; }) || TI.GENRES[6]) : { zh:'其他', en:'Other' };
+        var glyph = String(w.title || '').trim().slice(0, 2) || (w.kind === 'book' ? '书' : w.kind === 'video' ? '影' : '剧');
+        return '<button type="button" class="mt-hero-spot" onclick="MemoryTheater.uiSelect(\'' + w.id + '\')" aria-label="' + B('在映作品：', 'Now showing: ') + self._esc(w.title) + '">' +
+          '<span class="mt-hero-spot-cover" data-g="' + self._esc(gid) + '" aria-hidden="true"><span class="mt-cover-glyph">' + self._esc(glyph) + '</span></span>' +
+          '<span class="mt-hero-spot-tx"><small>' + B('正在放映 · NOW SHOWING', 'NOW SHOWING') + '</small>' +
+            '<b>' + self._esc(String(w.title || '').slice(0, 20)) + '</b>' +
+            '<i>' + self._esc(self._bi(gx.zh, gx.en)) + ' · ' + (w.eps ? w.eps.length : 0) + B(' 幕', ' ep') + '</i></span>' +
+          '</button>';
+      })() : '') +
+    '</div>';
+    h = heroHtml + h;
+
     // v4.75 顶级 UI：首屏主线只有「搜索 → 题材 → 卡片网格」；其余全部收进默认收起的「更多筛选」
     h += '<div class="mt-filter-bar">';
     h += '<div class="mt-searchbar">' +
@@ -43079,12 +43372,11 @@ const MemoryTheater = {
     h += '<div id="mtShelfZone">' + shelfHtml(idx) + '</div>';
 
     // 当前作品详情
-    var w = m.works.find(function (x) { return x.id === cur; });
     if (w) {
       var cr = w.copyright ? B('已存证','Recorded') + ' · ' + self._esc(w.copyright.hash) : B('未存证','Not recorded');
-      h += '<div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg);">' +
+      h += '<div class="mt-detail">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
-        '<div><div style="font-size:15px;font-weight:700;">' + self._esc(w.title) + '</div>' +
+        '<div><div class="mt-detail-title">' + self._esc(w.title) + '</div>' +
         '<div style="font-size:11px;color:var(--muted);">' + (TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) + ' · ' : '') + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
         '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
@@ -43103,7 +43395,7 @@ const MemoryTheater = {
       }, []);
       var canWatch = w.free || w.unlocked;
       if (w.kind === 'video' || epVids.length || vids.length) {
-        h += '<div class="mt-play-zone" style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);">' +
+        h += '<div class="mt-play-zone">' +
           '<div style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:8px;">▶ ' + B('播放专区（本机视频 · 可直接播放 / 下载）','Player zone (on-device video · play / save)') + '</div>';
         var shown = 0;
         if (canWatch) {
