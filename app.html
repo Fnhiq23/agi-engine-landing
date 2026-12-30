@@ -1663,6 +1663,25 @@ body.hdr-drawer-open .gov-inline-notice { opacity: 0; transform: translateY(-6px
 .ss-cta-btn { flex: 0 0 auto; white-space: nowrap; }
 .ss-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 10px 0 8px; }
 .ss-meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--grn)); transition: width .3s ease; }
+/* v5.06 长时生成真实进度条：短片 / 15 分钟长片共用，不遮挡输入行 */
+.aigen-float { position: fixed; right: 14px; bottom: 96px; z-index: 60; width: min(336px, calc(100vw - 28px)); max-width: 336px;
+  padding: 10px 12px; border: 1px solid var(--grn); border-radius: 12px; background: var(--surface2);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 12px; }
+.aigen-head { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--text); margin-bottom: 7px; }
+.aigen-head > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aigen-min { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; }
+.aigen-bar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.aigen-stage { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.aigen-pct { color: var(--grn); font-variant-numeric: tabular-nums; font-size: 12px; flex: 0 0 auto; }
+.aigen-track { height: 7px; border-radius: 4px; background: var(--border); overflow: hidden; margin: 6px 0 4px; }
+.aigen-track > i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--grn)); transition: width .45s ease; }
+.aigen-meta { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.aigen-tip { color: var(--muted); font-size: 10px; margin-top: 6px; }
+.aigen-float.mini .aigen-bar, .aigen-float.mini .aigen-tip { display: none; }
+.aigen-float.aigen-finished { border-color: var(--border); }
+.aigen-slot { margin: 8px 0 2px; }
+html.kb-open #aiGenProgress { display: none !important; }
+@media (forced-colors: active) { .aigen-track > i { background: Highlight !important; } }
 .ss-foot { font-size: 10px; color: var(--amb); line-height: 1.6; }
 .ss-link { display: inline-flex; align-items: center; gap: 4px; color: var(--acc); background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .ss-collapsed #smartStartBody { display: none; }
@@ -12134,11 +12153,19 @@ const ChatStudio = (function () {
       // v5.05：≥60 秒走服务端 15 分钟 AI 长片工程（多供应逐幕真 AI 生图 + 逐章 MP4 上架剧场）
       if (sec >= 60 && typeof SmartStudio !== 'undefined' && SmartStudio.makeLongFilm) {
         SmartStudio.makeLongFilm(s, sec).then(function (j) {
-          if (out) out.textContent = (j && j.ok)
-            ? B('已立项 ' + (j.durationSec / 60) + ' 分钟 AI 长片 · ' + j.totalScenes + ' 幕 / ' + j.totalChapters + ' 章，后台多供应算力逐幕真生成，每章 MP4 增量上架剧场；可继续对话，进度在对话卡或剧场查看。',
-                'Started ' + (j.durationSec / 60) + '-min AI feature · ' + j.totalScenes + ' scenes / ' + j.totalChapters + ' chapters, generating in background.')
-            : B('AI 长片立项失败：' + ((j && j.error) || 'unavailable') + '（未用本机分镜冒充）',
-                'AI feature failed: ' + ((j && j.error) || 'unavailable'));
+          const pg = (typeof AIGenProgress !== 'undefined') ? AIGenProgress : null;
+          if (out) {
+            if (j && j.ok) {
+              const txt = B('已立项 ' + (j.durationSec / 60) + ' 分钟 AI 长片 · ' + j.totalScenes + ' 幕 / ' + j.totalChapters + ' 章，后台多供应算力逐幕真生成，每章 MP4 增量上架剧场；进度条实时更新，可继续对话。',
+                'Started ' + (j.durationSec / 60) + '-min AI feature · ' + j.totalScenes + ' scenes / ' + j.totalChapters + ' chapters, generating in background.');
+              out.innerHTML = esc(txt) + (pg ? pg.slotHtml(j.jobId, 'long') : '');
+            } else out.textContent = B('AI 长片立项失败：' + ((j && j.error) || 'unavailable') + '（未用本机分镜冒充）',
+              'AI feature failed: ' + ((j && j.error) || 'unavailable'));
+          }
+          if (j && j.ok && pg) {
+            pg.watch({ kind: 'long', jobId: j.jobId, slot: j.jobId,
+              title: B('🎞 AI 长片生成中', '🎞 AI feature generating') });
+          }
           if (j && j.ok && typeof appendChatMsg === 'function') {
             appendChatMsg('ai', B('🎞 ' + (j.durationSec / 60) + ' 分钟 AI 长片已立项（' + j.totalScenes + ' 幕 / ' + j.totalChapters + ' 章）· 后台逐幕真生成，去剧场追更即可。',
               '🎞 ' + (j.durationSec / 60) + '-min AI feature started (' + j.totalScenes + ' scenes / ' + j.totalChapters + ' chapters) · follow in theater.'),
@@ -31627,6 +31654,149 @@ function chatToolBase64(input) {
      创作/工具/图谱能力一步到位。所有执行均委托既有单一真源（ChatStudio / CHAT_TOOLS），
      纯本机确定性、零网络、零资金承诺；卡片可一键关掉自动直达。
    ═══════════════════════════════════════════════════════════════════════════ */
+// ── v5.06 长时生成真实进度条：短片 / 15 分钟长片共用真实阶段、幕数、百分比与预计剩余 ──
+var AIGenProgress = (function () {
+  'use strict';
+  const B = (z, e) => (typeof bi === 'function' ? bi(z, e) : z);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const STAGE = {
+    storyboard: () => B('正在构思分镜脚本…', 'Drafting storyboard…'),
+    frames: () => B('多供应算力逐幕生成真实 AI 画面…', 'Rendering real AI frames across compute pools…'),
+    encoding: () => B('正在编码真 H.264 MP4…', 'Encoding real H.264 MP4…'),
+    chapter: () => B('逐幕真实 AI 生图 · 逐章上架剧场…', 'Rendering AI frames · publishing chapters…'),
+    finalizing: () => B('正在无损合成完整正片…', 'Merging full feature film…'),
+    done: () => B('已生成完成 · 正在上架剧场', 'Done · publishing to theater'),
+    paused: () => B('已暂停，可随时续跑', 'Paused, resumable anytime'),
+    failed: () => B('生成未完成', 'Generation incomplete')
+  };
+  let state = null, pollTimer = null, hideTimer = null;
+  function aiUrl(path) {
+    try {
+      if (typeof SelfLLM === 'undefined' || !SelfLLM.base) return null;
+      const b = SelfLLM.base();
+      if (b === null || b === undefined) return null;
+      const sc = SelfLLM.scSuffix ? SelfLLM.scSuffix() : '';
+      return b + path + (path.indexOf('?') >= 0 ? '' : sc);
+    } catch (e) { return null; }
+  }
+  function etaText(sec) {
+    if (!sec || sec <= 0) return '';
+    if (sec < 60) return B('预计还需约 ' + Math.ceil(sec) + ' 秒', '~' + Math.ceil(sec) + 's left');
+    return B('预计还需约 ' + Math.ceil(sec / 60) + ' 分钟', '~' + Math.ceil(sec / 60) + ' min left');
+  }
+  function barHtml(p) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(p.progressPct) || 0)));
+    const stage = p.stage || '';
+    const label = STAGE[stage] ? STAGE[stage]() : (p.label || B('正在后台生成…', 'Generating in background…'));
+    const bits = [];
+    if (p.kind === 'long' && p.chapterTotal) bits.push((p.chapters || 0) + '/' + p.chapterTotal + B(' 章', ' ch'));
+    if (p.done != null && p.total) bits.push(p.done + '/' + p.total + B(' 幕', ' frames'));
+    if (p.computeNodes && p.computeNodes.length) bits.push(p.computeNodes.length + B(' 路算力', ' nodes'));
+    const eta = etaText(p.etaSec);
+    if (eta) bits.push(eta);
+    return '<div class="aigen-bar" data-aigen-bar role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' +
+      esc(B('AI 生成进度', 'AI generation progress')) + '">' +
+      '<div class="aigen-bar-top"><span class="aigen-stage">' + esc(label) + '</span><b class="aigen-pct">' + pct + '%</b></div>' +
+      '<div class="aigen-track"><i style="width:' + pct + '%"></i></div>' +
+      (bits.length ? '<div class="aigen-meta">' + esc(bits.join(' · ')) + '</div>' : '') +
+      '</div>';
+  }
+  function place() {
+    const box = document.getElementById('aiGenProgress');
+    if (!box) return;
+    let bottom = 96;
+    try {
+      const row = document.querySelector('#tab-chat .demo-chat-input-row');
+      const r = row ? row.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+        bottom = Math.min(Math.max(12, Math.round(window.innerHeight - r.top + 8)), Math.max(12, window.innerHeight - 160));
+      }
+    } catch (e) {}
+    box.style.bottom = bottom + 'px';
+  }
+  try { window.addEventListener('resize', place); window.addEventListener('scroll', place, true); } catch (e) {}
+  function syncDom(p) {
+    const html = barHtml(p);
+    document.querySelectorAll('[data-aigen-slot]').forEach((el) => {
+      if (!p.slot || el.dataset.aigenSlot === p.slot) el.innerHTML = html;
+    });
+    let box = document.getElementById('aiGenProgress');
+    if (!box) return;
+    box.innerHTML = '<div class="aigen-head"><span>' + esc(p.title || B('🎞 生成中', '🎞 Generating')) + '</span>' +
+      '<button type="button" class="aigen-min" onclick="AIGenProgress.toggleMini()" aria-label="' + esc(B('收起/展开进度', 'Collapse/expand progress')) + '">' +
+      (box.classList.contains('mini') ? '▴' : '▾') + '</button>' +
+      '<button type="button" class="aigen-min" onclick="AIGenProgress.hide()" aria-label="' + esc(B('关闭进度条', 'Close progress')) + '">×</button></div>' +
+      html + '<div class="aigen-tip">' + esc(B('生成时间较长，可继续对话；长片后台逐章产出', 'May take a while — keep chatting')) + '</div>';
+    box.classList.toggle('aigen-finished', p.status === 'done' || p.status === 'failed' || p.status === 'paused');
+    place();
+  }
+  function show(p) {
+    state = Object.assign({ kind: 'short', progressPct: 0, stage: 'storyboard', status: 'running' }, p || {});
+    let box = document.getElementById('aiGenProgress');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'aiGenProgress'; box.className = 'aigen-float'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+      document.body.appendChild(box);
+    }
+    box.classList.remove('mini', 'aigen-finished');
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    syncDom(state);
+  }
+  function update(patch) {
+    state = Object.assign(state || {}, patch || {});
+    syncDom(state);
+  }
+  function hide() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    const box = document.getElementById('aiGenProgress');
+    if (box) box.remove();
+    state = null;
+  }
+  function toggleMini() {
+    const box = document.getElementById('aiGenProgress');
+    if (box) box.classList.toggle('mini');
+  }
+  function slotHtml(jobId, kind) {
+    return '<div class="aigen-slot" data-aigen-slot="' + esc(jobId || '') + '">' +
+      barHtml({ kind, progressPct: 0, stage: kind === 'long' ? 'chapter' : 'storyboard' }) + '</div>';
+  }
+  // 轮询真实进度：short=/api/ai/film/status?id=, long=/api/ai/film/long?jobId=
+  function watch(o) {
+    const kind = o.kind === 'long' ? 'long' : 'short';
+    const jobId = o.jobId, slot = o.slot || jobId || '';
+    const interval = o.interval || (kind === 'long' ? 6000 : 2500);
+    const deadline = Date.now() + (o.deadlineMs || (kind === 'long' ? 12 * 3600 * 1000 : 300000));
+    if (pollTimer) clearTimeout(pollTimer);
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    function tick() {
+      if (Date.now() > deadline) { hide(); return; }
+      const u = aiUrl(kind === 'long'
+        ? '/api/ai/film/long?jobId=' + encodeURIComponent(jobId)
+        : '/api/ai/film/status?id=' + encodeURIComponent(jobId));
+      if (!u) { hide(); return; }
+      fetch(u).then((r) => r.json().catch(() => ({})).then((d) => ({ r, d })))
+        .then(({ d }) => {
+          if (!d || !d.jobId) { if (o.onTick) o.onTick(null); pollTimer = setTimeout(tick, interval); return; }
+          const p = Object.assign({}, d, { kind, slot,
+            title: o.title || (kind === 'long' ? B('🎞 AI 长片生成中', '🎞 AI feature generating') : B('🎬 真电影生成中', '🎬 AI film generating')) });
+          if (kind === 'long') p.chapters = (d.chapters || []).length;
+          if (state) update(p); else syncDom(p);
+          if (o.onTick) o.onTick(d);
+          if (d.status === 'done' || d.status === 'failed' || d.status === 'paused') {
+            if (o.onEnd) o.onEnd(d);
+            if (kind === 'short' || d.status === 'done') hideTimer = setTimeout(hide, d.status === 'done' ? 1500 : 4000);
+            return;
+          }
+          pollTimer = setTimeout(tick, interval);
+        }).catch(() => { pollTimer = setTimeout(tick, interval + 2000); });
+    }
+    tick();
+  }
+  return { show, update, hide, toggleMini, watch, barHtml, slotHtml, etaText };
+})();
+try { window.AIGenProgress = AIGenProgress; } catch (e) {}
+
 // ── v5.02 整体智能化：一句话生成（电影/书/文件/可研/生图）与自动部署归档 ──
 // 设计原则：零外部依赖、零密钥、纯本机确定性生成；所有产物统一登记到本机作品区，
 // 做到「一句话 → 生成 → 自动部署上架 → 查看/下载/分享」闭环，不虚报 AI 大模型能力。
@@ -32036,6 +32206,9 @@ var SmartStudio = (function () {
     const oldPh = inp ? inp.placeholder : '';
     if (inp) inp.placeholder = B('多路算力后台生成真电影中，约 1–2 分钟…', 'Multi-pool AI film rendering, ~1–2 min…');
     const restorePh = function () { if (inp) inp.placeholder = oldPh; };
+    // v5.06 真实进度条：与后台任务同源，显示分镜 / 逐幕生图 / 编码阶段与百分比
+    const pg = (typeof AIGenProgress !== 'undefined') ? AIGenProgress : null;
+    if (pg) pg.show({ kind: 'short', title: B('🎬 真电影生成中', '🎬 AI film generating'), stage: 'storyboard', progressPct: 0 });
     return fetch(aiApiUrl('/api/ai/film'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: s }), signal: c.signal
@@ -32057,9 +32230,10 @@ var SmartStudio = (function () {
               .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { r: r, d: d }; }); })
               .then(function (x) {
                 const d = x.d || {};
+                if (pg) pg.update(Object.assign({ kind: 'short', status: d.status || 'running' }, d));
                 if (d.status === 'done' && d.url) { stop(resolve, Object.assign({ ok: true }, d)); return; }
                 if (d.status === 'failed' || (!x.r.ok && d.error)) { stop(reject, new Error(d.error || 'ai-film-failed')); return; }
-                timer = setTimeout(poll, 3500);
+                timer = setTimeout(poll, 2500);
               }).catch(function (e) { stop(reject, e); });
           };
           timer = setTimeout(poll, 2500);
@@ -32067,6 +32241,7 @@ var SmartStudio = (function () {
       })
       .then(function (d) {
         clearTimeout(tm); restorePh();
+        if (pg) { pg.update({ status: 'done', stage: 'done', progressPct: 100, etaSec: 0 }); setTimeout(function () { pg.hide(); }, 1200); }
         if (!d || !d.ok || !d.url) throw new Error('ai-film-empty');
         const item = SmartDeploy.register({ kind: 'film', title: s.slice(0, 40), fileName: d.id + '.mp4',
           mime: 'video/mp4', url: d.url, aiGenerated: true,
@@ -32093,7 +32268,11 @@ var SmartStudio = (function () {
           msg: B('外部 AI 生成 ' + d.aiFrames + ' 幕真实画面并编码为 ' + d.duration + ' 秒 MP4 真电影 · 已上架剧场（+2 分）',
             'External AI created ' + d.aiFrames + ' scenes and encoded a ' + d.duration + 's MP4 film · on the theater shelf (+2 pts)') };
       })
-      .catch(function (e) { clearTimeout(tm); restorePh(); return { ok: false, error: String((e && e.message) || e) }; });
+      .catch(function (e) {
+        clearTimeout(tm); restorePh();
+        if (pg) { pg.update({ status: 'failed', stage: 'failed' }); setTimeout(function () { pg.hide(); }, 3500); }
+        return { ok: false, error: String((e && e.message) || e) };
+      });
   }
   // v5.05 15 分钟 AI 长片工程：后台逐幕真实 AI 生图，立即立项不阻塞对话
   function makeLongFilm(text, durationSec) {
@@ -32279,6 +32458,7 @@ const ChatIntent = (function () {
       '<div class="ci-head"><span class="ci-ic" aria-hidden="true">' + esc(o.icon || '✦') + '</span><b>' + esc(o.title) + '</b>' +
       '<span class="ci-tag">' + esc(B('一句话直达 · 本机执行', 'One line · on-device')) + '</span></div>' +
       '<div class="ci-detail">' + esc(o.detail || '').replace(/\n/g, '<br>') + '</div>' +
+      (o.progressHtml || '') +
       (acts ? '<div class="ci-actions">' + acts + '</div>' : '') +
       '<div class="ci-foot">' + esc(o.honest || B('本机确定性执行 · 积分仅本机演示记账，非代币/不可提现/不承诺收益', 'On-device deterministic · demo points only, not tokens / not withdrawable / no income promise')) +
       links +
@@ -32494,18 +32674,27 @@ const ChatIntent = (function () {
         const lr = await SmartStudio.makeLongFilm(text, 900);
         if (myGen !== chatGen) return null;
         if (lr && lr.ok) {
-          return deliver({
+          const pg = (typeof AIGenProgress !== 'undefined') ? AIGenProgress : null;
+          const title = B('🎞 AI 长片生成中', '🎞 AI feature generating');
+          const card = deliver({
             kind: 'film', icon: '🎞', question: text,
             title: B('15 分钟 AI 长片已立项 · 后台逐幕真生成', '15-min AI feature started'),
             detail: B('目标 ' + (lr.durationSec / 60) + ' 分钟 / ' + lr.totalScenes + ' 幕 / ' + lr.totalChapters +
-              ' 章。多供应算力逐幕生成真实 AI 画面，每章 MP4 增量上架剧场；不以本机分镜冒充，可随时查进度。',
+              ' 章。多供应算力逐幕生成真实 AI 画面，每章 MP4 增量上架剧场；不以本机分镜冒充，进度条实时更新。',
               'Target ' + (lr.durationSec / 60) + ' min / ' + lr.totalScenes + ' scenes / ' + lr.totalChapters +
               ' chapters. Multi-pool AI frames, chapter MP4s published incrementally to Theater.'),
+            progressHtml: pg ? pg.slotHtml(lr.jobId, 'long') : '',
             actions: [
               { act: 'long_film_progress', val: lr.jobId, label: B('📊 查看生成进度', '📊 Progress') },
               { act: 'open_theater', label: B('◈ 去剧场追更', '◈ Follow in theater') }
             ]
           });
+          if (pg) {
+            pg.show({ kind: 'long', slot: lr.jobId, title: title, stage: lr.stage || 'chapter',
+              progressPct: lr.progressPct || 0, status: lr.status || 'running' });
+            pg.watch({ kind: 'long', jobId: lr.jobId, slot: lr.jobId, title: title });
+          }
+          return card;
         }
       }
       // v5.03 真电影：优先外部 AI 真实生成关键帧 + 真 MP4，绝不以本机确定性分镜冒充
@@ -32781,6 +32970,13 @@ const ChatIntent = (function () {
                   '🎞 Feature ' + j.progressPct + '% (' + j.done + '/' + j.totalScenes + ' scenes · ' +
                   (j.chapters || []).length + '/' + j.totalChapters + ' chapters)')
               : B('进度暂不可查，稍后再试', 'Progress unavailable');
+            if (j && j.ok && typeof AIGenProgress !== 'undefined') {
+              const pg = AIGenProgress;
+              const p = Object.assign({}, j, { kind: 'long', slot: val, chapters: (j.chapters || []).length,
+                title: B('🎞 AI 长片生成中', '🎞 AI feature generating') });
+              pg.show(p);
+              pg.watch({ kind: 'long', jobId: val, slot: val, title: p.title });
+            }
             if (detailEl) detailEl.textContent = msg;
             if (typeof appendChatMsg === 'function') appendChatMsg('ai', msg, new Date().toISOString(), 'long_progress');
           });
