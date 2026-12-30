@@ -4,7 +4,7 @@
 <!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
 <meta charset="UTF-8">
 <!-- v4.88：分享链接的 sharecode 带入同源 API 请求（发布网关用；纯静态环境忽略） -->
-<script>try{var _sc=new URLSearchParams(location.search).get('sharecode');if(_sc)window.__ZKS_SC=_sc;}catch(e){}</script>
+<script>try{var _qp=new URLSearchParams(location.search),_sc=_qp.get('sharecode');if(_sc)window.__ZKS_SC=_sc;var _onHost=location.hostname.endsWith('.app.workbuddy.host');window.AGI_OFFICIAL_SITE=_onHost?'./home.html':'https://fnhiq23.github.io/agi-engine-landing/';window.AGI_SITE_BASE=_onHost?'./':'https://fnhiq23.github.io/agi-engine-landing/';window.AGI_SHARECODE=_sc||'';}catch(e){}</script>
 <!-- CSP 非破坏性加固：仅限制"内联脚本之外"的攻击面。
      单文件含大量内联 <script> 与 onclick，故不设 script-src（设了会全站失效）。
      object-src/base-uri/form-action 不影响现有功能，可安全收紧。-->
@@ -8143,7 +8143,7 @@ var qrcode = function() {
         </div>
         <div style="font-size:12px;line-height:1.9;margin-bottom:12px;">
           <div>公开仓库（构建产物 + SDK/API）：<a href="https://github.com/Fnhiq23/agi-engine-landing" target="_blank" rel="noopener">github.com/Fnhiq23/agi-engine-landing</a></div>
-          <div>唯一官网：<a href="https://fnhiq23.github.io/agi-engine-landing/" target="_blank" rel="noopener">fnhiq23.github.io/agi-engine-landing</a></div>
+          <div>唯一官网：<a id="officialSiteLink" href="https://fnhiq23.github.io/agi-engine-landing/" target="_blank" rel="noopener">fnhiq23.github.io/agi-engine-landing</a></div>
           <div>收款账户：<strong>fnhiq23</strong>（PayPal）· 付款只认此账户名</div>
         </div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
@@ -10024,10 +10024,10 @@ function showAchievement(icon, title, desc) {
 // change: 官方渠道核验（用户主动，非静默检测）
 function showOfficialChannels() {
   const OFFICIAL_REPO = 'https://github.com/Fnhiq23/agi-engine-landing';
-  const OFFICIAL_SITE = 'https://fnhiq23.github.io/agi-engine-landing/';
+  const OFFICIAL_SITE = window.AGI_OFFICIAL_SITE || 'https://fnhiq23.github.io/agi-engine-landing/';
   const lines = [
     '唯一源码：' + OFFICIAL_REPO,
-    '唯一官网：' + OFFICIAL_SITE,
+    '唯一官网：' + (OFFICIAL_SITE.indexOf('./') === 0 ? location.origin + '/' + OFFICIAL_SITE.slice(2) : OFFICIAL_SITE),
     '收款账户：fnhiq23（PayPal）',
     '验证：官方仓库 python3 tools/verify_build.py → 核对文件 SHA-256',
     '注意：MIT 开源允许任何人合法修改再发布；界面相同不代表官方。'
@@ -15457,7 +15457,7 @@ function chatShare(btn) {
 // ═══ 语音输入（Web Speech API）+ 朗读输出 + 分享海报 ═══
 // 诚实边界：语音识别/合成均由浏览器/系统语音服务提供，可能联网到系统服务；
 // 不上传语音到我方服务器、不宣称自研语音模型、不支持时如实提示、可随时停止。
-const CHAT_SITE_URL = 'https://fnhiq23.github.io/agi-engine-landing/';
+const CHAT_SITE_URL = window.AGI_SITE_BASE || 'https://fnhiq23.github.io/agi-engine-landing/';
 const chatSpeech = { rec: null, recognizing: false, supported: false, voices: [], speakingBtn: null };
 
 function chatVoiceSupported() {
@@ -15684,7 +15684,12 @@ function chatSpeak(btn) {
 // 分享海报：Canvas 本地绘制，含官网网址 + 推荐码；链接一点即跳回应用。
 function chatPosterShareUrl() {
   const code = String((typeof GAME !== 'undefined' && GAME.referralCode) || '').trim();
-  return CHAT_SITE_URL + (code ? '?ref=' + encodeURIComponent(code) : '');
+  const sc = window.AGI_SHARECODE || '';
+  const base = (CHAT_SITE_URL || '').replace(/\/?$/, '/');
+  const p = [];
+  if (sc) p.push('sharecode=' + encodeURIComponent(sc));
+  if (code) p.push('ref=' + encodeURIComponent(code));
+  return base + (p.length ? '?' + p.join('&') : '');
 }
 function chatDrawPoster() {
   const cv = document.getElementById('chatPosterCanvas');
@@ -18639,7 +18644,8 @@ const AssetFoundry = {
     var card = AssetFoundry.credentialCard(a);
     var payload = AssetFoundry.b64url(JSON.stringify(card));
     var base = (typeof CHAT_SITE_URL === 'string' && CHAT_SITE_URL) ? CHAT_SITE_URL.replace(/\/?$/, '/') : '';
-    return base + 'verify.html#c=' + payload;
+    var sc = (window.AGI_SHARECODE && location.hostname.endsWith('.app.workbuddy.host')) ? '?sharecode=' + encodeURIComponent(window.AGI_SHARECODE) : '';
+    return base + 'verify.html' + sc + '#c=' + payload;
   },
 
   // 生成本机二维码 dataURL（qrcode 库已内联，零网络）
@@ -36312,11 +36318,20 @@ function bootstrapApp() {
   // 安装长文虚拟滚动观察器（新增超长气泡自动窗口化，短文本零影响）。
   try { if (typeof longContext !== 'undefined' && longContext.installObserver) longContext.installObserver(); } catch (e) {}
 
+  // v5.07 官网↔应用深链：线上官网回链指向同域 home.html；?tab= 直达指定模块（如剧场）
+  try { const ol = document.getElementById('officialSiteLink'); if (ol && window.AGI_OFFICIAL_SITE) ol.href = window.AGI_OFFICIAL_SITE; } catch (e) {}
+  const deepTab = urlParams.get('tab');
+  const validTab = deepTab && /^[a-z0-9-]{1,24}$/i.test(deepTab) && document.querySelector('.tab-btn[data-tab="' + deepTab + '"]');
+
   if (hadExistingData && !forceOnboard) {
     showApp(); // Returning user — go straight to app
+  } else if (validTab) {
+    try { skipOnboard && skipOnboard(); } catch (e) {}
+    showApp(); // Deep link from official site — skip landing
   } else {
     showScreen('screen-landing'); // New user — landing first
   }
+  if (validTab) { try { switchTab(deepTab); } catch (e) {} }
 }
 if (document.readyState === 'complete') bootstrapApp();
 else window.addEventListener('load', bootstrapApp);
