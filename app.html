@@ -6641,6 +6641,7 @@ var qrcode = function() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <button class="btn btn-secondary btn-sm" onclick="exportMemories(false)" title="导出明文 JSON：方便备份与迁移，文件含原始记忆正文，请妥善保管">⬇ Export (JSON)</button>
           <button class="btn btn-secondary btn-sm" onclick="exportMemories(true)" title="导出加密备份：用你设置的口令 AES-256-GCM 加密；工作正本仍是本地明文，口令丢失无法找回">◈ Export (Encrypted)</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportMemoryPackV2()" data-bi="◈ 导出 Memory Pack v2|◈ Export Memory Pack v2" data-bi-title="可携带记忆包：清单+人格摘要+分层记忆+Merkle 审计根，导入端重算校验，篡改即拒收|Portable memory pack: manifest + persona + layered memories + Merkle audit root; verified on import" title="可携带记忆包：清单+人格摘要+分层记忆+Merkle 审计根，导入端重算校验，篡改即拒收">◈ 导出 Memory Pack v2</button>
           <button type="button" class="btn btn-secondary btn-sm" title="导入之前导出的 JSON，与现有记忆按 ID 去重合并" data-i18n="mem_import" data-aria-bi="导入记忆|Import memories" aria-label="导入记忆" onclick="document.getElementById('memImportFile').click()">⬆ 导入</button>
           <input type="file" id="memImportFile" accept=".json" style="display:none;" aria-hidden="true" onchange="importMemories(event)">
         </div>
@@ -31051,7 +31052,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -36876,6 +36877,26 @@ function showGraphStats() {
   Analytics?.track('memory_graph_view', { nodes: g.nodes.length, links: g.links.length });
 }
 
+// v5.13：导出可携带记忆包 v2（端侧构建，零联网）；失败时用 #privacyToolResult 提示
+async function exportMemoryPackV2() {
+  var out = document.getElementById('privacyToolResult');
+  try {
+    if (typeof window.MemoryPackV2 === 'undefined') { if (out) out.textContent = '记忆包模块未加载'; return; }
+    var pack = await window.MemoryPackV2.build({ lang: (typeof GAME !== 'undefined' && GAME.lang) || 'zh-CN' });
+    if (!pack.manifest.counts.leaves) { if (out) out.textContent = '暂无可打包的记忆或情景节点。'; return; }
+    var blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'memory-pack-v2-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    if (out) out.innerHTML = '✓ 已导出 Memory Pack v2：语义 ' + pack.manifest.counts.semantic + ' 条 · 情景 ' + pack.manifest.counts.episodic + ' 条<br>' +
+      'Merkle 根：<span class="mono" style="word-break:break-all;font-size:11px;">' + pack.manifest.merkleRoot + '</span><br>' +
+      '<span style="color:var(--sub);">包内含明文正文，请妥善保管；导入时会重算 Merkle 根，任何改动都会被拒收。授权决策不随包外带。</span>';
+  } catch (e) { if (out) out.textContent = '导出失败：' + (e && e.message); }
+}
+
 async function importMemories(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -36895,6 +36916,39 @@ async function importMemories(event) {
         } catch (e) { /* wrong passphrase or corrupted item */ }
       }
       if (incoming.length === 0) { showAchievement('✕', 'Decrypt failed', 'Wrong passphrase or invalid file.'); return; }
+    } else if (data.format === 'memory-pack/2' && typeof window.MemoryPackV2 !== 'undefined') {
+      // v5.13：Memory Pack v2 导入前必须重算 Merkle 根与逐条内容哈希，篡改/损坏一律拒收
+      const v = await window.MemoryPackV2.verify(data);
+      if (!v.ok) {
+        showAchievement('✕', bi('完整性校验失败', 'Integrity check failed'),
+          bi('记忆包内容与 Merkle 根不一致，已拒绝导入：' + (v.reason || '') , 'Pack content does not match its Merkle root; import rejected.'));
+        return;
+      }
+      incoming = (data.semantic && Array.isArray(data.semantic.items) ? data.semantic.items : []).map(function (u) {
+        return { id: u.id, content: u.content, time: u.created_at || u.occurred_at || '', tags: u.tags || [] };
+      });
+      // 情景记忆按 id 去重并回填到本机双时态记忆（若有）
+      try {
+        var epIn = (data.episodic && Array.isArray(data.episodic.items)) ? data.episodic.items : [];
+        if (epIn.length && typeof GAME !== 'undefined' && GAME.trust && GAME.trust.episodic && Array.isArray(GAME.trust.episodic.nodes)) {
+          var has = {};
+          GAME.trust.episodic.nodes.forEach(function (n) { has[String(n && n.id)] = 1; });
+          var epAdded = 0;
+          epIn.forEach(function (e) {
+            if (!e || !e.id || has[String(e.id)]) return;
+            var vf = e.occurred_at ? Date.parse(e.occurred_at) : 0;
+            var it = e.created_at ? Date.parse(e.created_at) : 0;
+            GAME.trust.episodic.nodes.push({
+              id: String(e.id), sig: String(e.id).slice(0, 16), body: String(e.content || '').slice(0, 400),
+              kind: 'episodic', validFrom: vf || 0, validTo: e.valid_to && Date.parse(e.valid_to) ? Date.parse(e.valid_to) : Infinity,
+              ingestAt: it || Date.now(), derivesFrom: [], source: String(e.source_type || 'pack'), hits: 0, w: 1
+            });
+            has[String(e.id)] = 1; epAdded++;
+          });
+          if (epAdded > 300) GAME.trust.episodic.nodes = GAME.trust.episodic.nodes.slice(-300);
+        }
+      } catch (e) {}
+      showAchievement('✓', bi('记忆包校验通过', 'Pack verified'), bi('Merkle 根一致，正在合并 ' + incoming.length + ' 条记忆。', 'Merkle root verified; merging memories.'));
     } else {
       showAchievement('✕', 'Invalid file', 'Not a valid AGI Engine export.');
       return;
@@ -48439,6 +48493,189 @@ else window.addEventListener('load', govInit);
   } catch (e) {
     // 协议层失败不得影响主应用
     try { console.warn('[AMP] init skipped:', e && e.message); } catch (e2) {}
+  }
+})();
+
+/* ============================================================
+ * Memory Pack v2（可携带记忆包）：manifest + persona + 分层记忆 + Merkle 审计
+ * 设计对齐点（v5.13）：
+ *   - 语义记忆来自 GAME.memories（双时态字段：created_at/occurred_at）；
+ *   - 情景记忆来自 GAME.trust.episodic.nodes（validFrom/validTo/ingestAt）；
+ *   - 审计采用 SHA-256 叶子 + Merkle 根，导入端必须重算比对，篡改即拒收；
+ *   - 授权决策按既有隐私承诺留在本机隔离区，不进包（避免把授权画像外带）；
+ *   - 端侧明文事实源不变：本模块只在本地读/写，不联网、不上传。
+ * ============================================================ */
+(function () {
+  'use strict';
+  try {
+    var FORMAT = 'memory-pack/2';
+    async function sha256hex(text) {
+      if (typeof contentHash === 'function') {
+        var h = await contentHash(String(text == null ? '' : text));
+        if (h) return h;
+      }
+      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text == null ? '' : text)));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    // 稳定序列化：键按字典序递归排序，保证 round-trip 后重算哈希一致
+    function cstr(v) {
+      if (v === null || typeof v !== 'object') return JSON.stringify(v === undefined ? null : v);
+      if (Array.isArray(v)) return '[' + v.map(cstr).join(',') + ']';
+      var ks = Object.keys(v).filter(function (k) { return v[k] !== undefined && typeof v[k] !== 'function'; }).sort();
+      return '{' + ks.map(function (k) { return JSON.stringify(k) + ':' + cstr(v[k]); }).join(',') + '}';
+    }
+    async function leafHash(unit) { return sha256hex(cstr(unit)); }
+    async function merkleRoot(leaves) {
+      if (!leaves.length) return sha256hex('');
+      var level = leaves.slice();
+      while (level.length > 1) {
+        var next = [];
+        for (var i = 0; i < level.length; i += 2) {
+          var a = level[i];
+          var b = (i + 1 < level.length) ? level[i + 1] : level[i];
+          next.push(await sha256hex(a + '|' + b));
+        }
+        level = next;
+      }
+      return level[0];
+    }
+    function liveMemories() {
+      return (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories.filter(function (m) { return m && !m.deleted; }) : [];
+    }
+    function episodicNodes() {
+      try {
+        var t = (typeof GAME !== 'undefined' && GAME.trust && GAME.trust.episodic) ? GAME.trust.episodic : null;
+        if (!t || !Array.isArray(t.nodes)) return [];
+        return t.nodes.slice(-300);
+      } catch (e) { return []; }
+    }
+    function topCounts(list, pick, limit) {
+      var c = {};
+      list.forEach(function (x) { var k = pick(x); if (k) c[k] = (c[k] || 0) + 1; });
+      return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, limit || 6);
+    }
+    function personaText(mems, eps, opts) {
+      var name = String((typeof GAME !== 'undefined' && GAME.displayName) || '').trim();
+      var cats = topCounts(mems, function (m) { return (typeof CATEGORY_LABEL !== 'undefined' && CATEGORY_LABEL[m.category]) ? CATEGORY_LABEL[m.category] : (m.category || ''); }, 5);
+      var tags = [];
+      mems.forEach(function (m) { (Array.isArray(m.tags) ? m.tags : []).forEach(function (t) { if (t) tags.push(String(t)); }); });
+      var topTags = topCounts(tags.map(function (t) { return { t: t }; }), function (x) { return x.t; }, 8);
+      var fallback = '暂无自我描述；本文件由端侧自动生成，可手动修改。';
+      return [
+        '# Persona',
+        '',
+        '- 名称：' + (name || '（未设置）'),
+        '- 语言：' + (opts && opts.lang ? String(opts.lang) : 'zh-CN'),
+        '- 语义记忆：' + mems.length + ' 条；情景记忆：' + eps.length + ' 条',
+        '- 主题分布：' + (cats.length ? cats.join('、') : '暂无'),
+        '- 高频标签：' + (topTags.length ? topTags.join('、') : '暂无'),
+        '',
+        '## 说明',
+        '',
+        fallback,
+        ''
+      ].join('\n');
+    }
+    async function build(opts) {
+      opts = opts || {};
+      var mems = liveMemories();
+      var eps = episodicNodes();
+      var semantic = [];
+      for (var i = 0; i < mems.length; i++) {
+        var m = mems[i];
+        var content = String(m.content == null ? '' : m.content).slice(0, 20000);
+        var t = String(m.time || '');
+        semantic.push({
+          id: String(m.id != null ? m.id : ('m_' + i)),
+          type: 'semantic',
+          content: content,
+          content_hash: await sha256hex(content),
+          tags: Array.isArray(m.tags) ? m.tags.slice(0, 12).map(String) : [],
+          category: String(m.category || ''),
+          kind: String(m.kind || 'text'),
+          created_at: t,
+          occurred_at: t,
+          confidence: (typeof m.confidence === 'number') ? m.confidence : 0.8,
+          source_type: String(m.source || 'manual'),
+          taint_level: (m.source === 'import' || m.source === 'web') ? 1 : 0,
+          sensitivity: 'private',
+          version: 1
+        });
+      }
+      var episodic = eps.map(function (n, idx) {
+        return {
+          id: String(n.id || ('ep_' + idx)),
+          type: 'episodic',
+          content: String(n.body || '').slice(0, 4000),
+          occurred_at: n.validFrom ? new Date(Number(n.validFrom)).toISOString() : '',
+          created_at: n.ingestAt ? new Date(Number(n.ingestAt)).toISOString() : '',
+          valid_to: (n.validTo === Infinity || !n.validTo) ? '' : new Date(Number(n.validTo)).toISOString(),
+          source_type: String(n.source || 'trust'),
+          confidence: 0.7,
+          taint_level: /web|external|retriev/i.test(String(n.source || '')) ? 1 : 0,
+          sensitivity: 'private',
+          version: 1
+        };
+      });
+      var procedural = [];
+      var units = semantic.concat(episodic, procedural);
+      var leaves = [];
+      for (var j = 0; j < units.length; j++) leaves.push(await leafHash(units[j]));
+      var root = await merkleRoot(leaves);
+      var policySummary = { grantsExcluded: true, taintIsolation: true, exportScope: 'live-only', algorithm: 'sha256-merkle' };
+      var manifest = {
+        format: FORMAT,
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        app: 'agi-engine',
+        counts: { semantic: semantic.length, episodic: episodic.length, procedural: procedural.length, leaves: leaves.length },
+        hashAlg: 'sha256',
+        integrity: 'merkle-sha256（完整性校验，非密码学签名）',
+        policyHash: await sha256hex(cstr(policySummary)),
+        merkleRoot: root,
+        privacy: { grantsExcluded: true, externalIsolation: true, plaintextOnDeviceOnly: true }
+      };
+      return {
+        format: FORMAT,
+        manifest: manifest,
+        persona: personaText(mems, eps, opts),
+        semantic: { items: semantic },
+        episodic: { items: episodic },
+        procedural: { items: procedural },
+        audit: { algorithm: 'sha256-merkle', leaves: leaves, root: root },
+        grants: { items: [], note: '授权决策按设计保留在本机隔离区，不随记忆包外带' }
+      };
+    }
+    async function verify(pack) {
+      var out = { ok: false, reason: '', counts: { semantic: 0, episodic: 0, procedural: 0 } };
+      if (!pack || pack.format !== FORMAT || !pack.manifest || typeof pack.manifest !== 'object') { out.reason = '格式不匹配'; return out; }
+      var mf = pack.manifest;
+      var sem = (pack.semantic && Array.isArray(pack.semantic.items)) ? pack.semantic.items : [];
+      var epi = (pack.episodic && Array.isArray(pack.episodic.items)) ? pack.episodic.items : [];
+      var pro = (pack.procedural && Array.isArray(pack.procedural.items)) ? pack.procedural.items : [];
+      var units = sem.concat(epi, pro);
+      if (mf.counts && mf.counts.semantic != null && Number(mf.counts.semantic) !== sem.length) { out.reason = '语义条目数与清单不符'; return out; }
+      var leaves = [];
+      for (var i = 0; i < units.length; i++) leaves.push(await leafHash(units[i]));
+      var root = await merkleRoot(leaves);
+      if (!mf.merkleRoot || String(mf.merkleRoot) !== root) { out.reason = 'Merkle 根不匹配（文件被改动或损坏）'; return out; }
+      if (pack.audit && pack.audit.root && String(pack.audit.root) !== root) { out.reason = '审计段根哈希不一致'; return out; }
+      // 逐条语义单元内容哈希复核（防正文与 content_hash 脱节）
+      for (var j = 0; j < sem.length; j++) {
+        var u = sem[j];
+        if (u && u.content_hash) {
+          var ch = await sha256hex(String(u.content || ''));
+          if (ch !== String(u.content_hash)) { out.reason = '第 ' + (j + 1) + ' 条语义记忆内容哈希不符'; return out; }
+        }
+      }
+      out.ok = true;
+      out.counts = { semantic: sem.length, episodic: epi.length, procedural: pro.length };
+      out.root = root;
+      return out;
+    }
+    window.MemoryPackV2 = { format: FORMAT, build: build, verify: verify, canonical: cstr, sha256hex: sha256hex, merkleRoot: merkleRoot };
+  } catch (e) {
+    try { console.warn('[MemoryPackV2] init skipped:', e && e.message); } catch (e2) {}
   }
 })();
 
