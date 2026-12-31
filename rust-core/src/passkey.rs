@@ -4,6 +4,7 @@
 //! - 断言：保存的 ES256 公钥验签（rpIdHash / UP / 签名 / 计数器防回退）。
 //! - `passkey selftest` 用软件认证器生成真实 X.509 测试链 + packed attestation 做端到端自测（非硬件安全密钥）。
 
+use crate::attestation::{self, verify_ecdsa_sec1, AttestationInput, AttestationPolicy};
 use crate::crypto::random_bytes;
 use crate::db::Core;
 use crate::error::{CoreError, Result};
@@ -133,21 +134,8 @@ fn as_text(v: &Cbor) -> Option<String> {
     }
 }
 
-fn as_i64(v: &Cbor) -> Option<i64> {
-    v.as_integer().and_then(|i| i64::try_from(i).ok())
-}
-
 fn as_bytes(v: &Cbor) -> Option<Vec<u8>> {
     v.as_bytes().map(|b| b.clone())
-}
-
-fn as_bytes_array(v: &Cbor) -> Option<Vec<Vec<u8>>> {
-    let Cbor::Array(items) = v else { return None };
-    let mut out = Vec::new();
-    for it in items {
-        out.push(it.as_bytes()?.clone());
-    }
-    Some(out)
 }
 
 fn cbor_to_vec(v: &Cbor) -> Result<Vec<u8>> {
@@ -199,127 +187,6 @@ fn parse_auth_data(bytes: &[u8]) -> Result<AuthDataInfo> {
         }
     }
     Ok(AuthDataInfo { origin_rp_hash, flags, sign_count, aaguid, cred_id, cose })
-}
-
-/// 用 X.509 证书公钥验证签名（ES256 / RS256）。
-fn verify_with_cert(cert: &x509_parser::certificate::X509Certificate<'_>, alg: i64, msg: &[u8], sig: &[u8]) -> Result<()> {
-    let spki = cert.public_key();
-    verify_with_spki(spki, alg, msg, sig)
-}
-
-fn verify_with_spki(spki: &x509_parser::x509::SubjectPublicKeyInfo<'_>, alg: i64, msg: &[u8], sig: &[u8]) -> Result<()> {
-    use p256::ecdsa::signature::Verifier;
-    use p256::pkcs8::DecodePublicKey;
-    match alg {
-        -7 => {
-            let pk = p256::PublicKey::from_public_key_der(spki.raw)
-                .map_err(|_| CoreError::Invalid(" attestation 证书公钥不是 P-256".into()))?;
-            let vk = p256::ecdsa::VerifyingKey::from(&pk);
-            let s = p256::ecdsa::Signature::from_der(sig)
-                .or_else(|_| p256::ecdsa::Signature::from_slice(sig))
-                .map_err(|_| CoreError::Invalid("ES256 签名编码非法".into()))?;
-            vk.verify(msg, &s).map_err(|_| CoreError::Crypto("attestation ES256 签名无效".into()))
-        }
-        -257 => {
-            use rsa::pkcs1v15;
-            use rsa::pkcs8::DecodePublicKey;
-            let pk = rsa::RsaPublicKey::from_public_key_der(spki.raw)
-                .map_err(|_| CoreError::Invalid("attestation 证书公钥不是 RSA".into()))?;
-            let vk = pkcs1v15::VerifyingKey::<Sha256>::new(pk);
-            let s = pkcs1v15::Signature::try_from(sig)
-                .map_err(|_| CoreError::Invalid("RS256 签名长度非法".into()))?;
-            vk.verify(msg, &s).map_err(|_| CoreError::Crypto("attestation RS256 签名无效".into()))
-        }
-        other => Err(CoreError::Invalid(format!("不支持的 attestation 签名算法 alg={other}"))),
-    }
-}
-
-fn verify_ecdsa_sec1(sec1: &[u8], msg: &[u8], sig: &[u8]) -> Result<()> {
-    use p256::ecdsa::signature::Verifier;
-    let vk = p256::ecdsa::VerifyingKey::from_sec1_bytes(sec1)
-        .map_err(|_| CoreError::Invalid("凭据公钥非法".into()))?;
-    let s = p256::ecdsa::Signature::from_der(sig)
-        .or_else(|_| p256::ecdsa::Signature::from_slice(sig))
-        .map_err(|_| CoreError::Invalid("ES256 签名编码非法".into()))?;
-    vk.verify(msg, &s).map_err(|_| CoreError::Crypto("ES256 签名无效".into()))
-}
-
-struct ChainInfo {
-    chain_len: usize,
-    leaf_subject: String,
-    leaf_issuer: String,
-    trusted: bool,
-}
-
-fn check_chain(x5c: &[Vec<u8>], roots: &[Vec<u8>]) -> Result<ChainInfo> {
-    if x5c.is_empty() {
-        return Err(CoreError::Invalid("x5c 证书链为空".into()));
-    }
-    let mut certs = Vec::new();
-    for der in x5c {
-        let (rem, cert) = x509_parser::parse_x509_certificate(der)
-            .map_err(|e| CoreError::Invalid(format!("x5c 证书解析失败: {e}")))?;
-        if !rem.is_empty() {
-            return Err(CoreError::Invalid("x5c 证书尾部存在多余数据".into()));
-        }
-        certs.push(cert);
-    }
-    let leaf = &certs[0];
-    if !leaf.validity().is_valid() {
-        return Err(CoreError::Invalid("attestation 证书不在有效期内".into()));
-    }
-    if let Ok(Some(bc)) = leaf.basic_constraints() {
-        if bc.value.ca {
-            return Err(CoreError::Invalid("attestation 叶子证书不得为 CA".into()));
-        }
-    }
-    for i in 0..certs.len().saturating_sub(1) {
-        certs[i]
-            .verify_signature(Some(certs[i + 1].public_key()))
-            .map_err(|_| CoreError::Crypto(format!("x5c 证书链第 {} 级签名无效", i)))?;
-        if !certs[i + 1].validity().is_valid() {
-            return Err(CoreError::Invalid("attestation 链证书不在有效期内".into()));
-        }
-    }
-    let last_der = x5c.last().unwrap();
-    let mut trusted = false;
-    for r in roots {
-        if r == last_der {
-            trusted = true;
-            break;
-        }
-        if let Ok((_, rc)) = x509_parser::parse_x509_certificate(r) {
-            if certs.last().unwrap().verify_signature(Some(rc.public_key())).is_ok() && rc.validity().is_valid() {
-                trusted = true;
-                break;
-            }
-        }
-    }
-    Ok(ChainInfo {
-        chain_len: x5c.len(),
-        leaf_subject: leaf.subject().to_string(),
-        leaf_issuer: leaf.issuer().to_string(),
-        trusted,
-    })
-}
-
-/// 若叶子证书带 FIDO AAGUID 扩展（1.3.6.1.4.1.45724.1.1.4），必须与 authData 中的 AAGUID 一致。
-fn check_aaguid_extension(leaf_der: &[u8], aaguid: &[u8; 16]) -> Result<()> {
-    let (_, cert) = x509_parser::parse_x509_certificate(leaf_der)
-        .map_err(|e| CoreError::Invalid(format!("x5c 证书解析失败: {e}")))?;
-    for ext in cert.extensions() {
-        if ext.oid.to_id_string() == "1.3.6.1.4.1.45724.1.1.4" {
-            let v = ext.value;
-            if v.len() == 18 && v[0] == 0x04 && v[1] == 0x10 {
-                if &v[2..18] != aaguid {
-                    return Err(CoreError::Invalid("attestation 证书 AAGUID 扩展与 authData 不一致".into()));
-                }
-                return Ok(());
-            }
-            return Err(CoreError::Invalid("attestation AAGUID 扩展格式非法".into()));
-        }
-    }
-    Ok(())
 }
 
 fn origin_host(origin: &str) -> (String, String) {
@@ -409,8 +276,8 @@ fn store_passkey(
     Ok(())
 }
 
-/// 完整注册：校验 attestationObject（none / packed / fido-u2f）并保存凭据与 attestation 元信息。
-/// `roots` 为可选受信任根证书 DER 列表；命中则 `trusted=true`。
+/// 完整注册：校验 attestationObject（none / packed / fido-u2f / tpm / android-key / apple）并保存凭据与 attestation 元信息。
+/// `roots` 为可选受信任根证书 DER 列表；吊销/MDS 策略取自环境变量（见 `AttestationPolicy::from_env`）。
 #[allow(clippy::too_many_arguments)]
 pub fn register_with_attestation(
     conn: &Connection,
@@ -422,6 +289,26 @@ pub fn register_with_attestation(
     name: &str,
     expected_origin: Option<&str>,
     roots: &[Vec<u8>],
+) -> Result<Value> {
+    let mut policy = AttestationPolicy::from_env();
+    policy.roots = roots.to_vec();
+    register_with_policy(
+        conn, cred_id, attestation_object, client_data, challenge, rp_id, name, expected_origin, &policy,
+    )
+}
+
+/// 同 `register_with_attestation`，但显式传入校验策略（信任根、吊销模式、FIDO MDS、HTTP 超时/私网开关）。
+#[allow(clippy::too_many_arguments)]
+pub fn register_with_policy(
+    conn: &Connection,
+    cred_id: &str,
+    attestation_object: &[u8],
+    client_data: &[u8],
+    challenge: &str,
+    rp_id: &str,
+    name: &str,
+    expected_origin: Option<&str>,
+    policy: &AttestationPolicy,
 ) -> Result<Value> {
     let cred = cred_id.trim();
     if cred.is_empty() || cred.len() > 512 {
@@ -475,82 +362,21 @@ pub fn register_with_attestation(
     signed.extend_from_slice(&auth_data);
     signed.extend_from_slice(&client_hash);
 
-    let att_type: String;
-    let mut trusted = false;
-    let mut chain: Option<ChainInfo> = None;
-    let verified;
-
-    match fmt.as_str() {
-        "none" => {
-            if !att_stmt.is_empty() {
-                return Err(CoreError::Invalid("fmt=none 时 attStmt 必须为空".into()));
-            }
-            verified = true;
-            att_type = "none".to_string();
-        }
-        "packed" => {
-            let sig = cbor_get(&att_stmt, "sig")
-                .and_then(as_bytes)
-                .ok_or_else(|| CoreError::Invalid("packed 缺少 sig".into()))?;
-            let alg = cbor_get(&att_stmt, "alg")
-                .and_then(as_i64)
-                .ok_or_else(|| CoreError::Invalid("packed 缺少 alg".into()))?;
-            if let Some(x5c) = cbor_get(&att_stmt, "x5c").and_then(as_bytes_array) {
-                // Basic attestation：用叶子证书公钥验签 + 校验证书链
-                let (_, leaf) = x509_parser::parse_x509_certificate(&x5c[0])
-                    .map_err(|e| CoreError::Invalid(format!("x5c 证书解析失败: {e}")))?;
-                verify_with_cert(&leaf, alg, &signed, &sig)?;
-                let ci = check_chain(&x5c, roots)?;
-                if let Some(ag) = ad.aaguid.as_ref() {
-                    check_aaguid_extension(&x5c[0], ag)?;
-                }
-                trusted = ci.trusted;
-                att_type = "basic".to_string();
-                chain = Some(ci);
-                verified = true;
-            } else {
-                // Self attestation：用凭据私钥签名，alg 必须与凭据公钥一致
-                if alg != -7 {
-                    return Err(CoreError::Invalid("self attestation 仅支持 ES256".into()));
-                }
-                verify_ecdsa_sec1(&sec1, &signed, &sig)
-                    .map_err(|e| CoreError::Crypto(format!("self attestation 验签失败: {e}")))?;
-                att_type = "self".to_string();
-                verified = true;
-            }
-        }
-        "fido-u2f" => {
-            let sig = cbor_get(&att_stmt, "sig")
-                .and_then(as_bytes)
-                .ok_or_else(|| CoreError::Invalid("fido-u2f 缺少 sig".into()))?;
-            let x5c = cbor_get(&att_stmt, "x5c")
-                .and_then(as_bytes_array)
-                .ok_or_else(|| CoreError::Invalid("fido-u2f 缺少 x5c".into()))?;
-            let (_, leaf) = x509_parser::parse_x509_certificate(&x5c[0])
-                .map_err(|e| CoreError::Invalid(format!("x5c 证书解析失败: {e}")))?;
-            // U2F 签名数据：0x00 || rpIdHash || clientDataHash || credId || uncompressed pubkey
-            let mut u2f = Vec::with_capacity(1 + 32 + 32 + ad_cred.len() + 65);
-            u2f.push(0x00);
-            u2f.extend_from_slice(&ad.origin_rp_hash);
-            u2f.extend_from_slice(&client_hash);
-            u2f.extend_from_slice(&ad_cred);
-            u2f.extend_from_slice(&sec1);
-            verify_with_cert(&leaf, -7, &u2f, &sig)?;
-            let ci = check_chain(&x5c, roots)?;
-            trusted = ci.trusted;
-            att_type = "basic".to_string();
-            chain = Some(ci);
-            verified = true;
-        }
-        other => {
-            return Err(CoreError::Invalid(format!(
-                "unsupported-attestation-format: {other}（已支持 none/packed/fido-u2f）"
-            )));
-        }
-    }
-    if !verified {
-        return Err(CoreError::Invalid("attestation 未通过验证".into()));
-    }
+    let input = AttestationInput {
+        fmt: &fmt,
+        att_stmt: att_stmt.as_slice(),
+        auth_data: &auth_data,
+        signed: &signed,
+        client_hash: &client_hash,
+        cred_id: &ad_cred,
+        sec1: &sec1,
+        rp_hash: &ad.origin_rp_hash,
+        aaguid: ad.aaguid.as_ref(),
+    };
+    let outcome = attestation::verify_attestation(&input, policy)?;
+    let att_type = outcome.att_type.clone();
+    let trusted = outcome.trusted;
+    let verified = outcome.verified;
 
     let aaguid_hex = ad.aaguid.map(hex::encode).unwrap_or_default();
     store_passkey(conn, cred, &sec1, rp_id.trim(), name.trim(), &fmt, &att_type, &aaguid_hex, trusted)?;
@@ -566,43 +392,33 @@ pub fn register_with_attestation(
             "type": att_type,
             "verified": verified,
             "trusted": trusted,
+            "trustedByRoots": outcome.trusted_by_roots,
+            "trustedByMds": outcome.trusted_by_mds,
             "aaguid": aaguid_hex,
             "userVerified": ad.flags & 0x04 != 0,
             "signCount": ad.sign_count,
         }
     });
-    if let Some(ci) = chain {
+    if let Some(ci) = &outcome.chain {
         out["attestation"]["chainLen"] = json!(ci.chain_len);
         out["attestation"]["leafSubject"] = json!(ci.leaf_subject);
         out["attestation"]["leafIssuer"] = json!(ci.leaf_issuer);
     }
-    if !trusted {
-        out["attestation"]["trustNote"] = json!("未命中配置的信任根（AGI_CORE_WEBAUTHN_ROOTS）；密码学校验已通过");
+    if let Some(rev) = &outcome.revocation {
+        out["attestation"]["revocation"] = serde_json::to_value(rev)?;
+    }
+    if let Some(mds) = &outcome.mds {
+        out["attestation"]["mds"] = serde_json::to_value(mds)?;
+    }
+    if !outcome.notes.is_empty() {
+        out["attestation"]["trustNote"] = json!(outcome.notes.join("；"));
     }
     Ok(out)
 }
 
-/// 读取 PEM（一个或多个 CERTIFICATE 块）或单个 DER 证书文件为 DER 列表。
+/// 读取 PEM（一个或多个 CERTIFICATE 块）为 DER 列表。
 pub fn load_trust_roots_pem(pem_text: &str) -> Vec<Vec<u8>> {
-    let mut out = Vec::new();
-    let mut in_block = false;
-    let mut b64 = String::new();
-    for line in pem_text.lines() {
-        let l = line.trim();
-        if l.starts_with("-----BEGIN CERTIFICATE-----") {
-            in_block = true;
-            b64.clear();
-        } else if l.starts_with("-----END CERTIFICATE-----") {
-            in_block = false;
-            if let Ok(der) = base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()) {
-                out.push(der);
-            }
-            b64.clear();
-        } else if in_block {
-            b64.push_str(l);
-        }
-    }
-    out
+    attestation::load_pem_certs(pem_text)
 }
 
 /// 从环境变量 `AGI_CORE_WEBAUTHN_ROOTS` 指向的 PEM 文件加载信任根。
@@ -948,12 +764,15 @@ pub fn selftest() -> Result<Value> {
     bad.challenge = b64url_encode(&random_bytes(32));
     let assertion_tamper_rejected = verify_assertion(conn, &bad, Some(origin)).is_err();
 
+    let ext = crate::attestation::selftest()?;
+    let ext_ok = ext["ok"] == true;
     let all_ok = ok.ok
         && assertion_tamper_rejected
         && att_verified
         && att_trusted
         && untrusted_ok
-        && tamper_rejected;
+        && tamper_rejected
+        && ext_ok;
     let _ = std::fs::remove_dir_all(&dir);
     Ok(json!({
         "ok": all_ok,
@@ -972,7 +791,9 @@ pub fn selftest() -> Result<Value> {
             "untrustedRootVerified": untrusted_ok,
             "tamperedAttestationRejected": tamper_rejected,
         },
-        "note": "软件 P-256 认证器 + 真实 X.509 测试链 packed attestation 端到端自测（含链校验/信任根/篡改拒绝/断言计数）；非硬件安全密钥"
+        "attestationExtended": ext,
+        "supportedFormats": crate::attestation::SUPPORTED_FORMATS,
+        "note": "软件 P-256 认证器 + 真实 X.509 测试链自测：packed 全流程、TPM/android-key/Apple 格式、OCSP/CRL 吊销、FIDO MDS 元数据校验；非真实硬件安全密钥"
     }))
 }
 
@@ -1013,7 +834,7 @@ mod tests {
             let ch = new_challenge(conn).unwrap();
             let challenge = ch["challenge"].as_str().unwrap().to_string();
             let client = serde_json::to_vec(&json!({"type":"webauthn.create","challenge":challenge,"origin":origin})).unwrap();
-            let att = build_attestation_object("tpm", &auth_data, vec![]);
+            let att = build_attestation_object("android-safetynet", &auth_data, vec![]);
             let e = register_with_attestation(conn, "cred-none", &att, &client, &challenge, rp_id, "", Some(origin), &[]);
             assert!(e.is_err());
         });

@@ -54,7 +54,7 @@ Passkey（WebAuthn ES256 验签 + attestation 验证）:
       --rp-id <rp_id> [--name n] [--origin URL]                                      （完整注册，验证 packed/fido-u2f/none）
   passkey list
   passkey verify <cred_id> --challenge C --client-data B64 --auth-data B64 --sig B64 [--origin URL]
-  passkey selftest                 软件认证器 + 真实 X.509 链路 packed attestation 端到端自测
+  passkey selftest                 全链路自测：packed/TPM/android-key/Apple attestation + OCSP/CRL + FIDO MDS
 
 硬件根信任（TPM 2.0，Linux）:
   hardware status                  探测 TPM 并显示派生公钥

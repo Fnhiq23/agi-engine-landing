@@ -34,6 +34,9 @@ fastembed = { version = "8.1.2", default-features = false, features = ["onnx", "
 x509-parser = { version = "0.18.1", features = ["verify"] }
 rsa = { version = "0.9.8", features = ["sha2"] }
 rcgen = "0.14.12"
+ureq = { version = "3.6.1", default-features = false, features = ["rustls"] }
+sha1 = "0.10"
+time = "0.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 tss-esapi = { version = "7.6.0", default-features = false, optional = true }

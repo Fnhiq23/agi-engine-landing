@@ -121,6 +121,7 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
     if path == "/api/core/health" && method == Method::Get {
         let stats = memory::stats(&core)?;
         let id = DeviceIdentity::load_or_create(&core.identity_path())?;
+        let att_policy = crate::attestation::AttestationPolicy::from_env();
         return Ok((
             200,
             json!({
@@ -140,7 +141,9 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
                     "pbkdf2": true,
                     "aes256gcm": true,
                     "passkeyEs256": true,
-                    "passkeyAttestation": ["none", "packed", "fido-u2f"],
+                    "passkeyAttestation": crate::attestation::SUPPORTED_FORMATS,
+                    "passkeyRevocation": att_policy.revocation != crate::attestation::RevocationMode::Off,
+                    "fidoMds": att_policy.mds.is_some(),
                     "ed25519Audit": true,
                     "sqlcipher": core.encrypted(),
                     "neuralEmbedding": stats.embedding.starts_with("neural"),
@@ -148,6 +151,7 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
                     "memoryPack": pack::PACK_FORMAT
                 },
                 "embedding": {"mode": stats.embedding, "dim": stats.vector_dim},
+                "attestationPolicy": att_policy.summary(),
                 "hardware": crate::hardware::status(),
                 "stats": stats
             }),
@@ -289,7 +293,18 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
             let roots = passkey::trust_roots_from_env();
             let expected = opts.rp_origin.as_deref().or(origin);
             let r = passkey::register_with_attestation(conn, id, &att, &client, challenge, rp, name, expected, &roots)?;
-            let _ = audit::append_conn(conn, "passkey-register", json!({"att": true}));
+            let att_meta = r.get("attestation").cloned().unwrap_or(json!({}));
+            let _ = audit::append_conn(
+                conn,
+                "passkey-register",
+                json!({
+                    "att": true,
+                    "format": att_meta.get("format"),
+                    "trusted": att_meta.get("trusted"),
+                    "trustedByMds": att_meta.get("trustedByMds"),
+                    "revocation": att_meta.pointer("/revocation/status"),
+                }),
+            );
             return Ok((200, r));
         }
         let cose_s = body.get("cose").and_then(|v| v.as_str()).unwrap_or("");

@@ -1,7 +1,7 @@
 # agi-core —— AGI Engine 端侧记忆核心（Rust）
 
 把《个人 AI 记忆 OS》里原先只在 Node/浏览器原型中的端侧能力，落成一个**可编译、可测试、可被同源运行时调用**的 Rust 核心：
-SQLCipher 全库静态加密 + SQLite WAL + 中文 FTS5 + sqlite-vec 混合检索（本地 ONNX bge-small-zh-v1.5 神经语义向量）、Memory Pack v2 双端互通、Argon2id 本地金库、只追加审计链 + Ed25519 设备检查点（可选 TPM 2.0 硬件 ECDSA 双签）、Passkey（WebAuthn ES256）验签与注册 attestation 证书链校验。
+SQLCipher 全库静态加密 + SQLite WAL + 中文 FTS5 + sqlite-vec 混合检索（本地 ONNX bge-small-zh-v1.5 神经语义向量）、Memory Pack v2 双端互通、Argon2id 本地金库、只追加审计链 + Ed25519 设备检查点（可选 TPM 2.0 硬件 ECDSA 双签）、Passkey（WebAuthn ES256）验签与注册 attestation 校验（none/packed/fido-u2f/tpm/android-key/apple，含 OCSP/CRL 吊销与 FIDO MDS 元数据）。
 
 > 定位：端侧事实源与安全边界；不伪装成云端控制面，也不虚构尚未实现的能力（见文末「诚实边界」）。
 
@@ -9,7 +9,7 @@ SQLCipher 全库静态加密 + SQLite WAL + 中文 FTS5 + sqlite-vec 混合检�
 
 ```bash
 cd rust-core
-cargo test                 # 21 个单测：检索/包/加密/金库/审计/Passkey attestation/向量/硬件/库加密
+cargo test                 # 22 个单测：检索/包/加密/金库/审计/Passkey 全格式 attestation/吊销/MDS/向量/硬件/库加密
 cargo build --release      # 产出 target/release/agi-core（约 37MB，含 SQLCipher + ONNX Runtime 静态链接）
 ```
 
@@ -25,7 +25,7 @@ cargo build --release      # 产出 target/release/agi-core（约 37MB，含 SQL
 PORT=3000 node server.mjs          # 侧车自动拉起：agi-core --db <DATA_DIR>/core/core.db serve --port 8791
 ```
 
-可用环境变量：`AGI_CORE_BIN`（二进制路径）、`AGI_CORE_PORT` / `AGI_CORE_URL`（侧车地址）、`AGI_CORE_DB`（数据库路径）、`AGI_CORE_RP_ORIGIN`（Passkey 允许来源）、`AGI_CORE_DB_KEY`（64 位 hex 库密钥，缺省读写 `<db>.key`，0600）、`AGI_CORE_EMBED_MODEL`（模型目录）、`AGI_CORE_EMBED_DISABLE=1`（强制哈希回退）、`AGI_CORE_WEBAUTHN_ROOTS`（信任根 PEM 文件）、`AGI_CORE_TPM_TCTI`（如 `device:/dev/tpmrm0` 或 `swtpm:host=127.0.0.1,port=2321`）。
+可用环境变量：`AGI_CORE_BIN`（二进制路径）、`AGI_CORE_PORT` / `AGI_CORE_URL`（侧车地址）、`AGI_CORE_DB`（数据库路径）、`AGI_CORE_RP_ORIGIN`（Passkey 允许来源）、`AGI_CORE_DB_KEY`（64 位 hex 库密钥，缺省读写 `<db>.key`，0600）、`AGI_CORE_EMBED_MODEL`（模型目录）、`AGI_CORE_EMBED_DISABLE=1`（强制哈希回退）、`AGI_CORE_WEBAUTHN_ROOTS`（attestation 信任根 PEM 文件）、`AGI_CORE_REVOCATION`（`off|soft|strict`，默认 `soft`）、`AGI_CORE_HTTP_TIMEOUT_MS`（默认 4000）、`AGI_CORE_HTTP_ALLOW_PRIVATE=1`（允许吊销/MDS 抓取访问 localhost/私网，默认拒绝以防 SSRF）、`AGI_CORE_MDS_BLOB` / `AGI_CORE_MDS_URL`（FIDO MDS BLOB 的本地 JWT 文件或拉取地址）、`AGI_CORE_MDS_ROOT`（MDS BLOB 签名证书信任根 PEM）、`AGI_CORE_TPM_TCTI`（如 `device:/dev/tpmrm0` 或 `swtpm:host=127.0.0.1,port=2321`）。
 二进制缺失或未启动时 `/api/core/*` 返回 `503 {error:"core-unavailable", fallback:true}`，前端记忆页自动显示离线，不影响其余功能。
 
 记忆页（TAB: 记忆）新增「Rust 端侧核心」状态条与「⇩ 同步到端侧核心」：把浏览器 `GAME.memories` 批量写入端侧库并建立中文 FTS5/向量索引，随后可在状态条看到真实 SQLite/vec 版本、记忆条数、审计链条数。
@@ -60,7 +60,7 @@ agi-core vault put api_token "sk-..." --passphrase P
 agi-core vault get api_token --passphrase P
 agi-core vault status
 
-agi-core passkey selftest                                  # 软件认证器 + 真实 X.509 测试链 packed attestation 端到端自测
+agi-core passkey selftest                                  # packed 全流程 + TPM/android-key/Apple + OCSP/CRL + FIDO MDS 自测
 agi-core passkey challenge
 agi-core passkey register <cred_id> --cose <b64|@file> --rp-id example.com --name 本机
 agi-core passkey register <cred_id> --attestation <b64|@file> --client-data <b64|@file> --challenge C \
@@ -109,12 +109,28 @@ agi-core serve --port 8791 --bind 127.0.0.1
 - **本地金库**：随机 32 字节主密钥 → Argon2id 派生 KEK 包裹 → `vault_wrap`；`secrets` 条目以主密钥 AES-256-GCM 加密，口令不落盘。
 - **审计链**：`leaf=sha256(kind|ts|canonical(clean_meta))`、`hash=sha256(prev|leaf)`，`prev` 首条为 `genesis`；`clean_meta` 过滤 `content/text/prompt/message/query/title/url/token/key/pass/email/ip`，数值取整、字符串白名单截 40 字符；检查点对 `agi-audit-checkpoint-v1|seq|head|merkleRoot|ts` 做 Ed25519 签名；若 TPM 可用则追加 ECDSA P-256 硬件签名（`hw_backend/hw_algorithm/hw_pub/hw_signature`），校验要求四字段要么全无要么齐全且验签通过。
 - **硬件根信任（Linux TPM 2.0）**：通过 `tss-esapi` 在 `Hierarchy::Owner` 下按固定模板 `create_primary` 派生 P-256 签名主密钥（私钥不出 TPM、跨进程/重启公钥稳定），`sign` 在 TPM 内对 SHA-256 摘要做 ECDSA 并返回 DER 签名；无 TPM 设备或 TCTI 不可达时 health/status 如实返回 `available:false`，不阻塞软件 Ed25519 检查点。
-- **Passkey**：仅 ES256（COSE kty=2/alg=-7/crv=1），校 `clientDataJSON.type=webauthn.get`、challenge、origin 属于 rp_id（可配 `AGI_CORE_RP_ORIGIN` 精确匹配）、`rpIdHash`、UP 位、签名计数器不回退，签名数据为 `authData || SHA-256(clientDataJSON)`。完整注册解析 `attestationObject`（CBOR）与 `authData`（rpIdHash/flags UP+UV+AT/signCount/AAGUID/credId/COSE），支持 `none`、`packed`（basic x5c 链校验 / self）、`fido-u2f`；未知格式直接拒绝。`packed/fido-u2f` 用 x509-parser 验证叶子对 `authData||SHA-256(clientDataJSON)` 的签名、证书链签名与有效期、叶子非 CA、AAGUID 扩展（OID `1.3.6.1.4.1.45724.1.1.4`）；仅当链命中 `AGI_CORE_WEBAUTHN_ROOTS` 配置的信任根 PEM 时 `trusted=true`，否则 `verified=true, trusted=false` 并给出 `trustNote`。
+- **Passkey 断言**：仅 ES256（COSE kty=2/alg=-7/crv=1），校 `clientDataJSON.type=webauthn.get`、challenge、origin 属于 rp_id（可配 `AGI_CORE_RP_ORIGIN` 精确匹配）、`rpIdHash`、UP 位、签名计数器不回退，签名数据为 `authData || SHA-256(clientDataJSON)`。
+- **Passkey 注册 attestation**：解析 `attestationObject`（CBOR）与 `authData`（rpIdHash/flags UP+UV+AT/signCount/AAGUID/credId/COSE），支持：
+  - `none`（attStmt 必须为空）；
+  - `packed`（basic x5c 证书链 / self）；
+  - `fido-u2f`（`0x00||rpIdHash||clientDataHash||credId||pubkey` 签名）；
+  - `tpm`：`ver=2.0`，校 TPM 叶子证书（v3、空 subject、EKU `2.23.133.8.3`、SAN 含 `2.23.133.2.1/2/3`）、`TPM2B_ATTEST`（magic/type/extraData=H(signed)）、`TPM2B_PUBLIC`（ECC P-256 且与凭据公钥一致）与 certified name=nameAlg||H(pubArea)；
+  - `android-key`：叶子公钥与凭据公钥一致，解析 KeyDescription 扩展 `1.3.6.1.4.1.11129.2.1.17` 并要求 `attestationChallenge == SHA-256(clientDataJSON)`；
+  - `apple`：叶子公钥与凭据公钥一致，校 `1.2.840.113635.100.8.2` 扩展中的 nonce = `SHA-256(authData||clientDataJSON)`；
+  - 未知格式明确拒绝（`unsupported-attestation-format`）。`packed/fido-u2f/android-key/tpm/apple` 均校叶子对 `authData||clientDataJSONHash` 的签名（Apple 由 nonce 绑定）、证书链签名与有效期、叶子非 CA，`packed` 另校 FIDO AAGUID 扩展（OID `1.3.6.1.4.1.45724.1.1.4`）。
+- **吊销校验（OCSP / CRL）**：从证书 AIA 取 OCSP URL、从 CDP 取 CRL URL；优先 POST OCSP（RFC 6960，校响应签名、响应者证书由签发者签发且含 `id-kp-OCSPSigning` EKU、CertID 的 issuerNameHash/issuerKeyHash/serialNumber 与目标证书一致、thisUpdate/nextUpdate 时效、状态 good/revoked/unknown），失败再回退 CRL（校 issuer、CRL 签名、thisUpdate/nextUpdate、序列号）。任一途径确认 revoked 一律拒绝；`soft`（默认）在无法联网/无分发点时记录 `unchecked/partial`，`strict` 下检查失败即拒绝注册。
+- **FIDO MDS 元数据**：配置 `AGI_CORE_MDS_BLOB` 或 `AGI_CORE_MDS_URL` + `AGI_CORE_MDS_ROOT` 后，校验 MDS BLOB 的 JWT 签名（ES256/RS256，`x5c` 链到 MDS 根）、`nextUpdate` 未过期，按 AAGUID（AAGUID 全零时按 `attestationCertificateKeyIdentifiers`）匹配条目，拒绝 `REVOKED`/`ATTESTATION_KEY_COMPROMISE`/`USER_VERIFICATION_BYPASS`/`USER_KEY_*_COMPROMISE` 状态，并提取 `metadataStatement.attestationRootCertificates` 作为该认证器的信任根；命中后即使未配置 `AGI_CORE_WEBAUTHN_ROOTS` 也可 `trusted=true`（`trustedByMds=true`）。
+- **信任判定**：`trusted = trustedByRoots || trustedByMds`；未配置信任根且未命中 MDS 元数据根时 `verified=true, trusted=false`，并在 `trustNote` 说明；`AGI_CORE_MDS_*` 一旦配置即要求匹配到有效条目，否则拒绝注册。
 
 ## 诚实边界（未做/不冒充）
 
 - **硬件根是 Linux TPM 2.0，不是 Apple Secure Enclave**：本 crate 通过 `tss-esapi` 接入 Linux TPM 2.0（默认探测 `/dev/tpmrm0` → `/dev/tpm0`，可用 `AGI_CORE_TPM_TCTI` 覆盖）；未实现 macOS Secure Enclave / Windows CNG / 移动端 StrongBox。无物理 TPM 的机器（如当前托管沙箱）会如实返回 `available:false`；`hardware selftest` 在软件 TPM 仿真器 swtpm 上验证过完整路径，但这不等于物理芯片。
-- **Passkey 验签是 ES256 软件验证器**：服务端验证浏览器/认证器提交的 assertion 与 attestation，不代表本机内置了指纹/面容等生物识别硬件；`passkey selftest` 用软件认证器 + 真实 X.509 测试链覆盖 packed basic/self、none、fido-u2f 与篡改拒绝，但未支持 `tpm`、`android-key`、`apple` 等其它 attestation 格式，也不做证书吊销（CRL/OCSP）与 FIDO MDS 元数据校验；信任根需运营者通过 `AGI_CORE_WEBAUTHN_ROOTS` 显式配置，未配置时 `trusted=false`。
+- **Passkey 验签是软件验证器**：服务端验证浏览器/认证器提交的 assertion 与 attestation，不代表本机内置了指纹/面容等生物识别硬件；`passkey selftest` 用 rcgen 生成的真实 X.509 测试链与本地临时 HTTP 服务覆盖 packed、TPM、android-key、Apple、OCSP/CRL（含 CertID 错配拒绝）和 FIDO MDS（含过期/篡改/已撤销/未匹配拒绝），但证书均为测试生成，不是厂商真实根或硬件认证器。
+- **attestation 格式支持的边界**：已支持 `none/packed/fido-u2f/tpm/android-key/apple`，但未支持 `android-safetynet`、`tpm` 的 ECDAA、`apple` 的旧版 nonce 变体之外的其它私有格式；签名算法仅 ES256/RS256（凭据仅 ES256）；不做 X.509 策略约束/名称约束校验，也不检查 attestation 证书的 CT/SCT。
+- **吊销校验边界**：OCSP 仅发 SHA-1 CertID 请求，响应用 ES256/RS256 签名；未支持 OCSP nonce 扩展、多证书/委托链深度校验之外的吊销检查；CRL 仅支持完整 CRL，不支持 delta CRL、间接 CRL 或按发行分发点分区的范围匹配；`soft` 模式下无法联网会放行并标 `unchecked`，需要强拒绝请设 `AGI_CORE_REVOCATION=strict`；不校验 MDS 签名证书自身的吊销状态。
+- **FIDO MDS 边界**：只校验运维者配置的 BLOB 文件/URL，不内置 FIDO 官方根证书，也不自动刷新本地缓存；仅按 `nextUpdate` 判断过期，不校验 `legalHeader`、AAI 或条目级 `metadataStatement` 的全部字段；未配置 MDS 时跳过并在 `trustNote` 中注明（不会伪装成已做元数据校验）。
+- **信任根配置**：`AGI_CORE_WEBAUTHN_ROOTS` 与 `AGI_CORE_MDS_ROOT` 需运营者显式提供 PEM；未配置且未命中 MDS 元数据根时 `trusted=false`。
+- **HTTP 抓取安全**：默认拒绝 localhost/私网字面量与解析到私网的域名以降低 SSRF，但不防 DNS rebinding 与恶意证书端点返回超大/慢速响应（已设 2MB 与超时上限）；需要抓取本机/内网测试端点时显式设 `AGI_CORE_HTTP_ALLOW_PRIVATE=1`。
 - **语义向量是本地开源模型，不是云端 API**：使用 BAAI/bge-small-zh-v1.5 量化 ONNX 在本机 CPU 推理（512 维）；模型文件缺失或显式禁用时回退词法特征哈希并在 health `embedding.mode` 中标明；不承诺达到大型 embedding 模型的语义理解/跨语言效果。
 - **SQLCipher 密钥保护边界**：库密钥默认以 `<db>.key`（0600）存放在同一主机，仅靠文件权限保护，若攻击者同时拿到库文件与密钥文件可解密；生产环境建议用 `AGI_CORE_DB_KEY` 从外部密钥管理注入并保护该环境变量/进程；`PRAGMA cipher_memory_security=ON` 仅降低进程内存残留，不等于防住有内存读取权限的同机攻击者。
 - **CRDT 自动合并 / 云控制面九服务 / GPU 池 / Agent 沙箱 / 账本分账**：不在本 crate 范围，未实现。
