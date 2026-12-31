@@ -6656,6 +6656,17 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="syncPullNow()" title="按同步口令拉取最新密文快照，解密、重算 Merkle 根后合并到本机">☁ 拉取并合并</button>
         </div>
         <div id="privacyToolResult" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;"></div>
+        <!-- v5.15 Rust 端侧核心（本机侧车）：SQLite WAL + FTS5 + sqlite-vec + Argon2id/Passkey -->
+        <div id="rustCorePanel" style="margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+            <div id="rustCoreStatus" style="font-size:12px;color:var(--text);line-height:1.6;" role="status" aria-live="polite">Rust 端侧核心：检测中…</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="coreSyncMemories()" title="把浏览器本机记忆批量写入端侧核心：SQLite WAL 落盘 + 中文 FTS5/向量索引，供离线混合检索" data-bi="⇩ 同步到端侧核心|⇩ Sync to edge core">⇩ 同步到端侧核心</button>
+              <button class="btn btn-secondary btn-sm" onclick="coreRefresh(true)" title="重新探测本机端侧核心状态" data-bi="刷新状态|Refresh">刷新状态</button>
+            </div>
+          </div>
+          <div id="rustCoreDetail" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6;"></div>
+        </div>
         <!-- 记忆协议层入口——开放格式/可携带/可验证擦除；折叠默认收起 -->
         <details id="ampPanel" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:13px;font-weight:600;" data-bi="◇ 记忆协议层（开放格式 · 可携带 · 可验证擦除）|◇ Memory protocol layer (open format · portable · verifiable erasure)">◇ 记忆协议层（开放格式 · 可携带 · 可验证擦除）</summary>
@@ -10447,7 +10458,7 @@ function switchTab(tab) {
     if (typeof renderSocialValue === 'function') { try { renderSocialValue(); } catch (e) {} }
     if (typeof renderValueMap === 'function') { try { renderValueMap(); } catch (e) {} } // v4.54 价值全景地图读数刷新
   }
-  if (tab === 'memory') renderMemories();
+  if (tab === 'memory') { renderMemories(); if (typeof coreRefresh === 'function') { try { coreRefresh(); } catch (e) {} } }
   if (tab === 'grid' && typeof ComputeGrid !== 'undefined') { try { ComputeGrid.render(); } catch (e) {} } // v265 算力网络：硬件画像+积分面板
   if (tab === 'theater' && typeof MemoryTheater !== 'undefined') { try { MemoryTheater.render(); } catch (e) {} try { if (typeof CreatorSettlement !== 'undefined') CreatorSettlement.render(); } catch (e) {} } // 记忆剧场：书/剧场连载追更 + 创作者合规结算
   if (tab === 'vault' && typeof AssetFoundry !== 'undefined') { try { AssetFoundry.render(); } catch (e) {} try { if (typeof SoulWeave !== 'undefined') SoulWeave.render(); } catch (e) {} try { if (typeof distillAssetsRender === 'function') distillAssetsRender(); } catch (e) {} try { if (typeof PointsMall !== 'undefined') PointsMall.render(); } catch (e) {} } // 第64/66/90轮：资产工坊 + 灵魂层 + 蒸馏技能资产 + 积分商城
@@ -31058,7 +31069,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.15';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -36988,6 +36999,58 @@ async function syncPullNow() {
   } catch (e) { if (out) out.textContent = '拉取失败：' + ((e && e.message) || e); }
 }
 
+// v5.15 Rust 端侧核心：状态探测 + 浏览器记忆批量同步（侧车只监听 127.0.0.1，经同源 /api/core/* 反代）
+var _coreBusy = false;
+async function coreRefresh(force) {
+  var st = document.getElementById('rustCoreStatus');
+  var det = document.getElementById('rustCoreDetail');
+  try {
+    var r = await fetch(aiApiUrl('/api/core/health'));
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.ok) {
+      if (st) st.textContent = 'Rust 端侧核心：离线（' + ((d && d.error) || ('http-' + r.status)) + '）';
+      if (det) det.textContent = (d && d.fallback) ? '本机侧车未构建或未启动；浏览器本地记忆与其余功能不受影响。' : '';
+      return { ok: false, error: (d && d.error) || ('http-' + r.status) };
+    }
+    var s = d.stats || {};
+    if (st) st.textContent = 'Rust 端侧核心：在线 · ' + (s.journal_mode || 'wal').toUpperCase() + ' · SQLite ' + (s.sqlite_version || '') + ' · sqlite-vec ' + (s.vec_version || '') + ' · ' + (s.memories || 0) + ' 条';
+    if (det) det.textContent = 'FTS5 ' + (s.fts5 ? '开' : '关') + ' · 向量 ' + (d.vectorDim || 256) + ' 维 · 审计链 ' + (s.audit_entries || 0) + ' 条 · Argon2id/Passkey 就绪 · 设备密钥 ' + String(d.devicePub || '').slice(0, 12) + '…';
+    return { ok: true, data: d };
+  } catch (e) {
+    if (st) st.textContent = 'Rust 端侧核心：离线';
+    if (det) det.textContent = '无法连接同源运行时（纯静态托管环境下不启用端侧核心）。';
+    return { ok: false, error: String(e && e.message || e) };
+  }
+}
+async function coreSyncMemories() {
+  if (_coreBusy) return { ok: false, error: 'busy' };
+  _coreBusy = true;
+  var det = document.getElementById('rustCoreDetail');
+  try {
+    var mems = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories.filter(function (m) { return m && !m.deleted; }) : [];
+    if (!mems.length) { if (det) det.textContent = '暂无可同步的本机记忆。'; return { ok: false, error: 'empty' }; }
+    if (det) det.textContent = '正在同步 ' + mems.length + ' 条到端侧核心…';
+    var items = mems.slice(0, 5000).map(function (m) {
+      var it = { id: String(m.id == null ? '' : m.id), content: String(m.content == null ? '' : m.content), tags: Array.isArray(m.tags) ? m.tags.map(String) : [], category: String(m.category || ''), source: 'browser', confidence: 0.8 };
+      if (typeof m.time === 'string' && m.time) it.created_at = m.time.slice(0, 40);
+      if (typeof m.kind === 'string' && m.kind) it.kind = m.kind;
+      return it;
+    });
+    var r = await fetch(aiApiUrl('/api/core/memories/batch'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: items }) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.ok) {
+      if (det) det.textContent = '同步失败：' + ((d && d.error) || ('http-' + r.status)) + (d && d.fallback ? '（端侧核心离线，本机记忆不受影响）' : '');
+      return { ok: false, error: (d && d.error) || ('http-' + r.status) };
+    }
+    var okMsg = '已同步到端侧核心：新增 ' + (d.added || 0) + ' 条 · 更新 ' + (d.updated || 0) + ' 条 · 核心现有 ' + (d.total || 0) + ' 条（SQLite WAL + FTS5 + sqlite-vec）。';
+    await coreRefresh(true);
+    if (det) det.textContent = okMsg;
+    return { ok: true, data: d };
+  } catch (e) {
+    if (det) det.textContent = '同步失败：' + String((e && e.message) || e);
+    return { ok: false, error: String(e && e.message || e) };
+  } finally { _coreBusy = false; }
+}
 async function importMemories(event) {
   const file = event.target.files[0];
   if (!file) return;
