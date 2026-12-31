@@ -24,10 +24,18 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - `GET /sbom.json`：CycloneDX 1.5（从 Cargo.lock 与运行时 package-lock 静态提取）
 - `GET /build-attestation.json`：Ed25519 签名构建清单（工件 SHA-256 + 根哈希）
 
+## 管理令牌与公开面边界（v5.19）
+
+- 控制面默认受保护：除 `GET /api/cp/health`、`GET /sbom.json`、`GET /build-attestation.json` 三个公开只读端点外，`/api/cp/*`、`/api/mcp`、`/metrics` 一律要求管理令牌。
+- 令牌来源：环境变量 `AGI_ADMIN_TOKEN`；未设置时首次启动自动在控制面数据目录生成 `admin-token`（0600，仅服务端持有），前端平台页以 password 输入框填入，仅存 `sessionStorage`，**不写入仓库或静态文件**。
+- 传递方式：请求头 `x-agi-admin-token`（或 `Authorization: Bearer <token>`；Prometheus 抓取可用 `?admin_token=`，需注意访问日志）。
+- `GET /api/cp/assets`（需令牌）：返回服务端私有资产清单（核心训练资产/权重不随公开仓库分发）。
+- 诚实边界：这层鉴权保护的是"管理/写入类控制面能力"；站点访问仍依赖平台分享链接的 `sharecode`，该码属于公开分享入口的一部分，不应视为管理凭据。
+
 ## MCP Server（stdio）
 
 ```bash
-AGI_PLATFORM_URL=http://127.0.0.1:3000 node platform/mcp-server.mjs
+AGI_PLATFORM_URL=http://127.0.0.1:3000 AGI_ADMIN_TOKEN=<admin-token> node platform/mcp-server.mjs
 ```
 
 工具：`platform_health`、`services_list`、`content_analyze`、`crdt_merge`、`slo_status`、`build_attestation`（只读/分析类）。
@@ -48,4 +56,5 @@ AGI_PLATFORM_URL=http://127.0.0.1:3000 node platform/mcp-server.mjs
 - **WASM 沙箱**：拒绝全部宿主导入（无文件/网络/时钟），依赖 worker 超时终止，不做指令级 fuel 计量。
 - **账本非资金**：`ledger` 仅为演示型积分哈希链，无 KYC、无资金通道、不可提现。
 - **构建签名密钥**：保存在服务端数据目录（0600），未接入 KMS/透明日志。
-- **MCP**：只暴露只读/分析类工具，无写记忆/删除类工具。
+- **MCP**：只暴露只读/分析类工具，无写记忆/删除类工具；除 `platform_health` 外均需 admin token。
+- **核心资产**：`local-gen/` 训练脚本/权重与 `rust-core/models/` 已迁至服务端私有资产区（v5.19），公开仓库仅保留产品代码与前端；服务端运行时模型为 `.publish-runtime/llm`、`plm`、`models` 独立副本。

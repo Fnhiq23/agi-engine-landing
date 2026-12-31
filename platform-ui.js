@@ -4,15 +4,38 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function api(path) { return (typeof aiApiUrl === 'function') ? aiApiUrl(path) : path; }
+  // v5.19 管理令牌：仅保存在本会话 sessionStorage 与输入框，不写入任何仓库/静态文件。
+  function adminToken() {
+    var el = $('pfAdminToken');
+    var t = (el && el.value) || '';
+    if (!t) { try { t = sessionStorage.getItem('agi_admin_token') || ''; } catch (e) {} }
+    return String(t || '').trim();
+  }
+  function adminHeaders(extra) {
+    var h = Object.assign({}, extra || {});
+    var t = adminToken();
+    if (t) h['x-agi-admin-token'] = t;
+    return h;
+  }
+  function errText(d, status) {
+    if (d && d.error === 'admin_token_required') return '需要管理令牌：请在顶部“管理令牌”填入服务端 admin-token（控制面写操作 / MCP / metrics 受保护）';
+    return (d && (d.error || d.message)) || ('http-' + status);
+  }
+  function saveAdminToken(v) {
+    v = String(v || '').trim();
+    try { sessionStorage.setItem('agi_admin_token', v); } catch (e) {}
+    setText('pfAdminState', v ? '管理令牌已保存到本会话（仅在 sessionStorage，不落盘、不入库）。' : '管理令牌已清空：控制面写接口将返回 401。');
+    if (v) refresh();
+  }
   async function jget(path) {
-    var r = await fetch(api(path)); var d = await r.json().catch(function () { return {}; });
-    if (!r.ok && d.ok !== true) throw new Error(d.error || ('http-' + r.status));
+    var r = await fetch(api(path), { headers: adminHeaders({}) }); var d = await r.json().catch(function () { return {}; });
+    if (!r.ok && d.ok !== true) throw new Error(errText(d, r.status));
     return d;
   }
   async function jpost(path, body) {
-    var r = await fetch(api(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+    var r = await fetch(api(path), { method: 'POST', headers: adminHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body || {}) });
     var d = await r.json().catch(function () { return {}; });
-    if (!r.ok && d.ok !== true) throw new Error(d.error || ('http-' + r.status));
+    if (!r.ok && d.ok !== true) throw new Error(errText(d, r.status));
     return d;
   }
   function setText(id, text) { var e = $(id); if (e) e.textContent = text; }
@@ -354,6 +377,8 @@
   }
 
   function refresh() {
+    var el = $('pfAdminToken');
+    if (el && !el.value) { try { el.value = sessionStorage.getItem('agi_admin_token') || ''; } catch (e) {} }
     loadHealth(); refreshSlo(); loadMcp(); loadAttestation();
   }
 
@@ -362,7 +387,7 @@
     crdtPush: crdtPush, crdtPull: crdtPull, crdtSelfTest: crdtSelfTest,
     contentSubmit: contentSubmit, contentReview: contentReview, contentPublish: contentPublish,
     wasmSample: wasmSample, wasmRun: wasmRun, wasmImportsTest: wasmImportsTest, loadMcp: loadMcp,
-    refreshSlo: refreshSlo, loadAttestation: loadAttestation, loadSbom: loadSbom,
+    refreshSlo: refreshSlo, loadAttestation: loadAttestation, loadSbom: loadSbom, saveAdminToken: saveAdminToken,
     // 暴露纯函数供端到端验证
     _crdt: { emptyDoc: emptyDoc, setItem: setItem, mergeDocs: mergeDocs, hlcTick: hlcTick, tsFromMs: tsFromMs, stats: crdtStats },
   };

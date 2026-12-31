@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // AGI Engine MCP Server（stdio JSON-RPC 2.0，MCP 2024-11-05 兼容）。
-// 用法: AGI_PLATFORM_URL=http://127.0.0.1:3000 node platform/mcp-server.mjs
+// 用法: AGI_PLATFORM_URL=http://127.0.0.1:3000 AGI_ADMIN_TOKEN=<admin-token> node platform/mcp-server.mjs
+// v5.19：控制面接口需要 admin token（平台页或服务端 admin-token 文件），缺省时仅 platform_health 可用。
 import readline from 'node:readline';
 import { MCP_TOOLS, jsonRpcOk, jsonRpcErr } from './mcp-tools.mjs';
 
@@ -9,12 +10,18 @@ let BASE = RAW_BASE, BASE_QUERY = '';
 try { const u = new URL(RAW_BASE); BASE = u.origin; BASE_QUERY = u.search || ''; } catch (e) { BASE = RAW_BASE.replace(/\/$/, ''); }
 function withQuery(p) { return BASE_QUERY ? p + (p.includes('?') ? '&' : '?') + BASE_QUERY.slice(1) : p; }
 
+const ADMIN_TOKEN = (process.env.AGI_ADMIN_TOKEN || '').trim();
+function adminHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  if (ADMIN_TOKEN) h['x-agi-admin-token'] = ADMIN_TOKEN;
+  return h;
+}
 async function post(path, body) {
-  const r = await fetch(BASE + withQuery(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(BASE + withQuery(path), { method: 'POST', headers: adminHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body || {}) });
   return r.json();
 }
 async function get(path) {
-  const r = await fetch(BASE + withQuery(path));
+  const r = await fetch(BASE + withQuery(path), { headers: adminHeaders({}) });
   return r.json();
 }
 

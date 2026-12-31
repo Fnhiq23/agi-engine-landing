@@ -15,7 +15,7 @@ cargo build --release      # 产出 target/release/agi-core（约 37MB，含 SQL
 
 运行环境：Rust 1.99+；依赖 `rusqlite`（`bundled-sqlcipher-vendored-openssl`，SQLCipher 4.x，含 FTS5）、`sqlite-vec 0.1.9`（静态编译 `vec0`）、`fastembed 8.1.2`（本地 ONNX 推理）、`tss-esapi 7.6`（Linux TPM 2.0，需系统 `libtss2-dev`，feature `tpm` 默认开启）。
 
-本地语义模型：`models/bge-small-zh-v1.5/`（BAAI/bge-small-zh-v1.5 量化 ONNX，Apache-2.0，512 维 CLS + L2 归一化）；查找顺序 `AGI_CORE_EMBED_MODEL` → 仓库 `models/` → 二进制旁 `models/` → 当前目录 `models/`；缺失或 `AGI_CORE_EMBED_DISABLE=1` 时回退 `hash:sha256-512` 词法哈希，并在 health 中明确标注模式。
+本地语义模型：`models/bge-small-zh-v1.5/`（BAAI/bge-small-zh-v1.5 量化 ONNX，Apache-2.0，512 维 CLS + L2 归一化）。**v5.19 起模型文件不随公开仓库分发**（核心资产由服务端私有卷持有，服务端通过 `AGI_CORE_EMBED_MODEL` 指向 `.publish-runtime/models/bge-small-zh-v1.5`）；自建时请自行下载模型放到 `rust-core/models/bge-small-zh-v1.5/` 或设置 `AGI_CORE_EMBED_MODEL`。查找顺序 `AGI_CORE_EMBED_MODEL` → 仓库 `models/` → 二进制旁 `models/` → 当前目录 `models/`；缺失或 `AGI_CORE_EMBED_DISABLE=1` 时回退 `hash:sha256-512` 词法哈希，并在 health 中明确标注模式（`cargo test` 在无模型时同样降级通过）。
 
 ## 与运行时接通
 

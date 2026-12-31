@@ -29,3 +29,20 @@ local-gen/qwen2.5-1.5b-instruct-q4_k_m.gguf
 # 一次性联调报告（临时验证产物，不入库）
 端到端联调报告.html
 
+# ---- v5.19 核心资产隔离与凭据防御 ----
+# 核心训练资产/权重/内部项目目录：服务端私有，绝不入公开仓
+local-gen/
+rust-core/models/
+.private-assets/
+server-private/
+# 凭据/密钥防御（默认拒绝入库）
+.env
+.env.*
+.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*credentials*
