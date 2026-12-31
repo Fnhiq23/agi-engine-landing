@@ -1,5 +1,5 @@
 use agi_core::audit;
-use agi_core::crypto::{EncryptOpts, Kdf};
+use agi_core::crypto::{Cipher, EncryptOpts, Kdf};
 use agi_core::db::{default_db_path, Core};
 use agi_core::http::{self, ServerOpts};
 use agi_core::hardware;
@@ -249,16 +249,20 @@ fn run(args: Vec<String>) -> agi_core::Result<Value> {
                     let counts = pack["manifest"]["counts"].clone();
                     let mut encrypted = false;
                     let mut kdf_name = String::new();
+                    let mut cipher_name = String::new();
                     if !pass.trim().is_empty() {
                         let kdf = Kdf::parse(p.flag("kdf").unwrap_or("pbkdf2"))?;
+                        let cipher = Cipher::parse(p.flag("cipher").unwrap_or("aes-256-gcm"))?;
                         let mut o = EncryptOpts::default();
                         o.kdf = kdf;
+                        o.cipher = cipher;
                         pack = pack::encrypt_pack(&pack, &pass, &o)?;
                         encrypted = true;
                         kdf_name = kdf.name().to_string();
+                        cipher_name = cipher.name().to_string();
                     }
                     write_json_file(out, &pack)?;
-                    Ok(json!({"ok": true, "out": out, "encrypted": encrypted, "kdf": kdf_name, "root": root, "counts": counts}))
+                    Ok(json!({"ok": true, "out": out, "encrypted": encrypted, "kdf": kdf_name, "cipher": cipher_name, "root": root, "counts": counts}))
                 }
                 "import" => {
                     let file = p.pos.get(1).ok_or_else(|| agi_core::error::CoreError::Invalid("缺少文件".into()))?;
@@ -271,11 +275,13 @@ fn run(args: Vec<String>) -> agi_core::Result<Value> {
                     let outp = p.pos.get(2).ok_or_else(|| agi_core::error::CoreError::Invalid("缺少输出文件".into()))?;
                     let v = read_json_file(inp)?;
                     let kdf = Kdf::parse(p.flag("kdf").unwrap_or("pbkdf2"))?;
+                    let cipher = Cipher::parse(p.flag("cipher").unwrap_or("aes-256-gcm"))?;
                     let mut o = EncryptOpts::default();
                     o.kdf = kdf;
+                    o.cipher = cipher;
                     let env = pack::encrypt_pack(&v, &pass, &o)?;
                     write_json_file(outp, &env)?;
-                    Ok(json!({"ok": true, "out": outp, "kdf": o.kdf.name(), "format": pack::PACK_ENC_FORMAT}))
+                    Ok(json!({"ok": true, "out": outp, "kdf": o.kdf.name(), "cipher": o.cipher.name(), "format": pack::PACK_ENC_FORMAT}))
                 }
                 "decrypt" => {
                     let inp = p.pos.get(1).ok_or_else(|| agi_core::error::CoreError::Invalid("缺少输入文件".into()))?;

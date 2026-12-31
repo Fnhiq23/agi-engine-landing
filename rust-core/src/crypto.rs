@@ -1,9 +1,10 @@
-//! 加密原语：PBKDF2-SHA256（与浏览器 SecureVault 兼容）+ Argon2id（端侧原生）+ AES-256-GCM。
+//! 加密原语：PBKDF2-SHA256（与浏览器 SecureVault 兼容）+ Argon2id（端侧原生）+ AES-256-GCM / XChaCha20-Poly1305。
 //! 信封字段与前端 `memory-pack/2-enc` 对齐：salt/iv/data 均为标准 base64，密文含 16 字节 GCM tag。
 
 use crate::error::{CoreError, Result};
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
+use chacha20poly1305::XChaCha20Poly1305;
 use argon2::{Algorithm, Argon2, Params, Version};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
@@ -39,9 +40,44 @@ impl Kdf {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cipher {
+    Aes256Gcm,
+    XChaCha20Poly1305,
+}
+
+impl Cipher {
+    pub fn parse(s: &str) -> Result<Cipher> {
+        match s.to_ascii_lowercase().replace('_', "-").as_str() {
+            "aes-256-gcm" | "aes256gcm" | "aes" | "aes-gcm" => Ok(Cipher::Aes256Gcm),
+            "xchacha20-poly1305" | "xchacha20poly1305" | "xchacha" | "xchacha20" => Ok(Cipher::XChaCha20Poly1305),
+            other => Err(CoreError::Invalid(format!("unsupported cipher: {other}"))),
+        }
+    }
+    pub fn from_alg(alg: &str) -> Cipher {
+        match alg.to_ascii_lowercase().replace('_', "-").as_str() {
+            "xchacha20-poly1305" | "xchacha20poly1305" => Cipher::XChaCha20Poly1305,
+            _ => Cipher::Aes256Gcm,
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Cipher::Aes256Gcm => "AES-256-GCM",
+            Cipher::XChaCha20Poly1305 => "XChaCha20-Poly1305",
+        }
+    }
+    pub fn nonce_len(self) -> usize {
+        match self {
+            Cipher::Aes256Gcm => 12,
+            Cipher::XChaCha20Poly1305 => 24,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct EncryptOpts {
     pub kdf: Kdf,
+    pub cipher: Cipher,
     pub iter: u32,
     pub m_kib: u32,
     pub t: u32,
@@ -50,7 +86,7 @@ pub struct EncryptOpts {
 
 impl Default for EncryptOpts {
     fn default() -> Self {
-        Self { kdf: Kdf::Pbkdf2, iter: PBKDF2_ITER, m_kib: ARGON2_M_KIB, t: ARGON2_T, p: ARGON2_P }
+        Self { kdf: Kdf::Pbkdf2, cipher: Cipher::Aes256Gcm, iter: PBKDF2_ITER, m_kib: ARGON2_M_KIB, t: ARGON2_T, p: ARGON2_P }
     }
 }
 
@@ -105,22 +141,46 @@ pub fn aes_gcm_decrypt(key: &[u8; 32], iv: &[u8], ciphertext: &[u8]) -> Result<V
     cipher.decrypt(&nonce, ciphertext).map_err(|_| CoreError::Crypto("decrypt-failed（口令不正确或密文损坏）".into()))
 }
 
+pub fn xchacha_encrypt(key: &[u8; 32], nonce24: &[u8], plaintext: &[u8]) -> Result<Vec<u8>> {
+    if nonce24.len() != 24 {
+        return Err(CoreError::Crypto("xchacha20 nonce must be 24 bytes".into()));
+    }
+    use chacha20poly1305::aead::{Aead as XAead, KeyInit as XKeyInit};
+    let cipher = XChaCha20Poly1305::new_from_slice(key).map_err(|_| CoreError::Crypto("bad xchacha key".into()))?;
+    let n = chacha20poly1305::XNonce::from_slice(nonce24);
+    cipher.encrypt(n, plaintext).map_err(|_| CoreError::Crypto("encrypt failed".into()))
+}
+
+pub fn xchacha_decrypt(key: &[u8; 32], nonce24: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>> {
+    if nonce24.len() != 24 {
+        return Err(CoreError::Crypto("xchacha20 nonce must be 24 bytes".into()));
+    }
+    use chacha20poly1305::aead::{Aead as XAead, KeyInit as XKeyInit};
+    let cipher = XChaCha20Poly1305::new_from_slice(key).map_err(|_| CoreError::Crypto("bad xchacha key".into()))?;
+    let n = chacha20poly1305::XNonce::from_slice(nonce24);
+    cipher.decrypt(n, ciphertext).map_err(|_| CoreError::Crypto("decrypt-failed（口令不正确或密文损坏）".into()))
+}
+
 /// 产出与前端 SecureVault 兼容的密文字段：{v, alg, kdf, iter, salt, iv, data}。
+/// 支持 AES-256-GCM（12 字节 IV）与 XChaCha20-Poly1305（24 字节 IV）。
 /// Argon2id 额外带 m/t/p，便于未来参数升级与跨端校验。
 pub fn encrypt_bytes(plain: &[u8], pass: &str, opts: &EncryptOpts) -> Result<Value> {
     if pass.trim().is_empty() {
         return Err(CoreError::Invalid("passphrase-required".into()));
     }
     let salt = random_bytes(16);
-    let iv = random_bytes(12);
+    let iv = random_bytes(opts.cipher.nonce_len());
     let key = match opts.kdf {
         Kdf::Pbkdf2 => derive_key_pbkdf2(pass, &salt, opts.iter),
         Kdf::Argon2id => derive_key_argon2id(pass, &salt, opts.m_kib, opts.t, opts.p)?,
     };
-    let ct = aes_gcm_encrypt(&key, &iv, plain)?;
+    let ct = match opts.cipher {
+        Cipher::Aes256Gcm => aes_gcm_encrypt(&key, &iv, plain)?,
+        Cipher::XChaCha20Poly1305 => xchacha_encrypt(&key, &iv, plain)?,
+    };
     let mut env = json!({
         "v": 1,
-        "alg": "AES-256-GCM",
+        "alg": opts.cipher.name(),
         "kdf": opts.kdf.name(),
         "iter": opts.iter,
         "salt": b64_encode(&salt),
@@ -145,7 +205,9 @@ pub fn decrypt_envelope(env: &Value, pass: &str) -> Result<Vec<u8>> {
     let salt = b64_decode(env.get("salt").and_then(|v| v.as_str()).unwrap_or(""))?;
     let iv = b64_decode(env.get("iv").and_then(|v| v.as_str()).unwrap_or(""))?;
     let data = b64_decode(env.get("data").and_then(|v| v.as_str()).unwrap_or(""))?;
-    if salt.len() < 8 || iv.len() != 12 || data.len() < 16 {
+    let alg = env.get("alg").and_then(|v| v.as_str()).unwrap_or("AES-256-GCM");
+    let cipher = Cipher::from_alg(alg);
+    if salt.len() < 8 || iv.len() != cipher.nonce_len() || data.len() < 16 {
         return Err(CoreError::Crypto("decrypt-failed（信封字段缺失）".into()));
     }
     let key = match kdf {
@@ -160,7 +222,10 @@ pub fn decrypt_envelope(env: &Value, pass: &str) -> Result<Vec<u8>> {
             derive_key_argon2id(pass, &salt, m, t, p)?
         }
     };
-    aes_gcm_decrypt(&key, &iv, &data)
+    match cipher {
+        Cipher::Aes256Gcm => aes_gcm_decrypt(&key, &iv, &data),
+        Cipher::XChaCha20Poly1305 => xchacha_decrypt(&key, &iv, &data),
+    }
 }
 
 #[cfg(test)]
@@ -189,5 +254,22 @@ mod tests {
         assert_eq!(env["kdf"], "Argon2id");
         assert_eq!(decrypt_envelope(&env, "pw").unwrap(), b"secret");
         assert!(decrypt_envelope(&env, "nope").is_err());
+    }
+
+    #[test]
+    fn xchacha_roundtrip_and_tamper() {
+        let mut o = EncryptOpts::default();
+        o.kdf = Kdf::Argon2id;
+        o.cipher = Cipher::XChaCha20Poly1305;
+        o.m_kib = 4096;
+        o.t = 2;
+        let env = encrypt_bytes(b"secret-x", "pw", &o).unwrap();
+        assert_eq!(env["alg"], "XChaCha20-Poly1305");
+        assert_eq!(env["kdf"], "Argon2id");
+        assert_eq!(decrypt_envelope(&env, "pw").unwrap(), b"secret-x");
+        assert!(decrypt_envelope(&env, "nope").is_err());
+        let mut t = env.clone();
+        t["data"] = json!(format!("{}AA", env["data"].as_str().unwrap()));
+        assert!(decrypt_envelope(&t, "pw").is_err());
     }
 }

@@ -2,7 +2,7 @@
 //! 所有请求按需打开 SQLite 连接（WAL 支持多读一写），无状态、无明文口令落盘。
 
 use crate::audit;
-use crate::crypto::{self, EncryptOpts, Kdf};
+use crate::crypto::{self, Cipher, EncryptOpts, Kdf};
 use crate::db::Core;
 use crate::error::{CoreError, Result};
 use crate::identity::DeviceIdentity;
@@ -244,11 +244,13 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
             return Ok((200, json!({"ok": true, "encrypted": false, "pack": p})));
         }
         let kdf = body.get("kdf").and_then(|v| v.as_str()).unwrap_or("pbkdf2");
+        let cipher = body.get("cipher").and_then(|v| v.as_str()).unwrap_or("aes-256-gcm");
         let mut o = EncryptOpts::default();
         o.kdf = Kdf::parse(kdf)?;
+        o.cipher = Cipher::parse(cipher)?;
         let env = pack::encrypt_pack(&p, pass, &o)?;
-        let _ = audit::append_conn(conn, "pack-export", json!({"enc": true, "root": root.chars().take(16).collect::<String>()}));
-        return Ok((200, json!({"ok": true, "encrypted": true, "kdf": o.kdf.name(), "envelope": env})));
+        let _ = audit::append_conn(conn, "pack-export", json!({"enc": true, "root": root.chars().take(16).collect::<String>(), "cipher": o.cipher.name()}));
+        return Ok((200, json!({"ok": true, "encrypted": true, "kdf": o.kdf.name(), "cipher": o.cipher.name(), "envelope": env})));
     }
     if path == "/api/core/audit/verify" && method == Method::Get {
         let include = qget(&q, "entries").map(|v| v == "1" || v == "true").unwrap_or(false);

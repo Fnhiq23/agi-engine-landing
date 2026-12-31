@@ -1,9 +1,10 @@
 //! 本地加密金库：随机主密钥用 Argon2id 派生 KEK 包裹（口令不落盘），
-//! `secrets` 表中的敏感条目用主密钥 AES-256-GCM 加密。口令错误无法解包。
+//! `secrets` 表中的敏感条目用主密钥 XChaCha20-Poly1305（24 字节 nonce）加密；
+//! 旧数据（12 字节 nonce / AES-256-GCM）仍可解密。口令错误无法解包。
 
 use crate::crypto::{
-    aes_gcm_decrypt, aes_gcm_encrypt, b64_decode, b64_encode, decrypt_envelope, encrypt_bytes,
-    random_bytes, EncryptOpts, Kdf, ARGON2_M_KIB, ARGON2_P, ARGON2_T,
+    aes_gcm_decrypt, b64_decode, b64_encode, decrypt_envelope, encrypt_bytes, random_bytes,
+    xchacha_decrypt, xchacha_encrypt, Cipher, EncryptOpts, Kdf, ARGON2_M_KIB, ARGON2_P, ARGON2_T,
 };
 use crate::error::{CoreError, Result};
 use crate::memory::now_ms;
@@ -17,6 +18,7 @@ const WRAP_KEY: &str = "vault_wrap";
 fn wrap_opts() -> EncryptOpts {
     EncryptOpts {
         kdf: Kdf::Argon2id,
+        cipher: Cipher::XChaCha20Poly1305,
         iter: 0,
         m_kib: ARGON2_M_KIB,
         t: ARGON2_T,
@@ -45,7 +47,7 @@ pub fn init(conn: &Connection, pass: &str, force: bool) -> Result<Value> {
         params![WRAP_KEY, serde_json::to_string(&env)?],
     )?;
     Ok(json!({
-        "ok": true, "kdf": "Argon2id", "m": ARGON2_M_KIB, "t": ARGON2_T, "p": ARGON2_P,
+        "ok": true, "kdf": "Argon2id", "cipher": "XChaCha20-Poly1305", "m": ARGON2_M_KIB, "t": ARGON2_T, "p": ARGON2_P,
         "note": "随机主密钥由 Argon2id 包裹后存入本地库；口令不落盘、丢失不可找回"
     }))
 }
@@ -73,8 +75,8 @@ pub fn put(conn: &Connection, pass: &str, name: &str, value: &str) -> Result<Val
         return Err(CoreError::Invalid("secret name 非法".into()));
     }
     let master = unlock(conn, pass)?;
-    let iv = random_bytes(12);
-    let ct = aes_gcm_encrypt(&master, &iv, value.as_bytes())?;
+    let iv = random_bytes(24);
+    let ct = xchacha_encrypt(&master, &iv, value.as_bytes())?;
     conn.execute(
         "INSERT INTO secrets(name, iv, data, updated_at_ms) VALUES (?1,?2,?3,?4)
          ON CONFLICT(name) DO UPDATE SET iv=excluded.iv, data=excluded.data, updated_at_ms=excluded.updated_at_ms",
@@ -95,7 +97,11 @@ pub fn get(conn: &Connection, pass: &str, name: &str) -> Result<Value> {
     };
     let iv = b64_decode(&iv_b64)?;
     let data = b64_decode(&data_b64)?;
-    let pt = aes_gcm_decrypt(&master, &iv, &data)?;
+    let pt = if iv.len() == 24 {
+        xchacha_decrypt(&master, &iv, &data)?
+    } else {
+        aes_gcm_decrypt(&master, &iv, &data)?
+    };
     let text = String::from_utf8(pt).map_err(|_| CoreError::Crypto("secret 非 UTF-8".into()))?;
     Ok(json!({"ok": true, "name": name, "value": text}))
 }
@@ -114,7 +120,8 @@ pub fn status(conn: &Connection) -> Result<Value> {
     let initialized = wrap.is_some();
     let mut out = json!({
         "ok": true, "initialized": initialized, "secrets": count,
-        "kdf": "Argon2id", "m": ARGON2_M_KIB, "t": ARGON2_T, "p": ARGON2_P
+        "kdf": "Argon2id", "cipher": "XChaCha20-Poly1305", "secretsLegacyAesFallback": true,
+        "m": ARGON2_M_KIB, "t": ARGON2_T, "p": ARGON2_P
     });
     if let Some(w) = wrap {
         if let Ok(v) = serde_json::from_str::<Value>(&w) {

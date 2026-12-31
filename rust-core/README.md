@@ -1,7 +1,7 @@
 # agi-core —— AGI Engine 端侧记忆核心（Rust）
 
 把《个人 AI 记忆 OS》里原先只在 Node/浏览器原型中的端侧能力，落成一个**可编译、可测试、可被同源运行时调用**的 Rust 核心：
-SQLCipher 全库静态加密 + SQLite WAL + 中文 FTS5 + sqlite-vec 混合检索（本地 ONNX bge-small-zh-v1.5 神经语义向量）、Memory Pack v2 双端互通、Argon2id 本地金库、只追加审计链 + Ed25519 设备检查点（可选 TPM 2.0 硬件 ECDSA 双签）、Passkey（WebAuthn ES256）验签与注册 attestation 校验（none/packed/fido-u2f/tpm/android-key/apple，含 OCSP/CRL 吊销与 FIDO MDS 元数据）。
+SQLCipher 全库静态加密 + SQLite WAL + 中文 FTS5 + sqlite-vec 混合检索（本地 ONNX bge-small-zh-v1.5 神经语义向量）、Memory Pack v2 双端互通、Argon2id 本地金库（XChaCha20-Poly1305，旧 AES-256-GCM 可读）、只追加审计链 + Ed25519 设备检查点（可选 TPM 2.0 硬件 ECDSA 双签）、Passkey（WebAuthn ES256）验签与注册 attestation 校验（none/packed/fido-u2f/tpm/android-key/apple，含 OCSP/CRL 吊销与 FIDO MDS 元数据）。
 
 > 定位：端侧事实源与安全边界；不伪装成云端控制面，也不虚构尚未实现的能力（见文末「诚实边界」）。
 
@@ -47,7 +47,7 @@ agi-core pack export out-enc.json --passphrase P --kdf pbkdf2   # 浏览器可�
 agi-core pack export out-argon.json --passphrase P --kdf argon2id
 agi-core pack verify out.json
 agi-core pack import out-enc.json --passphrase P
-agi-core pack encrypt in.json out.json --passphrase P --kdf pbkdf2|argon2id
+agi-core pack encrypt in.json out.json --passphrase P --kdf pbkdf2|argon2id [--cipher aes-256-gcm|xchacha20-poly1305]
 agi-core pack decrypt out-enc.json out.json --passphrase P
 
 agi-core audit verify                                      # 本地 SQLite 审计链
@@ -105,8 +105,8 @@ agi-core serve --port 8791 --bind 127.0.0.1
 - **SQLite（WAL）**：`memories`（含 `content_hash`/双时态/taint/sensitivity/软删除）、`episodic`、`memories_fts`（FTS5，`unicode61`）、`memories_vec`（`vec0 float[512]`）、`audit_log`、`secrets`、`passkeys`/`passkey_challenges`、`pack_imports`。`meta.embed_model` 记录当前向量模式，模型/维度变化时自动重建 `memories_vec` 与全部记忆向量。
 - **中文混合检索**：索引端写入 CJK bigram + 单字 + 英文词；查询端 bigram（单字查询走单字），MATCH 内转义双引号防注入；bm25 排序。向量主路径为**本地神经网络语义向量**（bge-small-zh-v1.5 量化 ONNX，512 维，CLS 池化 + L2 归一化；查询侧加 BGE 中文检索前缀；余弦阈值 0.42）；模型不可用时回退确定词法哈希（同 512 维，阈值 0.18）。再与 FTS 做 RRF（`1/(60+rank_fts) + 0.7/(60+rank_vec)`）并给原文子串轻加权。
 - **Memory Pack v2**：`canonical_json` 与前端 `cstr` 逐字节一致（键字典序、无空格、数字规范），叶子 `sha256(canonical(unit))`，Merkle 奇偶补自身；导入前核对清单计数、根、审计段根、逐条 `content_hash`；同 id 已存在（含软删除占位）不覆盖。
-- **加密**：`memory-pack/2-enc` 外层仅 `format/v/kdf/alg/iter/salt/iv/data/manifest`；`PBKDF2-SHA256`（210k，和浏览器 `SecureVault` 互通）与 `Argon2id`（m=64MiB,t=3,p=1，端侧/CLI）均支持；AES-256-GCM 12 字节 IV，密文含 16 字节 tag。
-- **本地金库**：随机 32 字节主密钥 → Argon2id 派生 KEK 包裹 → `vault_wrap`；`secrets` 条目以主密钥 AES-256-GCM 加密，口令不落盘。
+- **加密**：`memory-pack/2-enc` 外层仅 `format/v/kdf/alg/iter/salt/iv/data/manifest`；`PBKDF2-SHA256`（210k，和浏览器 `SecureVault` 互通）与 `Argon2id`（m=64MiB,t=3,p=1，端侧/CLI）均支持；口令默认 `AES-256-GCM`（12 字节 IV），可选 `XChaCha20-Poly1305`（24 字节 IV，`--cipher xchacha20-poly1305`），密文均含 16 字节 tag。
+- **本地金库**：随机 32 字节主密钥 → Argon2id 派生 KEK 包裹（XChaCha20-Poly1305）→ `vault_wrap`；`secrets` 条目以主密钥 XChaCha20-Poly1305（24 字节 nonce）加密；旧 12 字节 nonce / AES-256-GCM 条目仍可解密，口令不落盘。
 - **审计链**：`leaf=sha256(kind|ts|canonical(clean_meta))`、`hash=sha256(prev|leaf)`，`prev` 首条为 `genesis`；`clean_meta` 过滤 `content/text/prompt/message/query/title/url/token/key/pass/email/ip`，数值取整、字符串白名单截 40 字符；检查点对 `agi-audit-checkpoint-v1|seq|head|merkleRoot|ts` 做 Ed25519 签名；若 TPM 可用则追加 ECDSA P-256 硬件签名（`hw_backend/hw_algorithm/hw_pub/hw_signature`），校验要求四字段要么全无要么齐全且验签通过。
 - **硬件根信任（Linux TPM 2.0）**：通过 `tss-esapi` 在 `Hierarchy::Owner` 下按固定模板 `create_primary` 派生 P-256 签名主密钥（私钥不出 TPM、跨进程/重启公钥稳定），`sign` 在 TPM 内对 SHA-256 摘要做 ECDSA 并返回 DER 签名；无 TPM 设备或 TCTI 不可达时 health/status 如实返回 `available:false`，不阻塞软件 Ed25519 检查点。
 - **Passkey 断言**：仅 ES256（COSE kty=2/alg=-7/crv=1），校 `clientDataJSON.type=webauthn.get`、challenge、origin 属于 rp_id（可配 `AGI_CORE_RP_ORIGIN` 精确匹配）、`rpIdHash`、UP 位、签名计数器不回退，签名数据为 `authData || SHA-256(clientDataJSON)`。
@@ -134,4 +134,5 @@ agi-core serve --port 8791 --bind 127.0.0.1
 - **语义向量是本地开源模型，不是云端 API**：使用 BAAI/bge-small-zh-v1.5 量化 ONNX 在本机 CPU 推理（512 维）；模型文件缺失或显式禁用时回退词法特征哈希并在 health `embedding.mode` 中标明；不承诺达到大型 embedding 模型的语义理解/跨语言效果。
 - **SQLCipher 密钥保护边界**：库密钥默认以 `<db>.key`（0600）存放在同一主机，仅靠文件权限保护，若攻击者同时拿到库文件与密钥文件可解密；生产环境建议用 `AGI_CORE_DB_KEY` 从外部密钥管理注入并保护该环境变量/进程；`PRAGMA cipher_memory_security=ON` 仅降低进程内存残留，不等于防住有内存读取权限的同机攻击者。
 - **CRDT 自动合并 / 云控制面九服务 / GPU 池 / Agent 沙箱 / 账本分账**：不在本 crate 范围，未实现。
-- **Argon2id 密文包与浏览器**：浏览器 `SecureVault` 只支持 PBKDF2-SHA256；Rust 导出 `--kdf argon2id` 的包需用 Rust 端解密/导入（默认 `--kdf pbkdf2` 才保证浏览器可解）。
+- **Argon2id/XChaCha20 密文包与浏览器**：浏览器 `SecureVault` 只支持 PBKDF2-SHA256 + AES-256-GCM；Rust 导出 `--kdf argon2id` 或 `--cipher xchacha20-poly1305` 的包需用 Rust 端解密/导入（默认 `--kdf pbkdf2` + AES 才保证浏览器可解）。
+- **XChaCha20 自测**：`cargo test` 含 `crypto::tests::xchacha_roundtrip_and_tamper`（错误口令/篡改密文均拒绝）。
