@@ -2963,6 +2963,19 @@ html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
+/* v5.11：窄屏按钮再收紧（高特异性覆盖上方 40px 统一规则），把横向空间还给输入框 */
+@media (max-width: 520px) {
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { gap: 4px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn.chat-voice-btn {
+    min-width: 32px !important; min-height: 36px !important; width: 32px !important;
+  }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn.chat-tools-fab {
+    min-width: 28px !important; min-height: 36px !important; width: 28px !important;
+  }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-send-btn {
+    min-width: 52px !important;
+  }
+}
 html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn:hover,
 html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn:focus-visible {
   background: rgba(125,145,170,.20) !important;
@@ -14802,11 +14815,16 @@ function chatDotsHtml() {
 // 首字流式到达时 dataset.raw 已非空，守护自然放行；兑现时作废在途请求，杜绝晚到覆盖/重复落盘。
 function armFirstResponse(pending, myGen, text, myAbort, keepOnline) {
   if (!pending || typeof setTimeout !== 'function') return;
+  // v5.11：持有定时器句柄，新一轮/停止/切换时主动清理，杜绝旧守护跨轮误触
+  try {
+    if (window.__chatFirstRespTimer) { clearTimeout(window.__chatFirstRespTimer); window.__chatFirstRespTimer = null; }
+  } catch (e) {}
   // v4.67 硬约束：3 秒从「用户首次发出」绝对截止，而非每次重走 sendChat 都重新起算；
   // 这样首轮失败触发 selfFallback / reuseUser 重走时也绝不会突破 3 秒上限。
   const _deadline = Number(window.__chatTurnStartedAt || 0) + ChatContract.FIRST_TEXT_MS;
   const _wait = Math.max(0, _deadline - Date.now());
-  setTimeout(function () {
+  window.__chatFirstRespTimer = setTimeout(function () {
+    window.__chatFirstRespTimer = null;
     try {
       if (!pending.isConnected || myGen !== chatGen) return;         // 已被新一轮/停止接管
       // v4.67c 竞态守卫：停止、连发取代、settleStoppedChat 等终态都会移除 chat-pending
@@ -16085,6 +16103,9 @@ function parseLengthTarget(text) {
 // 按钮永久卡"发送中"、后续所有消息被 sendChat 的 `if(chatAbort)return` 吞掉——"对话断了"。
 function abortActiveChat(opts) {
   const o = opts || {};
+  try {
+    if (window.__chatFirstRespTimer) { clearTimeout(window.__chatFirstRespTimer); window.__chatFirstRespTimer = null; }
+  } catch (e) {}
   // v4.67c 竞态根治：先作废本轮代号，令所有在途回调、重试定时器与 3 秒守护定时器
   // 立即失效；否则连发/停止/切会话后旧守护仍会覆盖已收敛终态并污染新一轮指标。
   chatGen++;
@@ -16108,7 +16129,9 @@ function abortActiveChat(opts) {
         // v4.98：切会话/新建会话中断时，若已产出部分正文则固化落盘（否则切回后正文丢失）；
         // 仅 spinner 无正文时按原因给准确终态文案，不再一律谎称「已由新消息取代」。
         const b = node.querySelector('.demo-msg');
-        if (o.reason === 'switch' && b && String(b.dataset.raw || '').trim()) {
+        // v5.11：流式期间连发/切换时，只要旧轮已产出正文就无条件固化落盘，
+        //   不再因 reason 不是 'switch' 而丢掉已显示内容（用户「断半接不上」）。
+        if (b && String(b.dataset.raw || '').trim()) {
           try { settleStoppedChat(node, null); } catch (e) {}
         } else if (b && b.querySelector('.chat-dots')) {
           b.innerHTML = o.reason === 'switch'
@@ -16233,8 +16256,14 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     if (err && err.name === 'AbortError') return { error: '已停止 / Stopped', aborted: true };
     return { error: '直连失败 / Direct connection failed：' + String((err && err.message) || err) };
   }
+  // v5.11：所有早退分支统一清定时器，避免停止/限流后孤儿 timer 继续 abort 影响下一轮
+  const clearStreamTimers = function () {
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  };
   try {
     if (res.status === 402 || res.status === 429) {
+      clearStreamTimers();
       try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
       return { error: '免费通道稍忙（HTTP ' + res.status + '）/ Free channel busy', rateLimited: true };
     }
@@ -16302,7 +16331,7 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
     while (!finished) {
       const part = await reader.read();
       if (part.done) break;
-      if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+      if (signal && signal.aborted) { clearStreamTimers(); return { error: '已停止 / Stopped', aborted: true }; }
       buffer += decoder.decode(part.value, { stream: true });
       const lines = buffer.split(/\r\n|\r|\n/);
       buffer = lines.pop() || ''; // 末段可能是不完整行，留到下一块
@@ -16320,7 +16349,20 @@ async function chatCallDirectFreeStream(messages, signal, onChunk) {
         // event:/id:/retry: 等字段忽略
       }
     }
-    if (!finished && dataLines.length) dispatch(dataLines); // 流结束时的残留 data 行
+    // v5.11：EOF 时把末尾无换行的完整 data: 行一并 dispatch（「断半接不上」根因之一）
+    if (!finished) {
+      const tailLines = buffer.split(/\r\n|\r|\n/);
+      for (let i = 0; i < tailLines.length; i++) {
+        const line = tailLines[i];
+        if (!line || line.charAt(0) === ':') continue;
+        if (line.indexOf('data:') === 0) {
+          const v = line.slice(5);
+          dataLines.push(v.charAt(0) === ' ' ? v.slice(1) : v);
+        }
+      }
+      if (dataLines.length) dispatch(dataLines);
+    }
+    clearStreamTimers();
     if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
     if (streamErr) {
       const limited = /FREE_LIMIT|RATE|LIMIT|402|429|QUOTA/i.test(streamErr);
@@ -29148,11 +29190,15 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
     if (ac || ar) emit(content, reasoning, false);
     return true;
   };
+  const clearRelayTimers = function () {
+    if (firstTimer) { clearTimeout(firstTimer); firstTimer = null; }
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  };
   try {
     while (!done) {
       const part = await reader.read();
       if (part.done) break;
-      if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+      if (signal && signal.aborted) { clearRelayTimers(); return { error: '已停止 / Stopped', aborted: true }; }
       buffer += decoder.decode(part.value, { stream: true });
       const lines = buffer.split(/\r\n|\r|\n/);
       buffer = lines.pop() || '';
@@ -29163,7 +29209,17 @@ async function relayCallCustom(cfg, messages, signal, onChunk) {
         if (line.indexOf('data:') === 0) { const v = line.slice(5); dataLines.push(v.charAt(0) === ' ' ? v.slice(1) : v); }
       }
     }
-    if (!done && dataLines.length) dispatch(dataLines);
+    // v5.11：EOF flush 末尾无换行的完整 data: 行，杜绝最后一段正文/结束标记丢失
+    if (!done) {
+      const tailLines = buffer.split(/\r\n|\r|\n/);
+      for (let i = 0; i < tailLines.length; i++) {
+        const line = tailLines[i];
+        if (!line || line.charAt(0) === ':') continue;
+        if (line.indexOf('data:') === 0) { const v = line.slice(5); dataLines.push(v.charAt(0) === ' ' ? v.slice(1) : v); }
+      }
+      if (dataLines.length) dispatch(dataLines);
+    }
+    clearRelayTimers();
     if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
     if (streamErr) return { error: '通道稍忙（' + streamErr.slice(0, 120) + '）/ Channel busy', rateLimited: /LIMIT|RATE|429|402|QUOTA/i.test(streamErr) };
     emit(content, reasoning, true);
@@ -30042,7 +30098,7 @@ async function relayGenerate(opt) {
   let seg = 0, errors = 0, lastErr = '', final = null;
   const started = Date.now();
   let lastRender = 0;
-  const render = function (delta, done) {
+  const render = function (delta, done, accumulated) {
     const b = getBubble(); if (!b) return;
     const now = Date.now();
     // 超长文优化：流式期按 60ms 节流，并用轻量转义渲染；段末才做完整白名单 Markdown 渲染。
@@ -30051,7 +30107,9 @@ async function relayGenerate(opt) {
     let d = delta ? String(delta) : '';
     // 流式期也拦重复——发现死循环立即截断显示，不让乱码刷屏
     if (d && typeof RELAY_GUARD !== 'undefined') d = RELAY_GUARD.clean(d).text;
-    const shown = session.fullContent + (d ? relayDedupe(session.fullContent, d) : '');
+    // v5.11：流式期直接以「已确认累计正文」渲染，避免流中报错时 session.fullContent 未含已吐正文而抹屏
+    const shown = accumulated != null ? String(accumulated)
+      : (session.fullContent + (d ? relayDedupe(session.fullContent, d) : ''));
     // 机型适配：流式期只渲染尾部窗口（2万字符），用 pre-wrap 文本节点避免生成百万 <br>；
     // 全文仍保存在 session/dataset，段末才做一次完整渲染。低端机不再因 O(n²) innerHTML 卡死。
     const WIN = 20000;
@@ -30075,10 +30133,29 @@ async function relayGenerate(opt) {
     if (shown.trim() && !ChatContract.metrics().settledBy) ChatContract._mark('settledBy', 'online');
     chatStreamLastScroll = 0; chatScroll();
   };
+  // v5.11：实时累计当前段已流式吐出的正文；流中报错时可直接固化，绝不抹掉已显示内容
+  let segStream = '';
   const onChunk = function (chunk) {
     if (chatStopped || (opt.signal && opt.signal.aborted)) return;
-    if (chunk && chunk.content != null) render(String(chunk.content), false);
+    if (chunk && chunk.content != null) {
+      let d = String(chunk.content);
+      if (d && typeof RELAY_GUARD !== 'undefined') d = RELAY_GUARD.clean(d).text;
+      if (d) segStream += relayDedupe(session.fullContent + segStream, d);
+      render('', false, session.fullContent + segStream);
+    }
     if (chunk && chunk.reasoning) session.fullReasoning = String(chunk.reasoning);
+  };
+  // v5.11：流中报错时把已吐正文转为本轮真实结果（标 truncated），绝不覆盖抹屏
+  const commitSegStream = function (ch) {
+    if (!segStream) return false;
+    const keep = relayDedupe(session.fullContent, segStream);
+    segStream = '';
+    if (!keep) return false;
+    session.fullContent += keep;
+    final = { content: session.fullContent, reasoning: session.fullReasoning,
+      channel: ch && (ch.label || ch.id), segments: seg + 1, ms: Date.now() - started, truncated: true };
+    render('', true);
+    return true;
   };
   try {
     while (seg < RELAY_CFG.maxSegments && session.fullContent.length < charCap) {
@@ -30098,6 +30175,7 @@ async function relayGenerate(opt) {
         ch = race.ch; r = race.r;
         if (!ch) { lastErr = String((r && r.error) || 'empty'); break; }
         if (r && (r.error || (!r.content && !r.streamed))) {
+          if (commitSegStream(ch)) break;
           errors++;
           lastErr = String((r && r.error) || 'empty');
           // 协同换道：失败节点按算力调度网络的同能力超边找邻接接棒者
@@ -30120,6 +30198,7 @@ async function relayGenerate(opt) {
       if (chatStopped || (opt.signal && opt.signal.aborted)) break;
       if (r && r.aborted) break;
       if (!r || r.error || (!r.content && !r.streamed)) {
+        if (commitSegStream(ch)) break;
         lastErr = String((r && r.error) || 'empty');
         // D14：实测失败计入成功率滑窗（零额外网络）；授权错误是配置问题，不计入污染统计。
         if (typeof RelayHealth !== 'undefined' && !(r && r.authError)) RelayHealth.record(ch.id, false);
@@ -30161,6 +30240,7 @@ async function relayGenerate(opt) {
         const g = RELAY_GUARD.clean(segText);
         segText = g.text; guardedBad = g.bad;
       }
+      segStream = ''; // 段末已拿到完整正文，清空流式累计，避免下一段重复叠加
       const added = relayDedupe(session.fullContent, segText);
       if (added) {
         session.fullContent += added;
@@ -30734,7 +30814,7 @@ function chatLoadEarlier() {
 function chatErrorHtml(msg) {
   const e = friendlyErr(msg);
   return '<div>' + esc(e.text) + '</div>' +
-    "<div style='color:var(--muted);font-size:11px;margin-top:4px;' title='" + escAttr(e.detail) + "'>" + bi('你的问题已保留 · 悬停可看技术详情', 'Your question is kept · hover for detail') + '</div>' +
+    "<div style='color:var(--muted);font-size:11px;margin-top:4px;'>" + bi('你的问题已保留 · 可重试', 'Your question is kept · tap to retry') + '</div>' +
     "<button type='button' class='chat-icon-btn' style='margin-top:6px;' onclick='chatRegen(this)' data-bi='重试|Retry'>" + bi('重试', 'Retry') + '</button>';
 }
 /* ===== v4.15 本地开源生成式 LLM（SelfLLM）——开放域问答，诚实门控 =====
@@ -30876,26 +30956,33 @@ var SelfLLM = (function () {
         var reader = r.body.getReader();
         var decoder = new TextDecoder('utf-8');
         var buf = '', content = '', meta = null;
+        // v5.11：逐行解析 data: 帧（兼容单 \n 与 \n\n 分帧），EOF 无条件 flush 尾行并回调 onDelta，
+        //   杜绝末帧无空行分隔时 done/delta 丢失导致的「已说完却挂继续生成」。
+        var pendingLine = '';
+        function dispatchLine(line) {
+          line = String(line || '').trim();
+          if (!line || line.charAt(0) === ':') return;
+          if (line === '[DONE]') { meta = Object.assign({ done: true }, meta || {}); return; }
+          if (line.indexOf('data:') !== 0) return;
+          var raw = line.slice(5).replace(/^\s?/, '');
+          var ev; try { ev = JSON.parse(raw); } catch (e) { return; }
+          if (typeof ev.delta === 'string' && ev.delta) {
+            content += ev.delta;
+            if (typeof onDelta === 'function') onDelta(content);
+          }
+          if (ev.done) meta = ev;
+        }
         function processText() {
           buf = buf.replace(/\r\n/g, '\n');
           var idx;
-          while ((idx = buf.indexOf('\n\n')) >= 0) {
-            var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
-            var line = raw.split('\n').filter(function (l) { return /^data:\s?/.test(l); })
-              .map(function (l) { return l.replace(/^data:\s?/, ''); }).join('');
-            if (!line || line === '[DONE]') { if (line === '[DONE]') meta = Object.assign({ done: true }, meta || {}); continue; }
-            var ev; try { ev = JSON.parse(line); } catch (e) { continue; }
-            if (typeof ev.delta === 'string' && ev.delta) {
-              content += ev.delta;
-              if (typeof onDelta === 'function') onDelta(content);
-            }
-            if (ev.done) meta = ev;
+          while ((idx = buf.indexOf('\n')) >= 0) {
+            pendingLine += buf.slice(0, idx); buf = buf.slice(idx + 1);
+            dispatchLine(pendingLine); pendingLine = '';
           }
         }
         function pump() {
           return reader.read().then(function (part) {
-            if (part.done) { processText(); buf = buf.trim();
-              if (buf) { try { var tail = JSON.parse(buf.replace(/^data:\s?/, '')); if (tail.delta) content += tail.delta; if (tail.done) meta = tail; } catch (e) {} }
+            if (part.done) { processText(); if (pendingLine) { dispatchLine(pendingLine); pendingLine = ''; }
               if (!meta) meta = {};
               // v4.88：聚合入口明确报错且无正文 → 抛错让调用方回退旧主通道
               if (meta.error && !content) throw new Error('relay-' + meta.error);
@@ -30927,8 +31014,11 @@ var SelfLLM = (function () {
         //   重试仍发完整 messages（服务端按 12KB+5.2KB 预算压缩），不再只发 [lastUser]
         //   丢掉 system 身份/语言红线与多轮上下文，避免降质重试。
         var code = Number((String((err && err.message) || '').match(/(\d{3})/) || [])[1]) || 0;
-        if (code >= 400 && code < 500) throw err;
-        var again = readStream('/api/chat/stream', true, messages);
+        // v5.11：429 busy 是并发闸满的瞬时排队态（非载荷终态），稍候重试一次，不秒落本机兜底
+        if (code >= 400 && code < 500 && code !== 429) throw err;
+        var again = (code === 429
+          ? new Promise(function (res) { setTimeout(res, 1200); }).then(function () { return readStream('/api/chat/stream', true, messages); })
+          : readStream('/api/chat/stream', true, messages));
         return again.catch(function (e2) {
           if (signal && signal.aborted) throw e2;
           var code2 = Number((String((e2 && e2.message) || '').match(/(\d{3})/) || [])[1]) || 0;
@@ -30953,7 +31043,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -30992,8 +31082,8 @@ const KnowledgeDesk = (function () {
       const hist = document.getElementById('chatHistory');
       if (!hist) return d;
       const h = document.createElement('div');
-      h.className = 'chat-msg';
-      h.innerHTML = '<div class="demo-msg" style="font-size:12px;line-height:1.7;">' +
+      h.className = 'chat-msg chat-msg-ai';
+      h.innerHTML = '<div class="demo-msg ai" style="font-size:12px;line-height:1.7;">' +
         '<div style="font-weight:700;margin-bottom:6px;">📚 ' + esc(bi('本体知识库 · 随时调用', 'On-device knowledge base · on demand')) +
         '（' + esc(String(d.count || 0)) + esc(bi(' 条已入库', ' items stored')) + '）</div>' +
         (items.length ? items.slice(0, 4).map(x =>
@@ -31006,6 +31096,20 @@ const KnowledgeDesk = (function () {
       hist.appendChild(h);
       try { chatScroll(true); } catch (e) {}
       return d;
+    }).catch(function (e) {
+      // v5.11：知识库请求失败时给用户可见提示，不再静默无反馈
+      try {
+        const hist = document.getElementById('chatHistory');
+        if (hist) {
+          const tip = document.createElement('div');
+          tip.className = 'chat-msg chat-msg-ai';
+          tip.innerHTML = '<div class="demo-msg ai" style="font-size:12px;color:var(--muted);">' +
+            esc(bi('知识库暂时不可用，请稍后重试。', 'Knowledge base temporarily unavailable — try again shortly.')) + '</div>';
+          hist.appendChild(tip);
+          chatScroll(true);
+        }
+      } catch (e2) {}
+      return { ok: false, items: [] };
     });
   }
   return { status: status, scan: scan, query: query, show: show };
@@ -31312,9 +31416,9 @@ async function sendChat(preset, opts) {
         '<span>·</span>' +
         '<span>' + bi('诚实边界：可能出错或过时，重要事实请核实',
           'Honest note: may be wrong or outdated — verify key facts') + '</span>' +
-        (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
+        (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('🔍 公开核验', '🔍 Verify')) + '</button>' : '') +
-        (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + esc(text.slice(0, 120)) + '">' +
+        (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
@@ -32041,7 +32145,7 @@ var AIGenProgress = (function () {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const STAGE = {
     storyboard: () => B('正在构思分镜脚本…', 'Drafting storyboard…'),
-    frames: () => B('多供应算力逐幕生成真实 AI 画面…', 'Rendering real AI frames across compute pools…'),
+    frames: () => B('正在逐幕生成 AI 画面…', 'Generating AI scenes frame by frame…'),
     encoding: () => B('正在编码真 H.264 MP4…', 'Encoding real H.264 MP4…'),
     chapter: () => B('逐幕真实 AI 生图 · 逐章上架剧场…', 'Rendering AI frames · publishing chapters…'),
     finalizing: () => B('正在无损合成完整正片…', 'Merging full feature film…'),
@@ -33104,9 +33208,9 @@ const ChatIntent = (function () {
             kind: 'film', icon: '🎞', question: text,
             title: B('15 分钟 AI 长片已立项 · 后台逐幕真生成', '15-min AI feature started'),
             detail: B('目标 ' + (lr.durationSec / 60) + ' 分钟 / ' + lr.totalScenes + ' 幕 / ' + lr.totalChapters +
-              ' 章。多供应算力逐幕生成真实 AI 画面，每章 MP4 增量上架剧场；不以本机分镜冒充，进度条实时更新。',
+              ' 章。正在逐幕生成 AI 画面，每章 MP4 增量上架剧场，进度条实时更新。',
               'Target ' + (lr.durationSec / 60) + ' min / ' + lr.totalScenes + ' scenes / ' + lr.totalChapters +
-              ' chapters. Multi-pool AI frames, chapter MP4s published incrementally to Theater.'),
+              ' chapters. AI scenes generated sequentially, chapter MP4s published incrementally to Theater.'),
             progressHtml: pg ? pg.slotHtml(lr.jobId, 'long') : '',
             actions: [
               { act: 'long_film_progress', val: lr.jobId, label: B('📊 查看生成进度', '📊 Progress') },
