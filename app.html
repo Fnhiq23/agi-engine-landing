@@ -6642,12 +6642,18 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="exportMemories(false)" title="导出明文 JSON：方便备份与迁移，文件含原始记忆正文，请妥善保管">⬇ Export (JSON)</button>
           <button class="btn btn-secondary btn-sm" onclick="exportMemories(true)" title="导出加密备份：用你设置的口令 AES-256-GCM 加密；工作正本仍是本地明文，口令丢失无法找回">◈ Export (Encrypted)</button>
           <button class="btn btn-secondary btn-sm" onclick="exportMemoryPackV2()" data-bi="◈ 导出 Memory Pack v2|◈ Export Memory Pack v2" data-bi-title="可携带记忆包：清单+人格摘要+分层记忆+Merkle 审计根，导入端重算校验，篡改即拒收|Portable memory pack: manifest + persona + layered memories + Merkle audit root; verified on import" title="可携带记忆包：清单+人格摘要+分层记忆+Merkle 审计根，导入端重算校验，篡改即拒收">◈ 导出 Memory Pack v2</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportMemoryPackV2(true)" data-bi="◈ 导出加密记忆包|◈ Export encrypted pack" data-bi-title="整包 AES-256-GCM 口令加密，外层只留 Merkle 根；中继/传输只见密文|Whole pack encrypted with AES-256-GCM; only Merkle root is visible outside" title="整包 AES-256-GCM 口令加密，外层只留 Merkle 根；中继/传输只见密文">◈ 导出加密记忆包</button>
           <button type="button" class="btn btn-secondary btn-sm" title="导入之前导出的 JSON，与现有记忆按 ID 去重合并" data-i18n="mem_import" data-aria-bi="导入记忆|Import memories" aria-label="导入记忆" onclick="document.getElementById('memImportFile').click()">⬆ 导入</button>
           <input type="file" id="memImportFile" accept=".json" style="display:none;" aria-hidden="true" onchange="importMemories(event)">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <button class="btn btn-secondary btn-sm" onclick="exportCommitment()" data-bi="↗ 导出可验证承诺（仅哈希）|↗ Export verifiable receipt (hash only)" data-bi-title="导出仅含 SHA-256 哈希的清单：可公开验证数据未被篡改，但不含任何正文（不碰区块链）|Export a list with SHA-256 hashes only: publicly verifiable that data was not tampered with, but no body text (no blockchain)" title="导出仅含 SHA-256 哈希的清单：可公开验证数据未被篡改，但不含任何正文（不碰区块链）">↗ 导出可验证承诺（仅哈希）</button>
           <button class="btn btn-secondary btn-sm" onclick="showGraphStats()" data-bi="◇ 记忆图谱|◇ Memory graph" data-bi-title="查看由标签/分类构成的本地轻量图谱统计，不上传、不建图数据库|View lightweight on-device graph stats from tags/categories — no upload, no graph database" title="查看由标签/分类构成的本地轻量图谱统计，不上传、不建图数据库">◇ 记忆图谱</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+          <input type="text" id="syncCodeInput" placeholder="同步口令（两台设备填同一个，留空则用加密口令）" style="flex:1;min-width:200px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
+          <button class="btn btn-secondary btn-sm" onclick="syncPushNow()" title="把这台设备的记忆包加密后上传到中继：只存密文块，服务端无法读取">☁ 上传密文快照</button>
+          <button class="btn btn-secondary btn-sm" onclick="syncPullNow()" title="按同步口令拉取最新密文快照，解密、重算 Merkle 根后合并到本机">☁ 拉取并合并</button>
         </div>
         <div id="privacyToolResult" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;"></div>
         <!-- 记忆协议层入口——开放格式/可携带/可验证擦除；折叠默认收起 -->
@@ -31052,7 +31058,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -36878,23 +36884,108 @@ function showGraphStats() {
 }
 
 // v5.13：导出可携带记忆包 v2（端侧构建，零联网）；失败时用 #privacyToolResult 提示
-async function exportMemoryPackV2() {
+async function exportMemoryPackV2(encrypted) {
   var out = document.getElementById('privacyToolResult');
+  var wantEnc = encrypted === true;
   try {
     if (typeof window.MemoryPackV2 === 'undefined') { if (out) out.textContent = '记忆包模块未加载'; return; }
     var pack = await window.MemoryPackV2.build({ lang: (typeof GAME !== 'undefined' && GAME.lang) || 'zh-CN' });
     if (!pack.manifest.counts.leaves) { if (out) out.textContent = '暂无可打包的记忆或情景节点。'; return; }
-    var blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+    var payload = pack, suffix = '';
+    if (wantEnc) {
+      var pv = document.getElementById('vaultPass');
+      var pass = (pv && pv.value || '').trim();
+      if (!pass) { if (out) out.textContent = '请先在设置页的口令框填写加密口令，再导出加密记忆包（口令不会上传，丢失无法找回）。'; return; }
+      payload = await window.MemoryPackV2.encrypt(pack, pass);
+      suffix = '-enc';
+    }
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'memory-pack-v2-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'memory-pack-v2' + suffix + '-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    if (out) out.innerHTML = '✓ 已导出 Memory Pack v2：语义 ' + pack.manifest.counts.semantic + ' 条 · 情景 ' + pack.manifest.counts.episodic + ' 条<br>' +
+    if (out) out.innerHTML = '✓ 已导出 ' + (wantEnc ? '加密' : '') + ' Memory Pack v2：语义 ' + pack.manifest.counts.semantic + ' 条 · 情景 ' + pack.manifest.counts.episodic + ' 条<br>' +
       'Merkle 根：<span class="mono" style="word-break:break-all;font-size:11px;">' + pack.manifest.merkleRoot + '</span><br>' +
-      '<span style="color:var(--sub);">包内含明文正文，请妥善保管；导入时会重算 Merkle 根，任何改动都会被拒收。授权决策不随包外带。</span>';
+      '<span style="color:var(--sub);">' + (wantEnc
+        ? '整包已用口令加密（AES-256-GCM），上传/传输只见密文；导入时先解密再重算 Merkle 根，口令错误或内容被改动都会被拒收。'
+        : '包内含明文正文，请妥善保管；导入时会重算 Merkle 根，任何改动都会被拒收。授权决策不随包外带。') + '</span>';
   } catch (e) { if (out) out.textContent = '导出失败：' + (e && e.message); }
+}
+
+/* v5.14 密态同步：客户端加密 → 中继只存密文块 → 另一端拉取解密校验合并 */
+var SyncRelay = (function () {
+  'use strict';
+  function api(path) { return (typeof aiApiUrl === 'function') ? aiApiUrl(path) : path; }
+  async function nsFor(code) {
+    var h = await window.MemoryPackV2.sha256hex('agi-sync-v1|' + String(code || '').trim());
+    return h.slice(0, 40);
+  }
+  async function push(code, pass, pack) {
+    var ns = await nsFor(code);
+    var full = await window.MemoryPackV2.encrypt(pack, pass);
+    // 只上传密文字段：外层清单（根/计数）留在两端，不随块外发
+    var env = { format: full.format, v: full.v, alg: full.alg, kdf: full.kdf, iter: full.iter,
+      salt: full.salt, iv: full.iv, data: full.data };
+    var key = pack.manifest.merkleRoot;
+    var r = await fetch(api('/api/sync/push'), { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ns: ns, key: key, env: env }) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.ok) throw new Error(d.error || ('http-' + r.status));
+    return { ns: ns, key: key, size: d.size || 0, blocks: d.blocks || 0 };
+  }
+  async function pull(code, pass) {
+    var ns = await nsFor(code);
+    var r = await fetch(api('/api/sync/pull?ns=' + encodeURIComponent(ns)), { method: 'GET' });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok || !d.ok) throw new Error(d.error || ('http-' + r.status));
+    var blocks = (d.blocks || []).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    if (!blocks.length) return { ns: ns, blocks: 0, merged: 0, root: '' };
+    var lastErr = null;
+    for (var i = 0; i < blocks.length; i++) {
+      var pack = null;
+      try { pack = await window.MemoryPackV2.decrypt(blocks[i].env, pass); } catch (e) { lastErr = e; continue; }
+      var before = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories.length : 0;
+      try {
+        var file = new File([JSON.stringify(pack)], 'sync-pack.json', { type: 'application/json' });
+        await importMemories({ target: { files: [file], value: '' } });
+      } catch (e) { lastErr = e; }
+      var after = (typeof GAME !== 'undefined' && Array.isArray(GAME.memories)) ? GAME.memories.length : 0;
+      return { ns: ns, blocks: blocks.length, merged: Math.max(0, after - before), root: pack.manifest.merkleRoot };
+    }
+    throw (lastErr || new Error('decrypt-failed'));
+  }
+  return { nsFor: nsFor, push: push, pull: pull };
+})();
+
+async function syncPushNow() {
+  var out = document.getElementById('privacyToolResult');
+  try {
+    var pv = document.getElementById('vaultPass');
+    var pass = (pv && pv.value || '').trim();
+    var sc = document.getElementById('syncCodeInput');
+    var code = (sc && sc.value || '').trim() || pass;
+    if (!pass) { if (out) out.textContent = '请先在设置页的口令框填写口令：它同时用于本机加密与同步。'; return; }
+    var pack = await window.MemoryPackV2.build({ lang: (typeof GAME !== 'undefined' && GAME.lang) || 'zh-CN' });
+    if (!pack.manifest.counts.leaves) { if (out) out.textContent = '暂无可同步的记忆。'; return; }
+    var res = await SyncRelay.push(code, pass, pack);
+    if (out) out.innerHTML = '✓ 密文快照已上传：块 ' + res.key.slice(0, 16) + '… · ' + Math.round(res.size / 1024) + ' KB · 中继仅存密文，无法读取内容';
+  } catch (e) { if (out) out.textContent = '上传失败：' + ((e && e.message) || e); }
+}
+
+async function syncPullNow() {
+  var out = document.getElementById('privacyToolResult');
+  try {
+    var pv = document.getElementById('vaultPass');
+    var pass = (pv && pv.value || '').trim();
+    var sc = document.getElementById('syncCodeInput');
+    var code = (sc && sc.value || '').trim() || pass;
+    if (!pass) { if (out) out.textContent = '请输入与上传端一致的口令后再拉取。'; return; }
+    var res = await SyncRelay.pull(code, pass);
+    if (!res.blocks) { if (out) out.textContent = '该同步口令下暂无密文快照。'; return; }
+    if (out) out.innerHTML = '✓ 已拉取并合并：新增 ' + res.merged + ' 条 · 快照 ' + res.blocks + ' 个<br>Merkle 根：<span class="mono" style="word-break:break-all;font-size:11px;">' + res.root + '</span>';
+  } catch (e) { if (out) out.textContent = '拉取失败：' + ((e && e.message) || e); }
 }
 
 async function importMemories(event) {
@@ -36916,6 +37007,19 @@ async function importMemories(event) {
         } catch (e) { /* wrong passphrase or corrupted item */ }
       }
       if (incoming.length === 0) { showAchievement('✕', 'Decrypt failed', 'Wrong passphrase or invalid file.'); return; }
+    } else if (data.format === 'memory-pack/2-enc' && typeof window.MemoryPackV2 !== 'undefined') {
+      // v5.14：密文记忆包——先解密再重算 Merkle 根；口令错误/外层清单根不符一律拒收
+      const pass = (document.getElementById('vaultPass')?.value || '').trim();
+      if (!pass) { showAchievement('✕', bi('需要口令', 'Passphrase required'), bi('请在设置页口令框填写导出时使用的口令。', 'Enter the export passphrase in Settings.')); return; }
+      let dec = null;
+      try { dec = await window.MemoryPackV2.decrypt(data, pass); }
+      catch (e) {
+        showAchievement('✕', bi('解密或校验失败', 'Decrypt / integrity failed'), String((e && e.message) || e).slice(0, 120));
+        return;
+      }
+      showAchievement('✓', bi('密文记忆包已解密', 'Encrypted pack decrypted'), bi('完整性校验通过，正在合并。', 'Integrity verified; merging.'));
+      const inner = new File([JSON.stringify(dec)], 'memory-pack-dec.json', { type: 'application/json' });
+      return await importMemories({ target: { files: [inner], value: '' } });
     } else if (data.format === 'memory-pack/2' && typeof window.MemoryPackV2 !== 'undefined') {
       // v5.13：Memory Pack v2 导入前必须重算 Merkle 根与逐条内容哈希，篡改/损坏一律拒收
       const v = await window.MemoryPackV2.verify(data);
@@ -48673,7 +48777,42 @@ else window.addEventListener('load', govInit);
       out.root = root;
       return out;
     }
-    window.MemoryPackV2 = { format: FORMAT, build: build, verify: verify, canonical: cstr, sha256hex: sha256hex, merkleRoot: merkleRoot };
+    // v5.14 密文记忆包：整包用口令加密（复用 SecureVault：PBKDF2-SHA256 + AES-256-GCM），
+    //   外层只留清单根哈希供对方不解密也能核对来源；服务端/中继只见密文。
+    var ENC_FORMAT = 'memory-pack/2-enc';
+    async function encryptPack(pack, passphrase) {
+      if (typeof SecureVault === 'undefined') throw new Error('vault-unavailable');
+      if (!String(passphrase || '').trim()) throw new Error('passphrase-required');
+      var v = await verify(pack);
+      if (!v.ok) throw new Error('integrity:' + (v.reason || ''));
+      var enc = await SecureVault.encrypt(JSON.stringify(pack), String(passphrase));
+      return {
+        format: ENC_FORMAT, v: 1, kdf: 'PBKDF2-SHA256', alg: 'AES-256-GCM', iter: enc.iter,
+        salt: enc.salt, iv: enc.iv, data: enc.data,
+        manifest: {
+          merkleRoot: pack.manifest.merkleRoot,
+          counts: pack.manifest.counts,
+          exportedAt: pack.manifest.exportedAt,
+          plaintext: false
+        }
+      };
+    }
+    async function decryptPack(env, passphrase) {
+      if (!env || env.format !== ENC_FORMAT || typeof env.data !== 'string') throw new Error('not-encrypted-pack');
+      if (!String(passphrase || '').trim()) throw new Error('passphrase-required');
+      var plain;
+      try {
+        plain = await SecureVault.decrypt({ salt: env.salt, iv: env.iv, data: env.data, iter: env.iter }, String(passphrase));
+      } catch (e) { throw new Error('decrypt-failed（口令不正确或密文损坏）'); }
+      var pack;
+      try { pack = JSON.parse(plain); } catch (e) { throw new Error('decrypt-failed（明文结构损坏）'); }
+      var v = await verify(pack);
+      if (!v.ok) throw new Error('integrity:' + (v.reason || ''));
+      if (env.manifest && env.manifest.merkleRoot && String(env.manifest.merkleRoot) !== v.root) throw new Error('integrity:外层清单根与解密内容不一致');
+      return pack;
+    }
+    window.MemoryPackV2 = { format: FORMAT, encFormat: ENC_FORMAT, build: build, verify: verify,
+      encrypt: encryptPack, decrypt: decryptPack, canonical: cstr, sha256hex: sha256hex, merkleRoot: merkleRoot };
   } catch (e) {
     try { console.warn('[MemoryPackV2] init skipped:', e && e.message); } catch (e2) {}
   }
