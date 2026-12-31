@@ -30955,14 +30955,14 @@ var SelfLLM = (function () {
         if (!r.ok || !r.body || !r.body.getReader) throw new Error('stream-unavailable-' + r.status);
         var reader = r.body.getReader();
         var decoder = new TextDecoder('utf-8');
-        var buf = '', content = '', meta = null;
+        var buf = '', content = '', meta = null, kmeta = null;
         // v5.11：逐行解析 data: 帧（兼容单 \n 与 \n\n 分帧），EOF 无条件 flush 尾行并回调 onDelta，
         //   杜绝末帧无空行分隔时 done/delta 丢失导致的「已说完却挂继续生成」。
         var pendingLine = '';
         function dispatchLine(line) {
           line = String(line || '').trim();
           if (!line || line.charAt(0) === ':') return;
-          if (line === '[DONE]') { meta = Object.assign({ done: true }, meta || {}); return; }
+          if (line === '[DONE]') { meta = Object.assign({ done: true }, kmeta || {}, meta || {}); return; }
           if (line.indexOf('data:') !== 0) return;
           var raw = line.slice(5).replace(/^\s?/, '');
           var ev; try { ev = JSON.parse(raw); } catch (e) { return; }
@@ -30970,7 +30970,12 @@ var SelfLLM = (function () {
             content += ev.delta;
             if (typeof onDelta === 'function') onDelta(content);
           }
-          if (ev.done) meta = ev;
+          // v5.12：本地模型通道在流首补发来源元信息帧（无 delta/done），单独收存，不干扰完成判定
+          if (typeof ev.knowledgeUsed === 'number' || Array.isArray(ev.knowledgeItems)) {
+            kmeta = { knowledgeUsed: ev.knowledgeUsed || 0, knowledgeItems: ev.knowledgeItems || [],
+                      kbScanned: ev.kbScanned != null ? !!ev.kbScanned : true, verifyHint: !!ev.verifyHint };
+          }
+          if (ev.done) meta = Object.assign({}, kmeta || {}, ev);
         }
         function processText() {
           buf = buf.replace(/\r\n/g, '\n');
@@ -30988,12 +30993,15 @@ var SelfLLM = (function () {
               if (meta.error && !content) throw new Error('relay-' + meta.error);
               // v5.03：流结束但没收到 done:true / 上游标记截断 → 如实标记 incomplete，绝不把半截当完整回答
               var truncated = !!(meta.truncated || meta.finishReason === 'length') || meta.done !== true;
+              var km = kmeta || {};
               return { ok: true, content: content, usage: meta.usage || {},
                        baseModel: meta.baseModel || '', quant: meta.quant || '',
                        license: meta.license || '', honesty: meta.honesty || '', streamed: true,
                        viaRelay: !!viaRelay, truncated: truncated, incomplete: meta.done !== true,
-                       verifyHint: !!meta.verifyHint, knowledgeUsed: meta.knowledgeUsed || 0,
-                       kbScanned: !!meta.kbScanned, knowledgeItems: meta.knowledgeItems || [],
+                       verifyHint: !!(meta.verifyHint || km.verifyHint),
+                       knowledgeUsed: meta.knowledgeUsed || km.knowledgeUsed || 0,
+                       kbScanned: !!(meta.kbScanned || km.kbScanned),
+                       knowledgeItems: meta.knowledgeItems || km.knowledgeItems || [],
                        latencyMs: meta.latencyMs };
             }
             buf += decoder.decode(part.value, { stream: true });
@@ -31043,7 +31051,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
