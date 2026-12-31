@@ -243,6 +243,14 @@ pub struct AuditCheckpoint {
     pub device_pub: String,
     pub signature: String,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hw_backend: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hw_algorithm: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hw_pub: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hw_signature: Option<String>,
 }
 
 /// 对当前链头 + 全量 Merkle 根签名，产出可离线核验的设备检查点。
@@ -260,9 +268,21 @@ pub fn sign_checkpoint(core: &Core, identity_path: &Path) -> Result<AuditCheckpo
     );
     let id = DeviceIdentity::load_or_create(identity_path)?;
     let signature = id.sign_hex(&message);
+    // v5.16：硬件根（TPM 2.0）可用时追加芯片内 ECDSA P-256 签名；不可用则如实留空，不影响 Ed25519 检查点
+    let hw = crate::hardware::sign_message(message.as_bytes()).ok();
+    let (hw_backend, hw_algorithm, hw_pub, hw_signature) = match hw {
+        Some(h) => (
+            h.get("backend").and_then(|x| x.as_str()).map(String::from),
+            h.get("algorithm").and_then(|x| x.as_str()).map(String::from),
+            h.get("publicKey").and_then(|x| x.as_str()).map(String::from),
+            h.get("signature").and_then(|x| x.as_str()).map(String::from),
+        ),
+        None => (None, None, None, None),
+    };
+    let algorithm = if hw_signature.is_some() { "Ed25519+ES256" } else { "Ed25519" }.to_string();
     Ok(AuditCheckpoint {
         ok: true,
-        algorithm: "Ed25519".into(),
+        algorithm,
         seq,
         head,
         merkle_root: v.root,
@@ -270,6 +290,10 @@ pub fn sign_checkpoint(core: &Core, identity_path: &Path) -> Result<AuditCheckpo
         device_pub: id.pub_hex,
         signature,
         message,
+        hw_backend,
+        hw_algorithm,
+        hw_pub,
+        hw_signature,
     })
 }
 
@@ -281,7 +305,20 @@ pub fn verify_checkpoint(cp: &AuditCheckpoint) -> bool {
     if want != cp.message {
         return false;
     }
-    verify_hex(&cp.device_pub, &want, &cp.signature).unwrap_or(false)
+    if !verify_hex(&cp.device_pub, &want, &cp.signature).unwrap_or(false) {
+        return false;
+    }
+    // 硬件签名：四字段要么全无（纯软件检查点），要么齐全且验签通过
+    let hw_any = cp.hw_pub.is_some() || cp.hw_signature.is_some() || cp.hw_backend.is_some();
+    if hw_any {
+        let (Some(pk), Some(sig)) = (cp.hw_pub.as_deref(), cp.hw_signature.as_deref()) else {
+            return false;
+        };
+        if !crate::hardware::verify_signature(pk, sig, want.as_bytes()) {
+            return false;
+        }
+    }
+    true
 }
 
 #[cfg(test)]

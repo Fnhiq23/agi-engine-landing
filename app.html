@@ -31069,7 +31069,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.15';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.15+hw-attest-embed-sqlcipher-v5.16';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -37013,8 +37013,12 @@ async function coreRefresh(force) {
       return { ok: false, error: (d && d.error) || ('http-' + r.status) };
     }
     var s = d.stats || {};
-    if (st) st.textContent = 'Rust 端侧核心：在线 · ' + (s.journal_mode || 'wal').toUpperCase() + ' · SQLite ' + (s.sqlite_version || '') + ' · sqlite-vec ' + (s.vec_version || '') + ' · ' + (s.memories || 0) + ' 条';
-    if (det) det.textContent = 'FTS5 ' + (s.fts5 ? '开' : '关') + ' · 向量 ' + (d.vectorDim || 256) + ' 维 · 审计链 ' + (s.audit_entries || 0) + ' 条 · Argon2id/Passkey 就绪 · 设备密钥 ' + String(d.devicePub || '').slice(0, 12) + '…';
+    var encTxt = s.encrypted ? ('SQLCipher ' + (s.cipher || '')) : '明文库（未加密）';
+    if (st) st.textContent = 'Rust 端侧核心：在线 · ' + (s.journal_mode || 'wal').toUpperCase() + ' · SQLite ' + (s.sqlite_version || '') + ' · sqlite-vec ' + (s.vec_version || '') + ' · ' + encTxt + ' · ' + (s.memories || 0) + ' 条';
+    var emb = d.embedding || {};
+    var hw = d.hardware || {};
+    var hwTxt = hw.available ? ('TPM 2.0 · ' + (hw.algorithm || 'ES256') + ' · 硬件保护') : '未检测到可用 TPM（硬件签名仅软件 Ed25519 审计链）';
+    if (det) det.textContent = 'FTS5 ' + (s.fts5 ? '开' : '关') + ' · 向量 ' + (emb.dim || s.vector_dim || 512) + ' 维（' + (emb.mode || s.embedding || '未知模式') + '） · 审计链 ' + (s.audit_entries || 0) + ' 条 · 硬件根：' + hwTxt + ' · Passkey attestation：none/packed/fido-u2f · 设备密钥 ' + String(d.devicePub || '').slice(0, 12) + '…';
     return { ok: true, data: d };
   } catch (e) {
     if (st) st.textContent = 'Rust 端侧核心：离线';

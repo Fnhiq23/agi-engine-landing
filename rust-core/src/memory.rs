@@ -2,7 +2,7 @@
 
 use crate::db::Core;
 use crate::error::{CoreError, Result};
-use crate::text::{embed, fts_match_expr, index_text, query_terms, EMBED_DIM};
+use crate::text::{embed, embed_query, fts_match_expr, index_text, min_cosine, query_terms, EMBED_DIM};
 use chrono::{SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -203,6 +203,37 @@ pub fn index_memory(conn: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// 重建全部未删除记忆的向量索引（模型/维度切换后调用）。FTS 不受影响。
+pub fn rebuild_vectors(conn: &Connection) -> Result<usize> {
+    let mut stmt = conn.prepare("SELECT rowid, content, tags, category FROM memories WHERE deleted = 0")?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+        ))
+    })?;
+    let mut items: Vec<(i64, String, String, String)> = Vec::new();
+    for r in rows {
+        items.push(r?);
+    }
+    drop(stmt);
+    // 清空向量表后再灌入，避免旧维度/旧模型向量残留
+    conn.execute("DELETE FROM memories_vec", [])?;
+    for (rowid, content, tags_json, category) in &items {
+        let tags: Vec<String> = serde_json::from_str(tags_json).unwrap_or_default();
+        let v = embed(&format!("{} {} {}", content, tags.join(" "), category));
+        debug_assert_eq!(v.len(), EMBED_DIM);
+        let v_json = serde_json::to_string(&v)?;
+        conn.execute(
+            "INSERT INTO memories_vec(rowid, embedding) VALUES (?1, ?2)",
+            params![rowid, v_json],
+        )?;
+    }
+    Ok(items.len())
+}
+
 /// 覆盖写（同 id 更新并重新索引），返回 (记录, 是否为新增)。
 pub fn upsert_memory(conn: &Connection, mem: &Memory) -> Result<(Memory, bool)> {
     let existed = exists_any(conn, &mem.id)?;
@@ -352,7 +383,7 @@ pub fn search(conn: &Connection, q: &str, k: usize) -> Result<Vec<SearchHit>> {
     }
 
     let mut vec_rank: HashMap<String, (usize, f64)> = HashMap::new();
-    let qv = embed(q);
+    let qv = embed_query(q);
     let qv_json = serde_json::to_string(&qv)?;
     let mut stmt = conn.prepare("SELECT rowid, distance FROM memories_vec WHERE embedding MATCH ?1 AND k = 24 ORDER BY distance")?;
     let vrows = stmt.query_map([&qv_json], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?)))?;
@@ -364,9 +395,9 @@ pub fn search(conn: &Connection, q: &str, k: usize) -> Result<Vec<SearchHit>> {
     }
     let mut vstmt = conn.prepare("SELECT id, deleted FROM memories WHERE rowid = ?1")?;
     for (rowid, dist) in vlist.into_iter() {
-        // 归一化向量的 L2 距离 → 余弦相似度；过滤低相似噪声命中（避免哈希碰撞污染结果）
+        // 归一化向量的 L2 距离 → 余弦相似度；按当前向量模式过滤低相似噪声命中
         let cos = 1.0 - dist * dist / 2.0;
-        if cos < 0.18 {
+        if cos < min_cosine() as f64 {
             continue;
         }
         if let Ok((id, deleted)) = vstmt.query_row([rowid], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))) {
@@ -451,6 +482,10 @@ pub struct CoreStats {
     pub secrets: i64,
     pub passkeys: i64,
     pub pack_imports: i64,
+    pub encrypted: bool,
+    pub cipher: String,
+    pub embedding: String,
+    pub vector_dim: usize,
 }
 
 pub fn stats(core: &Core) -> Result<CoreStats> {
@@ -481,6 +516,10 @@ pub fn stats(core: &Core) -> Result<CoreStats> {
         secrets: count("secrets", "")?,
         passkeys: count("passkeys", "")?,
         pack_imports: count("pack_imports", "")?,
+        encrypted: core.encrypted(),
+        cipher: core.cipher_version.clone(),
+        embedding: crate::text::embedding_mode().to_string(),
+        vector_dim: EMBED_DIM,
     })
 }
 
@@ -529,8 +568,9 @@ mod tests {
         assert!(!hits.is_empty());
         assert_eq!(hits[0].id, m1.id);
         assert!(hits[0].matched_by.iter().any(|x| x == "fts"));
-        let hits_en = search(&core.conn, "coffee", 5).unwrap();
-        assert!(hits_en.is_empty());
+        // 语义召回：换一种说法仍应找到「手冲咖啡」这条记忆
+        let semantic = search(&core.conn, "现磨黑咖啡", 5).unwrap();
+        assert!(semantic.iter().any(|h| h.id == m1.id), "semantic miss: {semantic:?}");
         let partial = search(&core.conn, "手冲", 5).unwrap();
         assert!(partial.iter().any(|h| h.id == m1.id));
         let (_, added2) = remember(
@@ -551,6 +591,9 @@ mod tests {
         let st = stats(&core).unwrap();
         assert_eq!(st.journal_mode.to_lowercase(), "wal");
         assert!(st.fts5);
+        assert!(st.encrypted, "主库应为 SQLCipher 密文");
+        assert!(!st.cipher.is_empty());
+        assert_eq!(st.vector_dim, EMBED_DIM);
         assert_eq!(st.memories, 1);
         assert_eq!(st.memories_deleted, 1);
     }

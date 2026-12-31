@@ -140,9 +140,15 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
                     "pbkdf2": true,
                     "aes256gcm": true,
                     "passkeyEs256": true,
+                    "passkeyAttestation": ["none", "packed", "fido-u2f"],
                     "ed25519Audit": true,
+                    "sqlcipher": core.encrypted(),
+                    "neuralEmbedding": stats.embedding.starts_with("neural"),
+                    "hardwareKey": crate::hardware::status()["available"] == true,
                     "memoryPack": pack::PACK_FORMAT
                 },
+                "embedding": {"mode": stats.embedding, "dim": stats.vector_dim},
+                "hardware": crate::hardware::status(),
                 "stats": stats
             }),
         ));
@@ -265,6 +271,27 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
         let id = body.get("id").and_then(|v| v.as_str()).unwrap_or("");
         let rp = body.get("rpId").and_then(|v| v.as_str()).unwrap_or("");
         let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+        let att_s = body
+            .get("attestationObject")
+            .or_else(|| body.get("attestation_object"))
+            .and_then(|v| v.as_str());
+        if let Some(att_s) = att_s {
+            // 完整注册：验证 attestation（packed/fido-u2f/none）+ clientData + 挑战
+            let client_s = body
+                .get("clientDataJSON")
+                .or_else(|| body.get("client_data"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let challenge = body.get("challenge").and_then(|v| v.as_str()).unwrap_or("");
+            let origin = body.get("origin").and_then(|v| v.as_str());
+            let att = decode_flexible_b64(att_s)?;
+            let client = decode_flexible_b64(client_s)?;
+            let roots = passkey::trust_roots_from_env();
+            let expected = opts.rp_origin.as_deref().or(origin);
+            let r = passkey::register_with_attestation(conn, id, &att, &client, challenge, rp, name, expected, &roots)?;
+            let _ = audit::append_conn(conn, "passkey-register", json!({"att": true}));
+            return Ok((200, r));
+        }
         let cose_s = body.get("cose").and_then(|v| v.as_str()).unwrap_or("");
         let cose = decode_flexible_b64(cose_s)?;
         let r = passkey::register(conn, id, &cose, rp, name)?;
@@ -285,6 +312,21 @@ fn handle(opts: &ServerOpts, req: &mut Request) -> Result<(u16, Value)> {
         let r = passkey::verify_assertion(conn, &input, expected)?;
         let _ = audit::append_conn(conn, "passkey-verify", json!({"ok": true}));
         return Ok((200, serde_json::to_value(r)?));
+    }
+    if path == "/api/core/hardware/status" && method == Method::Get {
+        return Ok((200, json!({"ok": true, "hardware": crate::hardware::status()})));
+    }
+    if path == "/api/core/hardware/sign" && method == Method::Post {
+        let body = read_json(req, false)?;
+        let message = body.get("message").and_then(|v| v.as_str()).unwrap_or("");
+        if message.is_empty() {
+            return Err(CoreError::Invalid("message 必填".into()));
+        }
+        let out = crate::hardware::sign_message(message.as_bytes())?;
+        return Ok((200, out));
+    }
+    if path == "/api/core/hardware/selftest" && method == Method::Post {
+        return Ok((200, crate::hardware::selftest()?));
     }
     if path == "/api/core/vault/status" && method == Method::Get {
         let st = vault::status(conn)?;

@@ -1,9 +1,22 @@
-//! 文本处理：中文 bigram 切分（供 FTS5 索引/查询）+ 离线特征哈希向量（256 维，L2 归一化）。
-//! 说明：向量是确定性的本地词法特征哈希，不依赖外部模型，离线可复现；不冒充语义模型。
+//! 文本处理：
+//! - 中文 bigram 切分（供 FTS5 索引/查询）
+//! - 神经语义向量：本地 ONNX 量化模型 BAAI/bge-small-zh-v1.5（512 维，CLS 池化 + L2 归一化）
+//! - 模型不可用时退回确定性词法特征哈希（同样 512 维，明确标注 `hash` 模式，不冒充语义模型）
 
+use fastembed::{
+    InitOptionsUserDefined, Pooling, TextEmbedding, TokenizerFiles, UserDefinedEmbeddingModel,
+};
 use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
-pub const EMBED_DIM: usize = 256;
+/// 语义向量维度：bge-small-zh-v1.5 输出 512 维；哈希回退亦保持 512 维以共用同一 vec0 表。
+pub const EMBED_DIM: usize = 512;
+/// BGE 中文 v1.5 检索建议的查询前缀（仅用于 query 侧，文档侧不加）。
+const BGE_QUERY_PREFIX: &str = "为这个句子生成表示以用于检索相关文章：";
+pub const EMBED_MODEL_ID: &str = "bge-small-zh-v1.5-q8";
+pub const EMBED_MODE_NEURAL: &str = "neural:bge-small-zh-v1.5-q8";
+pub const EMBED_MODE_HASH: &str = "hash:sha256-512";
 
 pub fn is_cjk(c: char) -> bool {
     matches!(c as u32,
@@ -111,8 +124,18 @@ fn hash_feature(token: &str, salt: &str) -> (usize, f32) {
     (idx, sign)
 }
 
-/// 特征哈希向量：中文 bigram + 英文词 + 字符 3-gram（拉丁词长 >3 时）加权累加后 L2 归一化。
-pub fn embed(text: &str) -> Vec<f32> {
+fn normalize(mut v: Vec<f32>) -> Vec<f32> {
+    let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+    if norm > 0.0 {
+        for x in v.iter_mut() {
+            *x /= norm;
+        }
+    }
+    v
+}
+
+/// 词法特征哈希向量（回退路径）：中文 bigram + 英文词 + 字符 3-gram + 弱单字特征，512 维。
+pub fn embed_hash(text: &str) -> Vec<f32> {
     let mut v = vec![0f32; EMBED_DIM];
     let toks = tokens(text);
     for t in &toks {
@@ -127,20 +150,97 @@ pub fn embed(text: &str) -> Vec<f32> {
             }
         }
     }
-    // 中文单字弱特征（权重 0.35）：让单字查询与含该字的文档有稳定向量重叠，同时不淹没 bigram。
     for c in text.chars() {
         if is_cjk(c) {
             let (idx, sign) = hash_feature(&c.to_string(), "u|");
             v[idx] += 0.35 * sign;
         }
     }
-    let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
-    if norm > 0.0 {
-        for x in v.iter_mut() {
-            *x /= norm;
+    normalize(v)
+}
+
+/// 定位本地模型目录：环境变量 → 仓库内 `models/bge-small-zh-v1.5` → 二进制旁 `models/...` → 当前目录。
+pub fn resolve_model_dir() -> Option<PathBuf> {
+    let mut cands: Vec<PathBuf> = Vec::new();
+    if let Ok(p) = std::env::var("AGI_CORE_EMBED_MODEL") {
+        if !p.trim().is_empty() {
+            cands.push(PathBuf::from(p));
         }
     }
-    v
+    cands.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("models").join("bge-small-zh-v1.5"));
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            cands.push(dir.join("models").join("bge-small-zh-v1.5"));
+            if let Some(p) = dir.parent() {
+                cands.push(p.join("models").join("bge-small-zh-v1.5"));
+            }
+        }
+    }
+    cands.push(PathBuf::from("models/bge-small-zh-v1.5"));
+    cands.into_iter().find(|d| d.join("model.onnx").is_file() && d.join("tokenizer.json").is_file())
+}
+
+fn load_neural() -> Option<TextEmbedding> {
+    if std::env::var("AGI_CORE_EMBED_DISABLE").ok().as_deref() == Some("1") {
+        return None;
+    }
+    let dir = resolve_model_dir()?;
+    let read = |name: &str| std::fs::read(dir.join(name)).ok();
+    let tf = TokenizerFiles {
+        tokenizer_file: read("tokenizer.json")?,
+        config_file: read("config.json")?,
+        special_tokens_map_file: read("special_tokens_map.json")?,
+        tokenizer_config_file: read("tokenizer_config.json")?,
+    };
+    let mut model = UserDefinedEmbeddingModel::new(read("model.onnx")?, tf);
+    model.pooling = Some(Pooling::Cls);
+    let opts = InitOptionsUserDefined::default();
+    let mut te = TextEmbedding::try_new_from_user_defined(model, opts).ok()?;
+    // 预热：首次推理初始化 ORT 内核，避免首条记忆写入抖动。
+    let _ = te.embed(vec!["预热"], Some(1));
+    Some(te)
+}
+
+static NEURAL: OnceLock<Option<Mutex<TextEmbedding>>> = OnceLock::new();
+
+fn neural() -> Option<&'static Mutex<TextEmbedding>> {
+    NEURAL.get_or_init(|| load_neural().map(Mutex::new)).as_ref()
+}
+
+/// 当前生效的向量模式（`neural:...` 或 `hash:...`）。切换模式会触发全量重建向量索引。
+pub fn embedding_mode() -> &'static str {
+    if neural().is_some() { EMBED_MODE_NEURAL } else { EMBED_MODE_HASH }
+}
+
+/// 文档/记忆侧向量（不叠加查询指令前缀）。
+pub fn embed(text: &str) -> Vec<f32> {
+    if let Some(m) = neural() {
+        let mut guard = match m.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        if let Ok(mut out) = guard.embed(vec![text], Some(1)) {
+            if let Some(v) = out.pop() {
+                if v.len() == EMBED_DIM {
+                    return normalize(v);
+                }
+            }
+        }
+    }
+    embed_hash(text)
+}
+
+/// 查询侧向量：神经模式加 BGE 中文检索前缀；回退模式与文档侧一致。
+pub fn embed_query(text: &str) -> Vec<f32> {
+    if neural().is_some() {
+        return embed(&format!("{BGE_QUERY_PREFIX}{text}"));
+    }
+    embed_hash(text)
+}
+
+/// 余弦相似度阈值：神经模式过滤弱相关噪声（bge 无关句通常 ≈0.3），哈希模式保持原阈值。
+pub fn min_cosine() -> f32 {
+    if neural().is_some() { 0.42 } else { 0.18 }
 }
 
 #[cfg(test)]
@@ -154,12 +254,32 @@ mod tests {
     }
 
     #[test]
-    fn embed_normalized_and_similar() {
-        let a = embed("用户喜欢喝手冲咖啡");
-        let b = embed("我喜欢手冲咖啡和茶");
-        let c = embed("明天去机场接朋友");
+    fn hash_embed_normalized_and_similar() {
+        let a = embed_hash("用户喜欢喝手冲咖啡");
+        let b = embed_hash("我喜欢手冲咖啡和茶");
+        let c = embed_hash("明天去机场接朋友");
+        assert_eq!(a.len(), EMBED_DIM);
         let dot = |x: &[f32], y: &[f32]| x.iter().zip(y.iter()).map(|(p, q)| p * q).sum::<f32>();
         assert!((dot(&a, &a) - 1.0).abs() < 1e-4);
         assert!(dot(&a, &b) > dot(&a, &c));
+    }
+
+    #[test]
+    fn neural_embed_semantic_similarity() {
+        if resolve_model_dir().is_none() {
+            eprintln!("跳过神经向量测试：未找到本地模型");
+            return;
+        }
+        let a = embed("用户喜欢喝手冲咖啡");
+        let b = embed("我爱喝现磨黑咖啡");
+        let c = embed("明天下午去机场接朋友");
+        assert_eq!(a.len(), EMBED_DIM, "神经向量应为 512 维");
+        let dot = |x: &[f32], y: &[f32]| x.iter().zip(y.iter()).map(|(p, q)| p * q).sum::<f32>();
+        assert!((dot(&a, &a) - 1.0).abs() < 1e-3);
+        // 语义相近（咖啡 vs 咖啡）应显著高于无关句（机场接朋友）
+        let sim_ab = dot(&a, &b);
+        let sim_ac = dot(&a, &c);
+        assert!(sim_ab > sim_ac + 0.15, "sim_ab={sim_ab} sim_ac={sim_ac}");
+        assert_eq!(embedding_mode(), EMBED_MODE_NEURAL);
     }
 }

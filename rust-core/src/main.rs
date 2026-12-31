@@ -2,6 +2,7 @@ use agi_core::audit;
 use agi_core::crypto::{EncryptOpts, Kdf};
 use agi_core::db::{default_db_path, Core};
 use agi_core::http::{self, ServerOpts};
+use agi_core::hardware;
 use agi_core::identity::DeviceIdentity;
 use agi_core::memory::{self, NewMemory};
 use agi_core::pack;
@@ -20,11 +21,11 @@ const USAGE: &str = r#"agi-core —— AGI Engine 端侧记忆核心（Rust）
 用法: agi-core [--db <path>] <command> [args]
 
 存储与检索:
-  init                             初始化/检查本地库（WAL/FTS5/sqlite-vec）
+  init                             初始化/检查本地库（SQLCipher 全库加密 + WAL/FTS5/sqlite-vec）
   stats                            端侧库统计（模式/版本/计数/体积）
   remember <content> [--tags a,b] [--category c] [--source s] [--id id] [--confidence 0.8]
   list [--limit 50]
-  search <query> [--k 8]           混合检索：FTS5(bm25) + sqlite-vec(kNN) RRF
+  search <query> [--k 8]           混合检索：FTS5(bm25) + sqlite-vec(bge 语义 kNN) RRF
   forget <id>                      软删除（保留占位防复活，移除索引）
 
 Memory Pack v2（与前端 window.MemoryPackV2 互通）:
@@ -46,12 +47,19 @@ Memory Pack v2（与前端 window.MemoryPackV2 互通）:
   vault rm <name> --passphrase P
   vault status
 
-Passkey（WebAuthn ES256 验签）:
+Passkey（WebAuthn ES256 验签 + attestation 验证）:
   passkey challenge
-  passkey register <cred_id> --cose <b64|@file> --rp-id <rp_id> [--name n]
+  passkey register <cred_id> --cose <b64|@file> --rp-id <rp_id> [--name n]          （仅公钥，兼容旧客户端）
+  passkey register <cred_id> --attestation <b64|@file> --client-data <b64|@file> --challenge C \
+      --rp-id <rp_id> [--name n] [--origin URL]                                      （完整注册，验证 packed/fido-u2f/none）
   passkey list
   passkey verify <cred_id> --challenge C --client-data B64 --auth-data B64 --sig B64 [--origin URL]
-  passkey selftest                 软件模拟认证器端到端自测
+  passkey selftest                 软件认证器 + 真实 X.509 链路 packed attestation 端到端自测
+
+硬件根信任（TPM 2.0，Linux）:
+  hardware status                  探测 TPM 并显示派生公钥
+  hardware sign <message>          TPM 内 ECDSA P-256 签名
+  hardware selftest                真实签名/验签/篡改拒绝/密钥稳定性自测
 
 本机侧车服务:
   serve [--port 8791] [--bind 127.0.0.1] [--rp-origin URL]
@@ -171,7 +179,10 @@ fn run(args: Vec<String>) -> agi_core::Result<Value> {
                 "ok": true, "db": core.path.display().to_string(), "stats": stats,
                 "capabilities": {
                     "wal": true, "fts5": stats.fts5, "sqliteVec": true,
-                    "argon2id": true, "passkeyEs256": true, "memoryPack": pack::PACK_FORMAT
+                    "sqlcipher": stats.encrypted, "neuralEmbedding": stats.embedding.starts_with("neural"),
+                    "argon2id": true, "passkeyEs256": true, "passkeyAttestation": true,
+                    "hardwareKey": hardware::status()["available"] == true,
+                    "memoryPack": pack::PACK_FORMAT
                 }
             }))
         }
@@ -337,15 +348,29 @@ fn run(args: Vec<String>) -> agi_core::Result<Value> {
                 "challenge" => passkey::new_challenge(&core.conn),
                 "register" => {
                     let id = p.pos.get(1).cloned().unwrap_or_default();
-                    let cose_s = p.flag("cose").unwrap_or("");
-                    let cose = if let Some(path) = cose_s.strip_prefix('@') {
-                        fs::read(path)?
-                    } else {
-                        decode_b64_flex(cose_s)
-                    };
                     let rp = p.flag("rp-id").unwrap_or("");
                     let name = p.flag("name").unwrap_or("");
-                    passkey::register(&core.conn, &id, &cose, rp, name)
+                    let read_arg = |v: &str| -> agi_core::Result<Vec<u8>> {
+                        if let Some(path) = v.strip_prefix('@') {
+                            Ok(fs::read(path)?)
+                        } else {
+                            Ok(decode_b64_flex(v))
+                        }
+                    };
+                    if let Some(att_s) = p.flag("attestation") {
+                        let att = read_arg(att_s)?;
+                        let client = read_arg(p.flag("client-data").unwrap_or(""))?;
+                        let challenge = p.flag("challenge").unwrap_or("");
+                        let origin = p.flag("origin");
+                        let roots = passkey::trust_roots_from_env();
+                        passkey::register_with_attestation(
+                            &core.conn, &id, &att, &client, challenge, rp, name,
+                            origin.or(p.flag("rp-origin")), &roots,
+                        )
+                    } else {
+                        let cose = read_arg(p.flag("cose").unwrap_or(""))?;
+                        passkey::register(&core.conn, &id, &cose, rp, name)
+                    }
                 }
                 "list" => {
                     let items = passkey::list(&core.conn)?;
@@ -367,6 +392,18 @@ fn run(args: Vec<String>) -> agi_core::Result<Value> {
                 }
                 "selftest" => passkey::selftest(),
                 other => Err(agi_core::error::CoreError::Invalid(format!("未知 passkey 子命令: {other}"))),
+            }
+        }
+        "hardware" => {
+            let sub = p.pos.first().map(|s| s.as_str()).unwrap_or("status");
+            match sub {
+                "status" => Ok(json!({"ok": true, "hardware": hardware::status()})),
+                "sign" => {
+                    let msg = p.pos.get(1).cloned().unwrap_or_default();
+                    hardware::sign_message(msg.as_bytes())
+                }
+                "selftest" => hardware::selftest(),
+                other => Err(agi_core::error::CoreError::Invalid(format!("未知 hardware 子命令: {other}"))),
             }
         }
         "serve" => {
