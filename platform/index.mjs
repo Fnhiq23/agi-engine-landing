@@ -5,9 +5,18 @@ import crypto from 'node:crypto';
 import { ControlPlane, SERVICE_NAMES } from './service-host.mjs';
 import { Metrics } from './metrics.mjs';
 import { MCP_TOOLS, callMcpTool, jsonRpcOk, jsonRpcErr } from './mcp-tools.mjs';
+import { createKms, tokenFingerprint, sealedPath, legacyTokenPath, atomicWriteFile, shredFile } from './lib/kms.mjs';
 
-function jr(obj, status = 200) {
-  return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+function jr(obj, status = 200, extraHeaders) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: Object.assign({
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    }, extraHeaders || {}),
+  });
 }
 
 export function createPlatform({ dataDir, rootDir }) {
@@ -16,39 +25,109 @@ export function createPlatform({ dataDir, rootDir }) {
   let healthCache = { at: 0, data: null };
 
   // ---- v5.19 管理令牌：控制面写操作 / MCP / metrics 必须持有 admin token ----
-  // 来源：AGI_ADMIN_TOKEN 环境变量；缺省时在数据目录生成 admin-token（0600），
-  // 只有服务端持有，前端/公仓永不内联。公开只读仅限 /api/cp/health、/sbom.json、/build-attestation.json。
-  let adminToken = null, adminTokenSource = 'none';
-  (function () {
-    const envT = (process.env.AGI_ADMIN_TOKEN || '').trim();
-    if (envT.length >= 8) { adminToken = envT; adminTokenSource = 'env'; return; }
+  // ---- v5.20 接 KMS：明文不落盘，静态只保存 KMS 封装的密文（admin-token.sealed, 0600）----
+  // 来源优先级：AGI_ADMIN_TOKEN（外部 Secret Manager/KMS 注入）> KMS 封装文件（local-kek / vault-transit）。
+  // 传递方式仅限请求头（x-agi-admin-token 或 Authorization: Bearer），query 中的令牌一律拒绝，避免落入访问日志。
+  // 公开只读仅限 /api/cp/health、/sbom.json、/build-attestation.json。
+  let adminToken = null;
+  let adminTokenSource = 'none';
+  let adminTokenOrigin = 'none';
+  let adminTokenRotatedAt = null;
+  let adminInitError = null;
+  let kms = null;
+  let kmsProvider = 'none';
+  let kmsKeyId = null;
+  let kmsKeySource = null;
+
+  const SEALED_FILE = sealedPath(dataDir);
+  const LEGACY_FILE = legacyTokenPath(dataDir);
+
+  function persistSealed(blob) {
+    fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    atomicWriteFile(SEALED_FILE, JSON.stringify(blob) + '\n', 0o600);
+  }
+
+  const readyPromise = (async () => {
     try {
-      fs.mkdirSync(dataDir, { recursive: true });
-      const f = path.join(dataDir, 'admin-token');
-      let t = '';
-      try { t = fs.readFileSync(f, 'utf8').trim(); } catch (e) {}
-      if (!t || t.length < 16) {
-        t = crypto.randomBytes(24).toString('hex');
-        fs.writeFileSync(f, t + '\n', { mode: 0o600 });
-        try { fs.chmodSync(f, 0o600); } catch (e) {}
+      kms = createKms({ dataDir, env: process.env });
+      kmsProvider = kms.provider;
+      kmsKeyId = kms.keyId || null;
+      kmsKeySource = kms.keySource || null;
+      if (kms.provider === 'env') {
+        if (kms.available) {
+          adminToken = kms.directToken;
+          adminTokenSource = 'env';
+          adminTokenOrigin = 'env';
+        } else {
+          adminInitError = kms.reason || 'env_token_missing';
+        }
+        return;
       }
-      adminToken = t; adminTokenSource = 'file';
-    } catch (e) { adminToken = null; adminTokenSource = 'none'; }
+      if (!kms.available) {
+        adminInitError = kms.reason || 'kms_unavailable';
+        return;
+      }
+      if (fs.existsSync(SEALED_FILE)) {
+        const blob = JSON.parse(fs.readFileSync(SEALED_FILE, 'utf8'));
+        const pt = await kms.unwrap(blob);
+        const t = pt.toString('utf8').trim();
+        if (t.length < 16) throw new Error('sealed_token_too_short');
+        try { fs.chmodSync(SEALED_FILE, 0o600); } catch (e) {}
+        adminToken = t;
+        adminTokenSource = 'kms:' + kms.provider;
+        adminTokenOrigin = 'sealed';
+        adminTokenRotatedAt = blob.rotatedAt || null;
+        return;
+      }
+      // 迁移：旧版明文 admin-token 文件 → KMS 封装 → 覆盖擦除明文
+      let t = '';
+      let origin = 'generated';
+      if (fs.existsSync(LEGACY_FILE)) {
+        try {
+          const old = fs.readFileSync(LEGACY_FILE, 'utf8').trim();
+          if (old.length >= 16) { t = old; origin = 'migrated'; }
+        } catch (e) {}
+      }
+      if (!t) t = crypto.randomBytes(32).toString('hex');
+      const blob = await kms.wrap(Buffer.from(t, 'utf8'));
+      persistSealed(blob);
+      if (fs.existsSync(LEGACY_FILE)) shredFile(LEGACY_FILE);
+      adminToken = t;
+      adminTokenSource = 'kms:' + kms.provider;
+      adminTokenOrigin = origin;
+      if (origin === 'generated') {
+        console.log('[controlplane] admin token generated and sealed via ' + kms.provider + ' (plaintext never written to disk; retrieve via platform/admin-token.mjs export)');
+      } else {
+        console.log('[controlplane] legacy plaintext admin token sealed via ' + kms.provider + ' and removed');
+      }
+    } catch (e) {
+      adminToken = null;
+      adminTokenSource = 'none';
+      adminInitError = String((e && e.message) || e).slice(0, 80);
+      console.error('[controlplane] admin token init failed (fail-closed): ' + adminInitError);
+    }
   })();
-  function presentedToken(req, url) {
+
+  function hget(h, name) {
+    if (!h) return '';
+    if (typeof h.get === 'function') return h.get(name) || '';
+    const v = h[name] != null ? h[name] : h[name.toLowerCase()];
+    return typeof v === 'string' ? v : '';
+  }
+  function presentedToken(req) {
     const h = req.headers || {};
-    let v = '';
-    const x = h['x-agi-admin-token'];
-    if (typeof x === 'string') v = x.trim();
-    if (!v) { const a = h['authorization']; if (typeof a === 'string') v = a.replace(/^Bearer\s+/i, '').trim(); }
-    if (!v) { const q = url.searchParams.get('admin_token'); if (q) v = q.trim(); }
+    let v = String(hget(h, 'x-agi-admin-token') || '').trim();
+    if (!v) v = String(hget(h, 'authorization') || '').replace(/^Bearer\s+/i, '').trim();
     return v;
   }
-  function adminOk(req, url) {
+  function adminOk(req) {
     if (!adminToken) return false;
-    const v = presentedToken(req, url);
-    if (!v || v.length !== adminToken.length) return false;
-    try { return crypto.timingSafeEqual(Buffer.from(v), Buffer.from(adminToken)); } catch (e) { return false; }
+    const v = presentedToken(req);
+    if (!v) return false;
+    // 先做定长摘要再比较，避免长度侧信道
+    const a = crypto.createHash('sha256').update(v).digest();
+    const b = crypto.createHash('sha256').update(adminToken).digest();
+    try { return crypto.timingSafeEqual(a, b); } catch (e) { return false; }
   }
   const PUBLIC_GET = new Set(['/api/cp/health', '/sbom.json', '/build-attestation.json']);
   function assetsManifest() {
@@ -69,7 +148,26 @@ export function createPlatform({ dataDir, rootDir }) {
     return r;
   }
 
+  function tokenMeta() {
+    return {
+      adminProtected: !!adminToken,
+      adminTokenSource,
+      adminTokenOrigin,
+      adminTokenFingerprint: adminToken ? tokenFingerprint(adminToken) : null,
+      adminTokenRotatedAt,
+      kms: {
+        provider: kmsProvider,
+        keyId: kmsKeyId,
+        keySource: kmsKeySource,
+        sealedFile: 'admin-token.sealed',
+        remote: !!(kms && kms.remote),
+        error: adminInitError,
+      },
+    };
+  }
+
   async function aggregateHealth(force) {
+    await readyPromise;
     if (!force && healthCache.data && Date.now() - healthCache.at < 2000) return healthCache.data;
     const services = [];
     for (const n of SERVICE_NAMES) {
@@ -78,27 +176,59 @@ export function createPlatform({ dataDir, rootDir }) {
       services.push({ name: n, health: h, worker: proc ? proc.status() : null });
     }
     const up = services.filter((s) => s.health && s.health.ok).length;
-    const data = {
+    const data = Object.assign({
       ok: up === SERVICE_NAMES.length,
       architecture: 'in-process worker_threads control plane (9 isolated services)',
       serviceCount: SERVICE_NAMES.length,
       up,
       services,
       metrics: metrics.summary(),
-      adminProtected: !!adminToken,
-      adminTokenSource,
       generatedAt: new Date().toISOString(),
-    };
+    }, tokenMeta());
     healthCache = { at: Date.now(), data };
     return data;
   }
 
+  async function rotateAdminToken() {
+    if (!adminToken) return jr({ ok: false, error: 'admin_token_unavailable' }, 503);
+    if (kmsProvider === 'env') {
+      return jr({ ok: false, error: 'rotation_managed_externally', hint: '令牌由外部密钥管理系统注入，请在 KMS/Secret Manager 侧轮换后重启服务' }, 409);
+    }
+    if (!kms || !kms.available) return jr({ ok: false, error: 'kms_unavailable' }, 503);
+    const t = crypto.randomBytes(32).toString('hex');
+    const now = new Date().toISOString();
+    const blob = await kms.wrap(Buffer.from(t, 'utf8'));
+    blob.rotatedAt = now;
+    persistSealed(blob);
+    adminToken = t;
+    adminTokenSource = 'kms:' + kms.provider;
+    adminTokenOrigin = 'rotated';
+    adminTokenRotatedAt = now;
+    healthCache = { at: 0, data: null };
+    // 明文只在本响应返回一次，不缓存、不记录日志
+    return jr({
+      ok: true, token: t, fingerprint: tokenFingerprint(t), rotatedAt: now,
+      note: '新令牌仅在本响应返回一次，请立即更新调用方；旧令牌已失效',
+    });
+  }
+
   async function handle(req, url) {
+    await readyPromise;
     const p = url.pathname;
-    // v5.19 统一鉴权闸门：除公开只读三端点外，其余控制面接口一律要求 admin token。
+    // 拒绝 query 中的管理令牌（会落入访问日志/代理日志/Referer）
+    if (url.searchParams.has('admin_token')) {
+      return jr({ ok: false, error: 'token_in_query_rejected', hint: '管理令牌只能通过 x-agi-admin-token 或 Authorization: Bearer 请求头传递' }, 400);
+    }
+    // 统一鉴权闸门：除公开只读三端点外，其余控制面接口一律要求 admin token。
     const isPublic = req.method === 'GET' && PUBLIC_GET.has(p);
-    if (!isPublic && !adminOk(req, url)) {
-      return jr({ ok: false, error: 'admin_token_required', hint: 'send x-agi-admin-token header (or Authorization: Bearer / ?admin_token=)' }, 401);
+    if (!isPublic && !adminOk(req)) {
+      return jr({ ok: false, error: 'admin_token_required', hint: 'send x-agi-admin-token header or Authorization: Bearer <token>' }, 401);
+    }
+    if (p === '/api/cp/health' && req.method === 'GET') {
+      return jr(await aggregateHealth(false));
+    }
+    if (p === '/api/cp/admin/rotate' && req.method === 'POST') {
+      return rotateAdminToken();
     }
     if (p === '/api/cp/assets' && req.method === 'GET') {
       const man = assetsManifest();
@@ -107,9 +237,6 @@ export function createPlatform({ dataDir, rootDir }) {
     if (p === '/metrics' && req.method === 'GET') {
       return new Response(metrics.prometheus(), { status: 200, headers: {
         'content-type': 'text/plain; version=0.0.4; charset=utf-8', 'cache-control': 'no-store' } });
-    }
-    if (p === '/api/cp/health' && req.method === 'GET') {
-      return jr(await aggregateHealth(false));
     }
     if (p === '/sbom.json' && req.method === 'GET') {
       const r = await callSvc('gateway', 'sbom', {});
@@ -175,7 +302,8 @@ export function createPlatform({ dataDir, rootDir }) {
   }
 
   return {
-    handle, metrics, cp, callSvc, aggregateHealth,
+    handle, metrics, cp, callSvc, aggregateHealth, ready: readyPromise,
+    tokenMeta,
     shutdown() { cp.stop(); },
   };
 }

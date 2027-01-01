@@ -8688,7 +8688,7 @@ var qrcode = function() {
 
         <div class="pf-box">
           <div class="pf-title">1 · 控制面 9 服务 <button class="btn btn-sm btn-secondary" onclick="PlatformUI.loadHealth()">刷新</button></div>
-          <div class="pf-row"><input id="pfAdminToken" type="password" placeholder="管理令牌 admin-token（仅本会话保存；控制面写操作 / MCP / metrics 需要）" oninput="PlatformUI.saveAdminToken(this.value)" autocomplete="off"></div>
+          <div class="pf-row"><input id="pfAdminToken" type="password" placeholder="管理令牌（KMS 封装，服务端本机导出；仅经请求头传输、仅本会话保存）" oninput="PlatformUI.saveAdminToken(this.value)" autocomplete="off"></div>
           <div class="pf-note" id="pfAdminState">管理令牌未填写：仅 /api/cp/health、/sbom.json、/build-attestation.json 公开只读，其余控制面接口返回 401。</div>
           <div class="pf-note" id="pfHealthState">正在探测…</div>
           <div class="pf-grid" id="pfServices"></div>
@@ -8739,7 +8739,7 @@ var qrcode = function() {
           <div id="pfSloOut" class="pf-note"></div>
           <div id="pfBuildOut" class="pf-note"></div>
           <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：控制面写操作/管理接口需 admin token（服务端 0600 admin-token 文件或 AGI_ADMIN_TOKEN，仅存 sessionStorage，不入库）；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量（依靠 worker 超时终止）；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
+          <div class="pf-note">诚实边界：控制面写操作/管理接口需 admin token（v5.20：明文不落盘，服务端以 KMS 封装为 0600 admin-token.sealed，支持 local-kek 信封加密 / vault-transit / AGI_ADMIN_TOKEN 注入；仅经请求头传输，query 令牌被拒；前端仅存 sessionStorage，不入库）；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量（依靠 worker 超时终止）；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
         </div>
       </div>
     </section>
@@ -31157,7 +31157,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.19-core-assets-server-side-admin-token';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.20-admin-token-kms-sealed';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）

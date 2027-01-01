@@ -183,7 +183,8 @@
           '<div class="pf-card-m">worker ' + (w.up ? 'UP' : 'DOWN') + ' · 调用 ' + (w.calls || 0) + ' · 错误 ' + (w.errors || 0) + '</div></div>';
       }).join('');
       setHtml('pfServices', html);
-      setText('pfHealthState', '9 服务控制面：' + d.up + '/' + d.serviceCount + ' 在线 · worker 线程隔离');
+      setText('pfHealthState', '9 服务控制面：' + d.up + '/' + d.serviceCount + ' 在线 · worker 线程隔离' +
+        (d.adminProtected ? ' · 管理令牌 ' + (d.adminTokenSource || 'kms') + (d.adminTokenFingerprint ? ' · 指纹 ' + d.adminTokenFingerprint : '') + '（KMS 封装，明文不落盘）' : ' · 管理令牌未初始化'));
       window.__PF_HEALTH = d;
     } catch (e) { setText('pfHealthState', '控制面探测失败：' + (e && e.message)); }
   }

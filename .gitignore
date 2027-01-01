@@ -46,3 +46,10 @@ server-private/
 id_rsa
 id_ed25519
 *credentials*
+
+# ---- v5.20 管理令牌 KMS 封装与主密钥（绝不许入库） ----
+admin-token
+admin-token.sealed
+admin-token*.json
+*.sealed
+kms-master.key

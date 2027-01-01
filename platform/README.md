@@ -24,13 +24,22 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - `GET /sbom.json`：CycloneDX 1.5（从 Cargo.lock 与运行时 package-lock 静态提取）
 - `GET /build-attestation.json`：Ed25519 签名构建清单（工件 SHA-256 + 根哈希）
 
-## 管理令牌与公开面边界（v5.19）
+## 管理令牌与公开面边界（v5.19 → v5.20 KMS 封装）
 
 - 控制面默认受保护：除 `GET /api/cp/health`、`GET /sbom.json`、`GET /build-attestation.json` 三个公开只读端点外，`/api/cp/*`、`/api/mcp`、`/metrics` 一律要求管理令牌。
-- 令牌来源：环境变量 `AGI_ADMIN_TOKEN`；未设置时首次启动自动在控制面数据目录生成 `admin-token`（0600，仅服务端持有），前端平台页以 password 输入框填入，仅存 `sessionStorage`，**不写入仓库或静态文件**。
-- 传递方式：请求头 `x-agi-admin-token`（或 `Authorization: Bearer <token>`；Prometheus 抓取可用 `?admin_token=`，需注意访问日志）。
+- 令牌来源优先级：`AGI_ADMIN_TOKEN`（由外部 KMS / Secret Manager / Vault 注入环境变量）> KMS 封装文件 `admin-token.sealed`（0600，密文，明文不落盘）。
+- KMS provider（`AGI_KMS_PROVIDER`，缺省 `local-kek`；设置了 `AGI_KMS_URL` 且未显式指定时用 `vault-transit`）：
+  - `local-kek`：本地 KEK（AES-256-GCM 信封加密）。KEK 来自 `AGI_KMS_MASTER_KEY`（64 hex 或 base64 32 字节）或首次生成的 0600 文件 `kms-master.key`；封装文件仅存密文 + IV + tag + keyId。**这是单机文件级 KEK，不是云 HSM**。
+  - `vault-transit`：HashiCorp Vault Transit 兼容 HTTP KMS。环境变量 `AGI_KMS_URL`（如 `https://vault.example.com:8200`）、`AGI_KMS_TOKEN`、`AGI_KMS_KEY`（缺省 `agi-admin-token`）、`AGI_KMS_MOUNT`（缺省 `transit`）、`AGI_KMS_TIMEOUT_MS`。支持 Vault 的 `/v1/<mount>/encrypt/<key>` 与 `/v1/<mount>/decrypt/<key>` 契约，需运维者提供真实 Vault；测试用本地 mock 验证协议，不代表已接入生产 HSM。
+  - `env`：直接用 `AGI_ADMIN_TOKEN`，不落盘；此模式禁用服务内轮换，需在外部 KMS/Secret Manager 轮换后重启。
+- 迁移：启动时若发现旧版明文 `admin-token`，自动封装为 `admin-token.sealed` 并覆盖擦除明文；解封失败则 fail-closed（不回到明文、管理面全部 401）。
+- 传递方式：仅限请求头 `x-agi-admin-token` 或 `Authorization: Bearer <token>`；`?admin_token=` 一律返回 400 `token_in_query_rejected`（避免落入访问/代理日志）。**注意**：托管网关（openresty，返回 `x-cube-*` 头）会消费 `Authorization` 头并返回其自身 401，此时请使用 `x-agi-admin-token`（前端与 MCP 代理已默认使用该头）；直连 Node 时 Bearer 可用。
+- 运维 CLI：`node platform/admin-token.mjs status`（仅输出 provider/keyId/指纹，不输出令牌）、`node platform/admin-token.mjs export`（服务端本机导出，仅用于配置调用方）。
+- 轮换：`POST /api/cp/admin/rotate`（需当前令牌）生成 32 字节新令牌、重新封装落盘并立即生效，新令牌只在响应中返回一次（`Cache-Control: no-store`），旧令牌立即失效；`env` 模式返回 409。
+- `GET /api/cp/health` 只暴露 `adminProtected` / `adminTokenSource` / `adminTokenFingerprint`（SHA-256 前 8 hex）/ `kms.provider` / `kms.keyId`，绝不返回令牌明文。
 - `GET /api/cp/assets`（需令牌）：返回服务端私有资产清单（核心训练资产/权重不随公开仓库分发）。
-- 诚实边界：这层鉴权保护的是"管理/写入类控制面能力"；站点访问仍依赖平台分享链接的 `sharecode`，该码属于公开分享入口的一部分，不应视为管理凭据。
+- 诚实边界：这层鉴权保护的是"管理/写入类控制面能力"；站点访问仍依赖平台分享链接的 `sharecode`，该码属于公开分享入口的一部分，不应视为管理凭据。local-kek 模式下持有服务端文件系统（sealed + master key）即可解封；需要更强隔离时用 `vault-transit` 或外部注入。
+- 前端平台页：令牌输入框为 password，仅存 `sessionStorage`，不写入仓库或静态文件。
 
 ## MCP Server（stdio）
 
