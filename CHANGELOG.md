@@ -2,6 +2,24 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.30 — 大厂深度广度迭代（韧性 / 传输 / 可观测 / 运维）
+
+### 后端
+- **优雅关闭**：SIGTERM/SIGINT → 停止接新连接（关闭期 503+Retry-After）→ 在飞请求排空（≤10s 轮询）→ flush → 平台停机 → 退出；实测独立实例 shutdown_begin→done 152ms。
+- **全局 API 限流**：per-IP token bucket（300 突发 + 100/s 回填，仅 POST /api/*，健康端点豁免），429+Retry-After；400 req/s 洪峰实测触发。
+- **传输优化**：静态 Brotli 压缩（quality 4，协商缓存）；ETag/304 条件请求（弱 ETag=mtime+size）；Server-Timing 头；CORS 预检缓存 24h。
+- **存量缺陷修复**：OPTIONS 预检 `json({}, 204)` 给无体状态码带 body → 非法 Response → 一直 500（v5.29 前即存在）；改为正确 204 + CORS 头。
+- **进程指标**：/metrics 新增 uptime/RSS/heap/eventloop-lag（本机 Node 22.22 的 histogram 无 mean()，改手动采样法与 prom-client 同源）；60s 周期 proc 日志。
+- **定时备份**：控制面状态 24h 快照 + 启动初拍，保留 7 份；密文信封直接拷贝，密钥不随备份（密钥/数据分离不变）。
+
+### 前端
+- **Web Vitals 采集**：PerformanceObserver（LCP/FCP/CLS/FID）加载后 8s 单次上报 kind=vitals；实测 LCP=348ms / FCP=348ms / CLS=0.055。
+- **首屏预连接**：免费网关 preconnect + dns-prefetch。
+
+### 工程闸门
+- `internal/tools/gate-bench.mjs` 性能预算闸门：c=16 写 ≥250 ops/s（实测 407）、串行 ≥20（实测 29）；可入 CI。
+- 专项回归 `e2e-round-v530-deepops.py` 24 项全绿。
+
 ## v5.29 — 大厂工程基线（安全 / 可观测 / 缓存 / 工程闸门）
 
 以前后端全链路的大厂工程标准做一次系统性基线升级：
