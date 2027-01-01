@@ -5,7 +5,13 @@ import crypto from 'node:crypto';
 import { ControlPlane, SERVICE_NAMES } from './service-host.mjs';
 import { Metrics } from './metrics.mjs';
 import { MCP_TOOLS, callMcpTool, jsonRpcOk, jsonRpcErr } from './mcp-tools.mjs';
-import { createKms, tokenFingerprint, sealedPath, legacyTokenPath, atomicWriteFile, shredFile } from './lib/kms.mjs';
+import {
+  createKms, tokenFingerprint, sealedPath, legacyTokenPath, kekPrevPath,
+  atomicWriteFile, shredFile, rotateLocalKekFiles,
+} from './lib/kms.mjs';
+import {
+  SIG_HEADERS, normalizePublicKeyPem, keyIdFromPem, verifyAdminRequest,
+} from './lib/adminsign.mjs';
 
 function jr(obj, status = 200, extraHeaders) {
   return new Response(JSON.stringify(obj), {
@@ -19,16 +25,24 @@ function jr(obj, status = 200, extraHeaders) {
   });
 }
 
+function hget(h, name) {
+  if (!h) return '';
+  if (typeof h.get === 'function') return h.get(name) || '';
+  const v = h[name] != null ? h[name] : h[name.toLowerCase()];
+  return typeof v === 'string' ? v : '';
+}
+function clampInt(v, lo, hi, dflt) {
+  const n = parseInt(v, 10);
+  if (!Number.isFinite(n)) return dflt;
+  return Math.max(lo, Math.min(hi, n));
+}
+
 export function createPlatform({ dataDir, rootDir }) {
   const metrics = new Metrics();
   const cp = new ControlPlane({ dataDir, rootDir });
   let healthCache = { at: 0, data: null };
 
-  // ---- v5.19 管理令牌：控制面写操作 / MCP / metrics 必须持有 admin token ----
-  // ---- v5.20 接 KMS：明文不落盘，静态只保存 KMS 封装的密文（admin-token.sealed, 0600）----
-  // 来源优先级：AGI_ADMIN_TOKEN（外部 Secret Manager/KMS 注入）> KMS 封装文件（local-kek / vault-transit）。
-  // 传递方式仅限请求头（x-agi-admin-token 或 Authorization: Bearer），query 中的令牌一律拒绝，避免落入访问日志。
-  // 公开只读仅限 /api/cp/health、/sbom.json、/build-attestation.json。
+  // ---- v5.19 管理令牌 / v5.20 KMS 封装 / v5.21 Ed25519 签名 + 短时会话 + 主密钥轮换 ----
   let adminToken = null;
   let adminTokenSource = 'none';
   let adminTokenOrigin = 'none';
@@ -41,6 +55,104 @@ export function createPlatform({ dataDir, rootDir }) {
 
   const SEALED_FILE = sealedPath(dataDir);
   const LEGACY_FILE = legacyTokenPath(dataDir);
+  const KEYS_FILE = path.join(dataDir, 'admin-keys.json');
+  const AUDIT_FILE = path.join(dataDir, 'admin-audit.jsonl');
+  const SESSION_TTL_SEC = clampInt(process.env.AGI_ADMIN_SESSION_TTL_SEC, 30, 3600, 900);
+  const LOCK_FAIL_MAX = 10;
+  const LOCK_WINDOW_MS = 60 * 1000;
+  const LOCK_MS = 120 * 1000;
+
+  const adminKeys = new Map(); // keyId -> {id,label,publicKeyPem,createdAt,lastUsedAt}
+  const sessions = new Map(); // sessionToken -> {createdAt,expiresAt,label}
+  const nonceCache = new Map(); // keyId:nonce -> expiresAtMs
+  const failBuckets = new Map(); // ip -> {count, firstAt, lockedUntil}
+
+  function loadKeys() {
+    try {
+      const j = JSON.parse(fs.readFileSync(KEYS_FILE, 'utf8'));
+      for (const k of (j.keys || [])) {
+        if (k && k.id && k.publicKeyPem) {
+          adminKeys.set(k.id, { id: k.id, label: k.label || 'key', publicKeyPem: k.publicKeyPem, createdAt: k.createdAt || null, lastUsedAt: k.lastUsedAt || null });
+        }
+      }
+    } catch (e) {}
+  }
+  function persistKeys() {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+      atomicWriteFile(KEYS_FILE, JSON.stringify({ v: 1, keys: Array.from(adminKeys.values()) }, null, 2) + '\n', 0o600);
+    } catch (e) {}
+  }
+  function lookupPublicKey(id) {
+    const k = adminKeys.get(id);
+    return k ? k.publicKeyPem : null;
+  }
+
+  function clientIp(req) {
+    const h = req.headers || {};
+    const xff = String(hget(h, 'x-forwarded-for') || '').split(',')[0].trim();
+    const real = String(hget(h, 'x-real-ip') || '').trim();
+    const sock = (req.socket && (req.socket.remoteAddress || '')) || '';
+    return (xff || real || sock || 'unknown').slice(0, 64);
+  }
+  function auditAdmin(event, req, url, extra) {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+      try {
+        const st = fs.statSync(AUDIT_FILE);
+        if (st.size > 2 * 1024 * 1024) fs.renameSync(AUDIT_FILE, AUDIT_FILE + '.1');
+      } catch (e) {}
+      const rec = Object.assign({ ts: new Date().toISOString(), event, ip: clientIp(req), method: req.method, path: url ? url.pathname : '' }, extra || {});
+      fs.appendFileSync(AUDIT_FILE, JSON.stringify(rec) + '\n', { mode: 0o600 });
+      try { fs.chmodSync(AUDIT_FILE, 0o600); } catch (e) {}
+    } catch (e) {}
+  }
+  function getLock(ip) {
+    const b = failBuckets.get(ip);
+    if (!b) return null;
+    const now = Date.now();
+    if (b.lockedUntil && b.lockedUntil > now) return b;
+    if (b.lockedUntil && b.lockedUntil <= now) { failBuckets.delete(ip); return null; }
+    if (now - b.firstAt > LOCK_WINDOW_MS) { failBuckets.delete(ip); return null; }
+    return null;
+  }
+  function recordFail(ip) {
+    const now = Date.now();
+    let b = failBuckets.get(ip);
+    if (!b || now - b.firstAt > LOCK_WINDOW_MS) b = { count: 0, firstAt: now, lockedUntil: 0 };
+    b.count += 1;
+    if (b.count >= LOCK_FAIL_MAX) b.lockedUntil = now + LOCK_MS;
+    failBuckets.set(ip, b);
+    return b;
+  }
+  function clearFails(ip) { failBuckets.delete(ip); }
+
+  function pruneSessions() {
+    const now = Date.now();
+    for (const [k, v] of sessions) if (v.expiresAt <= now) sessions.delete(k);
+  }
+  function createSession(label, ttlSec) {
+    pruneSessions();
+    const ttl = clampInt(ttlSec, 5, 3600, SESSION_TTL_SEC);
+    const token = 'ags_' + crypto.randomBytes(24).toString('hex');
+    const now = Date.now();
+    sessions.set(token, { createdAt: now, expiresAt: now + ttl * 1000, label: String(label || 'session').slice(0, 64) });
+    if (sessions.size > 512) {
+      for (const [k, v] of sessions) {
+        if (sessions.size <= 512) break;
+        if (v.expiresAt <= now) sessions.delete(k);
+      }
+    }
+    return { session: token, ttlSec: ttl, expiresAt: new Date(now + ttl * 1000).toISOString() };
+  }
+  function verifySession(token) {
+    const now = Date.now();
+    const s = sessions.get(token);
+    if (s && s.expiresAt <= now) { sessions.delete(token); pruneSessions(); return { ok: false, code: 'admin_session_expired' }; }
+    pruneSessions();
+    if (!sessions.has(token)) return { ok: false, code: 'admin_session_invalid' };
+    return { ok: true, code: 'ok' };
+  }
 
   function persistSealed(blob) {
     fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -48,6 +160,7 @@ export function createPlatform({ dataDir, rootDir }) {
   }
 
   const readyPromise = (async () => {
+    loadKeys();
     try {
       kms = createKms({ dataDir, env: process.env });
       kmsProvider = kms.provider;
@@ -77,6 +190,10 @@ export function createPlatform({ dataDir, rootDir }) {
         adminTokenSource = 'kms:' + kms.provider;
         adminTokenOrigin = 'sealed';
         adminTokenRotatedAt = blob.rotatedAt || null;
+        // 若 sealed 已使用当前主密钥加密，说明上次主密钥轮换成功，清理回退密钥
+        if (kms.provider === 'local-kek' && blob.keyId === kms.keyId) {
+          try { const pf = kekPrevPath(dataDir); if (fs.existsSync(pf)) shredFile(pf); } catch (e) {}
+        }
         return;
       }
       // 迁移：旧版明文 admin-token 文件 → KMS 封装 → 覆盖擦除明文
@@ -108,22 +225,14 @@ export function createPlatform({ dataDir, rootDir }) {
     }
   })();
 
-  function hget(h, name) {
-    if (!h) return '';
-    if (typeof h.get === 'function') return h.get(name) || '';
-    const v = h[name] != null ? h[name] : h[name.toLowerCase()];
-    return typeof v === 'string' ? v : '';
-  }
   function presentedToken(req) {
     const h = req.headers || {};
     let v = String(hget(h, 'x-agi-admin-token') || '').trim();
     if (!v) v = String(hget(h, 'authorization') || '').replace(/^Bearer\s+/i, '').trim();
     return v;
   }
-  function adminOk(req) {
-    if (!adminToken) return false;
-    const v = presentedToken(req);
-    if (!v) return false;
+  function tokenOk(v) {
+    if (!adminToken || !v) return false;
     // 先做定长摘要再比较，避免长度侧信道
     const a = crypto.createHash('sha256').update(v).digest();
     const b = crypto.createHash('sha256').update(adminToken).digest();
@@ -163,6 +272,14 @@ export function createPlatform({ dataDir, rootDir }) {
         remote: !!(kms && kms.remote),
         error: adminInitError,
       },
+      adminSigning: {
+        enabled: true,
+        schemes: ['bearer', 'ed25519', 'session'],
+        keys: adminKeys.size,
+        sessions: sessions.size,
+        sessionTtlSec: SESSION_TTL_SEC,
+        sigSkewSec: 300,
+      },
     };
   }
 
@@ -189,7 +306,7 @@ export function createPlatform({ dataDir, rootDir }) {
     return data;
   }
 
-  async function rotateAdminToken() {
+  async function rotateAdminToken(req, url) {
     if (!adminToken) return jr({ ok: false, error: 'admin_token_unavailable' }, 503);
     if (kmsProvider === 'env') {
       return jr({ ok: false, error: 'rotation_managed_externally', hint: '令牌由外部密钥管理系统注入，请在 KMS/Secret Manager 侧轮换后重启服务' }, 409);
@@ -204,12 +321,50 @@ export function createPlatform({ dataDir, rootDir }) {
     adminTokenSource = 'kms:' + kms.provider;
     adminTokenOrigin = 'rotated';
     adminTokenRotatedAt = now;
+    sessions.clear();
     healthCache = { at: 0, data: null };
-    // 明文只在本响应返回一次，不缓存、不记录日志
+    auditAdmin('token_rotate', req, url, { fingerprint: tokenFingerprint(t) });
     return jr({
       ok: true, token: t, fingerprint: tokenFingerprint(t), rotatedAt: now,
-      note: '新令牌仅在本响应返回一次，请立即更新调用方；旧令牌已失效',
+      note: '新令牌仅在本响应返回一次，请立即更新调用方；旧令牌与历史会话已失效',
     });
+  }
+
+  async function rekeyAdminKek(req, url) {
+    if (kmsProvider !== 'local-kek') {
+      return jr({ ok: false, error: 'rekey_provider_unsupported', hint: '仅 local-kek 支持服务内主密钥轮换；env / vault-transit 请在外部 KMS 侧轮换' }, 409);
+    }
+    if (String(process.env.AGI_KMS_MASTER_KEY || '').trim()) {
+      return jr({ ok: false, error: 'kms_master_key_injected_immutable', hint: 'AGI_KMS_MASTER_KEY 由环境注入，请在外部更新后重启' }, 409);
+    }
+    if (!adminToken || !kms || !kms.available) return jr({ ok: false, error: 'kms_unavailable' }, 503);
+    try {
+      let prevRotatedAt = null;
+      try { prevRotatedAt = JSON.parse(fs.readFileSync(SEALED_FILE, 'utf8')).rotatedAt || null; } catch (e) {}
+      const ids = rotateLocalKekFiles(dataDir);
+      const kmsNew = createKms({
+        dataDir,
+        env: Object.assign({}, process.env, { AGI_KMS_PROVIDER: 'local-kek', AGI_KMS_MASTER_KEY: '' }),
+        allowGenerateKey: false,
+      });
+      if (!kmsNew.available || kmsNew.keyId !== ids.newKeyId) throw new Error('kms_rekey_init_failed');
+      const blob = await kmsNew.wrap(Buffer.from(adminToken, 'utf8'));
+      if (prevRotatedAt) blob.rotatedAt = prevRotatedAt;
+      blob.rekeyedAt = new Date().toISOString();
+      persistSealed(blob);
+      kms = kmsNew;
+      kmsKeyId = kmsNew.keyId;
+      kmsKeySource = kmsNew.keySource;
+      healthCache = { at: 0, data: null };
+      auditAdmin('kms_rekey', req, url, { oldKeyId: ids.oldKeyId, newKeyId: ids.newKeyId });
+      return jr({
+        ok: true, oldKeyId: ids.oldKeyId, newKeyId: ids.newKeyId, rekeyedAt: blob.rekeyedAt,
+        note: '主密钥已轮换并用新 KEK 重新封装密文；旧 KEK 仅作崩溃回退，下次启动确认后擦除；管理令牌本身不变',
+      });
+    } catch (e) {
+      auditAdmin('kms_rekey_fail', req, url, { detail: String((e && e.message) || e).slice(0, 60) });
+      return jr({ ok: false, error: 'rekey_failed' }, 500);
+    }
   }
 
   async function handle(req, url) {
@@ -217,18 +372,128 @@ export function createPlatform({ dataDir, rootDir }) {
     const p = url.pathname;
     // 拒绝 query 中的管理令牌（会落入访问日志/代理日志/Referer）
     if (url.searchParams.has('admin_token')) {
-      return jr({ ok: false, error: 'token_in_query_rejected', hint: '管理令牌只能通过 x-agi-admin-token 或 Authorization: Bearer 请求头传递' }, 400);
+      return jr({ ok: false, error: 'token_in_query_rejected', hint: '管理令牌只能通过 x-agi-admin-token / Authorization Bearer / Ed25519 签名 / 会话头传递' }, 400);
     }
-    // 统一鉴权闸门：除公开只读三端点外，其余控制面接口一律要求 admin token。
     const isPublic = req.method === 'GET' && PUBLIC_GET.has(p);
-    if (!isPublic && !adminOk(req)) {
-      return jr({ ok: false, error: 'admin_token_required', hint: 'send x-agi-admin-token header or Authorization: Bearer <token>' }, 401);
+    let rawBody = null;
+    let authVia = 'public';
+
+    if (!isPublic) {
+      const ip = clientIp(req);
+      const lock = getLock(ip);
+      if (lock) {
+        const retry = Math.max(1, Math.ceil((lock.lockedUntil - Date.now()) / 1000));
+        return jr({ ok: false, error: 'too_many_attempts', retryAfterSec: retry, hint: '认证失败次数过多，请稍后重试' }, 429, { 'retry-after': String(retry) });
+      }
+      const h = req.headers || {};
+      const signedPresent = !!(hget(h, SIG_HEADERS.key) || hget(h, SIG_HEADERS.sig));
+      const sessionTok = String(hget(h, SIG_HEADERS.session) || '').trim();
+      let result = { ok: false, code: 'admin_token_required' };
+      authVia = 'token';
+
+      if (signedPresent) {
+        authVia = 'signature';
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          try { rawBody = await req.text(); } catch (e) { rawBody = ''; }
+          if (rawBody && rawBody.length > 4 * 1024 * 1024) return jr({ ok: false, error: 'payload_too_large' }, 413);
+        }
+        result = verifyAdminRequest({
+          method: req.method, pathname: p, body: rawBody || '', headers: h,
+          lookupPublicKey, nowSec: Math.floor(Date.now() / 1000),
+        });
+        if (result.ok) {
+          const nkey = result.keyId + ':' + result.nonce;
+          const nowMs = Date.now();
+          if (nonceCache.size > 4096) { for (const [k, v] of nonceCache) if (v <= nowMs) nonceCache.delete(k); }
+          if (nonceCache.has(nkey)) result = { ok: false, code: 'admin_signature_replayed' };
+          else nonceCache.set(nkey, nowMs + 600000);
+        }
+      } else if (sessionTok) {
+        authVia = 'session';
+        const s = verifySession(sessionTok);
+        result = s.ok ? { ok: true, code: 'ok' } : s;
+      } else {
+        authVia = 'token';
+        result = tokenOk(presentedToken(req)) ? { ok: true, code: 'ok' } : { ok: false, code: 'admin_token_required' };
+      }
+
+      if (!result.ok) {
+        recordFail(ip);
+        auditAdmin('auth_fail', req, url, { code: result.code, via: authVia });
+        const hints = {
+          admin_token_required: 'send x-agi-admin-token header, Authorization: Bearer, Ed25519 signed headers, or x-agi-admin-session',
+          admin_signature_required: 'need x-agi-admin-key/timestamp/nonce/signature headers',
+          admin_signature_expired: 'timestamp skew exceeds 300s',
+          admin_signature_replayed: 'nonce already used within 10 minutes',
+          admin_signature_invalid: 'signature verification failed',
+          admin_key_unknown: 'public key id not registered (register via /api/cp/admin/keys/register)',
+          admin_session_invalid: 'session token invalid (mint via /api/cp/admin/session or admin-key login)',
+          admin_session_expired: 'session expired, mint a new one',
+        };
+        return jr({ ok: false, error: result.code, hint: hints[result.code] || 'authentication failed' }, 401);
+      }
+      clearFails(ip);
     }
+
+    async function parseBody() {
+      if (rawBody !== null) {
+        try { return { ok: true, body: rawBody ? JSON.parse(rawBody) : {} }; }
+        catch (e) { return { ok: false, status: 400, error: 'bad_json' }; }
+      }
+      try {
+        const t = await req.text();
+        if (t && t.length > 4 * 1024 * 1024) return { ok: false, status: 413, error: 'payload_too_large' };
+        return { ok: true, body: t ? JSON.parse(t) : {} };
+      } catch (e) { return { ok: false, status: 400, error: 'bad_json' }; }
+    }
+
     if (p === '/api/cp/health' && req.method === 'GET') {
       return jr(await aggregateHealth(false));
     }
     if (p === '/api/cp/admin/rotate' && req.method === 'POST') {
-      return rotateAdminToken();
+      return rotateAdminToken(req, url);
+    }
+    if (p === '/api/cp/admin/rekey' && req.method === 'POST') {
+      return rekeyAdminKek(req, url);
+    }
+    if (p === '/api/cp/admin/session' && req.method === 'POST') {
+      const pb = await parseBody();
+      if (!pb.ok) return jr({ ok: false, error: pb.error }, pb.status);
+      const body = pb.body || {};
+      const s = createSession(body.label || authVia, body.ttlSec);
+      auditAdmin('session_issue', req, url, { via: authVia, label: String(body.label || authVia).slice(0, 32), ttlSec: s.ttlSec });
+      return jr({ ok: true, session: s.session, ttlSec: s.ttlSec, expiresAt: s.expiresAt, note: '短时会话仅保存在服务端内存，重启/轮换令牌即失效；请放入 x-agi-admin-session 头' });
+    }
+    if (p === '/api/cp/admin/keys' && req.method === 'GET') {
+      const keys = Array.from(adminKeys.values()).map((k) => ({ id: k.id, label: k.label, createdAt: k.createdAt, lastUsedAt: k.lastUsedAt }));
+      return jr({ ok: true, count: keys.length, keys, note: '服务端只保存公钥' });
+    }
+    if (p === '/api/cp/admin/keys/register' && req.method === 'POST') {
+      const pb = await parseBody();
+      if (!pb.ok) return jr({ ok: false, error: pb.error }, pb.status);
+      const body = pb.body || {};
+      let pem = '';
+      try { pem = normalizePublicKeyPem(body.publicKey); } catch (e) { return jr({ ok: false, error: 'invalid_public_key', detail: String((e && e.message) || e).slice(0, 60) }, 400); }
+      const id = keyIdFromPem(pem);
+      if (!adminKeys.has(id) && adminKeys.size >= 32) return jr({ ok: false, error: 'too_many_keys' }, 400);
+      const rec = { id, label: String(body.label || 'key').slice(0, 64), publicKeyPem: pem, createdAt: new Date().toISOString(), lastUsedAt: null };
+      adminKeys.set(id, rec);
+      persistKeys();
+      healthCache = { at: 0, data: null };
+      auditAdmin('key_register', req, url, { keyId: id, label: rec.label });
+      return jr({ ok: true, key: { id: rec.id, label: rec.label, createdAt: rec.createdAt }, note: '服务端只保存公钥；私钥请留在调用方' });
+    }
+    if (p === '/api/cp/admin/keys/revoke' && req.method === 'POST') {
+      const pb = await parseBody();
+      if (!pb.ok) return jr({ ok: false, error: pb.error }, pb.status);
+      const id = String((pb.body || {}).id || '');
+      if (!adminKeys.has(id)) return jr({ ok: false, error: 'key_not_found' }, 404);
+      adminKeys.delete(id);
+      persistKeys();
+      for (const k of Array.from(nonceCache.keys())) if (k.startsWith(id + ':')) nonceCache.delete(k);
+      healthCache = { at: 0, data: null };
+      auditAdmin('key_revoke', req, url, { keyId: id });
+      return jr({ ok: true, revoked: id });
     }
     if (p === '/api/cp/assets' && req.method === 'GET') {
       const man = assetsManifest();
@@ -249,7 +514,11 @@ export function createPlatform({ dataDir, rootDir }) {
     if (p === '/api/mcp') {
       if (req.method !== 'POST') return jr({ ok: false, error: 'method_not_allowed' }, 405);
       let msg;
-      try { msg = await req.json(); } catch (e) { return jr(jsonRpcErr(null, -32700, 'parse_error')); }
+      if (rawBody !== null) {
+        try { msg = rawBody ? JSON.parse(rawBody) : {}; } catch (e) { return jr(jsonRpcErr(null, -32700, 'parse_error')); }
+      } else {
+        try { msg = await req.json(); } catch (e) { return jr(jsonRpcErr(null, -32700, 'parse_error')); }
+      }
       if (Array.isArray(msg)) {
         const out = [];
         for (const m of msg) { const r = await handleMcp(m); if (r) out.push(r); }
@@ -264,11 +533,9 @@ export function createPlatform({ dataDir, rootDir }) {
       if (!svc || !SERVICE_NAMES.includes(svc)) return jr({ ok: false, error: 'unknown_service', service: svc }, 404);
       let body = {};
       if (req.method === 'POST' || req.method === 'PUT') {
-        try {
-          const t = await req.text();
-          if (t && t.length > 4 * 1024 * 1024) return jr({ ok: false, error: 'payload_too_large' }, 413);
-          body = t ? JSON.parse(t) : {};
-        } catch (e) { return jr({ ok: false, error: 'bad_json' }, 400); }
+        const pb = await parseBody();
+        if (!pb.ok) return jr({ ok: false, error: pb.error }, pb.status);
+        body = pb.body;
       }
       const query = {};
       for (const [k, v] of url.searchParams.entries()) query[k] = v;

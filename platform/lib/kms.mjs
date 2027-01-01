@@ -28,6 +28,7 @@ export function tokenFingerprint(token) {
 export function sealedPath(dataDir) { return path.join(dataDir, SEALED_NAME); }
 export function legacyTokenPath(dataDir) { return path.join(dataDir, LEGACY_NAME); }
 export function kekPath(dataDir) { return path.join(dataDir, KEK_NAME); }
+export function kekPrevPath(dataDir) { return path.join(dataDir, KEK_NAME + '.prev'); }
 
 export function atomicWriteFile(file, data, mode = 0o600) {
   const tmp = file + '.tmp-' + crypto.randomBytes(4).toString('hex');
@@ -163,46 +164,63 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
     });
   }
 
-  // local-kek：AES-256-GCM 信封加密。KEK 优先环境变量 AGI_KMS_MASTER_KEY（支持热注入），否则 0600 文件。
-  let keyBuf = parseMasterKey(env.AGI_KMS_MASTER_KEY);
-  let keySource = 'env';
-  if (keyBuf) {
+  // local-kek：AES-256-GCM 信封加密。KEK 优先环境变量 AGI_KMS_MASTER_KEY（支持热注入），
+  // 否则 0600 文件 kms-master.key（主）+ kms-master.key.prev（轮换期间的回退密钥，下次启动确认后擦除）。
+  let entries = [];
+  const envKey = parseMasterKey(env.AGI_KMS_MASTER_KEY);
+  if (envKey) {
+    entries = [{ key: envKey, id: keyIdOf(envKey), source: 'env' }];
     info.keySource = 'env';
   } else {
     const kf = kekPath(dataDir);
+    const pf = kekPrevPath(dataDir);
     let raw = '';
     try { raw = fs.readFileSync(kf, 'utf8'); } catch (e) {}
     if (raw) {
-      keyBuf = parseMasterKey(raw);
-      if (!keyBuf) { info.reason = 'kms_master_key_invalid'; }
+      const k = parseMasterKey(raw);
+      if (!k) { info.reason = 'kms_master_key_invalid'; }
       else {
-        keySource = 'file';
+        entries.push({ key: k, id: keyIdOf(k), source: 'file' });
         info.keySource = 'file';
         try { fs.chmodSync(kf, 0o600); } catch (e) {}
       }
-    } else if (allowGenerateKey) {
-      try {
-        fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-        keyBuf = crypto.randomBytes(32);
-        atomicWriteFile(kf, keyBuf.toString('hex') + '\n', 0o600);
-        keySource = 'generated';
-        info.keySource = 'generated';
-      } catch (e) { info.reason = 'kms_master_key_write_failed'; keyBuf = null; }
-    } else {
-      info.reason = 'kms_master_key_missing';
+    }
+    if (!info.reason) {
+      let rawPrev = '';
+      try { rawPrev = fs.readFileSync(pf, 'utf8'); } catch (e) {}
+      if (rawPrev) {
+        const pk = parseMasterKey(rawPrev);
+        if (pk && !entries.some((e) => e.id === keyIdOf(pk))) entries.push({ key: pk, id: keyIdOf(pk), source: 'file-prev' });
+        try { fs.chmodSync(pf, 0o600); } catch (e) {}
+      }
+    }
+    if (!info.reason && entries.length === 0) {
+      if (allowGenerateKey) {
+        try {
+          fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+          const k = crypto.randomBytes(32);
+          atomicWriteFile(kf, k.toString('hex') + '\n', 0o600);
+          entries.push({ key: k, id: keyIdOf(k), source: 'generated' });
+          info.keySource = 'generated';
+        } catch (e) { info.reason = 'kms_master_key_write_failed'; }
+      } else {
+        info.reason = 'kms_master_key_missing';
+      }
     }
   }
-  if (!info.reason && keyBuf) {
+  const primary = entries[0] || null;
+  if (!info.reason && primary) {
     info.available = true;
-    info.keyId = keyIdOf(keyBuf);
+    info.keyId = primary.id;
+    info.candidateKeyIds = entries.map((e) => e.id);
   } else if (!info.reason) {
     info.reason = 'kms_master_key_missing';
   }
   return Object.assign(info, {
     async wrap(plainBuf) {
-      if (!keyBuf) throw new Error(info.reason || 'kms_unavailable');
+      if (!primary) throw new Error(info.reason || 'kms_unavailable');
       const iv = crypto.randomBytes(12);
-      const c = crypto.createCipheriv('aes-256-gcm', keyBuf, iv);
+      const c = crypto.createCipheriv('aes-256-gcm', primary.key, iv);
       c.setAAD(AAD);
       const ct = Buffer.concat([c.update(plainBuf), c.final()]);
       const tag = c.getAuthTag();
@@ -212,15 +230,31 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
       };
     },
     async unwrap(blob) {
-      if (!keyBuf) throw new Error(info.reason || 'kms_unavailable');
+      if (!entries.length) throw new Error(info.reason || 'kms_unavailable');
       if (!blob || blob.provider !== 'local-kek' || blob.alg !== 'AES-256-GCM') throw new Error('kms_blob_invalid');
-      if (blob.keyId !== info.keyId) throw new Error('kms_key_mismatch');
-      const d = crypto.createDecipheriv('aes-256-gcm', keyBuf, unb64(blob.iv));
+      const ent = entries.find((e) => e.id === blob.keyId);
+      if (!ent) throw new Error('kms_key_mismatch');
+      const d = crypto.createDecipheriv('aes-256-gcm', ent.key, unb64(blob.iv));
       d.setAAD(AAD);
       d.setAuthTag(unb64(blob.tag));
       return Buffer.concat([d.update(unb64(blob.ct)), d.final()]);
     },
   });
+}
+
+// local-kek 主密钥轮换：保留旧密钥为 .prev 作为崩溃回退，安装新密钥。
+// 调用方随后必须用新 KMS 实例重新封装 sealed 并替换内存中的 KMS 实例。
+export function rotateLocalKekFiles(dataDir) {
+  const kf = kekPath(dataDir);
+  const pf = kekPrevPath(dataDir);
+  let raw = '';
+  try { raw = fs.readFileSync(kf, 'utf8'); } catch (e) {}
+  const oldKey = parseMasterKey(raw);
+  if (!oldKey) throw new Error('kms_master_key_missing');
+  const newKey = crypto.randomBytes(32);
+  atomicWriteFile(pf, oldKey.toString('hex') + '\n', 0o600);
+  atomicWriteFile(kf, newKey.toString('hex') + '\n', 0o600);
+  return { oldKeyId: keyIdOf(oldKey), newKeyId: keyIdOf(newKey) };
 }
 
 export const KMS_CONSTANTS = { SEAL_VERSION, SEALED_NAME, LEGACY_NAME, KEK_NAME };

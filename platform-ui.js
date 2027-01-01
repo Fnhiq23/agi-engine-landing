@@ -14,17 +14,28 @@
   function adminHeaders(extra) {
     var h = Object.assign({}, extra || {});
     var t = adminToken();
-    if (t) h['x-agi-admin-token'] = t;
+    if (t) {
+      // ags_ 开头为 v5.21 短时会话码（15 分钟，服务端内存会话），否则按管理令牌/签名模式传递
+      if (t.indexOf('ags_') === 0) h['x-agi-admin-session'] = t;
+      else h['x-agi-admin-token'] = t;
+    }
     return h;
   }
   function errText(d, status) {
-    if (d && d.error === 'admin_token_required') return '需要管理令牌：请在顶部“管理令牌”填入服务端 admin-token（控制面写操作 / MCP / metrics 受保护）';
+    if (d && d.error === 'admin_token_required') return '需要管理凭据：请填入会话码（ags_ 开头，admin-key login 生成，15 分钟有效）或服务端管理令牌';
+    if (d && d.error === 'admin_session_expired') return '会话已过期：请用 admin-key login 重新生成会话码，或填入管理令牌';
+    if (d && d.error === 'admin_session_invalid') return '会话无效：服务重启或令牌轮换后会话会失效，请重新生成';
+    if (d && d.error === 'too_many_attempts') return '认证失败次数过多，请稍后重试';
+    if (d && d.error === 'token_in_query_rejected') return '请勿在 URL 中携带令牌，请用输入框（请求头）传递';
     return (d && (d.error || d.message)) || ('http-' + status);
   }
   function saveAdminToken(v) {
     v = String(v || '').trim();
     try { sessionStorage.setItem('agi_admin_token', v); } catch (e) {}
-    setText('pfAdminState', v ? '管理令牌已保存到本会话（仅在 sessionStorage，不落盘、不入库）。' : '管理令牌已清空：控制面写接口将返回 401。');
+    setText('pfAdminState', v ? (v.indexOf('ags_') === 0
+      ? '会话码已保存到本会话（短时会话，仅内存会话，默认 15 分钟过期）。'
+      : '管理令牌已保存到本会话（仅 sessionStorage，不落盘、不入库；建议改用 Ed25519 签名 + 会话码）。')
+      : '管理凭据已清空：控制面写接口将返回 401。');
     if (v) refresh();
   }
   async function jget(path) {
@@ -184,7 +195,8 @@
       }).join('');
       setHtml('pfServices', html);
       setText('pfHealthState', '9 服务控制面：' + d.up + '/' + d.serviceCount + ' 在线 · worker 线程隔离' +
-        (d.adminProtected ? ' · 管理令牌 ' + (d.adminTokenSource || 'kms') + (d.adminTokenFingerprint ? ' · 指纹 ' + d.adminTokenFingerprint : '') + '（KMS 封装，明文不落盘）' : ' · 管理令牌未初始化'));
+        (d.adminProtected ? ' · 管理令牌 ' + (d.adminTokenSource || 'kms') + (d.adminTokenFingerprint ? ' · 指纹 ' + d.adminTokenFingerprint : '') + '（KMS 封装，明文不落盘）' : ' · 管理令牌未初始化') +
+        (d.adminSigning ? ' · Ed25519 公钥 ' + d.adminSigning.keys + ' · 会话 ' + d.adminSigning.sessionTtlSec + 's' : ''));
       window.__PF_HEALTH = d;
     } catch (e) { setText('pfHealthState', '控制面探测失败：' + (e && e.message)); }
   }

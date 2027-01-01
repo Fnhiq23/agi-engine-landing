@@ -53,3 +53,9 @@ admin-token.sealed
 admin-token*.json
 *.sealed
 kms-master.key
+
+# ---- v5.21 Ed25519 管理私钥（调用方持有，绝不入库） ----
+admin-ed25519.key
+admin-ed25519.key.pub.json
+admin-*.key
+admin-*.key.pub.json

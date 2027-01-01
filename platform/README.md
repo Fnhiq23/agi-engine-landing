@@ -41,6 +41,46 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - 诚实边界：这层鉴权保护的是"管理/写入类控制面能力"；站点访问仍依赖平台分享链接的 `sharecode`，该码属于公开分享入口的一部分，不应视为管理凭据。local-kek 模式下持有服务端文件系统（sealed + master key）即可解封；需要更强隔离时用 `vault-transit` 或外部注入。
 - 前端平台页：令牌输入框为 password，仅存 `sessionStorage`，不写入仓库或静态文件。
 
+## v5.21 管理面：Ed25519 签名 + 短时会话 + 主密钥轮换 + 失败限流 + 私有资产静态加密
+
+### 三种管理认证方式
+| 方式 | 请求头 | 适用 | 说明 |
+|---|---|---|---|
+| Ed25519 签名（推荐） | `x-agi-admin-key` `x-agi-admin-timestamp` `x-agi-admin-nonce` `x-agi-admin-signature` | 自动化 / MCP / CLI / CI | 服务端只保存公钥（`admin-keys.json`，0600）；私钥永不离开调用方 |
+| 短时会话 | `x-agi-admin-session: ags_...` | 浏览器平台页 / 临时排障 | 由 `POST /api/cp/admin/session` 签发，默认 900 秒，仅存服务端内存；轮换令牌或重启即失效 |
+| 管理令牌（兼容） | `x-agi-admin-token` 或 `Authorization: Bearer` | 首次登记公钥 / 兼容旧调用 | KMS 封装（`admin-token.sealed`），明文不落盘 |
+
+- 签名规范串：`AGI-ADMIN-V1\n<METHOD>\n<pathname>\n<timestamp>\n<nonce>\n<sha256hex(body)>`；时间偏移容忍 ±300s；同一 `(keyId, nonce)` 10 分钟内拒绝重放；签名覆盖 pathname 不含 sharecode 查询串。
+- 公钥管理：`POST /api/cp/admin/keys/register`（`{label, publicKey}`，支持 SPKI PEM 或 base64 原始 32 字节）、`GET /api/cp/admin/keys`、`POST /api/cp/admin/keys/revoke`（`{id}`）；最多 32 把。
+- CLI：`platform/admin-key.mjs generate|pub|register|login|call|list|revoke`。
+  - `generate` 生成 `admin-ed25519.key`（0600）与 `.pub.json`；`register` 用 `AGI_ADMIN_TOKEN` 登记公钥。
+  - `login` 用私钥签名调用 `/api/cp/admin/session`，向 stdout 输出 15 分钟会话码 `ags_...`（可粘贴到平台页，或放 `x-agi-admin-session`）。
+  - `call` 以签名方式调用任意控制面接口。
+- 前端：输入框接受 `ags_` 前缀的会话码（走 `x-agi-admin-session`）或管理令牌；仅存 `sessionStorage`。
+- MCP：`AGI_ADMIN_KEY_FILE=admin-ed25519.key` 时自动为每次调用生成签名头（优先）；仍兼容 `AGI_ADMIN_TOKEN`。
+
+### 主密钥轮换（local-kek）
+- `POST /api/cp/admin/rekey`（需当前凭据）：生成新 32 字节 KEK，旧 KEK 保留为 `kms-master.key.prev` 作崩溃回退，用新 KEK 重新封装 `admin-token.sealed`，管理令牌本身不变、会话不失效；下次启动确认密文用新 KEK 解封后擦除 `.prev`。`env` / `vault-transit` 返回 409（在外部 KMS 侧轮换）。
+
+### 失败限流与审计
+- 同一客户端 IP 在 60 秒内认证失败 10 次 → 锁定 120 秒，返回 `429 too_many_attempts` + `Retry-After`（含正确凭据也拒绝）。IP 取 `x-forwarded-for` 首项 / `x-real-ip` / socket 地址，仅用于限流分桶（可被伪造，不用于授权）。计数在内存中，重启清零。
+- 管理审计：`admin-audit.jsonl`（0600，2MB 轮转 `.1`）记录 `auth_fail`、`key_register`、`key_revoke`、`session_issue`、`token_rotate`、`kms_rekey` 等事件（ts/ip/method/path/指纹），**绝不记录令牌、签名、会话码或私钥**。
+
+### 私有资产归档静态加密
+- `platform/private-assets.mjs seal|verify|unseal|status --dir private-assets [--key-file assets-master.key]`：
+  - AES-256-GCM 流式加密（`core-assets-v1.tar.gz.enc`，0600）。资产主密钥独立于 admin KMS KEK：`assets-master.key`（默认 `.zk-selfhost-data/controlplane/assets-master.key`，0600，首轮 `seal` 自动生成）或 `AGI_ASSETS_KEY` 注入，再经 HKDF-SHA256 派生归档密钥（salt `agi-private-assets-v1`）；因此 `rekey` 轮换 admin KEK 不影响归档解密。`--shred` 在加密并回读校验后覆盖擦除明文归档。
+  - 文件头：`AGIARCH1 | ver=1 | alg=1 | iv(12) | tag(16) | ciphertext`，AAD 为前 28 字节。
+  - `manifest.json` 记录 `archive.encrypted{alg,kdf,keyId,iv,bytes,sha256,plainBytes,plainSha256}`；`GET /api/cp/assets` 会展示该信息。
+  - 运行时模型目录 `.publish-runtime/models/` 仍需明文供推理，不在归档加密范围内。
+  - `assets-master.key` 与 `kms-master.key` 分离：确保管理主密钥轮换不会把归档锁死；两把密钥都在 controlplane 目录（0700/0600），需要外部托管时用 `AGI_ASSETS_KEY` 注入。
+
+### 诚实边界（v5.21）
+- 签名与 KMS 保护的是「管理面凭据」：首次登记公钥与应急仍依赖 KMS 封装的管理令牌；持有服务端文件系统（`admin-token.sealed` + `kms-master.key`）或 root 权限仍可完全控制服务端，签名模式不能防御服务端被攻破。
+- `local-kek` 是单机 0600 密钥文件信封加密，不是云 HSM；`vault-transit` 仅本地 mock 验证协议，未接生产 Vault。
+- 会话码保存在进程内存，重启即失效（重新 `admin-key login` 即可）；多实例部署需共享会话存储才能跨实例复用。
+- 限流为单进程内存计数，分布式部署需前置网关限流。
+- 旧仓 `agi-engine-landing-legacy` 已私有归档并清空所有引用（主分支仅剩声明 README、标签已删），但 GitHub 未引用对象仍需 `delete_repo` 权限物理删除仓库才能保证彻底 GC。
+
 ## MCP Server（stdio）
 
 ```bash
