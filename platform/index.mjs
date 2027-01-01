@@ -90,10 +90,13 @@ export function createPlatform({ dataDir, rootDir }) {
 
   function clientIp(req) {
     const h = req.headers || {};
-    const xff = String(hget(h, 'x-forwarded-for') || '').split(',')[0].trim();
     const real = String(hget(h, 'x-real-ip') || '').trim();
+    const xffParts = String(hget(h, 'x-forwarded-for') || '').split(',').map((x) => x.trim()).filter(Boolean);
+    // v5.25：XFF 首项由客户端自填、可伪造；优先取网关覆盖写入的 x-real-ip，
+    // 其次取 XFF 最右一跳（离本服务最近的代理追加项），最后回退 socket 地址。
+    const xff = xffParts.length ? xffParts[xffParts.length - 1] : '';
     const sock = (req.socket && (req.socket.remoteAddress || '')) || '';
-    return (xff || real || sock || 'unknown').slice(0, 64);
+    return (real || xff || sock || 'unknown').slice(0, 64);
   }
   function auditAdmin(event, req, url, extra) {
     try {
@@ -118,6 +121,13 @@ export function createPlatform({ dataDir, rootDir }) {
   }
   function recordFail(ip) {
     const now = Date.now();
+    // v5.25：伪造大量不同 IP 会让 failBuckets 无界增长；超过上限先清理已过期/已解锁桶
+    if (failBuckets.size > 4096) {
+      for (const [k, v] of failBuckets) {
+        if (failBuckets.size <= 2048) break;
+        if (!v.lockedUntil || v.lockedUntil <= now) failBuckets.delete(k);
+      }
+    }
     let b = failBuckets.get(ip);
     if (!b || now - b.firstAt > LOCK_WINDOW_MS) b = { count: 0, firstAt: now, lockedUntil: 0 };
     b.count += 1;
@@ -255,6 +265,26 @@ export function createPlatform({ dataDir, rootDir }) {
     try { return JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')); } catch (e) { return null; }
   }
 
+  // v5.25：按 spec/errors.json 登记的 http 状态映射，授权/权限类错误返回 403 而非一律 400
+  const CP_403 = new Set(['forbidden', 'scope_denied', 'wildcard_scope_denied', 'grant_revoked_or_missing']);
+  const CP_404 = new Set(['not_found', 'unknown_service', 'key_not_found', 'device_not_found_or_revoked']);
+  const CP_401 = new Set(['token_invalid', 'token_expired', 'admin_token_required', 'admin_signature_required']);
+  const CP_409 = new Set(['too_many_keys', 'rekey_provider_unsupported', 'rotation_managed_externally', 'kms_master_key_injected_immutable']);
+  const CP_429 = new Set(['too_many_attempts']);
+  const CP_503 = new Set(['service_unavailable', 'kms_unavailable', 'admin_token_unavailable']);
+  function cpStatusFor(r) {
+    if (!r || r.ok !== false) return 200;
+    const e = String(r.error || '');
+    if (CP_404.has(e)) return 404;
+    if (CP_403.has(e)) return 403;
+    if (CP_401.has(e)) return 401;
+    if (CP_409.has(e)) return 409;
+    if (CP_429.has(e)) return 429;
+    if (CP_503.has(e)) return 503;
+    if (e === 'service_timeout') return 504;
+    return 400;
+  }
+
   async function callSvc(service, action, body = {}, query = {}, timeoutMs) {
     const b = Object.assign({}, body || {});
     if (service === 'observability' && action === 'slo') {
@@ -297,12 +327,13 @@ export function createPlatform({ dataDir, rootDir }) {
   async function aggregateHealth(force) {
     await readyPromise;
     if (!force && healthCache.data && Date.now() - healthCache.at < 2000) return healthCache.data;
-    const services = [];
-    for (const n of SERVICE_NAMES) {
+    // v5.25：并行健康探测（原先串行，最坏 9 x 4s 超时阻塞 health 接口）
+    const services = await Promise.all(SERVICE_NAMES.map(async (n) => {
       const proc = cp.procs.get(n);
-      const h = await cp.call(n, 'health', {}, {}, 4000);
-      services.push({ name: n, health: h, worker: proc ? proc.status() : null });
-    }
+      let h;
+      try { h = await cp.call(n, 'health', {}, {}, 4000); } catch (e) { h = { ok: false, error: 'health_probe_failed' }; }
+      return { name: n, health: h, worker: proc ? proc.status() : null };
+    }));
     const up = services.filter((s) => s.health && s.health.ok).length;
     // v5.24：公开健康面不回传完整路由表（探测路径可能暴露内部文件与攻击痕迹）；明细只在受保护的 /metrics
     const ms = metrics.summary();
@@ -488,7 +519,7 @@ export function createPlatform({ dataDir, rootDir }) {
       let pem = '';
       try { pem = normalizePublicKeyPem(body.publicKey); } catch (e) { return jr({ ok: false, error: 'invalid_public_key', detail: String((e && e.message) || e).slice(0, 60) }, 400); }
       const id = keyIdFromPem(pem);
-      if (!adminKeys.has(id) && adminKeys.size >= 32) return jr({ ok: false, error: 'too_many_keys' }, 400);
+      if (!adminKeys.has(id) && adminKeys.size >= 32) return jr({ ok: false, error: 'too_many_keys' }, 409);
       const rec = { id, label: String(body.label || 'key').slice(0, 64), publicKeyPem: pem, createdAt: new Date().toISOString(), lastUsedAt: null };
       adminKeys.set(id, rec);
       persistKeys();
@@ -553,8 +584,7 @@ export function createPlatform({ dataDir, rootDir }) {
       const query = {};
       for (const [k, v] of url.searchParams.entries()) query[k] = v;
       const r = await callSvc(svc, action || 'health', body, query);
-      const status = r && r.ok === false ? (r.error === 'not_found' ? 404 : (r.error === 'unknown_service' ? 404 : (r.error === 'unknown_action' ? 404 : 400))) : 200;
-      return jr(r, status);
+      return jr(r, cpStatusFor(r));
     }
     return null;
   }

@@ -1,6 +1,6 @@
 # 运维手册（生产级）
 
-适用：单机运行时部署（`MEM/1.0` 参考实现 `v5.23`）。命令在部署目录（`.publish-runtime/`）内执行，下文 `CP` 指控制面数据目录 `.zk-selfhost-data/controlplane`，`VS` 指 `.zk-selfhost-data/vault`。
+适用：单机运行时部署（`MEM/1.0` 参考实现 `v5.25`）。命令在部署目录（`.publish-runtime/`）内执行，下文 `CP` 指控制面数据目录 `.zk-selfhost-data/controlplane`，`VS` 指 `.zk-selfhost-data/vault`。
 
 ## 1. 服务清单与端口
 

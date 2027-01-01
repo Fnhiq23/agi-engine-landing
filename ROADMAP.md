@@ -7,6 +7,7 @@
 - 端侧核心 `agi-core`：SQLCipher、混合检索、Memory Pack v2、审计链/Ed25519 检查点、Passkey attestation。
 - 密文中继、控制面 9 服务、管理面 Ed25519 签名 + KMS 封装 + 短时会话 + 限流/审计。
 - 运行时资产密文包 + tmpfs 运行；推理端口回环；同机明文清理。
+- v5.25 全量审计加固：管理面 IP 取信顺序、错误码/状态码登记一致、畸形路径 400、指标标签归一化、SBOM 版本动态化。
 
 ## 下一步（按优先级）
 1. **真实云 KMS 切换**：拿到真实 AWS/阿里云凭据后执行 `kms-cloud-acceptance.mjs` → `admin-token.mjs reseal` → 重启验证；保留回滚路径。

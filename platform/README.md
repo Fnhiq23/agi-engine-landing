@@ -63,7 +63,7 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - `POST /api/cp/admin/rekey`（需当前凭据）：生成新 32 字节 KEK，旧 KEK 保留为 `kms-master.key.prev` 作崩溃回退，用新 KEK 重新封装 `admin-token.sealed`，管理令牌本身不变、会话不失效；下次启动确认密文用新 KEK 解封后擦除 `.prev`。`env` / `vault-transit` 返回 409（在外部 KMS 侧轮换）。
 
 ### 失败限流与审计
-- 同一客户端 IP 在 60 秒内认证失败 10 次 → 锁定 120 秒，返回 `429 too_many_attempts` + `Retry-After`（含正确凭据也拒绝）。IP 取 `x-forwarded-for` 首项 / `x-real-ip` / socket 地址，仅用于限流分桶（可被伪造，不用于授权）。计数在内存中，重启清零。
+- 同一客户端 IP 在 60 秒内认证失败 10 次 → 锁定 120 秒，返回 `429 too_many_attempts` + `Retry-After`（含正确凭据也拒绝）。IP 取信顺序（v5.25）：`x-real-ip`（由网关覆盖写入）→ `x-forwarded-for` 最右一跳（离本服务最近的代理追加项）→ socket 地址；`x-forwarded-for` 首项由客户端自填、可伪造，不再采信。IP 仅用于限流分桶与审计（不用于授权）。计数在内存中，重启清零；失败计数桶设 4096 上限并自动清理已解锁/过期桶。
 - 管理审计：`admin-audit.jsonl`（0600，2MB 轮转 `.1`）记录 `auth_fail`、`key_register`、`key_revoke`、`session_issue`、`token_rotate`、`kms_rekey` 等事件（ts/ip/method/path/指纹），**绝不记录令牌、签名、会话码或私钥**。
 
 ### 私有资产归档静态加密
@@ -154,6 +154,13 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - 参考 SDK：`sdk/node/agi-memory.mjs`（零依赖：规范化 JSON / Merkle / Pack 校验 / LWW / Ed25519 管理签名 / HTTP 客户端）。
 - 生产加固：`/api/cp/health` 不再回传完整路由表（避免路由明细暴露内部探测路径）；`/api/core/health` 的 `db` 由网关脱敏为文件名（不再泄露部署绝对路径）。
 - 治理与运维：`README.md`、`GOVERNANCE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CHANGELOG.md`、`ROADMAP.md`、`docs/`（架构、威胁模型、运维手册、隐私设计、ADR）。
+
+## v5.25 全量审计与加固
+
+- **管理面取信顺序**：`clientIp` 改为 `x-real-ip` → `x-forwarded-for` 最右一跳 → socket；修复攻击者伪造 XFF 首项即可绕开/污染失败限流分桶的问题。
+- **错误码与状态码对齐 `spec/errors.json`**：`/api/cp/<svc>/<action>` 授权/权限类错误返回 403（`scope_denied`/`wildcard_scope_denied`/`grant_revoked_or_missing`）、缺失类 404、令牌类 401、占用类 409、限流 429、依赖不可用 503（原先一律 400）；`too_many_keys` 400→409；网关兜底 500 错误码 `internal`→`internal_error`；错误码登记表补齐 44 个实现中已存在的错误码（共 89 条，`registryVersion 1.1.0`）。
+- **网关健壮性**：`serveStatic` 捕获畸形百分号编码异常，返回 400 `bad_request`（原先抛 URIError 被兜底成 500）；404 不再回显请求路径；控制面/同步/织物接口请求体上限收紧至 8MB（对话仍为 1GB 流式兜底，其余保持 160MB）。
+- **性能与可观测**：`aggregateHealth` 9 个服务健康探测从串行改为并行（最坏耗时由 9×4s 降为 ~4s）；指标路由标签归一化（非 `/api/*` 归入 `/static`，`/api/*` 截断至前 4 段）并对 counters 设上限，避免任意路径打爆标签基数；SBOM `metadata.component.version` 改为从 `app.html` 版本标记动态读取（原硬编码 `v5.18`）。
 
 ## MCP Server（stdio）
 

@@ -109,6 +109,13 @@ export function generateSbom(rootDir) {
     }
   } catch (e) {}
   components.sort((a, b) => (a.name + a.version).localeCompare(b.name + b.version));
+  // v5.25：版本号从 app.html 的版本标记动态读取，避免 SBOM 版本与发布物漂移（原硬编码 v5.18）
+  let selfVersion = 'v0.0.0-unknown';
+  try {
+    const html = fs.readFileSync(path.join(rootDir, 'app.html'), 'utf8');
+    const m = html.match(/rust-core-(v[0-9]+(?:\.[0-9]+)*)/);
+    if (m) selfVersion = m[1];
+  } catch (e) {}
   return {
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
@@ -116,7 +123,7 @@ export function generateSbom(rootDir) {
     metadata: {
       timestamp: new Date().toISOString(),
       tools: [{ vendor: 'AGI Engine', name: 'platform/sbom', version: '1.0.0' }],
-      component: { type: 'application', name: 'agi-engine', version: 'v5.18', 'bom-ref': 'agi-engine' },
+      component: { type: 'application', name: 'agi-engine', version: selfVersion, 'bom-ref': 'agi-engine' },
       properties: [{ name: 'agi:note', value: '从 Cargo.lock 与 package-lock 静态提取的组件清单；不含漏洞扫描结果' }],
     },
     components,

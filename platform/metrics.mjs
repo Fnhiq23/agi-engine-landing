@@ -4,8 +4,13 @@ const MAX_SAMPLES = 2000;
 export class Metrics {
   constructor() { this.counters = new Map(); this.samples = []; this.started = Date.now(); }
   recordHttp(method, route, status, ms) {
-    const key = method + '|' + route + '|' + status;
-    this.counters.set(key, (this.counters.get(key) || 0) + 1);
+    // v5.25：路由标签归一化，避免任意 404 路径/动态段打爆 counters 与 Prometheus 标签基数
+    route = normalizeRoute(route);
+    if (this.counters.size > 4096) this.counters.set('c|metrics_route_overflow', (this.counters.get('c|metrics_route_overflow') || 0) + 1);
+    else {
+      const key = method + '|' + route + '|' + status;
+      this.counters.set(key, (this.counters.get(key) || 0) + 1);
+    }
     this.samples.push({ ms: Math.round(ms * 100) / 100, status: Number(status) || 0, route, method, at: Date.now() });
     if (this.samples.length > MAX_SAMPLES) this.samples.splice(0, this.samples.length - MAX_SAMPLES);
   }
@@ -46,5 +51,15 @@ export class Metrics {
     lines.push(`agi_http_requests_window_current ${this.samples.length}`);
     return lines.join('\n') + '\n';
   }
+}
+function normalizeRoute(route) {
+  let r = String(route == null ? '' : route).split('?')[0];
+  if (!r) return '/unknown';
+  if (!r.startsWith('/api/')) return '/static';
+  r = r.replace(/[^A-Za-z0-9_\/.-]/g, '_');
+  const segs = r.split('/').filter(Boolean);
+  // 保留 /api/<ns> 与最多两级动作，其余折叠
+  if (segs.length > 4) r = '/' + segs.slice(0, 4).join('/');
+  return r.slice(0, 96);
 }
 function esc(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' '); }

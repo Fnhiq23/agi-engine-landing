@@ -2,6 +2,24 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.25 — 全量审计与加固
+
+### 修复
+- 管理面 `clientIp` 取信顺序改为 `x-real-ip` → `X-Forwarded-For` 最右一跳 → socket（原先取 XFF 首项，可被客户端伪造污染限流分桶与审计 IP）。
+- `/api/cp/<svc>/<action>` 状态码按 `spec/errors.json` 语义映射：授权类 403、缺失类 404、令牌类 401、占用类 409、限流 429、依赖不可用 503；`too_many_keys` 400→409。
+- 网关 `serveStatic` 捕获畸形百分号编码，返回 400 `bad_request`（原先抛未捕获 URIError 被兜底为 500 `internal`）；兜底错误码改为登记表中的 `internal_error`；404 不再回显请求路径。
+- 认证失败计数桶设上限（4096）并清理已解锁/过期桶；控制面/同步/织物接口请求体上限收紧至 8MB。
+
+### 变更
+- `aggregateHealth` 9 服务健康探测改为并行（最坏耗时由 9×4s 降到 ~4s）。
+- 指标路由标签归一化 + counters 上限，避免任意 404 路径造成高基数标签膨胀。
+- SBOM `metadata.component.version` 从 `app.html` 版本标记动态读取（原硬编码 `v5.18`）。
+- `spec/errors.json` 补齐 44 个实现中已存在的错误码，共 89 条，`registryVersion 1.1.0`。
+- 公开文档参考实现版本指针更新为 `v5.25`。
+
+### 验证
+- 见 `internal/reports/v525-full-audit-optimization.md`（回归套件、线上探针与诚实边界）。
+
 ## v5.24 — 工程化生产级落盘（MEM/1.0）
 
 ### 新增
