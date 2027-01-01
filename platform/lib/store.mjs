@@ -3,12 +3,37 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export function loadState(file, fallback) {
+  let raw;
   try {
-    const raw = fs.readFileSync(file, 'utf8');
-    const v = JSON.parse(raw);
-    if (v && typeof v === 'object') return v;
-  } catch (e) {}
-  return typeof fallback === 'function' ? fallback() : fallback;
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return typeof fallback === 'function' ? fallback() : fallback;
+    // v5.26 混沌加固：读失败（权限/IO）同样不静默回退为空状态
+    throw new Error('state_read_failed:' + path.basename(file) + ':' + ((e && e.code) || 'io'));
+  }
+  let v = null;
+  try { v = JSON.parse(raw); } catch (e) { v = null; }
+  if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+  // v5.26 混沌加固：状态文件存在但损坏（截断 JSON / 非对象）时 fail-closed。
+  // 原先静默回退默认空状态，导致账本 verify 反而返回 ok:true、审计链被当作空链，损坏证据也会被下次写入覆盖。
+  // 现在保留 0600 备份（同内容已备份则复用），抛 state_corrupt 由调用方/健康面暴露，等待运维按手册恢复。
+  let bak = '';
+  const dir = path.dirname(file);
+  const base = path.basename(file);
+  try {
+    const existing = fs.readdirSync(dir).filter((n) => n.startsWith(base + '.corrupt-'));
+    for (const f of existing) {
+      try {
+        if (fs.readFileSync(path.join(dir, f), 'utf8') === raw) { bak = f; break; }
+      } catch (e) {}
+    }
+    if (!bak) {
+      bak = base + '.corrupt-' + Date.now();
+      fs.copyFileSync(file, path.join(dir, bak), fs.constants.COPYFILE_EXCL);
+      try { fs.chmodSync(path.join(dir, bak), 0o600); } catch (e) {}
+    }
+  } catch (e) { bak = ''; }
+  throw new Error('state_corrupt:' + base + (bak ? ':backup=' + bak : ''));
 }
 
 export function saveState(file, obj) {

@@ -276,6 +276,8 @@ export function createPlatform({ dataDir, rootDir }) {
   function cpStatusFor(r) {
     if (!r || r.ok !== false) return 200;
     const e = String(r.error || '');
+    // v5.26：服务内部状态损坏/读取失败按 503 暴露（错误串含文件名与备份信息，不做精确集合匹配）
+    if (e.startsWith('state_corrupt') || e.startsWith('state_read_failed')) return 503;
     if (CP_404.has(e)) return 404;
     if (CP_403.has(e)) return 403;
     if (CP_401.has(e)) return 401;
@@ -360,9 +362,22 @@ export function createPlatform({ dataDir, rootDir }) {
     if (!kms || !kms.available) return jr({ ok: false, error: 'kms_unavailable' }, 503);
     const t = crypto.randomBytes(32).toString('hex');
     const now = new Date().toISOString();
-    const blob = await kms.wrap(Buffer.from(t, 'utf8'));
-    blob.rotatedAt = now;
-    persistSealed(blob);
+    let blob;
+    try {
+      blob = await kms.wrap(Buffer.from(t, 'utf8'));
+    } catch (e) {
+      // v5.26 混沌加固：Vault/KMS 不可达时 wrap 抛错原先未捕获 → 500 internal_error 且无审计；
+      // 现明确返回 503 kms_unavailable 并记审计，令牌保持不变（fail-closed）
+      auditAdmin('token_rotate_fail', req, url, { detail: String((e && e.message) || e).slice(0, 60) });
+      return jr({ ok: false, error: 'kms_unavailable', hint: 'KMS/Vault 不可用，管理令牌未变更；恢复后重试' }, 503);
+    }
+    try {
+      blob.rotatedAt = now;
+      persistSealed(blob);
+    } catch (e) {
+      auditAdmin('token_rotate_fail', req, url, { detail: 'persist_failed' });
+      return jr({ ok: false, error: 'rotate_persist_failed' }, 500);
+    }
     adminToken = t;
     adminTokenSource = 'kms:' + kms.provider;
     adminTokenOrigin = 'rotated';

@@ -17,10 +17,18 @@
 ### 变更
 - SDK `canonicalJson` 对齐 JSON 边缘语义并按码点序排序；`verifyPack` 严格校验 counts/audit.leaves/grants；自检 10 项。
 - 一致性套件 `canonicalJson` 同步修正，L0 增至 16 项。
-- `spec/errors.json` 新增 `approval_expired`、`quota_exceeded`（91 条，`registryVersion 1.2.0`）。
+- `spec/errors.json` 新增 `approval_expired`、`quota_exceeded`（后随混沌补丁增至 94 条，`registryVersion 1.3.0`）。
+
+### 混沌与压测补丁（故障注入 / 压测驱动）
+- `loadState`：状态文件损坏（截断 JSON / 非对象）不再静默回退空状态，改为保留 0600 `.corrupt-*` 备份并 fail-closed（`state_corrupt` 503）；读失败返回 `state_read_failed`。修复账本 `verify` 在状态损坏时反而返回 `ok:true` 的问题。
+- 令牌轮换：Vault/KMS 不可达时 `kms.wrap` 异常原先未捕获 → 500 `internal_error` 且无审计；现返回 503 `kms_unavailable` 并记 `token_rotate_fail` 审计，令牌保持不变；落盘失败返回 500 `rotate_persist_failed`。
+- 静态资源：index.html/app.html（6.25MB）按 mtime+size 内存缓存（LRU 8 条），并按 `Accept-Encoding: gzip` 惰性压缩缓存（6.25MB → 1.9MB）；压测 GET / 单并发 p50 59.4ms→7.1ms、c=64 p99 6273ms→481ms、rps 16.6→273。
+- HTTP 服务端：显式设置 `headersTimeout=20s`、`requestTimeout=120s`、`keepAliveTimeout=65s`，约束慢速/半开连接占用。
+- `spec/errors.json` 新增 `state_corrupt`、`state_read_failed`(503)、`rotate_persist_failed`(500)，共 94 条，`registryVersion 1.3.0`。
+- 新增 `internal/e2e/chaos-fault-injection.mjs`（36 项）、`chaos-vault-outage.mjs`（15 项）、`bench-v526-load.mjs`；结果见 `internal/reports/v526-chaos-and-load.md`。
 
 ### 验证
-- 见 `internal/reports/v526-deep-hardening.md`。
+- 见 `internal/reports/v526-deep-hardening.md`、`internal/reports/v526-chaos-and-load.md`。
 
 ## v5.25 — 全量审计与加固
 

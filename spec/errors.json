@@ -1,6 +1,6 @@
 {
   "protocol": "MEM/1.0",
-  "registryVersion": "1.2.0",
+  "registryVersion": "1.3.0",
   "description": "MEM/1.0 错误码登记表（唯一来源）。响应形如 {ok:false, error:<code>, hint?}；未知错误码视为实现缺陷。",
   "errors": [
     { "code": "admin_key_invalid", "http": 400, "layer": "admin", "summary": "注册的公钥格式不合法（需 Ed25519 SPKI）" },
@@ -74,12 +74,15 @@
     { "code": "rekey_failed", "http": 500, "layer": "admin", "summary": "本地 KEK 轮换失败" },
     { "code": "rekey_provider_unsupported", "http": 409, "layer": "admin", "summary": "远程 KMS provider 不支持本机 rekey" },
     { "code": "relay-unavailable", "http": 503, "layer": "gateway", "summary": "中继不可用" },
+    { "code": "rotate_persist_failed", "http": 500, "layer": "admin", "summary": "令牌轮换后封装密文落盘失败（令牌未变更）" },
     { "code": "rotation_managed_externally", "http": 409, "layer": "admin", "summary": "令牌轮换由外部 KMS/运维流程管理" },
     { "code": "scope_denied", "http": 403, "layer": "control-plane", "summary": "授权范围不允许该动作" },
     { "code": "service_crashed", "http": 503, "layer": "control-plane", "summary": "服务线程异常退出" },
     { "code": "service_error", "http": 500, "layer": "control-plane", "summary": "服务处理异常" },
     { "code": "service_timeout", "http": 504, "layer": "control-plane", "summary": "服务调用超时" },
     { "code": "service_unavailable", "http": 503, "layer": "control-plane", "summary": "服务线程不可用" },
+    { "code": "state_corrupt", "http": 503, "layer": "control-plane", "summary": "服务状态文件存在但损坏（已备份 .corrupt-*，fail-closed 待运维恢复）" },
+    { "code": "state_read_failed", "http": 503, "layer": "control-plane", "summary": "服务状态文件读取失败（权限/IO）" },
     { "code": "subject_required", "http": 400, "layer": "control-plane", "summary": "授权签发缺少 subject" },
     { "code": "timeout", "http": 504, "layer": "control-plane", "summary": "WASM 执行超时" },
     { "code": "token_expired", "http": 401, "layer": "control-plane", "summary": "会话/授权令牌已过期" },

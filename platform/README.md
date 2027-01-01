@@ -172,7 +172,15 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - **同步配额**（`sync`）：命名空间 ≤128、总块数 ≤2048、密文总量 ≤16MB，超限返回 `quota_exceeded`（507）；`at` 规整为有限整数时间戳。
 - **管理面**（`index.mjs`）：nonce 缓存每次验签清理过期并设 8192 硬上限；请求体大小按 UTF-8 字节计算；映射 `quota_exceeded→507`。
 - **SDK 与一致性套件**：`canonicalJson` 与 JSON 语义对齐（对象省略 undefined、数组 undefined/非有限数→null）并按码点序排序；`verifyPack` 必查 counts 四项、audit.leaves 逐项、grants 必须存在且为空；SDK 自检 10 项，L0 自检 16 项。
-- **错误码登记**：新增 `approval_expired`(409)、`quota_exceeded`(507)，共 91 条，`registryVersion 1.2.0`。
+- **错误码登记**：新增 `approval_expired`(409)、`quota_exceeded`(507)，后随混沌补丁新增 `state_corrupt`/`state_read_failed`(503)、`rotate_persist_failed`(500)，共 94 条，`registryVersion 1.3.0`。
+
+## v5.26 混沌与压测（故障注入驱动修复）
+
+- **状态损坏 fail-closed**（`lib/store.mjs`）：状态文件存在但截断/非对象时不再静默回退默认空状态（原先账本 `verify` 会返回 `ok:true`、损坏证据会被下次写入覆盖）；改为保留 0600 `.corrupt-<ts>` 备份（同内容复用）并抛 `state_corrupt`，控制面映射 503；读失败抛 `state_read_failed`。运维恢复：确认备份后移除损坏文件即可按空状态重启（见运维手册）。
+- **令牌轮换异常处理**（`index.mjs`）：`kms.wrap` 抛错（Vault/KMS 不可达）原先未捕获 → 500 `internal_error` 且无审计；现返回 503 `kms_unavailable` 并写 `token_rotate_fail` 审计，令牌不变；`persistSealed` 失败返回 500 `rotate_persist_failed`。
+- **错误码登记**：新增 `state_corrupt`、`state_read_failed`、`rotate_persist_failed`，共 94 条，`registryVersion 1.3.0`。
+- **网关静态层**（`.publish-runtime/server.mjs`，私有运行层）：静态文件按 mtime+size 内存缓存（LRU 8 条），`Accept-Encoding: gzip` 时惰性压缩缓存（index.html 6.25MB → 1.9MB）；`headersTimeout=20s` / `requestTimeout=120s` / `keepAliveTimeout=65s`。
+- **混沌/压测脚本**（`internal/e2e/`，内部不公开）：`chaos-fault-injection.mjs` 36 项（worker 崩溃/重建、不可克隆消息、超时、状态截断、落盘失败、并发一致性、半截请求断连、半开连接、413/400、混合异常并发、并发热覆盖写、限流分桶隔离）；`chaos-vault-outage.mjs` 15 项（真实停 Vault → 控制面降级/轮换 503+审计 → 自动 unseal 恢复 → 轮换成功/旧令牌与旧会话失效）；`bench-v526-load.mjs`（HTTP 并发梯度 + 控制面写路径，结果 `internal/reports/v526-bench-results.json`）。
 
 ## MCP Server（stdio）
 
