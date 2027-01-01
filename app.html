@@ -31709,7 +31709,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.35-longform-stream';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.36-hyper-pool';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -50672,7 +50672,29 @@ function cortexCompute() {
       zh ? '说明：能力画像为基于节点 id/层级的启发式推断，非实测能力承诺；换道按同能力超边邻接接棒；缺口能力（如视觉）须靠自带模型/本机感知，免费池不虚构；端点/密钥/品牌绝不显示。'
          : 'Note: capability profiles are heuristic inference from node id/tier, NOT measured promises; handoff follows same-capability hyperedge neighbors; gap capabilities (e.g. vision) rely on BYOK/on-device sense — the free pool never fabricates them; endpoints/keys/brands never shown.'
     ];
-    cortexOut(lines.join('\n'));
+    const baseText = lines.join('\n');
+    cortexOut(baseText);
+    // v5.36 观测补数：异步追加聚合算力池真实运行态（匿名节点 n1..nN，进程内累计 calls/ok；不阻塞、失败静默、输出被改写则不追加）
+    try {
+      if (typeof fetch === 'function') {
+        fetch(base() + '/api/chat/stream', { method: 'GET', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (!d || d.service !== 'chat-aggregate') return;
+          var el2 = document.getElementById('cortexMsg');
+          if (!el2 || el2.textContent !== baseText) return;
+          var parts = (d.pools || []).map(function (p) {
+            var role = p.role === 'burst' ? (zh ? '弹性' : 'burst') : (zh ? '主层' : 'core');
+            var live = (p.calls || 0) ? (p.ok || 0) + '/' + p.calls : (zh ? '闲置' : 'idle');
+            return p.node + '(' + role + ' ' + live + ')';
+          });
+          el2.textContent = baseText + '\n' +
+            (zh ? '── 聚合池实时态（匿名节点 · 进程内累计）──' : '── Aggregate pool live (anonymous · since start) ──') + '\n' +
+            (zh ? '就绪 ' : 'ready ') + (d.ready || 0) + '/' + (d.nodes || 0) + ' · ' + (zh ? '从未调用 ' : 'never called ') + (d.idle || 0) +
+            ' · ' + (zh ? '主层/弹性 ' : 'layers ') + (Array.isArray(d.layers) ? d.layers.join('/') : '') +
+            ' · hedge ' + d.hedgeMs + 'ms · ' + (zh ? '弹性接管 ' : 'backup@') + (d.backupAtMs || 0) + 'ms\n' +
+            parts.join('  ');
+        }).catch(function () {});
+      }
+    } catch (e) {}
   } catch (e) { cortexOut(bi('算力调度失败：', 'Compute dispatch failed: ') + (e && e.message)); }
 }
 // 全域认知编排可视化——无人区OOD + 四认知算子(复用封装)，复用_f3Redact双门脱敏

@@ -2,6 +2,21 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.36 — 超图算力池化 · 永不停补（分层竞速 + 观测补数 + P1 修复）
+
+### 修复（真实缺陷，此前 e2e 假阳性）
+- **`chatRelayPlan` 传参 bug**：v5.34 起 `chatRelayPlan(t)` 把时间戳当 payload 传给 `chatExpectedChars`，`wantChars` 恒为 0 → **P1 能力分级（长文不路由给小容量节点）在线上从未生效**。v5.36 改为 `chatRelayPlan(payload, t)`，并按 payload 正确取字数要求；新 e2e 用「大池慢 3s」让分级若失效小池必被调用，杜绝假阳性。
+
+### 超图算力池化（后端真实调度）
+- **任务画像 × 节点能力向量**：`chatTaskProfile(payload)` 由字数要求派生需求向量（capacity/speed/stability），`chatPoolCaps(pool)` 由实测 EWMA + 成功率 + `maxOut` 标称派生能力向量，适配度内积加权进排序（`chatPoolScore × (0.7 + 0.6×fit)`）；非前端静态查表，非学习型模型。
+- **分层竞速（core / burst / fallback 三层，永不停补）**：`role:'core'`（cf-70b、cf-8b）主层按 hedgeMs 依次加开；`role:'burst'`（cf-mistral、kilo、poll、horde、或 `CHAT_POOL_N_ROLE=burst`）弹性层在 `backupAtMs`（主层预计完成时间：`hedgeMs×(len-1)+主层预期时延+250`）**一次性全开接管**——此前 `min(hedgeMs×idx, 3200ms)` 硬顶使后 3 路几乎永远轮不到真实发起，现在只要主层慢/失败/截断，闲置渠道必被调起；`fallback` 层＝长文下被能力分级判定接不住的节点，**仅在 capable 层全部 settle 仍未完成时立刻全开兜底**（有半成品好过整轮失败，done 如实标 `shortSuspect`）。主层正常完成（<2s）时定时器被清除，不烧配额。
+- **线上实测校正的两处**：① `backupAt` 旧公式 `hedgeMs×len+150` 会在主层 1.6s 正常完成前误触发 4 路 burst（白耗配额）→ 改为基于主层预期完成时间；② P1 分级修复后 800 字长文只判 70B 单个 capable，70B 超时即整轮失败（7454ms ok=false）→ 引入 fallback 层后同场景改为兜底接管成功。
+- **观测补数**：`GET /api/chat/stream` 每节点新增 `role / maxOut / calls / ok / fail / lastAtAgoMs`，顶层新增 `idle`（进程启动以来从未被调用节点数）、`layers`（主层/弹性层节点数）、`backupAtMs`；仍匿名 n1..nN，零端点/密钥/品牌。前端「算力调度」面板异步追加「聚合池实时态」（不阻塞、失败静默）。
+- **可测通道**：新增 `CHAT_POOL_N_ROLE`（core/burst）用于 e2e 确定性构造分层；`AGI_CHAT_POOLS_BUILTIN_OFF=1` 语义不变。
+
+### 专项验证（internal/e2e/e2e-round-v536-hyper-pool.py，21 项）
+多池 mock（按池配置 delay/fail）：R1 能力分级真生效（大池慢 3s 时小池 0 请求）、R2 观测计数（launched/calls/ok/idle/role/layers）、R3 快路径弹性层 0 调用、R4 主层全失败→弹性层接管、R5 长文只走 capable 层、R6 长文 capable 唯一且失败→fallback 兜底接管（669ms，不等 deadline）。CI-ALL-PASS。
+
 ## v5.35 — 500 万字长文全链路（自适应分片 + 渲染守卫）
 
 ### 基线实测（优化前）
