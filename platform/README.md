@@ -81,6 +81,36 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - 限流为单进程内存计数，分布式部署需前置网关限流。
 - 旧仓 `agi-engine-landing-legacy` 已私有归档并清空所有引用（主分支仅剩声明 README、标签已删），但 GitHub 未引用对象仍需 `delete_repo` 权限物理删除仓库才能保证彻底 GC。
 
+## v5.22 密钥托管上移（Vault Transit 真实接入）+ 云 KMS 适配器 + runtime 明文清零
+
+### 1. Vault Transit 真实接入（默认）
+- 本机运行 HashiCorp Vault（`vault/vault` 二进制 v2.2.3，`vault/vault.hcl`：file 存储 `./.zk-selfhost-data/vault/data`，仅监听 `127.0.0.1:8200`，`disable_mlock=true`，无 UI）。
+- `platform/vault-bootstrap.mjs`（幂等，纯 HTTP）：`sys/init`（1 份 unseal key）→ 自动解封 → 挂载 `transit` → 创建 key `agi-admin-token` → 写最小权限策略 `agi-kms`（仅 `transit/encrypt|decrypt/agi-admin-token`）→ 用 root 签发无父级子令牌（存 `vault/token` 0600）→ 用子令牌做一次 encrypt/decrypt 冒烟。
+- `start.sh` 后台启动 Vault 与引导脚本；平台初始化对远程 KMS 失败最多重试 30s（避免启动竞态误判 fail-closed）。Vault 令牌通过 `AGI_KMS_TOKEN_FILE` 读取（不进入进程环境变量/命令行）。
+- 在线迁移：`node platform/admin-token.mjs reseal --data-dir <controlplane> --to vault-transit`（用旧 provider 解封 + 新 provider 重封 + 回读校验；只输出指纹）。迁移后已擦除 `kms-master.key`，`admin-token.sealed` 中 `provider=vault-transit`。
+- 未显式设置 `AGI_KMS_PROVIDER` 且存在 `<dataDir>/../vault/token` 时自动选择 `vault-transit`（CLI / 运维命令免导环境变量）。显式 `AGI_KMS_PROVIDER=local-kek` 仍可回退（自签 KEK）。
+
+### 2. 云 KMS 适配器（协议已实现 + mock 契约测试）
+| provider | 环境变量 | 签名/协议 |
+|---|---|---|
+| `aws-kms` | `AGI_AWS_REGION`、`AGI_AWS_KMS_KEY_ID`、`AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY`（可选 `AWS_SESSION_TOKEN`）、`AGI_AWS_KMS_ENDPOINT` | AWS KMS JSON API `TrentService.Encrypt/Decrypt` + **SigV4**（`AWS4-HMAC-SHA256`，scope `<date>/<region>/kms/aws4_request`） |
+| `aliyun-kms` | `AGI_ALIYUN_REGION`（缺省 cn-hangzhou）、`AGI_ALIYUN_KMS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_SECRET`、`AGI_ALIYUN_KMS_ENDPOINT` | 阿里云 KMS OpenAPI `Action=Encrypt/Decrypt, Version=2016-01-20` + **RPC HMAC-SHA1** 签名 |
+- 信封格式：`{v, provider, key, ciphertext, createdAt}`；`unwrap` 拒绝跨 provider 信封；缺凭据时 `available=false` 且给出 `*_config_incomplete`（fail-closed）。
+- `internal/e2e/kms-cloud-selftest.mjs`：本地 mock 按厂商规则**重算并校验签名**（SigV4 / RPC），13 项全过。
+- 诚实边界：未接真实云账号（需要用户云凭据）；上线只需 `AGI_KMS_PROVIDER=aws-kms|aliyun-kms` + 凭据，然后 `admin-token.mjs reseal --to <provider>`。
+
+### 3. runtime 资产静态加密（磁盘无明文）
+- `platform/runtime-assets.mjs`：把 `models/`、`plm/model/`、`plm/*weights*.json`、`llm/*.gguf`、`bridge/output/`、`bridge/*.json` 打包为 `runtime-assets.pack`（AES-256-GCM 流式，逐条目随机 IV + AAD=`agi-runtime-v1:<path>` + 明文 sha256；容器格式见文件头注释）。密钥由 `assets-master.key` 经 HKDF（salt `agi-runtime-v1`，与 core-assets 的 salt 不同）派生。
+- `start.sh`：把 `/dev/shm` remount 到 3GB（不足则尝试新建 tmpfs；仍不足则 fail-closed 拒绝启动）→ 后台解包到 `/dev/shm/agi-rt-$$`（`.ready` 标记）→ 复制推理脚本到 tmpfs → PLM/LLM/bridge 以 tmpfs 路径运行；`agi-core` 通过 `AGI_RUNTIME_DIR/.ready` 等待解包完成再启动；`AGI_CORE_EMBED_MODEL` 指向 tmpfs。
+- 明文已擦除：38 个文件 / 1,330,729,075 字节（覆盖写零后 unlink）。
+- `core-assets` 明文副本（`server-private/core-assets/`：tar.gz 578MB + local-gen 970MB + rust-core-models 24MB，共 1.6GB）已擦除，只保留 `.publish-runtime/private-assets/core-assets-v1.tar.gz.enc`（已校验 sha256 一致）。
+
+### 4. 诚实边界（v5.22）
+- Vault 的 unseal key 仍保存在本机 `vault/init.json`（0600）：防的是「KEK/密文同目录、明文 KEK 常驻」，不是「拿到磁盘也无法解封」。真正的自动解封需要云 HSM/KMS Auto-unseal（本期未接，需云凭据）。
+- 云 KMS 适配器只做了 mock 契约验证，未在真实 AWS/阿里云账号上跑过。
+- runtime 明文只存在于 tmpfs（内存）：root 仍可读 `/dev/shm/agi-rt-*` 与进程内存；容器重启/进程退出即消失，磁盘无副本。
+- 运行期 Vault 进程挂掉后管理面 fail-closed（重启 start.sh 会自动重新解封）；Vault 存储 file backend 单机，无 HA。
+
 ## MCP Server（stdio）
 
 ```bash

@@ -3,16 +3,20 @@
 // 用法：
 //   node platform/admin-token.mjs status [--data-dir DIR]
 //   node platform/admin-token.mjs export [--data-dir DIR]
+//   node platform/admin-token.mjs reseal [--data-dir DIR] [--from PROVIDER] [--to PROVIDER]
+//     （v5.22 迁移：用已封存 blob 所属 provider 解封，再用当前环境变量指向的 provider 重封；用于 local-kek → vault-transit）
 // 说明：令牌明文只存在于 KMS 封装后的 admin-token.sealed（0600）；本 CLI 需要服务端本机文件权限，
 // 不通过网络暴露令牌；导出时请勿重定向到仓库/日志/聊天记录。
 import fs from 'node:fs';
 import path from 'node:path';
-import { createKms, tokenFingerprint, sealedPath, kekPath } from './lib/kms.mjs';
+import { createKms, tokenFingerprint, sealedPath, kekPath, atomicWriteFile } from './lib/kms.mjs';
 
 function parseArgs(argv) {
-  const out = { cmd: argv[2] || 'status', dataDir: '' };
+  const out = { cmd: argv[2] || 'status', dataDir: '', from: '', to: '' };
   for (let i = 3; i < argv.length; i++) {
     if (argv[i] === '--data-dir' && argv[i + 1]) out.dataDir = argv[++i];
+    else if (argv[i] === '--from' && argv[i + 1]) out.from = argv[++i];
+    else if (argv[i] === '--to' && argv[i + 1]) out.to = argv[++i];
   }
   return out;
 }
@@ -68,7 +72,44 @@ async function main() {
     return;
   }
 
-  process.stderr.write('usage: node platform/admin-token.mjs status|export [--data-dir DIR]\n');
+  if (args.cmd === 'reseal') {
+    const sf = sealedPath(dataDir);
+    if (!fs.existsSync(sf)) throw new Error('sealed_file_missing');
+    const blob = JSON.parse(fs.readFileSync(sf, 'utf8'));
+    const srcProvider = args.from || blob.provider || 'unknown';
+    // 源 provider：强制指定，避免被外部 AGI_ADMIN_TOKEN / AGI_KMS_PROVIDER 干扰
+    const srcEnv = Object.assign({}, process.env);
+    delete srcEnv.AGI_ADMIN_TOKEN;
+    srcEnv.AGI_KMS_PROVIDER = srcProvider;
+    if (srcProvider === 'local-kek') delete srcEnv.AGI_KMS_URL;
+    const srcKms = createKms({ dataDir, env: srcEnv, allowGenerateKey: false });
+    if (!srcKms.available) throw new Error('reseal_source_unavailable:' + (srcKms.reason || srcProvider));
+    const plain = await srcKms.unwrap(blob);
+    const token = plain.toString('utf8').trim();
+    if (token.length < 16) throw new Error('reseal_token_too_short');
+    // 目标 provider：由当前进程环境变量决定
+    const dstKms = createKms({ dataDir, env: process.env, allowGenerateKey: false });
+    if (args.to && dstKms.provider !== args.to) throw new Error('reseal_target_mismatch:' + dstKms.provider + '!=' + args.to);
+    if (dstKms.provider === 'env') throw new Error('reseal_target_is_env_readonly');
+    if (!dstKms.available) throw new Error('reseal_target_unavailable:' + (dstKms.reason || dstKms.provider));
+    if (dstKms.provider === srcProvider && dstKms.keyId === (blob.keyId || blob.key)) throw new Error('reseal_same_provider');
+    const nb = await dstKms.wrap(Buffer.from(token, 'utf8'));
+    // 回读校验：确保新密文可被目标 provider 解封
+    const rt = (await dstKms.unwrap(nb)).toString('utf8').trim();
+    if (rt !== token) throw new Error('reseal_roundtrip_mismatch');
+    nb.migratedFrom = srcProvider;
+    nb.migratedAt = new Date().toISOString();
+    if (blob.rotatedAt) nb.rotatedAt = blob.rotatedAt;
+    atomicWriteFile(sf, JSON.stringify(nb) + '\n', 0o600);
+    process.stderr.write('[admin-token] resealed via ' + srcProvider + ' -> ' + dstKms.provider + ' (fingerprint=' + tokenFingerprint(token) + ')\n');
+    process.stdout.write(JSON.stringify({
+      ok: true, from: srcProvider, to: dstKms.provider, keyId: dstKms.keyId,
+      fingerprint: tokenFingerprint(token), migratedFrom: srcProvider, migratedAt: nb.migratedAt,
+    }) + '\n');
+    return;
+  }
+
+  process.stderr.write('usage: node platform/admin-token.mjs status|export|reseal [--data-dir DIR]\n');
   process.exitCode = 2;
 }
 

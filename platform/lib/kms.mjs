@@ -67,14 +67,28 @@ function keyIdOf(keyBuf) {
   return crypto.createHash('sha256').update(keyBuf).digest('hex').slice(0, 12);
 }
 
+// v5.22：本机 Vault 引导脚本会在 <dataDir>/../vault/token 写入最小权限令牌（0600）。
+// 未显式指定 provider 且存在该文件时，自动按 vault-transit 处理（CLI / 测试 / 运维命令无需手动导出环境变量）。
+export function detectVaultTokenFile(dataDir) {
+  try {
+    if (!dataDir) return '';
+    const p = path.join(path.dirname(dataDir), 'vault', 'token');
+    return fs.existsSync(p) ? p : '';
+  } catch (e) { return ''; }
+}
+
 function selectProvider(env, dataDir) {
   const explicit = String(env.AGI_KMS_PROVIDER || '').trim().toLowerCase();
   const direct = String(env.AGI_ADMIN_TOKEN || '').trim();
   if (direct.length >= 8) return 'env';
   if (explicit === 'env') return 'env';
   if (explicit === 'vault-transit' || explicit === 'vault' || explicit === 'hashicorp-vault') return 'vault-transit';
-  if (explicit === 'local-kek' || explicit === 'local' || explicit === '') {
-    if (!explicit && String(env.AGI_KMS_URL || '').trim()) return 'vault-transit';
+  if (explicit === 'aws-kms' || explicit === 'aws' || explicit === 'kms-aws') return 'aws-kms';
+  if (explicit === 'aliyun-kms' || explicit === 'aliyun' || explicit === 'alicloud' || explicit === 'aliyun') return 'aliyun-kms';
+  if (explicit === 'local-kek' || explicit === 'local') return 'local-kek';
+  if (explicit === '') {
+    if (String(env.AGI_KMS_URL || '').trim()) return 'vault-transit';
+    if (detectVaultTokenFile(dataDir)) return 'vault-transit';
     return 'local-kek';
   }
   return 'unsupported';
@@ -111,8 +125,14 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
   }
 
   if (provider === 'vault-transit') {
-    const base = String(env.AGI_KMS_URL || '').trim().replace(/\/+$/, '');
-    const token = String(env.AGI_KMS_TOKEN || '').trim();
+    const autoTok = detectVaultTokenFile(dataDir);
+    const base = String(env.AGI_KMS_URL || (autoTok ? 'http://127.0.0.1:8200' : '')).trim().replace(/\/+$/, '');
+    let token = String(env.AGI_KMS_TOKEN || '').trim();
+    if (!token) {
+      // v5.22：令牌从文件读取（start.sh 由 Vault 引导脚本写入，0600），避免令牌出现在进程环境/命令行
+      const tf = env.AGI_KMS_TOKEN_FILE || autoTok;
+      if (tf) { try { token = fs.readFileSync(String(tf), 'utf8').trim(); } catch (e) {} }
+    }
     const mount = String(env.AGI_KMS_MOUNT || 'transit').trim().replace(/^\/+|\/+$/g, '');
     const keyName = String(env.AGI_KMS_KEY || 'agi-admin-token').trim();
     const timeoutMs = Math.max(500, parseInt(env.AGI_KMS_TIMEOUT_MS || '8000', 10) || 8000);
@@ -160,6 +180,124 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
         const d = await vcall('decrypt', { ciphertext: String(blob.ciphertext) });
         if (!d.plaintext) throw new Error('kms_vault_empty_plaintext');
         return unb64(d.plaintext);
+      },
+    });
+  }
+
+  // ---- v5.22 云 KMS/HSM 适配器 ----
+  // 两者都用标准厂商 HTTP API + 请求签名（不依赖厂商 SDK）：
+  //   aws-kms    : AWS KMS JSON API（TrentService.Encrypt/Decrypt），SigV4 签名
+  //   aliyun-kms : 阿里云 KMS OpenAPI（Action=Encrypt/Decrypt, Version=2016-01-20），RPC HMAC-SHA1 签名
+  // 生产使用需注入云凭据（AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY 或 ALIBABA_CLOUD_ACCESS_KEY_*）；
+  // 未提供凭据时 provider 不可用（fail-closed）。本地 mock 契约测试见 internal/e2e/kms-cloud-selftest.mjs。
+  if (provider === 'aws-kms' || provider === 'aliyun-kms') {
+    const isAws = provider === 'aws-kms';
+    const timeoutMs = Math.max(500, parseInt(env.AGI_KMS_TIMEOUT_MS || '8000', 10) || 8000);
+    let cfg = null;
+    if (isAws) {
+      const region = String(env.AGI_AWS_REGION || env.AWS_REGION || '').trim();
+      const keyIdEnv = String(env.AGI_AWS_KMS_KEY_ID || env.AGI_KMS_KEY_ID || '').trim();
+      const accessKey = String(env.AWS_ACCESS_KEY_ID || env.AGI_AWS_ACCESS_KEY_ID || '').trim();
+      const secretKey = String(env.AWS_SECRET_ACCESS_KEY || env.AGI_AWS_SECRET_ACCESS_KEY || '').trim();
+      const sessionToken = String(env.AWS_SESSION_TOKEN || '').trim();
+      const endpoint = String(env.AGI_AWS_KMS_ENDPOINT || (region ? 'https://kms.' + region + '.amazonaws.com' : '')).replace(/\/+$/, '');
+      if (region && keyIdEnv && accessKey && secretKey && endpoint) cfg = { region, keyIdEnv, accessKey, secretKey, sessionToken, endpoint };
+      info.reason = 'aws_config_incomplete';
+      info.keyId = keyIdEnv ? 'aws-kms:' + (region || '?') + ':' + keyIdEnv : null;
+    } else {
+      const region = String(env.AGI_ALIYUN_REGION || env.AGI_ALIBABA_REGION || 'cn-hangzhou').trim();
+      const keyIdEnv = String(env.AGI_ALIYUN_KMS_KEY_ID || env.AGI_KMS_KEY_ID || '').trim();
+      const accessKey = String(env.ALIBABA_CLOUD_ACCESS_KEY_ID || env.ALIYUN_ACCESS_KEY_ID || env.AGI_ALIYUN_ACCESS_KEY_ID || '').trim();
+      const secretKey = String(env.ALIBABA_CLOUD_ACCESS_KEY_SECRET || env.ALIYUN_ACCESS_KEY_SECRET || env.AGI_ALIYUN_ACCESS_KEY_SECRET || '').trim();
+      const endpoint = String(env.AGI_ALIYUN_KMS_ENDPOINT || ('https://kms.' + region + '.aliyuncs.com')).replace(/\/+$/, '');
+      if (region && keyIdEnv && accessKey && secretKey && endpoint) cfg = { region, keyIdEnv, accessKey, secretKey, endpoint };
+      info.reason = 'aliyun_config_incomplete';
+      info.keyId = keyIdEnv ? 'aliyun-kms:' + (region || '?') + ':' + keyIdEnv : null;
+    }
+    info.remote = true;
+    info.keySource = provider;
+    if (!cfg) {
+      return Object.assign(info, {
+        async wrap() { throw new Error('kms_' + provider + '_config_incomplete'); },
+        async unwrap() { throw new Error('kms_' + provider + '_config_incomplete'); },
+      });
+    }
+    const hmacSha256 = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
+    const sha256hex = (d) => crypto.createHash('sha256').update(d).digest('hex');
+    async function awsCall(target, payloadObj) {
+      const body = JSON.stringify(payloadObj);
+      const u = new URL(cfg.endpoint + '/');
+      const now = new Date();
+      const amzDate = now.toISOString().replace(/[:\-]|\.\d{3}/g, ''); // 20270101T030000Z
+      const dateStamp = amzDate.slice(0, 8);
+      const signed = { 'content-type': 'application/x-amz-json-1.1', host: u.host, 'x-amz-date': amzDate, 'x-amz-target': target };
+      if (cfg.sessionToken) signed['x-amz-security-token'] = cfg.sessionToken;
+      const names = Object.keys(signed).sort();
+      const canonHeaders = names.map((h) => h + ':' + String(signed[h]).trim() + '\n').join('');
+      const canonicalRequest = ['POST', '/', '', canonHeaders, names.join(';'), sha256hex(body)].join('\n');
+      const scope = dateStamp + '/' + cfg.region + '/kms/aws4_request';
+      const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256hex(canonicalRequest)].join('\n');
+      let k = hmacSha256('AWS4' + cfg.secretKey, dateStamp);
+      k = hmacSha256(k, cfg.region); k = hmacSha256(k, 'kms'); k = hmacSha256(k, 'aws4_request');
+      const sig = crypto.createHmac('sha256', k).update(stringToSign).digest('hex');
+      const headers = {
+        'content-type': 'application/x-amz-json-1.1',
+        'x-amz-date': amzDate,
+        'x-amz-target': target,
+        authorization: 'AWS4-HMAC-SHA256 Credential=' + cfg.accessKey + '/' + scope + ', SignedHeaders=' + names.join(';') + ', Signature=' + sig,
+      };
+      if (cfg.sessionToken) headers['x-amz-security-token'] = cfg.sessionToken;
+      let res;
+      try {
+        res = await fetch(u, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
+      } catch (e) { throw new Error('kms_aws_unreachable'); }
+      const txt = await res.text();
+      let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+      if (!res.ok || !j) throw new Error('kms_aws_http_' + res.status);
+      return j;
+    }
+    const pe = (x) => encodeURIComponent(String(x)).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+    async function aliCall(action, params) {
+      const all = Object.assign({
+        Action: action, Format: 'JSON', Version: '2016-01-20', AccessKeyId: cfg.accessKey,
+        SignatureMethod: 'HMAC-SHA1', Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        SignatureVersion: '1.0', SignatureNonce: crypto.randomUUID(),
+      }, params || {});
+      const canonical = Object.keys(all).sort().map((k) => pe(k) + '=' + pe(all[k])).join('&');
+      const stringToSign = 'POST&' + pe('/') + '&' + pe(canonical);
+      const sig = crypto.createHmac('sha1', cfg.secretKey + '&').update(stringToSign).digest('base64');
+      const body = canonical + '&Signature=' + pe(sig);
+      let res;
+      try {
+        res = await fetch(cfg.endpoint + '/', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(timeoutMs) });
+      } catch (e) { throw new Error('kms_aliyun_unreachable'); }
+      const txt = await res.text();
+      let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+      if (!res.ok || !j) throw new Error('kms_aliyun_http_' + res.status);
+      return j;
+    }
+    info.available = true;
+    return Object.assign(info, {
+      async wrap(plainBuf) {
+        if (isAws) {
+          const d = await awsCall('TrentService.Encrypt', { KeyId: cfg.keyIdEnv, Plaintext: b64(plainBuf) });
+          if (!d.CiphertextBlob) throw new Error('kms_aws_empty_ciphertext');
+          return { v: SEAL_VERSION, provider: 'aws-kms', key: info.keyId, ciphertext: d.CiphertextBlob, createdAt: new Date().toISOString() };
+        }
+        const d = await aliCall('Encrypt', { KeyId: cfg.keyIdEnv, Plaintext: b64(plainBuf) });
+        if (!d.CiphertextBlob) throw new Error('kms_aliyun_empty_ciphertext');
+        return { v: SEAL_VERSION, provider: 'aliyun-kms', key: info.keyId, ciphertext: d.CiphertextBlob, createdAt: new Date().toISOString() };
+      },
+      async unwrap(blob) {
+        if (!blob || blob.provider !== provider || !blob.ciphertext) throw new Error('kms_blob_invalid');
+        if (isAws) {
+          const d = await awsCall('TrentService.Decrypt', { CiphertextBlob: blob.ciphertext, KeyId: cfg.keyIdEnv });
+          if (!d.Plaintext) throw new Error('kms_aws_empty_plaintext');
+          return Buffer.from(d.Plaintext, 'base64');
+        }
+        const d = await aliCall('Decrypt', { CiphertextBlob: blob.ciphertext });
+        if (!d.Plaintext) throw new Error('kms_aliyun_empty_plaintext');
+        return Buffer.from(d.Plaintext, 'base64');
       },
     });
   }

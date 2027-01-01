@@ -161,6 +161,11 @@ export function createPlatform({ dataDir, rootDir }) {
 
   const readyPromise = (async () => {
     loadKeys();
+    // v5.22：vault-transit 依赖本机 Vault 进程，可能比 Node 晚就绪；远程 KMS 初始化失败时在 30s 内重试，
+    // 避免启动竞态把管理面永久打成 fail-closed。local-kek 仍是一次性判定（失败即 fail-closed）。
+    const _remoteKms = /vault/i.test(String(process.env.AGI_KMS_PROVIDER || '')) || !!process.env.AGI_KMS_URL;
+    const _kmsDeadline = Date.now() + (_remoteKms ? 30000 : 0);
+    for (;;) {
     try {
       kms = createKms({ dataDir, env: process.env });
       kmsProvider = kms.provider;
@@ -176,10 +181,7 @@ export function createPlatform({ dataDir, rootDir }) {
         }
         return;
       }
-      if (!kms.available) {
-        adminInitError = kms.reason || 'kms_unavailable';
-        return;
-      }
+      if (!kms.available) throw new Error(kms.reason || 'kms_unavailable');
       if (fs.existsSync(SEALED_FILE)) {
         const blob = JSON.parse(fs.readFileSync(SEALED_FILE, 'utf8'));
         const pt = await kms.unwrap(blob);
@@ -221,7 +223,14 @@ export function createPlatform({ dataDir, rootDir }) {
       adminToken = null;
       adminTokenSource = 'none';
       adminInitError = String((e && e.message) || e).slice(0, 80);
+      if (_remoteKms && Date.now() < _kmsDeadline) {
+        await new Promise((r) => setTimeout(r, 400));
+        adminInitError = null;
+        continue;
+      }
       console.error('[controlplane] admin token init failed (fail-closed): ' + adminInitError);
+    }
+    return;
     }
   })();
 

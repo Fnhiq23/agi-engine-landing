@@ -195,7 +195,7 @@
       }).join('');
       setHtml('pfServices', html);
       setText('pfHealthState', '9 服务控制面：' + d.up + '/' + d.serviceCount + ' 在线 · worker 线程隔离' +
-        (d.adminProtected ? ' · 管理令牌 ' + (d.adminTokenSource || 'kms') + (d.adminTokenFingerprint ? ' · 指纹 ' + d.adminTokenFingerprint : '') + '（KMS 封装，明文不落盘）' : ' · 管理令牌未初始化') +
+        (d.adminProtected ? ' · 管理令牌 ' + (d.adminTokenSource || 'kms') + (d.adminTokenFingerprint ? ' · 指纹 ' + d.adminTokenFingerprint : '') + '（KMS 封装，明文不落盘' + (d.kms && d.kms.provider ? ' · provider=' + d.kms.provider : '') + '）' : ' · 管理令牌未初始化') +
         (d.adminSigning ? ' · Ed25519 公钥 ' + d.adminSigning.keys + ' · 会话 ' + d.adminSigning.sessionTtlSec + 's' : ''));
       window.__PF_HEALTH = d;
     } catch (e) { setText('pfHealthState', '控制面探测失败：' + (e && e.message)); }

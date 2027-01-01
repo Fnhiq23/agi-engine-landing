@@ -59,3 +59,11 @@ admin-ed25519.key
 admin-ed25519.key.pub.json
 admin-*.key
 admin-*.key.pub.json
+
+# ---- v5.22 运行时密文包 / Vault 状态（绝不许入库） ----
+runtime-assets.pack
+runtime-assets.pack.tmp-*
+vault-init.json
+vault.hcl
+vault-token
+init.json
