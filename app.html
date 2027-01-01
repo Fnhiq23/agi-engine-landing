@@ -673,6 +673,13 @@ body {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E");
 }
+.chat-ico-btn[data-ico="web"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'/%3E%3C/svg%3E");
+}
+.chat-ico-btn.web-on { color: var(--accent, #4da3ff); }
+.chat-ico-btn.web-on::after { content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #4da3ff); }
+.chat-ico-btn { position: relative; }
 .chat-ico-btn.recording::before {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2' fill='black'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2' fill='black'/%3E%3C/svg%3E");
@@ -6590,6 +6597,7 @@ var qrcode = function() {
               onfocus="var j=document.getElementById('chatJumpBottom');if(j)j.classList.remove('show')"
               onblur="if(typeof chatScroll==='function')chatScroll()"
               placeholder="问我任何问题…" data-bi-ph="问我任何问题…|Ask me anything…"></textarea>
+            <button type="button" id="chatWebBtn" class="chat-voice-btn chat-ico-btn" data-ico="web" onclick="chatWebToggle()" aria-label="联网搜索开关" aria-pressed="false" title="联网搜索 · 每条对话先全网扫描再作答（含来源链接）" data-bi-title="联网搜索 · 每条对话先全网扫描再作答（含来源链接）|Web search · scan the web before each answer (with sources)"></button>
             <button type="button" id="mmAttachBtn" class="chat-voice-btn chat-ico-btn" data-ico="clip" onclick="document.getElementById('mmFileInput').click()" aria-label="附加文档/图片/视频" title="附加文档 / 图片 / 视频（本机处理，原件不上传）" data-bi-title="附加文档 / 图片 / 视频（本机处理，原件不上传）|Attach document / image / video (on-device, originals not uploaded)"></button>
             <input type="file" id="mmFileInput" accept=".txt,.md,.markdown,.csv,.json,.log,.js,.py,.html,.css,.xml,.yaml,.yml,.tsv,.ini,.conf,.sql,.sh,text/*,application/pdf,image/*,video/*" style="display:none;" multiple onchange="mmAttachInput(event)">
             <button type="button" id="chatVoiceBtn" class="chat-voice-btn chat-ico-btn" data-ico="mic" onclick="chatToggleVoice()" aria-label="语音输入" title="语音输入 · 浏览器处理，可能联网" data-bi-title="语音输入 · 浏览器处理，可能联网|Voice input · browser processed, may use network"></button>
@@ -8792,7 +8800,7 @@ var qrcode = function() {
           <div id="pfSloOut" class="pf-note"></div>
           <div id="pfBuildOut" class="pf-note"></div>
           <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：管理凭据（v5.31：全球基础设施协议标准——① RFC 9457 Problem Details（application/problem+json：type/title/status/instance/requestId，404 不回显路径）、RFC 9110 方法语义（已知路径 method 不匹配 405 + Allow）、OpenAPI 3.1 机器可读文档 /openapi.json、全 API 响应 x-api-version 版本协商、备份清单标准化（schemaVersion + 逐文件 SHA-256 + RFC 3339 createdAt，恢复前可独立校验完整性）；② ModelHub 国内免费配额智能通道：10 家厂商目录（智谱 GLM / 硅基流动永久免费层、DeepSeek / Kimi / 通义百炼 / MiniMax / 阶跃星辰 / 混元 TokenHub 新户赠额、文心千帆 / 讯飞星火体验额度，核验日 2026-12、免费层随时可变），自配用户单账号 Key（AES-256-GCM 密文落盘本机、明文只在内存），智能调度=永久免费层优先 + 配额耗尽（429/402）自动冷却换道（惩罚递增封顶 10 分钟）+ 鉴权失败（401/403）标记停用 + CORS 受限厂商自动走服务端白名单代理（防 SSRF：不接受任意 URL；Key 仅内存转发、不落盘、不进访问日志），用量统计仅存本机（token 为长度估算非精确 usage）。诚实边界：免费配额以各厂商控制台实时为准、本项目与厂商无官方关联。此外 v5.30：大厂深度广度迭代——① 韧性：SIGTERM/SIGINT 优雅关闭（停止接新连接→在飞请求排空≤10s→flush→平台停机；关闭期新请求 503+Retry-After）、全局 API 限流（per-IP token bucket：300 突发+100/s 回填，仅 POST /api/*，健康端点豁免，429+Retry-After）；② 传输：静态 Brotli 压缩（压缩率优于 gzip 约 15-20%）、ETag/304 条件请求（省整段 body 传输）、Server-Timing 头、CORS 预检缓存 24h；③ 可观测：/metrics 新增进程指标（uptime/RSS/heap/事件循环延迟 1min 均值）、60s 周期 proc 日志（内存趋势告警可用）；④ 运维：控制面状态定时备份（24h 间隔+启动初拍，保留 7 份，密文直接拷贝、密钥不随备份=密钥/数据分离不变）；⑤ 前端：Web Vitals 采集（LCP/FCP/CLS/FID，加载后 8s 单次上报 kind=vitals）、免费网关 preconnect/dns-prefetch（首屏对话延迟前移）。此外 v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
+          <div class="pf-note">诚实边界：管理凭据（v5.32：全网检索/对话联网扫描——输入栏 🌐 开关开启后（或问题命中时效意图词时自动触发），服务端先用固定白名单搜索引擎（Bing 中国站 + 百度兜底）扫描全网，把标题/摘要/链接作为参考素材注入对话上下文再作答，回答标注来源编号、答案下方附来源链接；独立端点 /api/websearch（限流 20 次/分/IP、5min 缓存、OpenAPI 3.1 已收录）。防 SSRF：只接受固定引擎、绝不抓取用户传入 URL；查询词只发往搜索引擎、不落盘不进日志；搜索结果为引擎摘要可能过时，重要事实请点来源核实。诚实边界：免费引擎随时可能改版限流，届时自动降级为无检索作答并如实说明。此外 v5.31：全球基础设施协议标准——① RFC 9457 Problem Details（application/problem+json：type/title/status/instance/requestId，404 不回显路径）、RFC 9110 方法语义（已知路径 method 不匹配 405 + Allow）、OpenAPI 3.1 机器可读文档 /openapi.json、全 API 响应 x-api-version 版本协商、备份清单标准化（schemaVersion + 逐文件 SHA-256 + RFC 3339 createdAt，恢复前可独立校验完整性）；② ModelHub 国内免费配额智能通道：10 家厂商目录（智谱 GLM / 硅基流动永久免费层、DeepSeek / Kimi / 通义百炼 / MiniMax / 阶跃星辰 / 混元 TokenHub 新户赠额、文心千帆 / 讯飞星火体验额度，核验日 2026-12、免费层随时可变），自配用户单账号 Key（AES-256-GCM 密文落盘本机、明文只在内存），智能调度=永久免费层优先 + 配额耗尽（429/402）自动冷却换道（惩罚递增封顶 10 分钟）+ 鉴权失败（401/403）标记停用 + CORS 受限厂商自动走服务端白名单代理（防 SSRF：不接受任意 URL；Key 仅内存转发、不落盘、不进访问日志），用量统计仅存本机（token 为长度估算非精确 usage）。诚实边界：免费配额以各厂商控制台实时为准、本项目与厂商无官方关联。此外 v5.30：大厂深度广度迭代——① 韧性：SIGTERM/SIGINT 优雅关闭（停止接新连接→在飞请求排空≤10s→flush→平台停机；关闭期新请求 503+Retry-After）、全局 API 限流（per-IP token bucket：300 突发+100/s 回填，仅 POST /api/*，健康端点豁免，429+Retry-After）；② 传输：静态 Brotli 压缩（压缩率优于 gzip 约 15-20%）、ETag/304 条件请求（省整段 body 传输）、Server-Timing 头、CORS 预检缓存 24h；③ 可观测：/metrics 新增进程指标（uptime/RSS/heap/事件循环延迟 1min 均值）、60s 周期 proc 日志（内存趋势告警可用）；④ 运维：控制面状态定时备份（24h 间隔+启动初拍，保留 7 份，密文直接拷贝、密钥不随备份=密钥/数据分离不变）；⑤ 前端：Web Vitals 采集（LCP/FCP/CLS/FID，加载后 8s 单次上报 kind=vitals）、免费网关 preconnect/dns-prefetch（首屏对话延迟前移）。此外 v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
         </div>
       </div>
     </section>
@@ -15394,6 +15402,24 @@ function chatUseSuggest(i) {
 // 用户主动发送的异步入口——先等所有附件处理完成，再从托盘冻结卡片。
 // 这是"上传成功却在对话框看不见"竞态的根治点：绝不在附件 processing 时 sendChat()。
 let chatSendSerial = 0;
+// v5.32 全网检索开关：开启后每条对话服务端先搜索引擎扫描再作答（含来源链接）；默认关，记忆本机偏好。
+// 服务端另有意图词自动判定（最新/新闻/价格/今天…即使开关未开，时效问题也会自动联网）。
+function webToggleOn() {
+  try { return localStorage.getItem('agi_web_search_v1') === '1'; } catch (e) { return false; }
+}
+function chatWebToggle() {
+  let on = false;
+  try { on = localStorage.getItem('agi_web_search_v1') !== '1'; localStorage.setItem('agi_web_search_v1', on ? '1' : '0'); } catch (e) { on = !webToggleOn(); }
+  const b = document.getElementById('chatWebBtn');
+  if (b) { b.classList.toggle('web-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  try { uiToast(on ? '🌐 已开启联网搜索：每条对话先全网扫描再作答' : '已关闭联网搜索', 'ok'); } catch (e) {}
+  return on;
+}
+function chatWebRestore() {
+  const b = document.getElementById('chatWebBtn');
+  if (b && webToggleOn()) { b.classList.add('web-on'); b.setAttribute('aria-pressed', 'true'); }
+}
+document.addEventListener('DOMContentLoaded', chatWebRestore);
 let chatSendBtnPrevLabel = null; // v4.98：原标签只记录一次，避免连点把「准备附件…」误当原标签
 async function chatSendAsync() {
   const my = ++chatSendSerial; // 每次点击都作废之前仍在等待的发送，只让最后一次生效。
@@ -31430,6 +31456,7 @@ var SelfLLM = (function () {
       messages: messages,
       max_tokens: opts.maxTokens || 512,
       temperature: (opts.temperature != null) ? opts.temperature : 0.7,
+      web: opts.web === true,
     };
     return fetch(base() + '/api/brain/chat' + scSuffix(), {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -31447,12 +31474,13 @@ var SelfLLM = (function () {
       messages: messages,
       max_tokens: opts.maxTokens || 512,
       temperature: (opts.temperature != null) ? opts.temperature : 0.7,
+      web: opts.web === true,
     };
     // 单次 SSE 流式读取（同一解析器复用于聚合入口与旧主通道）
     function readStream(path, viaRelay, msgsOverride) {
       var bodyObj = msgsOverride
-        ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature }
-        : payload;
+        ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature, web: opts.web === true }
+        : Object.assign({}, payload, { web: opts.web === true });
       return fetch(base() + path + scSuffix(), {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify(bodyObj), signal: signal,
@@ -31479,6 +31507,10 @@ var SelfLLM = (function () {
           if (typeof ev.knowledgeUsed === 'number' || Array.isArray(ev.knowledgeItems)) {
             kmeta = { knowledgeUsed: ev.knowledgeUsed || 0, knowledgeItems: ev.knowledgeItems || [],
                       kbScanned: ev.kbScanned != null ? !!ev.kbScanned : true, verifyHint: !!ev.verifyHint };
+          }
+          if (typeof ev.webUsed === 'number' || Array.isArray(ev.webItems)) {
+            kmeta = Object.assign(kmeta || {}, { webUsed: ev.webUsed || 0, webItems: ev.webItems || [],
+              webEngines: ev.webEngines || [], webRequested: !!ev.webRequested });
           }
           if (ev.done) meta = Object.assign({}, kmeta || {}, ev);
         }
@@ -31507,6 +31539,10 @@ var SelfLLM = (function () {
                        knowledgeUsed: meta.knowledgeUsed || km.knowledgeUsed || 0,
                        kbScanned: !!(meta.kbScanned || km.kbScanned),
                        knowledgeItems: meta.knowledgeItems || km.knowledgeItems || [],
+                       webUsed: meta.webUsed || km.webUsed || 0,
+                       webItems: meta.webItems || km.webItems || [],
+                       webEngines: meta.webEngines || km.webEngines || [],
+                       webRequested: !!(meta.webRequested || km.webRequested),
                        latencyMs: meta.latencyMs };
             }
             buf += decoder.decode(part.value, { stream: true });
@@ -31556,7 +31592,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.31-infra-modelhub';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.32-web-scan';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -31757,6 +31793,10 @@ async function sendChat(preset, opts) {
       { role: 'user', content: chatClipText(ctxPrefix + text, 12000) }
     ];
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
+    // v5.32：联网开启时先显示「全网检索中」状态，服务端检索完成后由首个 delta 覆盖
+    if (typeof webToggleOn === 'function' && webToggleOn()) {
+      try { const pb = pending.querySelector('.demo-msg'); if (pb) pb.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">🌐 ' + (typeof bi === 'function' ? bi('全网检索中…', 'Scanning the web…') : '全网检索中…') + '</div>' + pb.innerHTML; } catch (e) {}
+    }
     if (!pending) return;
     pending.classList.add('chat-pending');
     chatSetBusy(true); chatStopped = false;
@@ -31931,9 +31971,16 @@ async function sendChat(preset, opts) {
           'Honest note: may be wrong or outdated — verify key facts') + '</span>' +
         (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('🔍 公开核验', '🔍 Verify')) + '</button>' : '') +
+        (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + '</span>' : '') +
         (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
+      if (Array.isArray(d.webItems) && d.webItems.length) {
+        html += '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.8;">' +
+          d.webItems.slice(0, 5).map(function (w, wi) {
+            return '<a href="' + escAttr(String(w.url || '')) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#4da3ff);text-decoration:none;">[' + (wi + 1) + '] ' + esc(String(w.title || w.url || '').slice(0, 64)) + '</a>';
+          }).join('<br>') + '</div>';
+      }
       if (b) { b.innerHTML = html; b.dataset.raw = content; }
       // v5.03：上游截断/半截时复用既有「继续生成」机制，把正文与原问题一并带入续写，上下文不断
       if (d.truncated) { try { chatMarkTruncated(b, content); } catch (e) {} }
@@ -31961,7 +32008,7 @@ async function sendChat(preset, opts) {
       chatScroll();
     };
     const nonStream = function () {
-      return SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 })
+      return SelfLLM.chat(messages, { signal: chatAbort ? chatAbort.signal : null, maxTokens: 512 , web: webToggleOn() })
         .then(function (d) { renderDone(d); })
         .catch(function (err) {
           if (!pending.isConnected || myGen !== chatGen) return;
@@ -31987,7 +32034,7 @@ async function sendChat(preset, opts) {
           }
         }, 15000);
       };
-      SelfLLM.chatStream(messages, { signal: myAbort ? myAbort.signal : null, maxTokens: 512 }, function (acc) {
+      SelfLLM.chatStream(messages, { signal: myAbort ? myAbort.signal : null, maxTokens: 512, web: webToggleOn() }, function (acc) {
         if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
         armIdle();
         if (acc) {
