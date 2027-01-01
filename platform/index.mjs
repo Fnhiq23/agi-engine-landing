@@ -272,6 +272,7 @@ export function createPlatform({ dataDir, rootDir }) {
   const CP_409 = new Set(['too_many_keys', 'rekey_provider_unsupported', 'rotation_managed_externally', 'kms_master_key_injected_immutable']);
   const CP_429 = new Set(['too_many_attempts']);
   const CP_503 = new Set(['service_unavailable', 'kms_unavailable', 'admin_token_unavailable']);
+  const CP_507 = new Set(['quota_exceeded']);
   function cpStatusFor(r) {
     if (!r || r.ok !== false) return 200;
     const e = String(r.error || '');
@@ -281,6 +282,7 @@ export function createPlatform({ dataDir, rootDir }) {
     if (CP_409.has(e)) return 409;
     if (CP_429.has(e)) return 429;
     if (CP_503.has(e)) return 503;
+    if (CP_507.has(e)) return 507;
     if (e === 'service_timeout') return 504;
     return 400;
   }
@@ -439,7 +441,7 @@ export function createPlatform({ dataDir, rootDir }) {
         authVia = 'signature';
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           try { rawBody = await req.text(); } catch (e) { rawBody = ''; }
-          if (rawBody && rawBody.length > 4 * 1024 * 1024) return jr({ ok: false, error: 'payload_too_large' }, 413);
+          if (rawBody && Buffer.byteLength(rawBody, 'utf8') > 4 * 1024 * 1024) return jr({ ok: false, error: 'payload_too_large' }, 413);
         }
         result = verifyAdminRequest({
           method: req.method, pathname: p, body: rawBody || '', headers: h,
@@ -448,7 +450,9 @@ export function createPlatform({ dataDir, rootDir }) {
         if (result.ok) {
           const nkey = result.keyId + ':' + result.nonce;
           const nowMs = Date.now();
-          if (nonceCache.size > 4096) { for (const [k, v] of nonceCache) if (v <= nowMs) nonceCache.delete(k); }
+          // v5.26：每次成功验签都清理过期 nonce，并设 8192 硬上限（防高并发签名把内存打满）
+          if (nonceCache.size > 1024) { for (const [k, v] of nonceCache) if (v <= nowMs) nonceCache.delete(k); }
+          while (nonceCache.size >= 8192) { const k0 = nonceCache.keys().next().value; nonceCache.delete(k0); }
           if (nonceCache.has(nkey)) result = { ok: false, code: 'admin_signature_replayed' };
           else nonceCache.set(nkey, nowMs + 600000);
         }
@@ -486,7 +490,7 @@ export function createPlatform({ dataDir, rootDir }) {
       }
       try {
         const t = await req.text();
-        if (t && t.length > 4 * 1024 * 1024) return { ok: false, status: 413, error: 'payload_too_large' };
+        if (t && Buffer.byteLength(t, 'utf8') > 4 * 1024 * 1024) return { ok: false, status: 413, error: 'payload_too_large' };
         return { ok: true, body: t ? JSON.parse(t) : {} };
       } catch (e) { return { ok: false, status: 400, error: 'bad_json' }; }
     }

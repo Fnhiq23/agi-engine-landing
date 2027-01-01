@@ -1,6 +1,6 @@
 # MEM-2：线路协议（HTTP / JSON）
 
-状态：稳定（MEM/1.0）· 参考实现：`v5.25`
+状态：稳定（MEM/1.0）· 参考实现：`v5.26`
 
 所有接口使用 `application/json; charset=utf-8`。成功响应为 `2xx` 且 `ok: true`（健康类接口亦遵循）；错误响应为 `4xx/5xx` 且 `ok: false` 并带 `error`（登记于 `errors.json`）。未知错误码不得使用。
 

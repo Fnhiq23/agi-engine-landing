@@ -19,11 +19,20 @@ export function safeEqual(a, b) {
 
 // Ed25519 服务密钥：首次调用生成并 0600 落盘；同目录内不跨服务共享。
 export function loadOrCreateKey(file, kind = 'ed25519') {
+  let raw = null;
   try {
-    const pem = fs.readFileSync(file, 'utf8');
-    if (kind === 'ed25519') return crypto.createPrivateKey(pem);
-    return crypto.createPrivateKey(pem);
-  } catch (e) {}
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (e && e.code !== 'ENOENT') throw e;
+  }
+  if (raw !== null) {
+    try {
+      return crypto.createPrivateKey(raw);
+    } catch (e) {
+      // v5.26：密钥文件存在但损坏时 fail-closed，绝不静默生成新密钥覆盖（否则旧令牌全失效且痕迹被抹）
+      throw new Error('service_key_invalid:' + path.basename(file));
+    }
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let priv;
   if (kind === 'ed25519') {
@@ -57,9 +66,13 @@ export function verifyJws(pub, token) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) return { ok: false, error: 'bad_token' };
   try {
+    let hdr = null;
+    try { hdr = JSON.parse(unb64u(parts[0]).toString('utf8')); } catch (e) { return { ok: false, error: 'bad_token' }; }
+    if (!hdr || hdr.alg !== 'EdDSA') return { ok: false, error: 'bad_token' };
     const ok = crypto.verify(null, Buffer.from(parts[0] + '.' + parts[1]), pub, unb64u(parts[2]));
     if (!ok) return { ok: false, error: 'bad_signature' };
     const payload = JSON.parse(unb64u(parts[1]).toString('utf8'));
+    if (!payload || typeof payload !== 'object') return { ok: false, error: 'bad_token' };
     return { ok: true, payload };
   } catch (e) { return { ok: false, error: 'bad_token' }; }
 }

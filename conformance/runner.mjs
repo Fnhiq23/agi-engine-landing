@@ -33,10 +33,28 @@ function chk(name, cond, detail = '') {
 
 // ---------- 规范化 JSON / 哈希（独立实现，用于证明规范可被第三方复现） ----------
 const sha256hex = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
+function cmpCodePoint(a, b) {
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    const ca = a.codePointAt(i), cb = b.codePointAt(j);
+    if (ca !== cb) return ca - cb;
+    i += ca > 0xffff ? 2 : 1;
+    j += cb > 0xffff ? 2 : 1;
+  }
+  return a.length - b.length;
+}
 function canonicalJson(v) {
-  if (v === null || typeof v !== 'object') return JSON.stringify(v);
-  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']';
-  return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonicalJson(v[k])).join(',') + '}';
+  if (v === null || v === undefined) return 'null';
+  const t = typeof v;
+  if (t === 'number') return Number.isFinite(v) ? JSON.stringify(v) : 'null';
+  if (t === 'string' || t === 'boolean') return JSON.stringify(v);
+  if (t !== 'object') return 'null';
+  if (Array.isArray(v)) return '[' + v.map((x) => canonicalJson(x === undefined ? null : x)).join(',') + ']';
+  const keys = Object.keys(v).filter((k) => {
+    const x = v[k];
+    return x !== undefined && typeof x !== 'function' && typeof x !== 'symbol';
+  }).sort(cmpCodePoint);
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(v[k])).join(',') + '}';
 }
 function merkleRoot(leaves) {
   if (!leaves.length) return sha256hex('');
@@ -174,6 +192,14 @@ function selfTest() {
   const docs = ['MEM-1-memory-model.md', 'MEM-2-wire-protocol.md', 'MEM-3-trust-and-erasure.md', 'README.md'];
   const docOk = docs.every((f) => fs.existsSync(path.join(SPEC, f)) && fs.readFileSync(path.join(SPEC, f), 'utf8').includes('MEM/1.0'));
   chk('L0.14 规范文档齐全且声明 MEM/1.0', docOk);
+
+  // v5.26：规范化 JSON 边缘语义（与 JSON.stringify 一致）与码点序
+  const cjEdge = canonicalJson({ b: 1, a: undefined, c: NaN, d: [undefined, Infinity, 'x'] });
+  const cjOrder = canonicalJson({ '😀': 1, '\uE000': 2, 'a': 3 });
+  chk('L0.15 规范化 JSON 边缘语义与键码点序正确',
+    cjEdge === '{"b":1,"c":null,"d":[null,null,"x"]}' && cjOrder === '{"a":3,"\uE000":2,"😀":1}', cjEdge + ' | ' + cjOrder);
+
+  chk('L0.16 错误码登记表 http 状态码合法且 layer 非空', (errs.errors || []).every((e) => Number.isInteger(e.http) && e.http >= 100 && e.http <= 599 && typeof e.layer === 'string' && e.layer.length > 0), '');
 }
 
 // ---------- 在线探针 ----------

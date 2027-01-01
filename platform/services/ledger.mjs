@@ -6,7 +6,7 @@ import { loadState, saveState } from '../lib/store.mjs';
 export const meta = { name: 'ledger', version: '1.0.0', description: '演示型用量账本（哈希链，无资金通道）' };
 
 function sf(dp) { return path.join(path.dirname(dp), 'ledger.json'); }
-function load(dp) { return loadState(sf(dp), { entries: [], seq: 0, head: 'genesis' }); }
+function load(dp) { return loadState(sf(dp), { entries: [], seq: 0, head: 'genesis', anchor: 'genesis' }); }
 function h(prev, e) {
   return crypto.createHash('sha256').update(prev + '|' + e.seq + '|' + e.ts + '|' + e.account + '|' + e.kind + '|' + e.delta + '|' + e.memo).digest('hex');
 }
@@ -25,7 +25,12 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     e.prev = st.head || 'genesis';
     e.hash = h(e.prev, e);
     st.entries.push(e);
-    if (st.entries.length > 2000) st.entries = st.entries.slice(-2000);
+    if (st.entries.length > 2000) {
+      const dropped = st.entries.slice(0, st.entries.length - 2000);
+      st.entries = st.entries.slice(-2000);
+      // v5.26：截断后记录锚点；否则 verify 从 'genesis' 起算永远在首条失配
+      st.anchor = dropped[dropped.length - 1].hash;
+    }
     st.seq = seq; st.head = e.hash;
     saveState(sf(dp), st);
     return { ok: true, entry: e, balanceHint: st.entries.filter((x) => x.account === account).reduce((a, x) => a + x.delta, 0),
@@ -38,12 +43,14 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     return { ok: true, entries: out.slice(-100), count: out.length };
   }
   if (action === 'verify') {
-    let prev = 'genesis', ok = true, badAt = -1;
+    let prev = st.anchor || 'genesis', ok = true, badAt = -1;
     for (const e of st.entries) {
       if (e.prev !== prev || h(e.prev, e) !== e.hash) { ok = false; badAt = e.seq; break; }
       prev = e.hash;
     }
-    return { ok, entries: st.entries.length, badAt, head: prev.slice(0, 16), note: '仅校验本地账本哈希链完整性；非审计机构鉴证' };
+    if (ok && st.entries.length && prev !== st.head) { ok = false; badAt = st.entries[st.entries.length - 1].seq; }
+    return { ok, entries: st.entries.length, badAt, anchor: (st.anchor || 'genesis').slice(0, 16), head: prev.slice(0, 16),
+      note: '仅校验本地账本哈希链完整性；非审计机构鉴证' };
   }
   return { ok: false, error: 'unknown_action', action };
 }

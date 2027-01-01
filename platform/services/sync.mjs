@@ -7,6 +7,10 @@ export const meta = { name: 'sync', version: '1.0.0', description: '密文块中
 const ENV_KEYS = new Set(['format', 'v', 'alg', 'kdf', 'iter', 'm', 't', 'p', 'salt', 'iv', 'data']);
 const MAX_BLOCK = 512 * 1024;
 const MAX_BLOCKS = 128;
+// v5.26：状态文件全局配额，防止命名空间/块数/密文总量无界增长拖垮 JSON 状态读写
+const MAX_NAMESPACES = 128;
+const MAX_TOTAL_BLOCKS = 2048;
+const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 
 function sf(dp) { return path.join(path.dirname(dp), 'sync.json'); }
 function load(dp) { return loadState(sf(dp), { namespaces: {} }); }
@@ -36,13 +40,26 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     if (!nsOk(ns)) return { ok: false, error: 'bad_namespace' };
     if (!keyOk(key)) return { ok: false, error: 'bad_key' };
     if (!envOk(env)) return { ok: false, error: 'ciphertext_envelope_required' };
+    const isNewNs = !st.namespaces[ns];
+    if (isNewNs && Object.keys(st.namespaces).length >= MAX_NAMESPACES) {
+      return { ok: false, error: 'quota_exceeded', scope: 'namespaces', limit: MAX_NAMESPACES };
+    }
     const nso = st.namespaces[ns] || (st.namespaces[ns] = { blocks: [], createdAt: new Date().toISOString() });
-    const at = Number(body.at) || Date.now();
+    const atNum = Number(body.at);
+    const at = Number.isFinite(atNum) && atNum > 0 ? Math.trunc(atNum) : Date.now();
     const rec = { key, at, size: Buffer.byteLength(JSON.stringify(env), 'utf8'), env };
     const idx = nso.blocks.findIndex((b) => b.key === key);
     if (idx >= 0) nso.blocks[idx] = rec; else nso.blocks.push(rec);
     nso.blocks.sort((a, b) => (a.at || 0) - (b.at || 0));
     if (nso.blocks.length > MAX_BLOCKS) nso.blocks = nso.blocks.slice(-MAX_BLOCKS);
+    let totalBlocks = 0, totalBytes = 0;
+    for (const n of Object.keys(st.namespaces)) {
+      for (const b of (st.namespaces[n].blocks || [])) { totalBlocks++; totalBytes += Number(b.size) || 0; }
+    }
+    if (totalBlocks > MAX_TOTAL_BLOCKS || totalBytes > MAX_TOTAL_BYTES) {
+      return { ok: false, error: 'quota_exceeded', scope: totalBlocks > MAX_TOTAL_BLOCKS ? 'blocks' : 'bytes',
+        limits: { namespaces: MAX_NAMESPACES, blocks: MAX_TOTAL_BLOCKS, bytes: MAX_TOTAL_BYTES } };
+    }
     saveState(sf(dp), st);
     return { ok: true, ns, key, at, size: rec.size, blocks: nso.blocks.length };
   }

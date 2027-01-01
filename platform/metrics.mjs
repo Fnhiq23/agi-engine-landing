@@ -6,7 +6,7 @@ export class Metrics {
   recordHttp(method, route, status, ms) {
     // v5.25：路由标签归一化，避免任意 404 路径/动态段打爆 counters 与 Prometheus 标签基数
     route = normalizeRoute(route);
-    if (this.counters.size > 4096) this.counters.set('c|metrics_route_overflow', (this.counters.get('c|metrics_route_overflow') || 0) + 1);
+    if (this.counters.size >= 4096) this.counters.set('c|metrics_route_overflow', (this.counters.get('c|metrics_route_overflow') || 0) + 1);
     else {
       const key = method + '|' + route + '|' + status;
       this.counters.set(key, (this.counters.get(key) || 0) + 1);

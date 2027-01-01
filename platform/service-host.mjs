@@ -19,21 +19,40 @@ class SvcProc {
     this.calls = 0;
     this.errors = 0;
     this.lastLatencyMs = 0;
+    this.stopping = false;
   }
   spawn() {
     if (this.worker) return this.ready;
+    this.stopping = false;
     const moduleUrl = new URL(`./services/${this.name}.mjs`, import.meta.url).href;
     const dataPath = path.join(this.dataDir, this.name + '.json');
-    this.worker = new Worker(new URL('./service-worker.mjs', import.meta.url), {
+    const w = new Worker(new URL('./service-worker.mjs', import.meta.url), {
       workerData: { name: this.name, moduleUrl, dataPath, rootDir: this.rootDir },
     });
+    this.worker = w;
     this.ready = new Promise((resolve) => {
-      const onMsg = (m) => { if (m && m.type === 'ready') { this.worker.off('message', onMsg); resolve(true); } };
-      this.worker.on('message', onMsg);
-      setTimeout(() => resolve(false), 4000);
-      this.worker.on('message', (m) => this._onMessage(m));
-      this.worker.on('error', (e) => this._fail(e));
-      this.worker.on('exit', (code) => { if (code !== 0) this._fail(new Error('exit_' + code)); });
+      let settled = false;
+      const finishReady = (ok) => { if (settled) return; settled = true; clearTimeout(timer); resolve(ok); };
+      const timer = setTimeout(() => {
+        finishReady(false);
+        if (this.worker === w) this._fail(new Error('ready_timeout'));
+      }, 4000);
+      w.on('message', (m) => {
+        if (m && m.type === 'ready') { finishReady(true); return; }
+        this._onMessage(m);
+      });
+      w.on('error', () => {
+        finishReady(false);
+        if (this.worker === w) this._fail(new Error('worker_error'));
+      });
+      w.on('exit', (code) => {
+        if (this.worker !== w) return;
+        finishReady(false);
+        if (this.stopping) { this.worker = null; this.ready = null; return; }
+        // v5.26：无论退出码为何都视为失效；原先只处理非 0 退出，worker 以 0 意外退出会留下死句柄，
+        // 后续所有调用 postMessage 到已退出线程而一直超时。
+        this._fail(new Error('exit_' + code));
+      });
     });
     return this.ready;
   }
@@ -55,13 +74,29 @@ class SvcProc {
     try { w && w.terminate(); } catch (e) {}
   }
   async call(action, body, query, timeoutMs = 9000) {
-    if (this.worker) await this.ready;
-    if (!this.worker) {
-      this.spawn();
+    if (this.stopping) return { ok: false, error: 'service_unavailable' };
+    const ensure = async () => {
+      if (!this.worker) {
+        this.spawn();
+        const ok = await this.ready;
+        if (!ok) return false;
+        // v5.26：首次启动不计入 restarts（原先首启即显示 restarts=1）
+        if (this.startedOnce) this.restarts++;
+        this.startedOnce = true;
+        return true;
+      }
       const ok = await this.ready;
-      if (!ok) return { ok: false, error: 'service_unavailable' };
-      this.restarts++;
-    }
+      if (ok && this.worker) return true;
+      // 就绪超时或等待期间线程已失效：清理后重建一次
+      if (this.worker) this._fail(new Error('not_ready'));
+      this.spawn();
+      const ok2 = await this.ready;
+      if (!ok2) return false;
+      if (this.startedOnce) this.restarts++;
+      this.startedOnce = true;
+      return true;
+    };
+    if (!(await ensure())) return { ok: false, error: 'service_unavailable' };
     this.calls++;
     const id = this.nextId++;
     return new Promise((resolve) => {
@@ -79,7 +114,7 @@ class SvcProc {
     return { name: this.name, up: !!this.worker, restarts: this.restarts, calls: this.calls,
       errors: this.errors, lastLatencyMs: this.lastLatencyMs };
   }
-  stop() { try { this.worker && this.worker.terminate(); } catch (e) {} this.worker = null; }
+  stop() { this.stopping = true; const w = this.worker; this.worker = null; this.ready = null; try { w && w.terminate(); } catch (e) {} }
 }
 
 export class ControlPlane {

@@ -2,6 +2,26 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.26 — 深层加固（生命周期 / 状态完整性 / 验证器严格化）
+
+### 修复
+- `service-host`：worker 退出码 0 不再留下死句柄；就绪超时/失效重建一次；首次启动不计 `restarts`；`stop()` 后返回 `service_unavailable`。
+- `store.saveState`：数据文件与目录 `fsync` + 原子 rename，失败清理临时文件。
+- `crypto.loadOrCreateKey`：密钥文件损坏时 fail-closed（不再静默覆盖）；`verifyJws` 要求头部 `alg=EdDSA`。
+- `ledger`/`audit`：截断保留 `anchor`，修复条目超保留上限后 `verify` 永远失败；额外核对 `head`。
+- `content`：人工审核通过超 1 小时禁止发布（`approval_expired`）；`verify-manifest` 畸形签名不再抛异常。
+- `sync`：命名空间/总块数/总字节全局配额（`quota_exceeded` 507）；`at` 规整为有限整数。
+- `index`：nonce 缓存清理 + 8192 上限；请求体按字节计量；`quota_exceeded→507`。
+- 网关运行态：匿名挑战/回执/贡献者条目内存上限；ZK 提交并发核销锁；退出/信号同步落盘；公开密文中继配额与原子写；JSON/静态安全响应头。
+
+### 变更
+- SDK `canonicalJson` 对齐 JSON 边缘语义并按码点序排序；`verifyPack` 严格校验 counts/audit.leaves/grants；自检 10 项。
+- 一致性套件 `canonicalJson` 同步修正，L0 增至 16 项。
+- `spec/errors.json` 新增 `approval_expired`、`quota_exceeded`（91 条，`registryVersion 1.2.0`）。
+
+### 验证
+- 见 `internal/reports/v526-deep-hardening.md`。
+
 ## v5.25 — 全量审计与加固
 
 ### 修复

@@ -12,11 +12,30 @@ export const PROTOCOL = 'MEM/1.0';
 
 const sha256hex = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
-/** 规范化 JSON（MEM-1 §4.1）：键按码点序递归排序、数组保序、无多余空白 */
+function cmpCodePoint(a, b) {
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    const ca = a.codePointAt(i), cb = b.codePointAt(j);
+    if (ca !== cb) return ca - cb;
+    i += ca > 0xffff ? 2 : 1;
+    j += cb > 0xffff ? 2 : 1;
+  }
+  return a.length - b.length;
+}
+
+/** 规范化 JSON（MEM-1 §4.1）：键按码点序递归排序、数组保序、无多余空白；与 JSON 语义对齐（省略 undefined 对象属性、非有限数→null） */
 export function canonicalJson(v) {
-  if (v === null || typeof v !== 'object') return JSON.stringify(v);
-  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']';
-  return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonicalJson(v[k])).join(',') + '}';
+  if (v === null || v === undefined) return 'null';
+  const t = typeof v;
+  if (t === 'number') return Number.isFinite(v) ? JSON.stringify(v) : 'null';
+  if (t === 'string' || t === 'boolean') return JSON.stringify(v);
+  if (t !== 'object') return 'null';
+  if (Array.isArray(v)) return '[' + v.map((x) => canonicalJson(x === undefined ? null : x)).join(',') + ']';
+  const keys = Object.keys(v).filter((k) => {
+    const x = v[k];
+    return x !== undefined && typeof x !== 'function' && typeof x !== 'symbol';
+  }).sort(cmpCodePoint);
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(v[k])).join(',') + '}';
 }
 
 export function leafHash(item) { return sha256hex(canonicalJson(item)); }
@@ -43,19 +62,30 @@ export function verifyPack(pack) {
   const mf = pack.manifest;
   if (!mf || typeof mf !== 'object') return fail('manifest_missing');
   const sem = pack.semantic?.items || [], epi = pack.episodic?.items || [], pro = pack.procedural?.items || [];
+  if (!Array.isArray(sem) || !Array.isArray(epi) || !Array.isArray(pro)) return fail('items_malformed');
+  // v5.26：清单计数必填且四项全核（原先 counts 缺失直接跳过计数校验）
+  const counts = mf.counts;
+  if (!counts || typeof counts !== 'object') return fail('counts_missing');
   for (const [k, arr] of [['semantic', sem], ['episodic', epi], ['procedural', pro]]) {
-    if (mf.counts && typeof mf.counts[k] === 'number' && mf.counts[k] !== arr.length) return fail('count_' + k);
+    if (typeof counts[k] !== 'number' || counts[k] !== arr.length) return fail('count_' + k);
   }
   const units = [...sem, ...epi, ...pro];
+  if (typeof counts.leaves === 'number' && counts.leaves !== units.length) return fail('count_leaves');
   const leaves = units.map(leafHash);
   const root = merkleRoot(leaves);
   if (!mf.merkleRoot || mf.merkleRoot !== root) return fail('merkle_root_mismatch');
-  if (pack.audit && pack.audit.root && pack.audit.root !== root) return fail('audit_root_mismatch');
+  // v5.26：审计叶序列也必须逐项一致（原先只比 root，漏检 audit.leaves 篡改/缺失）
+  if (!pack.audit || typeof pack.audit !== 'object' || !Array.isArray(pack.audit.leaves)) return fail('audit_missing');
+  if (pack.audit.root !== root) return fail('audit_root_mismatch');
+  if (pack.audit.leaves.length !== leaves.length) return fail('audit_leaves_mismatch');
+  for (let i = 0; i < leaves.length; i++) if (pack.audit.leaves[i] !== leaves[i]) return fail('audit_leaves_mismatch');
   for (let i = 0; i < sem.length; i++) {
     const u = sem[i];
-    if (u.content_hash && sha256hex(u.content || '') !== u.content_hash) return fail('content_hash_' + (i + 1));
+    if (!u || typeof u.content !== 'string' || sha256hex(u.content) !== u.content_hash) return fail('content_hash_' + (i + 1));
   }
-  if (pack.grants && Array.isArray(pack.grants.items) && pack.grants.items.length) return fail('grants_must_be_empty');
+  // v5.26：grants 必填且必须为空数组（原先整个 grants 缺失也判通过）
+  if (!pack.grants || !Array.isArray(pack.grants.items)) return fail('grants_must_be_empty');
+  if (pack.grants.items.length) return fail('grants_must_be_empty');
   return { ok: true, root, counts: { semantic: sem.length, episodic: epi.length, procedural: pro.length } };
 }
 
@@ -148,6 +178,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   chk('SDK.4 签名可被公钥验证（规范串一致）', crypto.verify(null, Buffer.from(canonical, 'utf8'), publicKey, Buffer.from(h['x-agi-admin-signature'], 'base64')));
   const merged = lwwMerge({ id: 'x', updated_at_ms: 1, version: 1, content: 'a' }, { id: 'x', updated_at_ms: 2, version: 1, content: 'b' });
   chk('SDK.5 LWW 合并取更新时间较新者', merged.content === 'b');
+  const cj1 = canonicalJson({ b: 1, a: undefined, c: NaN, d: [undefined, Infinity, 'x'] });
+  chk('SDK.6 规范化 JSON 对 undefined/非有限数语义与 JSON 对齐', cj1 === '{"b":1,"c":null,"d":[null,null,"x"]}', cj1);
+  const cj2 = canonicalJson({ '😀': 1, '\uE000': 2, 'a': 3 });
+  chk('SDK.7 规范化 JSON 键按码点序（非 UTF-16 码元序）', cj2 === '{"a":3,"\uE000":2,"😀":1}', cj2);
+  const noCounts = JSON.parse(JSON.stringify(pack)); delete noCounts.manifest.counts;
+  chk('SDK.8 缺失 counts 的 pack 被拒', verifyPack(noCounts).ok === false && verifyPack(noCounts).reason === 'counts_missing', JSON.stringify(verifyPack(noCounts)));
+  const noGrants = JSON.parse(JSON.stringify(pack)); delete noGrants.grants;
+  chk('SDK.9 缺失 grants 的 pack 被拒', verifyPack(noGrants).ok === false && verifyPack(noGrants).reason === 'grants_must_be_empty', JSON.stringify(verifyPack(noGrants)));
+  const badLeaves = JSON.parse(JSON.stringify(pack)); badLeaves.audit.leaves[0] = '0'.repeat(64);
+  chk('SDK.10 audit.leaves 被篡改时被拒', verifyPack(badLeaves).ok === false && verifyPack(badLeaves).reason === 'audit_leaves_mismatch', JSON.stringify(verifyPack(badLeaves)));
   console.log(`\n[SDK MEM/1.0] ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

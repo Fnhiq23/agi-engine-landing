@@ -78,6 +78,11 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     if (d.status !== 'approved') {
       return { ok: false, error: d.status === 'blocked' ? 'blocked_by_policy' : 'human_gate_not_approved', status: d.status };
     }
+    // v5.26：人工审核通过仅 1 小时内有效（与 approvalToken.exp 对齐），过期必须重新审核
+    const approvedAt = d.review && d.review.at ? Date.parse(d.review.at) : NaN;
+    if (!Number.isFinite(approvedAt) || Date.now() - approvedAt > 3600 * 1000) {
+      return { ok: false, error: 'approval_expired', hint: '人工审核通过超过 1 小时，请重新审核后再发布' };
+    }
     const k = key(dp);
     const manifest = {
       schema: 'agi-content-manifest/1',
@@ -103,10 +108,16 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     const jws = String(body.signature || '');
     const parts = jws.split('.');
     if (parts.length !== 3) return { ok: false, error: 'bad_signature' };
-    const pub = crypto.createPublicKey(key(dp)).export({ type: 'spki', format: 'pem' });
-    const ok = crypto.verify(null, Buffer.from(parts[0] + '.' + parts[1]), crypto.createPublicKey(pub), Buffer.from(parts[2], 'base64url'));
+    let ok = false, payload = null;
+    try {
+      const pub = crypto.createPublicKey(key(dp));
+      ok = crypto.verify(null, Buffer.from(parts[0] + '.' + parts[1]), pub, Buffer.from(parts[2], 'base64url'));
+      if (ok) {
+        payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+        if (!payload || typeof payload !== 'object') ok = false;
+      }
+    } catch (e) { ok = false; }
     if (!ok) return { ok: false, error: 'bad_signature' };
-    let payload = null; try { payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString()); } catch (e) {}
     return { ok: true, payload };
   }
   return { ok: false, error: 'unknown_action', action };

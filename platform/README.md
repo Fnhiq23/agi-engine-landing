@@ -162,6 +162,18 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - **网关健壮性**：`serveStatic` 捕获畸形百分号编码异常，返回 400 `bad_request`（原先抛 URIError 被兜底成 500）；404 不再回显请求路径；控制面/同步/织物接口请求体上限收紧至 8MB（对话仍为 1GB 流式兜底，其余保持 160MB）。
 - **性能与可观测**：`aggregateHealth` 9 个服务健康探测从串行改为并行（最坏耗时由 9×4s 降为 ~4s）；指标路由标签归一化（非 `/api/*` 归入 `/static`，`/api/*` 截断至前 4 段）并对 counters 设上限，避免任意路径打爆标签基数；SBOM `metadata.component.version` 改为从 `app.html` 版本标记动态读取（原硬编码 `v5.18`）。
 
+## v5.26 深层加固（生命周期 / 状态完整性 / 验证器严格化）
+
+- **服务宿主生命周期**（`service-host.mjs`）：首次启动不再计入 `restarts`；worker 无论以何种退出码意外退出都会清理句柄并在下次调用重建（原先退出码 0 会留下死 worker 使调用持续超时）；就绪超时/失效自动重建一次；`stop()` 后调用返回 `service_unavailable`。
+- **持久化可靠性**（`lib/store.mjs`）：`saveState` 写临时文件后 `fsync` 数据与目录再原子 `rename`，失败清理临时文件；权限 0600。
+- **密钥与 JWS**（`lib/crypto.mjs`）：服务密钥文件存在但损坏时 fail-closed（抛出 `service_key_invalid`，不再静默生成新密钥覆盖）；`verifyJws` 校验头部 `alg=EdDSA`。
+- **不可变链**（`ledger`/`audit`）：条目截断保留 `anchor`，`verify` 从锚点起算并核对 `head`，修复超过保留上限后 `verify` 永远失败的问题。
+- **内容闸门**（`content`）：发布时校验人工审核通过时间在 1 小时内（与 approvalToken.exp 对齐），过期返回 `approval_expired`；`verify-manifest` 对畸形签名做异常捕获，统一返回 `bad_signature`。
+- **同步配额**（`sync`）：命名空间 ≤128、总块数 ≤2048、密文总量 ≤16MB，超限返回 `quota_exceeded`（507）；`at` 规整为有限整数时间戳。
+- **管理面**（`index.mjs`）：nonce 缓存每次验签清理过期并设 8192 硬上限；请求体大小按 UTF-8 字节计算；映射 `quota_exceeded→507`。
+- **SDK 与一致性套件**：`canonicalJson` 与 JSON 语义对齐（对象省略 undefined、数组 undefined/非有限数→null）并按码点序排序；`verifyPack` 必查 counts 四项、audit.leaves 逐项、grants 必须存在且为空；SDK 自检 10 项，L0 自检 16 项。
+- **错误码登记**：新增 `approval_expired`(409)、`quota_exceeded`(507)，共 91 条，`registryVersion 1.2.0`。
+
 ## MCP Server（stdio）
 
 ```bash
