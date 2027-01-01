@@ -15472,6 +15472,10 @@ function chatWebLiveBar() {
     const w = window.__chatWebLive;
     if (!w || !w.requested) return '';
     const box = 'font-size:11px;color:var(--muted);margin:0 0 6px;padding:4px 8px;border:1px solid var(--border,#2a3550);border-radius:8px;background:rgba(77,163,255,.08);';
+    // v5.33b 终局兜底：检索真超时/失败时推 failed 帧——实时条明确落到「检索未果」，绝不吊死在「检索中」
+    if (w.failed && !w.used) {
+      return '<div style="' + box + 'color:var(--warn,#e0a34a);">🌐 ' + bi('检索未果（引擎超时或无结果）· 本次未联网引用', 'Search unavailable · answered without web') + '</div>';
+    }
     if (!w.used) {
       return '<div style="' + box + '">🌐 ' + bi('全网检索中…', 'Searching the web…') +
         ' <span style="display:inline-block;animation:cwlPulse 1.2s ease-in-out infinite;">⏳</span></div>';
@@ -31594,11 +31598,11 @@ var SelfLLM = (function () {
           if (ev.web && typeof ev.web.requested === 'boolean') {
             // v5.33 双帧并行：pending 帧（检索中）立即亮实时条；带结果帧（含晚到 late）一到即原地更新——
             // 正文流式期间来源条持续可见并可刷新，兄弟节点方案任何渲染器都冲不掉
-            window.__chatWebLive = { requested: true, pending: !!ev.web.pending, late: !!ev.web.late,
+            window.__chatWebLive = { requested: true, pending: !!ev.web.pending, late: !!ev.web.late, failed: !!ev.web.failed,
               used: ev.web.used || 0, items: ev.web.items || [], engines: ev.web.engines || [], tookMs: ev.web.tookMs || 0 };
             kmeta = Object.assign(kmeta || {}, { webUsed: window.__chatWebLive.used, webItems: window.__chatWebLive.items,
               webEngines: window.__chatWebLive.engines, webRequested: window.__chatWebLive.requested,
-              webTookMs: window.__chatWebLive.tookMs, webLate: window.__chatWebLive.late });
+              webTookMs: window.__chatWebLive.tookMs, webLate: window.__chatWebLive.late, webFailed: window.__chatWebLive.failed });
             try { chatWebLiveMount(); if (window.__chatWebLive.used) chatWebLiveStartRotate(); } catch (e2) {}
           }
           if (ev.done) meta = Object.assign({}, kmeta || {}, ev);
@@ -31633,6 +31637,7 @@ var SelfLLM = (function () {
                        webEngines: meta.webEngines || km.webEngines || [],
                        webRequested: !!(meta.webRequested || km.webRequested),
                        webLate: !!(meta.webLate || km.webLate),
+                       webFailed: !!(meta.webFailed || km.webFailed),
                        latencyMs: meta.latencyMs };
             }
             buf += decoder.decode(part.value, { stream: true });
@@ -32062,6 +32067,7 @@ async function sendChat(preset, opts) {
           'Honest note: may be wrong or outdated — verify key facts') + '</span>' +
         (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('🔍 公开核验', '🔍 Verify')) + '</button>' : '') +
+        (d.webFailed ? '<span style="color:var(--warn,#e0a34a);">🌐 ' + bi('检索未果·本次未联网引用', 'search failed') + '</span>' : '') +
         (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + (d.webLate ? ' · <span style="color:var(--warn,#e0a34a);">' + bi('晚到·本次未引用', 'late·uncited') + '</span>' : '') + '</span>' : '') +
         (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +

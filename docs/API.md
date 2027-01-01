@@ -79,7 +79,8 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 | `web:{requested:true,pending:true,used:0,...}` | 流打开立即推 | 实时条进入「全网检索中」态；**响应头不再被检索阻塞** |
 | `web:{requested:true,used:N,items,engines,tookMs,late:false}` | 快窗 600ms 内检索完成 | 结果注入模型上下文，来源条就绪（绝大多数请求，实测 180-410ms） |
 | `web:{...,late:true}` | 检索 >600ms 晚到 | 正文已先行开跑；来源条流式中原地更新；**晚到来源本次回答未引用**（诚实标注） |
-| `done:{webUsed,webLate,webItems,webEngines,webRequested,...}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源 |
+| `web:{pending:false,used:0,failed:true}` | 检索终局失败/超时（6.5s 有界） | **v5.33b 兜底**：终局必须交代——实时条落到「检索未果·本次未联网引用」，绝不吊死在「检索中」 |
+| `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果 |
 
 非联网请求不产生任何 `web` 帧。`/api/websearch`（GET）语义不变（限流 20/min/IP、5min 缓存、q≤120、n 1-10）。
 
