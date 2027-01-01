@@ -81,6 +81,7 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 | `web:{...,late:true}` | 检索 >600ms 晚到 | 正文已先行开跑；来源条流式中原地更新；**晚到来源本次回答未引用**（诚实标注） |
 | `web:{pending:false,used:0,failed:true}` | 检索终局失败/超时（6.5s 有界） | **v5.33b 兜底**：终局必须交代——实时条落到「检索未果·本次未联网引用」，绝不吊死在「检索中」 |
 | `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果 |
+| `done:{shortSuspect,outputBudget}` | 生成完成 | `outputBudget={expectedChars,actualChars,shortSuspect}`；问题含明确写作字数要求（如「写一篇800字」）而产出 < 期望 35% 时 `shortSuspect=true`（疑似上游短输出截断，免费端点常见「早停还报 stop」）；该类回答不写 90s 答案缓存，前端橙色标注。仅写作指令场景启用，无指令时 `expectedChars=0` 不判定 |
 
 非联网请求不产生任何 `web` 帧。`/api/websearch`（GET）语义不变（限流 20/min/IP、5min 缓存、q≤120、n 1-10）。
 

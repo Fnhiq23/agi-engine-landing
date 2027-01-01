@@ -2,6 +2,28 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.34 — 短输出守卫（免费配额截断 P0+P1）
+
+### 缘起
+线上长对话压测（v5.33c 后）：8 条流全部有终局帧、无静默挂断，但正文普遍偏短——请求 800-2000 字实际收到 17-320 字，done 帧 `truncated=false, finishReason=unknown`，不完整输出被当完整透传甚至写入缓存。根因三层：①候选池各节点 `max_tokens` 被节点能力 clamp（poll 1024 / horde 900 且为 3B 小模型）；②截断判定只认 `finish_reason=length` 或「顶到预算 92%」，对「输出几百字就停还报 stop」的短输出盲区；③竞速首个 ≥2 字正文即获胜，3B 快节点系统性抢赢。
+
+### P0 短输出检测
+- `chatExpectedChars()`：从最后一轮 user 问题提取字数要求（仅当含 写/续写/创作/作文/散文/文章/故事/报告/诗/小说 等写作指令时启用，防误伤普通提问），命中 `\d+字` 取值 ×1.25 容差。
+- 竞速内判定：`content.length < 期望×0.35 且 finishReason !== 'length'` → `shortSuspect=true`，复用 v5.10 截断候补通道——不立即获胜，继续等其余节点；全链路皆短回退最长候补；`shortSuspect` 一律不写 90s 答案缓存。
+
+### P1 请求侧预算匹配与能力分级选路
+- 池节点增 `maxOut` 标称输出上限（cf-70b 4096 / cf-8b·mistral·kilo 2048 / poll 1024 / horde 900；ext 注入池默认 2048，可经 `CHAT_POOL_N_MAXOUT` 覆写）。
+- `chatBoostMaxTokens()`：字数要求 → `max_tokens = max(用户值, 期望字数×2+128)`（硬顶 4096），请求意图先于节点 clamp 落地。
+- `chatRelayPlan` 能力分级：期望 token 需求 > 节点 `maxOut×0.8` 的节点不参与该轮竞速（长文不发给注定接不住的小容量节点）；过滤后为空回退全量 ready（有半成品好过没有，done 如实标注）。
+
+### 协议与前端
+- done 帧新增 `shortSuspect` 与 `outputBudget:{expectedChars,actualChars,shortSuspect}`；审计日志按 `SHORT(期望>实际)` 标注。
+- 前端完成态元信息行新增橙色「回答偏短·疑似上游截断（要求约N字/实际M字）」。
+- 测试通道：`CHAT_POOL_N_URL/KEY/MODEL/MAXOUT` 支持 env 直读（优先级高于 chat.env 文件）；`AGI_CHAT_POOLS_BUILTIN_OFF=1` 供 e2e 剔除内置公开池做确定性验证。
+
+### 诚实边界
+- 字数提取为启发式（仅写作指令场景启用）；免费端点截断率随时漂移，方案不承诺上游 SLA；shortSuspect 是「疑似」而非断言，标注用橙色提醒而非报错。
+
 ## v5.33 — 检索与正文真并行 + 来源自动轮播
 
 ### 后端（SSE 双帧并行）
