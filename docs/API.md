@@ -70,6 +70,19 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 - CORS 直连可行厂商（`cors:true`）浏览器直连（本地主权优先）；受限厂商自动改走本代理。
 - 鉴权失败（401/403）通道标记停用、不进调度池，待人工处理；用量统计仅存本机 localStorage。
 
+## 对话全网检索 · SSE 双帧并行协议（v5.33）
+
+`POST /api/chat/stream`（`x-api-version: v5.33-web-parallel`）在联网场景（`web:true` 强制或意图词自动）下的帧序契约：
+
+| 帧 | 时机 | 语义 |
+|---|---|---|
+| `web:{requested:true,pending:true,used:0,...}` | 流打开立即推 | 实时条进入「全网检索中」态；**响应头不再被检索阻塞** |
+| `web:{requested:true,used:N,items,engines,tookMs,late:false}` | 快窗 600ms 内检索完成 | 结果注入模型上下文，来源条就绪（绝大多数请求，实测 180-410ms） |
+| `web:{...,late:true}` | 检索 >600ms 晚到 | 正文已先行开跑；来源条流式中原地更新；**晚到来源本次回答未引用**（诚实标注） |
+| `done:{webUsed,webLate,webItems,webEngines,webRequested,...}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源 |
+
+非联网请求不产生任何 `web` 帧。`/api/websearch`（GET）语义不变（限流 20/min/IP、5min 缓存、q≤120、n 1-10）。
+
 ## 版本化与同步闸门
 
 - `gate-sync`（工程闸门）：校验三份 HTML（根 `app.html` ↔ 运行时 `public/app.html`、`public/index.html`）与版本标记一致性；`--sync` 为同步模式。通过仓库工程闸门脚本 `gate-sync` 运行（默认校验模式，`--sync` 为同步模式）。

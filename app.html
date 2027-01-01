@@ -565,6 +565,9 @@ body {
 .chat-cursor { display: inline-block; color: var(--pri); animation: chatBlink 1s steps(1, end) infinite; }
 @keyframes chatBlink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .chat-cursor { animation: none; } }
+/* v5.33 实时条检索中脉冲；减弱动效偏好下停用 */
+@keyframes cwlPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .chat-web-live [style*="cwlPulse"] { animation: none !important; } }
 /* 深度思考折叠面板——只渲染模型真实返回的推理文本，不生成伪思考 */
 .chat-think {
   margin: 0 0 8px; border: 1px solid var(--border); border-left: 3px solid var(--pur);
@@ -15417,6 +15420,8 @@ function chatWebToggle() {
   return on;
 }
 // v5.32b：实时条挂载/卸载——兄弟节点方案，渲染器无关
+// v5.33：卸载同时清理轮播定时器与轮播游标
+let chatWebLiveTimer = null;
 function chatWebLiveMount() {
   try {
     const p = document.querySelector('.chat-pending');
@@ -15433,24 +15438,64 @@ function chatWebLiveMount() {
   } catch (e) {}
 }
 function chatWebLiveUnmount() {
-  try { document.querySelectorAll('.chat-web-live').forEach(function (n) { n.remove(); }); } catch (e) {}
+  try {
+    if (chatWebLiveTimer) { clearInterval(chatWebLiveTimer); chatWebLiveTimer = null; }
+    window.__chatWebLiveIdx = 0;
+    document.querySelectorAll('.chat-web-live').forEach(function (n) { n.remove(); });
+  } catch (e) {}
+}
+// v5.33 按来源自动轮播：每 2.6s 切到下一条来源（标题可点），比一排 [1][2][3] 编号更读得清；
+// 条已被冲掉/对话结束时自动停表，不留泄漏
+function chatWebLiveStartRotate() {
+  try {
+    if (chatWebLiveTimer) clearInterval(chatWebLiveTimer);
+    chatWebLiveTimer = setInterval(function () {
+      const w = window.__chatWebLive || {};
+      const n = Math.min((w.items || []).length, 5);
+      if (!n) return;
+      window.__chatWebLiveIdx = ((window.__chatWebLiveIdx || 0) + 1) % n;
+      const p = document.querySelector('.chat-pending');
+      const ex = p && p.querySelector('.chat-web-live');
+      if (ex) { ex.innerHTML = chatWebLiveBar(); }
+      else if (chatWebLiveTimer) { clearInterval(chatWebLiveTimer); chatWebLiveTimer = null; }
+    }, 2600);
+  } catch (e) {}
 }
 function chatWebRestore() {
   const b = document.getElementById('chatWebBtn');
   if (b && webToggleOn()) { b.classList.add('web-on'); b.setAttribute('aria-pressed', 'true'); }
 }
-// v5.32b 实时搜索：检索结果早帧一到即渲染来源条（正文流式期间持续置顶，不等生成完成）
+// v5.33 实时条：三态——pending（全网检索中）/ 结果（单条来源自动轮播，标题可点）/ 晚到（late 标注）。
+// 与正文流式完全并行：pending 帧先亮条，结果帧/晚到帧一到就原地刷新，正文不等任何一帧。
 function chatWebLiveBar() {
   try {
     const w = window.__chatWebLive;
-    if (!w || !w.requested || !w.used) return '';
-    const links = (w.items || []).slice(0, 3).map(function (x, i) {
-      return '<a href="' + escAttr(String(x.url || '')) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#4da3ff);text-decoration:none;">[' + (i + 1) + ']</a>';
-    }).join(' ');
-    return '<div style="font-size:11px;color:var(--muted);margin:0 0 6px;padding:4px 8px;border:1px solid var(--border,#2a3550);border-radius:8px;background:rgba(77,163,255,.08);">🌐 ' +
-      bi('已实时检索', 'Live search') + ' ' + w.used + ' 条' + (w.engines && w.engines.length ? ' · ' + w.engines.join('/') : '') +
-      (w.tookMs ? ' · ' + w.tookMs + 'ms' : '') + (links ? ' · 来源 ' + links : '') + '</div>';
+    if (!w || !w.requested) return '';
+    const box = 'font-size:11px;color:var(--muted);margin:0 0 6px;padding:4px 8px;border:1px solid var(--border,#2a3550);border-radius:8px;background:rgba(77,163,255,.08);';
+    if (!w.used) {
+      return '<div style="' + box + '">🌐 ' + bi('全网检索中…', 'Searching the web…') +
+        ' <span style="display:inline-block;animation:cwlPulse 1.2s ease-in-out infinite;">⏳</span></div>';
+    }
+    const items = (w.items || []).slice(0, 5);
+    if (!items.length) return '';
+    const idx = (window.__chatWebLiveIdx || 0) % items.length;
+    const cur = items[idx] || {};
+    const head = '🌐 ' + bi('已实时检索', 'Live search') + ' ' + w.used + ' 条' +
+      (w.engines && w.engines.length ? ' · ' + w.engines.join('/') : '') +
+      (w.tookMs ? ' · ' + w.tookMs + 'ms' : '') +
+      (w.late ? ' · <span style="color:var(--warn,#e0a34a);">' + bi('晚到·本次未引用', 'late·uncited') + '</span>' : '');
+    const src = cur.url
+      ? ' <a href="' + escAttr(String(cur.url)) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#4da3ff);text-decoration:none;">' +
+        escHtml(String(cur.title || cur.url)) + '</a>'
+      : '';
+    return '<div style="' + box + '">' + head + ' · <b style="color:var(--text,#dfe6f3);">[' + (idx + 1) + '/' + items.length + ']</b>' + src + '</div>';
   } catch (e) { return ''; }
+}
+// 局部 HTML 转义（不依赖外部工具函数，避免作用域差异）
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
 }
 document.addEventListener('DOMContentLoaded', chatWebRestore);
 let chatSendBtnPrevLabel = null; // v4.98：原标签只记录一次，避免连点把「准备附件…」误当原标签
@@ -31543,17 +31588,18 @@ var SelfLLM = (function () {
           }
           if (typeof ev.webUsed === 'number' || Array.isArray(ev.webItems)) {
             kmeta = Object.assign(kmeta || {}, { webUsed: ev.webUsed || 0, webItems: ev.webItems || [],
-              webEngines: ev.webEngines || [], webRequested: !!ev.webRequested, webTookMs: ev.webTookMs || 0 });
+              webEngines: ev.webEngines || [], webRequested: !!ev.webRequested, webTookMs: ev.webTookMs || 0,
+              webLate: !!ev.webLate });
           }
           if (ev.web && typeof ev.web.requested === 'boolean') {
-            // v5.32b 实时搜索早帧：检索结果一到即存全局，并作为 .demo-msg 的兄弟节点插入——
-            // 任何流式渲染器都只重写 .demo-msg 内部，兄弟节点不会被冲掉，正文流式期间持续可见
-            window.__chatWebLive = { requested: !!ev.web.requested, used: ev.web.used || 0,
-              items: ev.web.items || [], engines: ev.web.engines || [], tookMs: ev.web.tookMs || 0 };
+            // v5.33 双帧并行：pending 帧（检索中）立即亮实时条；带结果帧（含晚到 late）一到即原地更新——
+            // 正文流式期间来源条持续可见并可刷新，兄弟节点方案任何渲染器都冲不掉
+            window.__chatWebLive = { requested: true, pending: !!ev.web.pending, late: !!ev.web.late,
+              used: ev.web.used || 0, items: ev.web.items || [], engines: ev.web.engines || [], tookMs: ev.web.tookMs || 0 };
             kmeta = Object.assign(kmeta || {}, { webUsed: window.__chatWebLive.used, webItems: window.__chatWebLive.items,
               webEngines: window.__chatWebLive.engines, webRequested: window.__chatWebLive.requested,
-              webTookMs: window.__chatWebLive.tookMs });
-            try { chatWebLiveMount(); } catch (e2) {}
+              webTookMs: window.__chatWebLive.tookMs, webLate: window.__chatWebLive.late });
+            try { chatWebLiveMount(); if (window.__chatWebLive.used) chatWebLiveStartRotate(); } catch (e2) {}
           }
           if (ev.done) meta = Object.assign({}, kmeta || {}, ev);
         }
@@ -31586,6 +31632,7 @@ var SelfLLM = (function () {
                        webItems: meta.webItems || km.webItems || [],
                        webEngines: meta.webEngines || km.webEngines || [],
                        webRequested: !!(meta.webRequested || km.webRequested),
+                       webLate: !!(meta.webLate || km.webLate),
                        latencyMs: meta.latencyMs };
             }
             buf += decoder.decode(part.value, { stream: true });
@@ -31635,7 +31682,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.32-web-scan';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.33-web-parallel';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -32015,7 +32062,7 @@ async function sendChat(preset, opts) {
           'Honest note: may be wrong or outdated — verify key facts') + '</span>' +
         (d.verifyHint ? '<button type="button" class="chat-icon-btn" data-action="public-verify" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('🔍 公开核验', '🔍 Verify')) + '</button>' : '') +
-        (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + '</span>' : '') +
+        (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + (d.webLate ? ' · <span style="color:var(--warn,#e0a34a);">' + bi('晚到·本次未引用', 'late·uncited') + '</span>' : '') + '</span>' : '') +
         (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
