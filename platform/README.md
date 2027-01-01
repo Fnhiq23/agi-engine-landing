@@ -190,6 +190,12 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - **运维入口**：`resetStateCache(file?)`——磁盘上手工恢复/替换状态文件后调用，worker 下次 load 重新读盘（worker 内存缓存无法从外部进程清除，跨进程恢复需重启服务）。
 - **性能**（同环境压测）：c=16 并发写 39-45 → 407-428 ops/s（约 ×10），p50 408ms → 37ms；串行路径 26.6 ops/s（fsync 主导，换取崩溃安全，属诚实代价）；HTTP 网关健康 c=64 约 30k rps / p99 4.2ms。
 
+## v5.28 前端统一交互层（ui28kit）
+
+- 入口页内联 `ui28kit`：`uiToast` / `uiConfirm` / `uiPrompt` / `uiAlert` / `uiBusy` / `uiEscRegister` 六个全局 API；全站破坏性操作确认、输入、错误提示统一走该层。
+- 构建版本单一来源：`window.AGI_BUILD_VERSION` 由 `__AGI_SELF_LLM__` 尾段动态填充全部 `[data-build-version]` 徽标，杜绝多出硬编码漂移。
+- 标签栏 ARIA tablist 语义 + 方向键/Home/End 键盘导航；Escape 顶层栈统一关抽屉/海报。
+
 ## v5.27 断电级 WAL / 状态静态加密 / 密钥语义增强
 
 - **断电级 WAL**（v5.27.2）：每条操作入队即异步 `write+fsync` 到 `<file>.gwal`（tmp+rename 原子替换，与主文件 fsync 并行、每窗口最多 1 次 fsync）。恢复语义：进程/线程崩溃 → 回放到最后一条操作；断电 → 回放到最后一次 WAL fsync 完成的快照（同 tick 批量入队全覆盖；相比 v5.26"断电丢整个 12ms 窗口"为严格改进）。`resolve` 的持久性始终由主文件 fsync 保证。

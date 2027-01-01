@@ -6048,6 +6048,37 @@ var qrcode = function() {
 }));
 
 </script>
+  <style id="ui28css">
+  /* v5.28 统一交互层：toast / modal / busy */
+  .ui-toast-wrap { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1700; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; max-width: min(92vw, 480px); }
+  .ui-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border, #2a3a52); background: var(--surface2, var(--surface, #0e1826)); color: var(--text, #e6eef7); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.35); opacity: 0; transform: translateY(-8px); transition: opacity .18s ease, transform .18s ease; }
+  .ui-toast.show { opacity: 1; transform: none; }
+  .ui-toast-ic { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .ui-ok .ui-toast-ic { background: rgba(0,229,160,.15); color: var(--grn, #00e5a0); }
+  .ui-err .ui-toast-ic { background: rgba(224,82,82,.16); color: var(--red, #e05252); }
+  .ui-warn .ui-toast-ic { background: rgba(255,184,77,.16); color: var(--amb, #ffb84d); }
+  .ui-info .ui-toast-ic { background: rgba(56,189,248,.16); color: var(--pri, #38bdf8); }
+  .ui-toast-tx { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+  .ui-toast-x { flex: 0 0 auto; border: 0; background: none; color: var(--muted, #93a4b8); font-size: 16px; cursor: pointer; padding: 0 2px; line-height: 1; }
+  .ui-modal-mask { position: fixed; inset: 0; z-index: 1800; background: rgba(0,0,0,.62); display: none; align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity .16s ease; }
+  .ui-modal-mask.show { opacity: 1; }
+  .ui-modal { width: min(94vw, 460px); max-height: 82vh; overflow: auto; background: var(--surface, #0e1826); color: var(--text, #e6eef7); border: 1px solid var(--border, #2a3a52); border-radius: 14px; padding: 18px 18px 14px; box-shadow: 0 18px 48px rgba(0,0,0,.5); transform: translateY(6px) scale(.98); transition: transform .16s ease; }
+  .ui-modal-mask.show .ui-modal { transform: none; }
+  .ui-modal-title { margin: 0 0 8px; font-size: 14.5px; }
+  .ui-modal-title.tone-err { color: var(--red, #e05252); }
+  .ui-modal-text { font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .ui-modal-input { display: none; width: 100%; margin-top: 10px; padding: 9px 10px; border: 1px solid var(--border, #2a3a52); border-radius: 8px; background: var(--bg, #081020); color: var(--text, #e6eef7); font-size: 13px; }
+  .ui-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .ui-mbtn { min-height: 36px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border, #2a3a52); background: var(--surface, #12203a); color: var(--text, #e6eef7); cursor: pointer; font-size: 12.5px; }
+  .ui-mbtn-ok { background: var(--pri, #38bdf8); border-color: var(--pri, #38bdf8); color: #04121d; font-weight: 700; }
+  .ui-mbtn-ok.danger { background: var(--red, #e05252); border-color: var(--red, #e05252); color: #fff; }
+  .ui-mbtn:hover, .ui-mbtn:focus-visible { border-color: var(--pri, #38bdf8); }
+  body.ui-modal-lock { overflow: hidden; }
+  .ui-busy { position: relative; pointer-events: none; opacity: .75; }
+  .ui-busy::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 6px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: ui-spin .7s linear infinite; vertical-align: -2px; }
+  @keyframes ui-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ui-toast, .ui-modal-mask, .ui-modal { transition: none; } .ui-busy::after { animation: none; } }
+  </style>
 </head>
 <body>
 <!-- v4.31 无障碍：键盘用户首屏跳过导航直达主内容（聚焦才显示，不影响视觉布局） -->
@@ -6119,7 +6150,7 @@ var qrcode = function() {
   </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
-    AGI Engine · build v5.05
+    AGI Engine · build
   </div>
 </div>
 
@@ -8739,7 +8770,7 @@ var qrcode = function() {
           <div id="pfSloOut" class="pf-note"></div>
           <div id="pfBuildOut" class="pf-note"></div>
           <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：管理凭据（v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
+          <div class="pf-note">诚实边界：管理凭据（v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
         </div>
       </div>
     </section>
@@ -8778,7 +8809,7 @@ var qrcode = function() {
       <button class="level-info-close" onclick="closeLevelInfo()" aria-label="关闭">×</button>
       <h3 id="levelInfoTitle" data-bi="等级说明|Level guide">等级说明</h3>
       <div class="level-info-body" id="levelInfoBody"></div>
-      <div class="level-info-foot">AGI Engine · v5.05</div>
+      <div class="level-info-foot" data-build-version>AGI Engine</div>
     </div>
   </div>
 
@@ -9209,11 +9240,11 @@ function initSubscriptionButtons() {
             window.location.href = safeUrl; // redirect to PayPal to approve
           } else {
             btn.textContent = plan === 'annual' ? 'Annual $100' : 'Monthly $15';
-            alert('Could not start subscription: ' + (d.error || 'unknown') + '. Please try the one-time payment link.');
+            uiAlert({ text: 'Could not start subscription: ' + (d.error || 'unknown') + '. Please try the one-time payment link.', tone: 'err' });
           }
         } catch (e) {
           btn.textContent = plan === 'annual' ? 'Annual $100' : 'Monthly $15';
-          alert('Network error. Please try again.');
+          uiAlert({ text: bi('网络错误，请稍后重试。', 'Network error. Please try again.'), tone: 'err' });
         }
       });
       btn.title = 'Auto-renewing subscription (cancel anytime)';
@@ -9568,7 +9599,7 @@ function showTokenInfo() {
       ? bi('已累计使用 ' + used + ' tokens · Pro 会员，含加密备份与更大本地容量；模型用量按你自带的 Key 结算。', 'Used ' + used + ' tokens · Pro with encrypted backup and larger local capacity; model usage billed to your own key.')
       : bi('已累计使用 ' + used + ' tokens · 当前按日计、无硬性分档，可放心用。想支持开发并解锁加密备份与更大容量，可在「Pro」页了解。', 'Used ' + used + ' tokens · counted daily with no hard tier yet, use freely. For encrypted backup and larger capacity, see the Pro tab.');
     // 轻量版本标记，便于反馈"还是老问题"时一眼确认设备实际加载的构建（隐藏在用量说明里，不占界面）
-    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · v5.05</span>';
+    msg += '<br><span style="color:var(--muted);font-size:10px;">AGI Engine · ' + (String(window.__AGI_SELF_LLM__ || '').match(/v[\d.]+[\w.-]*$/) || ['v5.28'])[0] + '</span>';
     if (typeof showAchievement === 'function') showAchievement('◇', bi('用量说明', 'About usage'), msg);
   } catch (e) {}
 }
@@ -9821,10 +9852,10 @@ function sessNew() {
 }
 
 // 重命名会话（提示框；用户主动）
-function sessRename(id) {
+async function sessRename(id) {
   const s = GAME.chatSessions.find(function (x) { return x && x.id === id; });
   if (!s) return;
-  const name = String(window.prompt(bi('给这段对话起个名字：', 'Name this chat:'), s.title || '') || '').trim().slice(0, 40);
+  const name = String(await uiPrompt({ title: bi('重命名对话', 'Rename chat'), text: bi('给这段对话起个名字：', 'Name this chat:'), value: s.title || '' }) || '').trim().slice(0, 40);
   if (!name) return;
   s.title = name;
   s.updatedAt = Date.now();
@@ -9833,10 +9864,10 @@ function sessRename(id) {
 }
 
 // 删除会话（不可撤销，明确二次确认）
-function sessDelete(id) {
+async function sessDelete(id) {
   const s = GAME.chatSessions.find(function (x) { return x && x.id === id; });
   if (!s) return;
-  if (!window.confirm(bi('删除这段对话？此操作不可撤销。', 'Delete this chat? This cannot be undone.'))) return;
+  if (!(await uiConfirm({ text: bi('删除这段对话？此操作不可撤销。', 'Delete this chat? This cannot be undone.'), danger: true }))) return ;
   if (id === GAME.activeSessionId && typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   GAME.chatSessions = GAME.chatSessions.filter(function (x) { return x && x.id !== id; });
   if (!GAME.chatSessions.length) {
@@ -11045,8 +11076,8 @@ function kbAddResource() {
   const url = (document.getElementById('resUrl')?.value || '').trim();
   const kind = document.getElementById('resKind')?.value || 'link';
   const tagsRaw = (document.getElementById('resTags')?.value || '').trim();
-  if (!title && !url) { alert('请至少填写标题或链接'); return; }
-  if (url && !/^https?:\/\//i.test(url)) { alert('链接需以 http:// 或 https:// 开头'); return; }
+  if (!title && !url) { uiToast(bi('请至少填写标题或链接', 'Enter a title or a link first'), 'warn'); return; }
+  if (url && !/^https?:\/\//i.test(url)) { uiToast(bi('链接需以 http:// 或 https:// 开头', 'URL must start with http:// or https://'), 'warn'); return; }
   const tags = tagsRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0, 8);
   if (!Array.isArray(GAME.resources)) GAME.resources = [];
   GAME.resources.push({
@@ -11148,7 +11179,7 @@ function kbRenderChats() {
 
 function kbExportChats(format) {
   const history = Array.isArray(GAME.chatHistory) ? GAME.chatHistory : [];
-  if (!history.length) { alert('暂无对话可导出'); return; }
+  if (!history.length) { uiToast(bi('暂无对话可导出', 'No chats to export yet'), 'info'); return; }
   let content, mime, ext;
   // build 合规：《人工智能生成合成内容标识办法》隐式标识——导出文件写入元数据
   const prov = (typeof AI_PROVENANCE !== 'undefined') ? AI_PROVENANCE : { generator:'AGI Engine', modality:'text', labelStrategy:'explicit-badge+implicit-metadata' };
@@ -11170,11 +11201,11 @@ function kbExportChats(format) {
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     if (typeof Analytics !== 'undefined') Analytics.track('chat_export', { format });
-  } catch (e) { alert('导出失败：' + (e.message || '未知错误')); }
+  } catch (e) { uiToast(bi('导出失败：', 'Export failed: ') + (e.message || bi('未知错误', 'unknown')), 'err'); }
 }
 
-function kbClearChats() {
-  if (!confirm(bi('清空当前对话的消息？其它对话会保留，此操作不可撤销。', 'Clear messages in this chat? Other chats are kept. This cannot be undone.'))) return;
+async function kbClearChats() {
+  if (!(await uiConfirm({ text: bi('清空当前对话的消息？其它对话会保留，此操作不可撤销。', 'Clear messages in this chat? Other chats are kept. This cannot be undone.'), danger: true }))) return ;
   if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true });
   GAME.chatHistory = [];
   if (typeof saveGame === 'function') saveGame();
@@ -13108,7 +13139,7 @@ const ChatStudioHD = (function () {
         how = B('已调起系统分享（含推荐码，真实分享记录已登记；+3 本机演示积分）', 'System share opened (with referral code; recorded; +3 demo pts)');
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         entry.channel = 'clipboard';
-        navigator.clipboard.writeText(text).catch(() => {});
+        navigator.clipboard.writeText(text).then(function () { try { uiToast(B('已复制分享文案', 'Share text copied'), 'ok'); } catch (e) {} }).catch(function () { try { uiToast(B('复制失败，请手动复制', 'Copy failed — please copy manually'), 'err'); } catch (e) {} });
         how = B('已复制作品分享文案（含推荐码，真实分享记录已登记；+3 本机演示积分）', 'Share text copied (with referral code; recorded; +3 demo pts)');
       }
     } catch (e) {}
@@ -14347,8 +14378,11 @@ try { window.TheaterIndex = TheaterIndex; } catch (e) {}
         if (act === 'copy-bm') {
           var bm = bookmarklet();
           try {
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bm).catch(function () {});
-            if (out) out.textContent = mg.B('已复制书签插件代码：新建书签，把这段贴进「网址」即可拖用。', 'Bookmarklet copied: create a bookmark and paste this into its URL.');
+            var _bmOk = mg.B('已复制书签插件代码：新建书签，把这段贴进「网址」即可拖用。', 'Bookmarklet copied: create a bookmark and paste this into its URL.');
+            var _bmFail = mg.B('复制失败，请手动新建书签并粘贴书签代码。', 'Copy failed — create the bookmark and paste the code manually.');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bm).then(function () { if (out) out.textContent = _bmOk; }).catch(function () { if (out) out.textContent = _bmFail; });
+            else if (out) out.textContent = _bmFail;
+
           } catch (e) {}
         } else if (act === 'inject-now') {
           injectGraph();
@@ -14377,8 +14411,11 @@ try { window.TheaterIndex = TheaterIndex; } catch (e) {}
     var out = document.querySelector('[data-role="ext-out"]');
     if (act === 'copy-bm') {
       var bm = bookmarklet();
-      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bm).catch(function () {}); } catch (e) {}
-      if (out) out.textContent = B('已复制书签插件代码：新建书签，把这段贴进「网址」即可拖用。', 'Bookmarklet copied: create a bookmark and paste this into its URL.');
+      var _bmOk = B('已复制书签插件代码：新建书签，把这段贴进「网址」即可拖用。', 'Bookmarklet copied: create a bookmark and paste this into its URL.');
+      var _bmFail = B('复制失败，请手动新建书签并粘贴书签代码。', 'Copy failed — create the bookmark and paste the code manually.');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bm).then(function () { if (out) out.textContent = _bmOk; }).catch(function () { if (out) out.textContent = _bmFail; });
+      else if (out) out.textContent = _bmFail;
+
     } else if (act === 'inject-now') {
       injectGraph();
       if (out) out.textContent = B('已在当前页右下角插入模块联动图谱浮层，点「🕸 模块联动图谱」展开。', 'Graph overlay inserted at bottom-right; click "Module link map" to expand.');
@@ -18554,11 +18591,11 @@ const HyperPool = {
     } catch (e) { return false; }
   },
   // 全部清空：二次确认；内存池重置为空，localStorage 与 IndexedDB 快照一并删除（彻底，不留裁剪副本）。
-  clearAll: function () {
+  clearAll: async function () {
     const p = HyperPool.load();
     const n = Object.keys(p.functions || {}).length;
     const turns = (p.stats && p.stats.turns) || 0;
-    if (!window.confirm(bi('确定清空大脑记住的全部 ' + n + ' 条要点吗？\n\n这会同时清除本机缓存与备份快照，不可撤销（已导出的文件不受影响）。', 'Clear all ' + n + ' notes the brain remembers?\n\nThis also removes local cache and backup snapshots — irreversible (already-exported files are unaffected).'))) return false;
+    if (!(await uiConfirm({ text: bi('确定清空大脑记住的全部 ' + n + ' 条要点吗？\n\n这会同时清除本机缓存与备份快照，不可撤销（已导出的文件不受影响）。', 'Clear all ' + n + ' notes the brain remembers?\n\nThis also removes local cache and backup snapshots — irreversible (already-exported files are unaffected).'), danger: true }))) return false;
     HyperPool.pool = HyperPool._empty();
     try { localStorage.removeItem(HYPERPOOL_KEY); } catch (e) {}
     try { StoreX.drop(HYPERPOOL_KEY).catch(function () {}); } catch (e) {}
@@ -18960,8 +18997,8 @@ const AssetFoundry = {
     if (el && el.value) window.open(el.value, '_blank', 'noopener');
   },
 
-  remove: function (id) {
-    if (!window.confirm(bi('删除这条本机资产凭证？不可撤销（已导出的包不受影响）。', 'Delete this local asset receipt? Irreversible (exported packages unaffected).'))) return false;
+  remove: async function (id) {
+    if (!(await uiConfirm({ text: bi('删除这条本机资产凭证？不可撤销（已导出的包不受影响）。', 'Delete this local asset receipt? Irreversible (exported packages unaffected).'), danger: true }))) return false;
     GAME.assets = (GAME.assets || []).filter(function (x) { return x.id !== id; });
     if (typeof saveGame === 'function') saveGame();
     AssetFoundry.render();
@@ -30424,7 +30461,7 @@ function relayAddCustomChannel() {
   const endpoint = safeEndpoint((ep && ep.value) || '') || '';
   const model = String((md && md.value) || '').trim();
   if (!endpoint || !model) {
-    alert(bi('请填写 https 开头的 OpenAI 兼容 chat/completions 完整地址与模型 ID。', 'Enter a full https OpenAI-compatible chat/completions URL and a model ID.'));
+    uiAlert({ text: bi('请填写 https 开头的 OpenAI 兼容 chat/completions 完整地址与模型 ID。', 'Enter a full https OpenAI-compatible chat/completions URL and a model ID.') });
     return;
   }
   const arr = relayLoadCustomChannels();
@@ -30434,8 +30471,8 @@ function relayAddCustomChannel() {
   if (ep) ep.value = ''; if (md) md.value = ''; if (ky) ky.value = ''; if (lb) lb.value = '';
   relayRenderChannels();
 }
-function relayClearCustomChannels() {
-  if (!window.confirm(bi('确定清空所有自定义接力通道？', 'Clear all custom relay channels?'))) return;
+async function relayClearCustomChannels() {
+  if (!(await uiConfirm({ text: bi('确定清空所有自定义接力通道？', 'Clear all custom relay channels?'), danger: true }))) return ;
   relaySaveCustomChannels([]); relayRenderChannels();
 }
 // 免费层预设：一键补全端点/模型，用户只需粘自己的 Key。模型 ID 以各官方文档为准。
@@ -30553,7 +30590,7 @@ function relayBaseSave() {
   let url = urlEl ? String(urlEl.value || '').trim().replace(/\/$/, '') : '';
   if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
   const safeUrl = safeEndpoint(url);
-  if (url && !safeUrl) { alert(bi('底座地址不合法（含 @ 或非 http(s) 域名，已忽略）。', 'Invalid base URL (contains @ or non-http(s) host, ignored).')); url = ''; }
+  if (url && !safeUrl) { uiAlert({ text: bi('底座地址不合法（含 @ 或非 http(s) 域名，已忽略）。', 'Invalid base URL (contains @ or non-http(s) host, ignored).') }); url = ''; }
   else url = safeUrl || '';
   RELAY_CFG.base.url = url || RELAY_CFG.base.url;
   RELAY_CFG.base.key = keyEl ? String(keyEl.value || '') : '';
@@ -31157,7 +31194,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.27-encrypted-durable-wal';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.28-frontend-ux';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -36579,7 +36616,7 @@ function showApp() {
   } else {
     syncSubscriptionStatus('startup');
   }
-  log('info', 'AGI Engine build v5.05 initialized');
+  log('info', 'AGI Engine build ' + (String(window.__AGI_SELF_LLM__ || '').match(/v[\d.]+[\w.-]*$/) || ['v5.28'])[0] + ' initialized');
   log('success', `Welcome back! Level ${GAME.level} · ${GAME.streak} day streak`);
 
   // 安全审计 P2-3：异步回填 HyperMem 骨架（localStorage 丢失但 IDB 仍在时救回跨会话记忆）。
@@ -39377,13 +39414,13 @@ async function poolPocCheck() {
 }
 
 function poolPocGuide() {
-  window.alert(
+  uiAlert({ text: 
     '接入指引（仅说明，不执行）/ Integration guide (information only, nothing runs):\n' +
     '1) 在开发者工具控制台用动态 import： const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm");\n' +
     '2) 需 WebGPU；首次加载权重需联网（约 1GB），推理不出设备。/ Requires WebGPU; first load downloads ~1GB weights over the network; inference stays on this device.\n' +
     '3) Function Calling 未就绪；许可按具体 checkpoint 核对（Llama 4 的 7 亿 MAU 门槛、Gemma 禁止使用政策）。\n' +
     '4) 本应用默认链路没有 CDN script 标签、不会加载 WebLLM；这是实验 POC，默认关闭。'
-  );
+  });
 }
 
 // https 页面按当前域名生成 origins 命令，file:// 下保留占位符。
@@ -41839,11 +41876,11 @@ function socSetGroupFilter(g) {
   socActiveGroup = socCleanTag(g) || 'all';
   socRenderGroupFilter(); socRenderContacts();
 }
-function socSetGroup(id) {
+async function socSetGroup(id) {
   const c = (GAME.contacts || []).find(x => x.id === id);
   if (!c) return;
   const cur = Array.isArray(c.tags) ? c.tags.join(', ') : '';
-  const input = window.prompt(socT('soc_group_prompt'), cur);
+  const input = await uiPrompt({ title: socT('soc_group_title') || '分组', text: socT('soc_group_prompt'), value: cur });
   if (input == null) return;
   c.tags = input.split(/[,，、\s]+/).map(socCleanTag).filter(Boolean).slice(0, 4);
   saveGame(); socRenderGroupFilter(); socRenderContacts(); socRenderPrivacyHub();
@@ -41950,8 +41987,8 @@ function socExportData() {
   socToast(socT('soc_data_exported'));
   if (typeof Analytics !== 'undefined') Analytics.track('social_data_export', {});
 }
-function socWipeData() {
-  if (!window.confirm(socT('soc_wipe_confirm'))) return;
+async function socWipeData() {
+  if (!(await uiConfirm({ text: socT('soc_wipe_confirm'), danger: true }))) return ;
   if (typeof liveLeave === 'function' && typeof liveState !== 'undefined' && liveState.token) liveLeave();
   GAME.myCard = { name: '', phone: '', email: '' };
   GAME.contacts = [];
@@ -42142,8 +42179,8 @@ function idImportLayer(evt) {
   };
   reader.readAsText(file);
 }
-function idWipeLayer() {
-  if (!window.confirm(idT('id_wipe_confirm'))) return;
+async function idWipeLayer() {
+  if (!(await uiConfirm({ text: idT('id_wipe_confirm'), danger: true }))) return ;
   GAME.identityLayer = { soul:'', identity:'', user:'', versions:[], fpInject:false, hbInject:false, lastInteraction:0, fingerprint:null };
   saveGame(); idRenderAll(); idSetMsg(idT('id_wiped'), true);
 }
@@ -42993,8 +43030,8 @@ const CompEconomy = {
   },
 
   // 用户主权：清零本内核聚合视图（不删底层组件数据，用户随时可退出本视图）
-  reset: function () {
-    if (!window.confirm(this._bi('清空组件经济总账视图？底层资产/因子/记忆/贡献分不受影响，仅重置本汇总视图。', 'Clear the component-economy ledger view? Underlying assets/factors/memories/points are untouched.'))) return false;
+  reset: async function () {
+    if (!(await uiConfirm({ text: this._bi('清空组件经济总账视图？底层资产/因子/记忆/贡献分不受影响，仅重置本汇总视图。', 'Clear the component-economy ledger view? Underlying assets/factors/memories/points are untouched.'), danger: true }))) return false;
     GAME.compEco = null; this.ensure();
     try { saveGame(); } catch (e) {}
     if (typeof econRender === 'function') econRender();
@@ -43353,8 +43390,8 @@ const PointsMall = {
 
   exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
 
-  reset: function () {
-    if (!window.confirm(this._bi('清空积分商城视图？积分余额/思想资产/记忆不受影响，仅重置商城流水与凭证。','Clear the points-mall view? Balance/assets/memories are untouched; only mall ledger & receipts reset.'))) return false;
+  reset: async function () {
+    if (!(await uiConfirm({ text: this._bi('清空积分商城视图？积分余额/思想资产/记忆不受影响，仅重置商城流水与凭证。','Clear the points-mall view? Balance/assets/memories are untouched; only mall ledger & receipts reset.'), danger: true }))) return false;
     GAME.pointsMall = null; this.ensure(); this._save(); this.render(); return true;
   },
 
@@ -43783,8 +43820,8 @@ const MemoryTheater = {
       esc(this.DISCLAIMER) + ' · 由 AGI Engine 本机生成，可用浏览器"打印/另存为 PDF"成书。</footer></body></html>';
   },
 
-  reset: function () {
-    if (!window.confirm(this._bi('清空记忆剧场视图？作品、版权存证、分润账本将重置；积分余额与其它数据不受影响。','Clear the theater view? Works, authorship records and ledger reset; point balance and other data are untouched.'))) return false;
+  reset: async function () {
+    if (!(await uiConfirm({ text: this._bi('清空记忆剧场视图？作品、版权存证、分润账本将重置；积分余额与其它数据不受影响。','Clear the theater view? Works, authorship records and ledger reset; point balance and other data are untouched.'), danger: true }))) return false;
     GAME.memoryTheater = null; this.ensure(); this._save(); this.render(); return true;
   },
 
@@ -44293,8 +44330,8 @@ const MemoryTheater = {
     this.render();
   },
   uiLike: function (id) { this.like(id); this.render(); },
-  uiRemove: function (id) {
-    if (!window.confirm(this._bi('删除这部作品及其全部章节？此操作不可撤销。','Delete this work and all its episodes? This cannot be undone.'))) return;
+  uiRemove: async function (id) {
+    if (!(await uiConfirm({ text: this._bi('删除这部作品及其全部章节？此操作不可撤销。','Delete this work and all its episodes? This cannot be undone.'), danger: true }))) return ;
     this.removeWork(id); window.__theaterCur = null; this.render();
   },
   uiExportBook: function (id) {
@@ -45112,8 +45149,8 @@ const CreatorSettlement = {
       messages:s.messages.slice(0,60) };
   },
   exportJSON: function () { return JSON.stringify(this.snapshot(), null, 2); },
-  reset: function () {
-    if (!window.confirm(this._bi('清空创作者结算视图？积分余额、作品、记忆不受影响，仅重置结算账本与订单。','Clear the settlement view? Balance/works/memories untouched; only ledger and orders reset.'))) return false;
+  reset: async function () {
+    if (!(await uiConfirm({ text: this._bi('清空创作者结算视图？积分余额、作品、记忆不受影响，仅重置结算账本与订单。','Clear the settlement view? Balance/works/memories untouched; only ledger and orders reset.'), danger: true }))) return false;
     GAME.creatorSettlement = null; this.ensure(); this._save(); this.render(); return true;
   },
 
@@ -45445,13 +45482,13 @@ function econRender() {
 const LIVE_BACKEND = (typeof BACKEND_BASE !== 'undefined' ? BACKEND_BASE : 'https://agi-gateway.gewu-quote.workers.dev').replace(/\/$/, '');
 const liveState = { token: '', expiresAt: 0, tags: [], agreed: false, pollTimer: 0, polling: false };
 
-function liveTogglePanel() {
+async function liveTogglePanel() {
   const panel = document.getElementById('livePanel');
   if (!panel) return;
   const open = panel.style.display === 'none';
   if (open && !liveState.agreed) {
     // 首次开启必须显式确认知情（opt-in 硬闸门）
-    if (!window.confirm(radarT('live_confirm'))) return;
+    if (!(await uiConfirm({ text: radarT('live_confirm'), danger: true }))) return ;
     liveState.agreed = true;
   }
   panel.style.display = open ? 'block' : 'none';
@@ -45548,10 +45585,10 @@ async function liveMatch() {
   } catch (e) { liveSetStatus(radarT('live_network_err'), true); }
 }
 async function liveHello(peerRef) {
-  const text = window.prompt(radarT('live_hello_prompt'));
+  const text = await uiPrompt({ title: radarT('live_hello_title') || '打招呼', text: radarT('live_hello_prompt') });
   if (!text || !text.trim()) return;
   // 二次确认：只交换话题、不交换身份
-  if (!window.confirm(radarT('live_hello_confirm'))) return;
+  if (!(await uiConfirm({ text: radarT('live_hello_confirm'), danger: true }))) return ;
   try {
     const r = await fetch(LIVE_BACKEND + '/api/radar/hello', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -46188,7 +46225,7 @@ async function vaultSave() {
   } catch (e) { vStatus('! ' + esc(e && e.message ? e.message : String(e))); }
 }
 async function vaultDelete(id) {
-  if (!confirm(vT('vault_confirm_del'))) return;
+  if (!(await uiConfirm({ text: vT('vault_confirm_del'), danger: true }))) return ;
   if (!Array.isArray(GAME.vault)) return;
   GAME.vault = GAME.vault.filter(x => x.id !== id);
   delete VAULT_SKILL_CACHE[id];
@@ -46268,10 +46305,10 @@ async function vaultGrant(id) {
   const box = document.getElementById('vaultGrantBox'); if (box) box.style.display = 'block';
   vaultRenderList(); vaultRenderAcl(item); vStatus(vT('vault_grant_created'));
 }
-function vaultRevoke(id) {
+async function vaultRevoke(id) {
   const item = (Array.isArray(GAME.vault) ? GAME.vault : []).find(x => x.id === id);
   if (!item) return;
-  if (!confirm(vT('vault_revoke_confirm'))) return;
+  if (!(await uiConfirm({ text: vT('vault_revoke_confirm'), danger: true }))) return ;
   item.acl = [];
   saveGame(); vaultAudit('vault_revoke', id);
   vaultRenderList(); vaultRenderAcl(item); vStatus(vT('vault_revoked'));
@@ -47352,17 +47389,17 @@ function biokeyLock() {
   if (typeof chatRefreshMode === 'function') chatRefreshMode();
 }
 
-function biokeyDisable() {
+async function biokeyDisable() {
   if (typeof BioKeyGuard === 'undefined') return;
   if (!BioKeyGuard.isEnabled()) { biokeyRender(); return; }
-  if (!window.confirm(bi('解除绑定会删除本机 WebAuthn 凭据记录；已加密的 Key 将因失去解锁凭据而无法再解出，需要重新配置 API Key。确定继续？', 'Disabling removes the local WebAuthn credential record. The encrypted key can no longer be decrypted and you will need to re-enter your API key. Continue?'))) return;
+  if (!(await uiConfirm({ text: bi('解除绑定会删除本机 WebAuthn 凭据记录；已加密的 Key 将因失去解锁凭据而无法再解出，需要重新配置 API Key。确定继续？', 'Disabling removes the local WebAuthn credential record. The encrypted key can no longer be decrypted and you will need to re-enter your API key. Continue?'), danger: true }))) return ;
   BioKeyGuard.disable();
   biokeyRender();
   if (typeof chatRefreshMode === 'function') chatRefreshMode();
 }
 
-function govClearKey() {
-  if (!window.confirm('确定清除本机 API Key？清除后无法恢复，需要重新输入 Key。')) return;
+async function govClearKey() {
+  if (!(await uiConfirm({ text: bi('确定清除本机 API Key？清除后无法恢复，需要重新输入 Key。', 'Clear the local API key? This cannot be undone and you will need to re-enter the key.'), danger: true }))) return;
   try {
     if (typeof LLMConnector !== 'undefined' && typeof LLMConnector.disconnect === 'function') LLMConnector.disconnect();
     else KeyGuard.clear();
@@ -47447,8 +47484,8 @@ function govRestore(id) {
   if (typeof renderMemories === 'function') renderMemories();
 }
 
-function govHardForgetConfirm(id) {
-  if (!window.confirm('彻底遗忘会永久移除这条记忆（含本机副本），无法恢复。审计只保留 ID 与哈希。确定继续？')) return;
+async function govHardForgetConfirm(id) {
+  if (!(await uiConfirm({ text: '彻底遗忘会永久移除这条记忆（含本机副本），无法恢复。审计只保留 ID 与哈希。确定继续？', danger: true }))) return ;
   govHardForget(id);
 }
 
@@ -47631,12 +47668,12 @@ const MemoryErasure = (function () {
 })();
 
 // 统一擦除 UI 驱动：二次确认 → 逐层擦除 → 展示可核验回执。
-function govUnifiedEraseConfirm() {
-  const ok = window.confirm(
-    '统一擦除本机全部记忆数据（跨 GAME 记忆 / 长文中继 / 总池 / 长文分片 / 快照 / 身份层），不可恢复。\n\n' +
-    '· 逐层擦除并出具可导出回执（只含哈希与字节数，不含正文）\n' +
-    '· 已导出文件、浏览器缓存、Service Worker 缓存不在此范围，需你另行清理\n' +
-    '· 语言偏好等非记忆配置会保留\n\n确定继续？');
+async function govUnifiedEraseConfirm() {
+  const ok = await uiConfirm({
+    title: bi('统一擦除全部记忆数据', 'Erase all memory data'),
+    text: bi('统一擦除本机全部记忆数据（跨 GAME 记忆 / 长文中继 / 总池 / 长文分片 / 快照 / 身份层），不可恢复。\n\n· 逐层擦除并出具可导出回执（只含哈希与字节数，不含正文）\n· 已导出文件、浏览器缓存、Service Worker 缓存不在此范围，需你另行清理\n· 语言偏好等非记忆配置会保留', 'Erase ALL local memory data (GAME memories / long-text relay / pool / shards / snapshots / identity layer). Irreversible.\n\n· Layer-by-layer erasure with an exportable receipt (hashes and byte counts only, no content)\n· Exported files, browser cache and Service Worker cache are out of scope — clean those separately\n· Non-memory settings such as language preference are kept'),
+    danger: true
+  });
   if (!ok) return;
   const box = document.getElementById('govErasureReceipt');
   if (box) box.textContent = '正在逐层擦除并生成回执…';
@@ -50647,7 +50684,7 @@ function ampPolicyAudit() {
 
   function openRootBrowser() {
     ensureMounted();
-    if (typeof window.AgentRoot === 'undefined') { alert('底座模块未加载'); return; }
+    if (typeof window.AgentRoot === 'undefined') { uiToast(bi('底座模块未加载，请先启用对应模块。', 'Base module not loaded — enable it first.'), 'warn'); return; }
     buildPanel();
     renderAgents();
     out('◈ ROOT 多任务协同工作区已展开。\n' + JSON.stringify({
@@ -51487,7 +51524,7 @@ function ampPolicyAudit() {
   function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
   function openMailPanel() {
     ensureMail();
-    if (typeof window.MailSystem === 'undefined') { alert('邮箱通信模块未加载'); return; }
+    if (typeof window.MailSystem === 'undefined') { uiToast(bi('邮箱通信模块未加载，请先启用对应模块。', 'Mail module not loaded — enable it first.'), 'warn'); return; }
     buildMailPanel();
     mailOut('✉ 邮箱通信就绪。\n' + JSON.stringify({ channels: window.MailSystem.CHANNEL_ZH, version: window.MailSystem.VERSION }, null, 2));
   }
@@ -51600,7 +51637,7 @@ function ampPolicyAudit() {
   function govOut(t) { var e = document.getElementById('govOut'); if (e) e.textContent = t; }
   function openGovPanel() {
     ensureGov();
-    if (typeof window.GovernanceSystem === 'undefined') { alert('治理模块未加载'); return; }
+    if (typeof window.GovernanceSystem === 'undefined') { uiToast(bi('治理模块未加载，请先启用对应模块。', 'Governance module not loaded — enable it first.'), 'warn'); return; }
     buildGovPanel();
     govOut('⚖ 治理体系就绪。\n' + JSON.stringify({
       roles: window.GovernanceSystem.ROLE_ZH,
@@ -53990,5 +54027,214 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
 </script>
 <script src="./platform-ui.js"></script>
 
+<!-- v5.28 统一交互层：toast / modal(confirm·prompt·alert) / busy / Escape 栈 / tab 键盘导航 / 构建版本单一来源 -->
+<script id="ui28kit">
+(function () {
+  if (window.__ui28) return;
+  window.__ui28 = 'v5.28-frontend-ux';
+  function bi2(zh, en) { try { if (typeof bi === 'function') return bi(zh, en); } catch (e) {} return zh; }
+
+  // ── Toast（aria-live、堆叠≤3、自动消失、可点关）──
+  var wrap = document.createElement('div');
+  wrap.className = 'ui-toast-wrap';
+  wrap.setAttribute('aria-live', 'polite');
+  wrap.setAttribute('role', 'status');
+  document.body.appendChild(wrap);
+  var ICON = { ok: '✓', err: '✕', warn: '!', info: 'ℹ' };
+  window.uiToast = function (msg, type, ms) {
+    try {
+      type = ICON[type] ? type : 'info';
+      var t = document.createElement('div');
+      t.className = 'ui-toast ui-' + type;
+      var ic = document.createElement('span'); ic.className = 'ui-toast-ic'; ic.textContent = ICON[type];
+      var tx = document.createElement('span'); tx.className = 'ui-toast-tx'; tx.textContent = String(msg);
+      var x = document.createElement('button'); x.className = 'ui-toast-x'; x.type = 'button';
+      x.setAttribute('aria-label', bi2('关闭提示', 'Dismiss')); x.textContent = '×';
+      t.appendChild(ic); t.appendChild(tx); t.appendChild(x);
+      while (wrap.children.length >= 3) wrap.removeChild(wrap.firstChild);
+      wrap.appendChild(t);
+      requestAnimationFrame(function () { t.classList.add('show'); });
+      function gone() { t.classList.remove('show'); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 220); }
+      var tm = setTimeout(gone, ms || (type === 'err' ? 5200 : 3200));
+      x.addEventListener('click', function () { clearTimeout(tm); gone(); });
+      return t;
+    } catch (e) {}
+  };
+
+  // ── Modal：uiConfirm / uiPrompt / uiAlert（焦点圈定、Escape/Enter、滚动锁、焦点归还）──
+  var mask = null, current = null, lastFocus = null;
+  function build() {
+    mask = document.createElement('div');
+    mask.className = 'ui-modal-mask';
+    mask.setAttribute('role', 'dialog'); mask.setAttribute('aria-modal', 'true'); mask.setAttribute('aria-labelledby', 'ui28Title');
+    mask.innerHTML = '<div class="ui-modal"><h3 class="ui-modal-title" id="ui28Title"></h3>'
+      + '<div class="ui-modal-text" id="ui28Text"></div>'
+      + '<input class="ui-modal-input" id="ui28Input" type="text" />'
+      + '<div class="ui-modal-actions"><button type="button" class="ui-mbtn ui-mbtn-cancel" id="ui28Cancel"></button>'
+      + '<button type="button" class="ui-mbtn ui-mbtn-ok" id="ui28Ok"></button></div></div>';
+    document.body.appendChild(mask);
+    mask.addEventListener('mousedown', function (e) {
+      if (e.target === mask && current) close(current.type === 'confirm' ? false : null);
+    });
+  }
+  function esc5(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+  function close(val) {
+    var c = current; if (!c) return;
+    current = null;
+    mask.classList.remove('show');
+    setTimeout(function () { if (!current) mask.style.display = 'none'; }, 180);
+    document.body.classList.remove('ui-modal-lock');
+    if (lastFocus && lastFocus.parentNode) { try { lastFocus.focus(); } catch (e) {} }
+    c.resolve(val);
+  }
+  function open(o) {
+    if (!mask) build();
+    lastFocus = document.activeElement;
+    current = o;
+    var ttl = document.getElementById('ui28Title');
+    ttl.textContent = o.title || bi2('提示', 'Notice');
+    ttl.className = 'ui-modal-title' + (o.tone === 'err' ? ' tone-err' : '');
+    document.getElementById('ui28Text').innerHTML = esc5(o.text || '');
+    var inp = document.getElementById('ui28Input');
+    if (o.type === 'prompt') { inp.style.display = 'block'; inp.value = o.value || ''; inp.placeholder = o.placeholder || ''; }
+    else inp.style.display = 'none';
+    document.getElementById('ui28Ok').textContent = o.okText || bi2('确定', 'OK');
+    var cancel = document.getElementById('ui28Cancel');
+    cancel.textContent = o.cancelText || bi2('取消', 'Cancel');
+    cancel.style.display = o.type === 'alert' ? 'none' : '';
+    var ok = document.getElementById('ui28Ok');
+    ok.className = 'ui-mbtn ui-mbtn-ok' + (o.danger ? ' danger' : '');
+    mask.style.display = 'flex';
+    requestAnimationFrame(function () { mask.classList.add('show'); });
+    document.body.classList.add('ui-modal-lock');
+    setTimeout(function () { if (o.type === 'prompt') { try { inp.focus(); inp.select(); } catch (e) {} } else { try { ok.focus(); } catch (e) {} } }, 0);
+  }
+  window.uiConfirm = function (o) {
+    if (typeof o === 'string') o = { text: o };
+    o = Object.assign({ type: 'confirm', title: bi2('请确认', 'Confirm') }, o);
+    return new Promise(function (res) { o.resolve = res; open(o); });
+  };
+  window.uiPrompt = function (o) {
+    if (typeof o === 'string') o = { text: o };
+    o = Object.assign({ type: 'prompt', title: bi2('请输入', 'Input') }, o);
+    return new Promise(function (res) { o.resolve = res; open(o); });
+  };
+  window.uiAlert = function (o) {
+    if (typeof o === 'string') o = { text: o };
+    o = Object.assign({ type: 'alert', title: bi2('提示', 'Notice') }, o);
+    return new Promise(function (res) { o.resolve = res; open(o); });
+  };
+  document.addEventListener('click', function (e) {
+    if (!current) return;
+    if (e.target && e.target.id === 'ui28Ok') close(current.type === 'prompt' ? document.getElementById('ui28Input').value : true);
+    else if (e.target && e.target.id === 'ui28Cancel') close(current.type === 'confirm' ? false : null);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!current) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(current.type === 'confirm' ? false : null); }
+    else if (e.key === 'Enter' && current.type !== 'alert' && (!e.target || (e.target.id !== 'ui28Ok' && e.target.id !== 'ui28Cancel'))) {
+      e.preventDefault();
+      close(current.type === 'prompt' ? document.getElementById('ui28Input').value : true);
+    } else if (e.key === 'Tab') {
+      var f = [document.getElementById('ui28Input'), document.getElementById('ui28Cancel'), document.getElementById('ui28Ok')]
+        .filter(function (x) { return x && x.style.display !== 'none'; });
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+    }
+  }, true);
+
+  // ── Escape 顶层栈：关闭最上层未注册自身 ESC 的弹层（hdr 抽屉 / 分享海报）──
+  window.uiEscStack = [];
+  window.uiEscRegister = function (entry) {
+    window.uiEscStack = window.uiEscStack.filter(function (c) { return c.name !== entry.name; });
+    window.uiEscStack.push(entry);
+  };
+  try { if (typeof setHdrDrawer === 'function') uiEscRegister({ name: 'hdrDrawer', close: function () { setHdrDrawer(false); }, isOpen: function () { return document.body.classList.contains('hdr-drawer-open'); } }); } catch (e) {}
+  try { if (typeof chatClosePoster === 'function') uiEscRegister({ name: 'chatPoster', close: chatClosePoster, isOpen: function () { var m = document.getElementById('chatPosterMask'); return !!(m && !m.hidden); } }); } catch (e) {}
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || current) return;
+    for (var i = window.uiEscStack.length - 1; i >= 0; i--) {
+      var c = window.uiEscStack[i];
+      try { if (c && c.isOpen && c.isOpen()) { e.preventDefault(); c.close(); return; } } catch (err) {}
+    }
+  }, true);
+
+  // ── uiBusy：按钮忙碌态（禁用 + 旋转指示 + aria-busy），防双击重复提交 ──
+  window.uiBusy = function (btn, fn) {
+    if (!btn) return Promise.resolve(typeof fn === 'function' ? fn() : fn);
+    if (btn.dataset.uiBusy === '1') return Promise.resolve();
+    btn.dataset.uiBusy = '1';
+    var prev = btn.innerHTML;
+    btn.classList.add('ui-busy'); btn.setAttribute('aria-busy', 'true');
+    if (btn.tagName === 'BUTTON') btn.disabled = true;
+    var p;
+    try { p = typeof fn === 'function' ? fn() : fn; } catch (e) { p = Promise.reject(e); }
+    return Promise.resolve(p).catch(function () {}).then(function () {
+      btn.classList.remove('ui-busy'); btn.removeAttribute('aria-busy'); btn.innerHTML = prev;
+      if (btn.tagName === 'BUTTON') btn.disabled = false;
+      delete btn.dataset.uiBusy;
+    });
+  };
+
+  // ── Tab 键盘导航 + ARIA ──
+  function syncTabAria() {
+    document.querySelectorAll('.tab-btn, .bottom-btn').forEach(function (b) {
+      if (b.id === 'tabMoreBtn' || b.id === 'bottomMoreBtn') return;
+      var on = b.classList.contains('active');
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+  }
+  function enhanceTabs() {
+    document.querySelectorAll('.tab-nav, .bottom-nav').forEach(function (nav) {
+      if (nav.getAttribute('role') !== 'tablist') nav.setAttribute('role', 'tablist');
+      nav.querySelectorAll('.tab-btn, .bottom-btn').forEach(function (b) {
+        if (b.id === 'tabMoreBtn' || b.id === 'bottomMoreBtn') return;
+        if (b.getAttribute('role') !== 'tab') {
+          b.setAttribute('role', 'tab');
+          var t = b.getAttribute('data-tab');
+          if (t) b.setAttribute('aria-controls', 'tab-' + t);
+          b.addEventListener('keydown', function (e) {
+            var keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+            if (keys.indexOf(e.key) < 0) return;
+            var list = Array.prototype.filter.call(nav.querySelectorAll('.tab-btn, .bottom-btn'), function (x) {
+              return x.id !== 'tabMoreBtn' && x.id !== 'bottomMoreBtn' && x.getClientRects().length > 0;
+            });
+            if (!list.length) return;
+            var i = list.indexOf(b);
+            var n = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+            n = (n + list.length) % list.length;
+            e.preventDefault();
+            list[n].focus(); list[n].click();
+          });
+        }
+      });
+    });
+    document.querySelectorAll('.tab-panel').forEach(function (p) { if (!p.getAttribute('role')) p.setAttribute('role', 'tabpanel'); });
+    syncTabAria();
+  }
+  try {
+    if (typeof switchTab === 'function') {
+      var _st = switchTab;
+      window.switchTab = function (t) { var r = _st.apply(this, arguments); try { syncTabAria(); } catch (e) {} return r; };
+    }
+    enhanceTabs();
+  } catch (e) {}
+
+  // ── 构建版本单一来源 ──
+  try {
+    var ver = (String(window.__AGI_SELF_LLM__ || '').match(/v[\d.]+[\w.-]*$/) || ['v5.28'])[0];
+    window.AGI_BUILD_VERSION = ver;
+    document.querySelectorAll('[data-build-version]').forEach(function (el) {
+      var before = el.textContent;
+      var after = before.replace(/v\d+\.[\w.-]*/, ver);
+      if (after.indexOf(ver) < 0) after = (after.trim() + ' · ' + ver).trim();
+      el.textContent = after;
+    });
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>

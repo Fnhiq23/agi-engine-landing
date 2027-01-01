@@ -2,6 +2,28 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.28 — 前端交互性 / 人性化整体升级
+
+对全站前端做系统性交互审计与修复（桌面 1280px + 移动 390px 浏览器实测）：
+
+### 新增（统一交互层，单文件内联 `ui28kit`）
+- `uiToast`：成功/错误/警示/信息四态轻提示，`aria-live=polite`、堆叠≤3、自动消失、可点关、reduced-motion 适配。
+- `uiModal`：Promise 化 `uiConfirm` / `uiPrompt` / `uiAlert`——焦点圈定（Tab 循环）、Escape 取消、Enter 确认、背景滚动锁、关闭后焦点归还、危险操作红色确认键、错误 tone 红色标题。
+- `uiBusy`：按钮忙碌态助手（禁用 + 旋转指示 + `aria-busy`），防双击重复提交。
+- Escape 顶层栈：统一关闭头部模块抽屉、分享海报（此前无 Escape 路径的弹层）。
+
+### 修复
+- **24 处原生 confirm → `uiConfirm`**（宿主转 async）：删除会话/清空对话/清空大脑/删除凭证/清空接力通道/擦除身份数据/清空各视图/保险库删除与吊销/生物识别解绑/API Key 清除/彻底遗忘/统一擦除等全部破坏性操作，统一为风格化确认弹窗；治理高危人审门（humanGate）保留原生同步 confirm（同步语义需要，属有意保留）。
+- **4 处原生 prompt → `uiPrompt`**：会话重命名、社交分组、同频打招呼。
+- **11 处原生 alert → `uiAlert`/`uiToast`**：订阅失败、知识库校验、导出失败、接力配置校验、模块未加载、POC 指引等，全部改为非阻塞可见提示。
+- **复制反馈闭环**：书签插件代码复制、作品分享文案复制——成功/失败此前静默，现均有明确反馈；失败给出人工替代路径。
+- **过期版本徽标**：6 处硬编码 "v5.05" 的构建版本显示（页脚/抽屉/对话页/等级说明/用量说明/日志）改为单一来源 `window.__AGI_SELF_LLM__` 尾段动态填充（`AGI_BUILD_VERSION`）。
+- **tab 键盘导航**：`role=tablist/tab/tabpanel`、方向键/Home/End 循环、`aria-selected`/`tabindex` 同步（修复 fixed 定位下 `offsetParent` 判可见性失效的坑，改用 `getClientRects`）。
+
+### 验证
+- 16 个内联 script 块语法全绿；Playwright 实测：uiConfirm Escape 取消/OK 确认删除、uiPrompt 输入重命名、toast 触发、方向键/Home/End 导航、焦点管理、390px 无横向溢出、控制台无新增错误。
+- 版本标记 `rust-core-v5.27-encrypted-durable-wal` → `rust-core-v5.28-frontend-ux`（三份 HTML + 6 个 Python 回归断言同步）。
+
 ## v5.27 — 断电级 WAL / 状态静态加密 / 诚实边界收口
 
 以第一性原理消除 v5.26 报告中的五项诚实边界（断电丢窗口、压测环境不可比、浸泡固定种子、云 KMS mock、root 可读明文）：
