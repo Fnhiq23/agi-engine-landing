@@ -2,6 +2,36 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.39 — 神经网络算力大脑（Neural Compute Brain · 统一所有算力问题/供给/免费池）
+
+### 第一性原理
+- 算力的本质不是「有多少台机器」，而是**在时限内把任务特征匹配到能完整交付的节点**。
+- 慢、失败、429、闲置、长文截断、配额耗尽、排队、恢复、分层/并行/兜底/分段——都是同一个**预测-决策-反馈回路**的不同侧面：`任务特征 × 节点状态 → 注意力概率 p（能否按时完整交付）→ 执行器反射 → 结果反馈 → 在线更新权重`。
+- 因此把「算力问题、算力供给、免费算力池」统一进一个可解释、可学习、可观测的模型，而不是各自打补丁。
+
+### 模型（server.mjs `NCB` / `ncb*`）
+- **输入层**：任务画像 `chatTaskProfile`（cls=short|standard|longform|segment；wantChars/needTok）。
+- **键/值（节点状态特征 7 维）**：`capacity / speed / stability / quota / fresh / fit / role`（由既有 EWMA、成功率、令牌桶、冷却、适配度实时派生）。
+- **注意力输出**：`logit_i = log(v5.36/v5.37 先验得分_i × 适配度_i) + residual_i` → softmax 概率 `p_i`、熵 `entropy{bits,norm}`、预测 `predLatMs / predOk`、首选 `winner`、路由 `route(fanout|layered|single)`。
+- **在线学习（确定性、可塑性）**：每次结果反馈 `ncbObserve` 以 `target−p` 的梯度更新 `weights[cls][feature]`（7 维）与节点级 `bias[cls][node]`（`lr=0.06`，`±residualCap=0.35` 封顶）；成功提升、失败/截断/短输出惩罚、冷却节点退出概率集、恢复后回升。先验为行为克隆教师，初始权重全 0 → 未学习时排序/结构**与 v5.36/v5.37 完全一致**（向后兼容）。
+- **执行器反射（安全反射，学习不可关闭）**：v5.37 fan-out + 令牌桶、v5.36 分层/兜底/永不停补、v5.38 分段续写全部保留；大脑不改 capable 集合、不改令牌/冷却/兜底语义，只做残差修正、预测、可解释与前端统一输出。
+- **诚实边界**：感知机级小型注意力打分网络 + 确定性在线梯度，**不是 LLM/AGI/自主意识**；不创造算力、不增加免费配额、不绕过限流；`honesty` 字段随接口自描述。
+
+### 观测与前端（为前端解决所有算力问题）
+- `GET /api/chat/stream` 新增 `brain`：`dims / weights / bias / learning{steps,outcomes,top1Hits,accuracy,lossEwma,latencyErrEwma,decisions} / decision{cls,entropy,route,winner,probs[]} / lastTrace / lastObs / recent[]`；`pools[]` 每节点新增 `brain{p,score,residual,predLatMs,predOk}`；`done` 帧新增 `brain` 快照。全部匿名 `n1..nN`，脱敏 `lastTrace`（内部池 id 绝不外泄）。
+- 前端「算力大脑」面板（`cortexCompute`）：本机超图离线候选 + 后端 NCB 实时态（决策任务类/路由/熵/首选、每节点概率/预测时延/预测成功率/残差、学习步数/loss/命中率、执行器并行/分层/兜底/就绪/闲置），并渲染纯 SVG DOM 大脑拓扑（输入层 → 节点神经元 → 执行器反射，无 innerHTML）。修复前端异步取址作用域缺陷（`base()` 不在作用域导致旧追加静默失败 → `typeof` 守护 + 相对路径）。
+
+### 专项验证（internal/e2e/e2e-round-v539-neural-compute-brain.py，25 项 ×3 全绿 + 并入 ci-all）
+- 结构：model/dims/初始权重 0/统计 0；概率 Σp=1 且 熵=−Σp ln p 一致；每节点预测与 7 维特征齐全；路由 fanout/首选可解释；无内部 id/品牌泄露
+- 闭环：done.brain（node=n1/pTop/route/cls）；学习 steps/loss/权重偏置非零；top1 命中；lastTrace 已脱敏
+- 协同：800 字分段 → done.brain.cls=segment + weights.segment 独立更新（weights.longform 保持 0）；关闭分段单段 800 字 → cls=longform + 长文预测 1.25× 外推
+- 可塑性：p1 失败 → bias.n1<0 且冷却时退出概率集；冷却恢复后再成功 → bias.n1 由负转正（双向可塑性）；loss/latErr 统计递增
+- 前端：版本串/面板容器/顶部文案/SVG 构建/安全取址；Playwright 实测面板渲染（19 text/10 circle、无 pageerror）
+- 回归：v534 13 / v535 11 / v536 21 / v537 18 / v538 11 / v538-single 28 全绿；CI-ALL-PASS
+
+### 线上实测（本地 3000 发布版 v5.39，真实上游）
+- 短问 738ms ok=true：winner=n2，steps=1，loss=0.09；550 字长文 4.87s ok=true 1093 字 segments=null：cls=longform、winner=n2、pTop=true、steps=2、loss 0.0825、latencyErr 0.377；6 池 probs 归一（0.258/0.25/0.153/0.127/0.112/0.101），无 addr/key/brand 泄露；前端面板异步追加成功并渲染大脑 SVG。
+
 ## v5.38 — 分段续写入池（长文根治 · 与常态并行扩容协同）
 
 ### 根因与做法

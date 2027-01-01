@@ -8104,9 +8104,9 @@ var qrcode = function() {
       <!-- 永动生成器 · 算力调度（技术节点自配，Key 只存本机） -->
       <!-- 开发审计注：UI 对外不暴露上游供应商品牌，统一以「AGI 算力节点」呈现；真实端点见 RELAY_CFG / relayChannels。 -->
       <div class="card">
-        <div class="card-title" data-bi="∞ 智能续写 · 算力调度|∞ Smart continue · Compute scheduling">∞ 智能续写 · 算力调度</div>
+        <div class="card-title" data-bi="∞ 智能续写 · 算力大脑（神经网络）|∞ Smart continue · Neural compute brain">∞ 智能续写 · 算力大脑（神经网络）</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
-          <span data-bi="长文自动分段续写：一段写完自动接下一段，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。|Long text is written in segments and continued automatically; full text and outline persist across refreshes. Multiple built-in compute nodes are scheduled automatically — no setup needed for stable output.">长文自动分段续写：一段写完自动接下一段，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。</span>
+          <span data-bi="神经网络算力大脑：任务特征 × 节点状态 → 注意力概率 → 自动并行/时序/兜底/分段 → 结果反馈在线学习；长文自动分段续写，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。|Neural compute brain: task features x node state → attention probabilities → automatic fanout/hedge/fallback/segmentation → online learning from outcomes; long text is written in segments and continued automatically with full text and outline persisting across refreshes. Multiple built-in compute nodes are scheduled automatically — no setup needed for stable output.">神经网络算力大脑：任务特征 × 节点状态 → 注意力概率 → 自动并行/时序/兜底/分段 → 结果反馈在线学习；长文自动分段续写，全文与大纲持续携带，刷新后记忆仍在。系统内置多条高速算力节点并自动调度，无需配置即可稳定输出。</span>
         </div>
         <div style="font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--amb);padding-left:8px;margin-bottom:12px;">
           <span data-bi="高级：可填入你自己的兼容端点；Key 只存本机，不上传。|Advanced: you may add your own compatible endpoint. Keys stay on this device only.">高级：可填入你自己的兼容端点；Key 只存本机，不上传。</span>
@@ -8620,7 +8620,7 @@ var qrcode = function() {
           <button class="btn btn-secondary btn-sm" onclick="cortexStatus()" data-bi="大脑状态|Brain status">大脑状态</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexMetrics()" data-bi="可观测性|Observability">可观测性</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation()" data-bi="底座层·三引擎|Foundation · 3 engines">底座层·三引擎</button>
-          <button class="btn btn-secondary btn-sm" onclick="cortexCompute()" data-bi="算力调度|Compute dispatch">算力调度</button>
+          <button class="btn btn-secondary btn-sm" onclick="cortexCompute()" data-bi="算力大脑|Compute brain">算力大脑</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexFoundation3()" data-bi="三底座编排|3 foundations">三底座编排</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexCognition()" data-bi="全域认知|Full cognition">全域认知</button>
           <button class="btn btn-secondary btn-sm" onclick="cortexResearch()" data-bi="研究论文|Research papers">研究论文</button>
@@ -8628,6 +8628,7 @@ var qrcode = function() {
         </div>
         <input type="text" id="cortexQuery" data-bi-ph="输入任务，如：帮我写一封邮件并总结要点|Enter a task, e.g. write an email and summarize" placeholder="输入任务，如：帮我写一封邮件并总结要点" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;margin-bottom:8px;">
         <div id="cortexMsg" style="font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-wrap;word-break:break-word;"></div>
+        <div id="brainNet" style="display:none;margin-top:10px;overflow-x:auto;"></div>
       </div>
 
       <!-- 合规技术内核：本机确定性算子集合（分层调度/任务协作/本地视图/规则进化/聚合复算/可验证计算） -->
@@ -31709,7 +31710,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.38-segmented-longform';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.39-neural-compute-brain';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -50675,29 +50676,95 @@ function cortexCompute() {
     ];
     const baseText = lines.join('\n');
     cortexOut(baseText);
-    // v5.36 观测补数：异步追加聚合算力池真实运行态（匿名节点 n1..nN，进程内累计 calls/ok；不阻塞、失败静默、输出被改写则不追加）
+    const bnx = document.getElementById('brainNet');
+    if (bnx) { bnx.style.display = 'none'; bnx.textContent = ''; }
+    // v5.39 神经网络算力大脑（NCB）：统一回路 = 任务特征 × 节点状态 → 注意力概率 → 执行器反射 → 结果反馈在线学习。
+    //   异步追加后端真实运行态（匿名节点 n1..nN；零端点/零密钥/零品牌），不阻塞、失败静默、输出被改写则不追加。
     try {
       if (typeof fetch === 'function') {
-        fetch(base() + '/api/chat/stream', { method: 'GET', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var _burl = '';
+        try { _burl = (typeof base === 'function') ? (base() || '') : ''; } catch (e0) { _burl = ''; }
+        fetch(_burl + '/api/chat/stream', { method: 'GET', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (!d || d.service !== 'chat-aggregate') return;
           var el2 = document.getElementById('cortexMsg');
           if (!el2 || el2.textContent !== baseText) return;
+          var b = d.brain || {}, dec = b.decision || {}, lrn = b.learning || {}, probs = dec.probs || [];
+          var pct = function (x) { return Math.round((Number(x) || 0) * 100) + '%'; };
           var parts = (d.pools || []).map(function (p) {
             var role = p.role === 'burst' ? (zh ? '弹性' : 'burst') : (zh ? '主层' : 'core');
             var live = (p.calls || 0) ? (p.ok || 0) + '/' + p.calls : (zh ? '闲置' : 'idle');
             return p.node + '(' + role + ' ' + live + ')';
           });
-          el2.textContent = baseText + '\n' +
-            (zh ? '── 聚合池实时态（匿名节点 · 进程内累计）──' : '── Aggregate pool live (anonymous · since start) ──') + '\n' +
-            (zh ? '就绪 ' : 'ready ') + (d.ready || 0) + '/' + (d.nodes || 0) + ' · ' + (zh ? '从未调用 ' : 'never called ') + (d.idle || 0) +
-            ' · ' + (zh ? '常态并行 ' : 'fanout ') + (d.fanout || 0) + (zh ? '（每节点 ' : ' (per-node ') + (d.fanoutPerMin || 0) + (zh ? ' 次/分）' : '/min)') +
-            ' · ' + (zh ? '主层/弹性 ' : 'layers ') + (Array.isArray(d.layers) ? d.layers.join('/') : '') +
-            ' · hedge ' + d.hedgeMs + 'ms · ' + (zh ? '弹性接管 ' : 'backup@') + (d.backupAtMs || 0) + 'ms\n' +
+          var pLines = probs.map(function (x) {
+            return x.node + ' p=' + pct(x.p) + (zh ? ' 预测 ' : ' pred ') + x.predLatMs + 'ms/' + pct(x.predOk) + (zh ? ' 残差 ' : ' res ') + x.residual;
+          });
+          var brainText =
+            (zh ? '── 神经网络算力大脑（NCB · 在线学习 · 确定性感知机级）──' : '── Neural compute brain (NCB · online learning · deterministic perceptron-level) ──') + '\n' +
+            (zh ? '统一回路：任务特征 × 节点状态 → 注意力概率 → 执行器反射（并行/时序/兜底/分段/令牌/冷却）→ 结果反馈 → 在线更新权重' : 'Unified loop: task features x node state -> attention prob -> executor reflexes (fanout/hedge/fallback/segment/token/cooldown) -> feedback -> online weight update') + '\n' +
+            (zh ? '决策 ' : 'decision ') + (dec.cls || '-') + ' · ' + (zh ? '路由 ' : 'route ') + (dec.route || '-') + ' · ' + (zh ? '熵 ' : 'entropy ') + ((dec.entropy || {}).norm != null ? pct(dec.entropy.norm) : '-') + ' · ' + (zh ? '首选 ' : 'winner ') + (dec.winner || '-') + '\n' +
+            (zh ? '概率/预测 ' : 'prob/pred ') + (pLines.join('  ') || '-') + '\n' +
+            (zh ? '学习 ' : 'learning ') + (zh ? '步数 ' : 'steps ') + (lrn.steps || 0) + ' · loss ' + (lrn.lossEwma == null ? '-' : lrn.lossEwma) + ' · ' + (zh ? '命中率 ' : 'top1 ') + (lrn.accuracy == null ? '-' : pct(lrn.accuracy)) + '\n' +
+            (zh ? '执行器 ' : 'executor ') + (zh ? '并行 ' : 'fanout ') + (d.fanout || 0) + ' · ' + (zh ? '主层/弹性 ' : 'layers ') + (Array.isArray(d.layers) ? d.layers.join('/') : '') + ' · ' + (zh ? '兜底 ' : 'fallback ') + (d.fallback || 0) + ' · ' + (zh ? '就绪 ' : 'ready ') + (d.ready || 0) + '/' + (d.nodes || 0) + ' · ' + (zh ? '从未调用 ' : 'idle ') + (d.idle || 0) + '\n' +
+            (zh ? '诚实边界：不创造算力、不增加免费配额；冷却/令牌/兜底由执行器硬保证，学习不可关闭；非 LLM/AGI。' : 'Honest boundary: creates no compute and adds no free quota; cooldown/token/fallback are enforced by the executor and cannot be disabled by learning; not an LLM/AGI.') + '\n' +
             parts.join('  ');
+          el2.textContent = baseText + '\n\n' + brainText;
+          cortexBrainNet(d, zh);
         }).catch(function () {});
       }
     } catch (e) {}
   } catch (e) { cortexOut(bi('算力调度失败：', 'Compute dispatch failed: ') + (e && e.message)); }
+}
+// v5.39 神经网络算力大脑拓扑：输入层(任务特征) → 隐层(真实节点神经元) → 输出层(执行器反射)；纯 SVG DOM 构建（无 innerHTML）
+function cortexBrainNet(d, zh) {
+  try {
+    var box = document.getElementById('brainNet');
+    if (!box) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var dec = (d.brain && d.brain.decision) || {}, probs = dec.probs || [];
+    if (!probs.length) { box.style.display = 'none'; return; }
+    box.textContent = '';
+    var W = 560, H = Math.max(160, (probs.length + 1) * 34 + 20);
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', zh ? '神经网络算力大脑拓扑' : 'Neural compute brain topology');
+    var mk = function (tag, attrs, txt) {
+      var n = document.createElementNS(NS, tag);
+      for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+      if (txt != null) n.textContent = txt;
+      svg.appendChild(n); return n;
+    };
+    var inputs = zh ? ['任务类', '需求 token', '配额', '健康'] : ['task', 'need tok', 'quota', 'health'];
+    var outs = zh ? ['并行 fanout', '时序补位', '兜底+分段'] : ['fanout', 'hedge', 'fallback+seg'];
+    var ix = 18, hx = 220, ox = 430, span = H - 70;
+    inputs.forEach(function (nm, i) {
+      var y = 30 + (i + 0.5) * (span / 4);
+      mk('circle', { cx: ix, cy: y, r: 7, fill: 'var(--amb)', opacity: 0.85 });
+      mk('text', { x: ix + 12, y: y + 4, 'font-size': 10, fill: 'var(--muted)' }, nm);
+    });
+    var hs = [];
+    probs.forEach(function (p, i) {
+      var y = 30 + (i + 0.5) * (span / Math.max(1, probs.length));
+      hs.push({ y: y, p: p });
+      var heat = Math.max(0.15, Math.min(1, Number(p.p) || 0));
+      mk('line', { x1: ix + 10, y1: 30 + span / 8, x2: hx - 12, y2: y, stroke: 'var(--border)', 'stroke-width': 1, opacity: 0.5 });
+      mk('circle', { cx: hx, cy: y, r: 11, fill: 'var(--amb)', opacity: 0.25 + 0.75 * heat });
+      mk('text', { x: hx + 16, y: y - 2, 'font-size': 10.5, fill: 'var(--text)' }, p.node + ' ' + Math.round((Number(p.p) || 0) * 100) + '%');
+      mk('text', { x: hx + 16, y: y + 10, 'font-size': 9, fill: 'var(--muted)' }, Math.round(Number(p.predLatMs) || 0) + 'ms / ' + Math.round((Number(p.predOk) || 0) * 100) + '%');
+    });
+    outs.forEach(function (nm, i) {
+      var y = 30 + (i + 0.5) * (span / 3);
+      mk('rect', { x: ox, y: y - 11, width: 118, height: 22, rx: 7, fill: 'none', stroke: 'var(--border)' });
+      mk('text', { x: ox + 8, y: y + 3.5, 'font-size': 10, fill: 'var(--muted)' }, nm);
+      hs.forEach(function (h) {
+        var w = Math.max(0.6, 3.2 * (Number(h.p.p) || 0));
+        mk('line', { x1: hx + 12, y1: h.y, x2: ox, y2: y, stroke: 'var(--amb)', 'stroke-width': w, opacity: 0.45 });
+      });
+    });
+    box.appendChild(svg);
+    box.style.display = 'block';
+  } catch (e) {}
 }
 // 全域认知编排可视化——无人区OOD + 四认知算子(复用封装)，复用_f3Redact双门脱敏
 function cortexCognition() {
