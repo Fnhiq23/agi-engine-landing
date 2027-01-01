@@ -202,7 +202,7 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
       const sessionToken = String(env.AWS_SESSION_TOKEN || '').trim();
       const endpoint = String(env.AGI_AWS_KMS_ENDPOINT || (region ? 'https://kms.' + region + '.amazonaws.com' : '')).replace(/\/+$/, '');
       if (region && keyIdEnv && accessKey && secretKey && endpoint) cfg = { region, keyIdEnv, accessKey, secretKey, sessionToken, endpoint };
-      info.reason = 'aws_config_incomplete';
+      else info.reason = 'aws_config_incomplete';
       info.keyId = keyIdEnv ? 'aws-kms:' + (region || '?') + ':' + keyIdEnv : null;
     } else {
       const region = String(env.AGI_ALIYUN_REGION || env.AGI_ALIBABA_REGION || 'cn-hangzhou').trim();
@@ -211,7 +211,7 @@ export function createKms({ dataDir, env = process.env, allowGenerateKey = true 
       const secretKey = String(env.ALIBABA_CLOUD_ACCESS_KEY_SECRET || env.ALIYUN_ACCESS_KEY_SECRET || env.AGI_ALIYUN_ACCESS_KEY_SECRET || '').trim();
       const endpoint = String(env.AGI_ALIYUN_KMS_ENDPOINT || ('https://kms.' + region + '.aliyuncs.com')).replace(/\/+$/, '');
       if (region && keyIdEnv && accessKey && secretKey && endpoint) cfg = { region, keyIdEnv, accessKey, secretKey, endpoint };
-      info.reason = 'aliyun_config_incomplete';
+      else info.reason = 'aliyun_config_incomplete';
       info.keyId = keyIdEnv ? 'aliyun-kms:' + (region || '?') + ':' + keyIdEnv : null;
     }
     info.remote = true;

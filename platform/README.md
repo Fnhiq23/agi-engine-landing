@@ -111,6 +111,42 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - runtime 明文只存在于 tmpfs（内存）：root 仍可读 `/dev/shm/agi-rt-*` 与进程内存；容器重启/进程退出即消失，磁盘无副本。
 - 运行期 Vault 进程挂掉后管理面 fail-closed（重启 start.sh 会自动重新解封）；Vault 存储 file backend 单机，无 HA。
 
+## v5.23 云 KMS mock 收口 + runtime 明文运行外泄红队
+
+### 1. 云 KMS：无凭据阶段用真实 HTTP mock 跑通全链路
+- `platform/kms-mock-server.mjs`（仅本地测试/演练，默认只监听 `127.0.0.1`）：
+  - `--provider aws|aliyun --port N --key-id K --access-key AK --secret-key SK [--region R] [--audit FILE]`。
+  - aws：`POST /` + `x-amz-target: TrentService.Encrypt|Decrypt`，**按 SigV4 重新计算签名并校验**（AK/region/scope/时间偏差 ±900s/签名），错误签名返回 403 `InvalidSignatureException`。
+  - aliyun：`POST /` 表单 `Action=Encrypt|Decrypt&Version=2016-01-20`，**按 RPC HMAC-SHA1 重算校验**，错误返回 403 `SignatureDoesNotMatch`。
+  - 密文用 AES-256-GCM（mock 主密钥由 `--secret-key` 派生，前缀 `MOCKAWS1`/`MOCKALI1`），因此解密也必须回到该服务并通过验签。
+  - 审计 `--audit` 只记 `{ts,provider,keyId,action,ok,bytes,reason}`：**不记明文、不记密文、不记签名**。`GET /__mock/health` 返回计数。
+- `platform/kms-cloud-acceptance.mjs`：一条命令验收任一远程 KMS（`aws-kms`/`aliyun-kms`/`vault-transit`），只做内存内 `wrap→unwrap` 往返 + 密文不可直读 + 篡改被拒 + 信封字段检查，输出 JSON（无任何密钥/明文），退出码 0/1；凭据缺失时 fail-closed（`*_config_incomplete`）且不发网络请求；`local-kek` 需显式 `--allow-any`。
+- 迁移演练（用线上 `admin-token.sealed` 的**拷贝**，不动生产状态）：`vault-transit → aws-kms(mock) → aliyun-kms(mock)` 两次 reseal 均成功，令牌指纹全程不变（与线上导出令牌一致）；随后以 `aws-kms(mock)` 启动控制面，`adminTokenSource=kms:aws-kms`、带令牌 `/api/cp/assets` 200；篡改 sealed 密文则解封失败且不回落明文；错误密钥被 mock 403 拒绝；缺失凭据 `aws_config_incomplete`。
+- 平台初始化对远程 KMS 的 30s 启动重试已覆盖 `aws-kms`/`aliyun-kms`（与 `vault-transit` 一致）。
+- 跨 provider 迁移（如 `aws-kms → aliyun-kms`）时，进程环境需**同时**具备源 provider（解封旧信封）与目标 provider（重封）的凭据，`AGI_KMS_PROVIDER` 指向目标；源 provider 以 `--from` 强制指定。
+- **拿到真实云凭据后的切换步骤**（需在服务端执行）：
+  1. 导出凭据与配置：AWS `AGI_KMS_PROVIDER=aws-kms AGI_AWS_REGION=... AGI_AWS_KMS_KEY_ID=... AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...`（阿里云对应 `aliyun-kms` / `AGI_ALIYUN_*` / `ALIBABA_CLOUD_ACCESS_KEY_*`）。
+  2. 验收：`node platform/kms-cloud-acceptance.mjs --json`（必须 `"ok":true`，不通过不要切）。
+  3. 迁移：`node platform/admin-token.mjs reseal --data-dir .zk-selfhost-data/controlplane --from vault-transit --to aws-kms`（输出只含指纹），把上述环境变量写入启动环境后重启；回滚用 `reseal --from aws-kms --to vault-transit`。
+- 诚实边界：mock 不是云 HSM，密钥与密文都由本机进程/本机派生密钥产生；**当前环境没有任何云凭据，未在真实 AWS/阿里云账号上跑过**；上表验收脚本与切换命令是「凭据到位即可执行」的准备态。
+
+### 2. runtime 明文运行外泄红队（v5.23 结论：公开面不可拷走，同机 root 仍可读）
+- 运行形态：权重以明文只存在于 tmpfs `/dev/shm/agi-rt-<pid>/`（0700，`chmod -R go-rwx`，约 1.3GB：llm gguf + plm safetensors + bridge 权重 + bge 向量模型）；磁盘只留 `runtime-assets.pack`（`AGIRTPK1` 头 + AES-256-GCM）。`start.sh` 增加 `ulimit -c 0`（禁止 core dump 把进程内存权重写盘）、`PYTHONDONTWRITEBYTECODE=1`、swap 检测（有 swap 时告警，`AGI_REQUIRE_NO_SWAP=1` 时 fail-closed）。
+- 红队发现并已修复：
+  1. **推理端口绑定 0.0.0.0**：`plm`(8716)/`bridge`(8710)/`fabric`(8718) 原监听全部网卡，任何能访问容器网段的进程可绕过 Node 网关直连；现全部改为 `127.0.0.1`（`llm` 原已回环），网关反代不受影响。
+  2. **磁盘残留明文副本 1.51GB**：`/root/.cache/hf/bge-small-zh-v1.5/`（184MB，safetensors+bin）与 scratch `runtime-v497/`（1.3GB，gguf+safetensors+权重 json）——这正是「能拷走」的实证；已覆盖随机字节 + fsync + unlink 擦除，现存 0 个磁盘 `*.gguf`/`*.safetensors`（tmpfs 除外）。
+- 探测结果（全部通过，无泄露）：
+  - 17 类路径穿越/任意文件读取（静态、`/api/media/<id>`、`/api/sync/pull?ns=`、`/api/core/...`、`/api/bb/...`、密文包/sealed/日志直接 GET）→ 全部 400/401/404；`media` 仅 `[A-Za-z0-9_]+` + 固定扩展名，`sync ns` 仅 `[A-Za-z0-9_-]{8,64}`，静态根限制在 `public/`，`/api/core` 只转发固定路由。
+  - 元数据与构建清单（`/api/brain/health`、`/api/brain/llm-health`、`/api/bb/model/info`、`/api/fabric/*`、`/api/ai/status`、`/api/knowledge/status`、`/sbom.json`、`/build-attestation.json`）不含 `/dev/shm`、`AGI_RUNTIME_DIR`、`AGIRTPK1` 或部署绝对路径。
+  - 未鉴权 `/api/cp/assets`、`/metrics`、`/api/mcp` 一律 401/403（仅 `/api/cp/health`、`/sbom.json`、`/build-attestation.json` 公开只读）。
+  - 推理进程 core limit = 0；`/proc/swaps` 为空；`runtime-unpack.log` 仅元数据（<4KB）且 HTTP 不可读。
+  - 明文运行时真实可用：`POST /api/brain/route` 返回 `ok:true + action`，`/api/brain/llm-health` `ok:true`（用于证明「跑的是 tmpfs 里的明文」而非未启动）。
+- 诚实边界（v5.23）：
+  - 同机 root（或容器逃逸）可直接读 `/dev/shm/agi-rt-*` 与进程内存（`/proc/<pid>/mem`）；tmpfs 与推理进程同属一个容器/内核，无法对 root 隐藏。
+  - 若宿主启用 swap，tmpfs 页可能被换出到磁盘（当前无 swap，已加启动检测与 `AGI_REQUIRE_NO_SWAP=1`）。
+  - 推理服务对外提供明文 API 查询：可被黑盒调用/蒸馏，不等于权重文件可下载；本红队只覆盖「文件/内存外带」路径，不覆盖模型窃取类攻击。
+  - 云 KMS 仍为 mock；真实云凭据与云 HSM Auto-unseal 未接入。
+
 ## MCP Server（stdio）
 
 ```bash

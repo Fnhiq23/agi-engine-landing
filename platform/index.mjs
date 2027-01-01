@@ -163,7 +163,9 @@ export function createPlatform({ dataDir, rootDir }) {
     loadKeys();
     // v5.22：vault-transit 依赖本机 Vault 进程，可能比 Node 晚就绪；远程 KMS 初始化失败时在 30s 内重试，
     // 避免启动竞态把管理面永久打成 fail-closed。local-kek 仍是一次性判定（失败即 fail-closed）。
-    const _remoteKms = /vault/i.test(String(process.env.AGI_KMS_PROVIDER || '')) || !!process.env.AGI_KMS_URL;
+    const _provRaw = String(process.env.AGI_KMS_PROVIDER || '').toLowerCase();
+    const _remoteKms = /vault|aws|aliyun|alicloud/.test(_provRaw) || !!process.env.AGI_KMS_URL
+      || (() => { try { return fs.existsSync(path.join(dataDir, '..', 'vault', 'token')); } catch (e) { return false; } })();
     const _kmsDeadline = Date.now() + (_remoteKms ? 30000 : 0);
     for (;;) {
     try {
