@@ -2,6 +2,29 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.27 — 断电级 WAL / 状态静态加密 / 诚实边界收口
+
+以第一性原理消除 v5.26 报告中的五项诚实边界（断电丢窗口、压测环境不可比、浸泡固定种子、云 KMS mock、root 可读明文）：
+
+### 新增
+- `store.mjs` 断电级 WAL：每条操作入队即异步 `write+fsync`（tmp+rename 原子替换），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照；`AGI_STATE_WAL_MODE=buffered` 退回 v5.26 行为。
+- `store.mjs` 状态静态加密：AES-256-GCM 信封落盘（主文件+gwal），`setStateEncKey`/`stateEncInfo`/`readStateFile`；密钥 `AGI_STATE_ENC_KEY` → `AGI_STATE_ENC_KEY_FILE` → `<dataDir>/state-enc.key`（0600 自动生成）；明文兼容读取，篡改/密钥更换 fail-closed。
+- `service-host.mjs`：ControlPlane 构造时解析加密密钥并注入全部 worker；`AGI_STATE_ENC=0` 显式退出。
+- 云 KMS mock 真实云时间语义：AWS 日期不一致/漂移>15min 拒绝、阿里云 Timestamp 过期拒绝（kms-cloud-selftest 13→16 项）。
+- bench 环境自描述元数据（CPU 型号/内存/Node/loadavg/存储实现）+ 写路径并发级 1/4/16/64 扫描（结果 `v527-bench-results.json`）。
+- 浸泡多种子扫描（3 种子 × 45s）。
+
+### 变更
+- WAL flush 从"先 join 后写主文件"改为"主文件落盘、resolve 前 join"（WAL fsync 与主 fsync 并行）；同 tick 批量入队由首次 WAL fsync 全覆盖，去掉 flush 时 dirty 二次 fsync——每窗口 WAL fsync 1 次，低并发 lane 提速约 30%。
+- 版本标记 `rust-core-v5.26-resilience-wal` → `rust-core-v5.27-encrypted-durable-wal`（三份 app.html + 回归断言同步）。
+
+### 性能（同环境同负载三方对比：v5.26 基线 / 无加密 / v5.27 默认）
+- 串行 c=1：26.6 → 27.6 ops/s（零退化）；单服务 c=16：132 → **408 ops/s（×3.1，p50 119→40ms）**；c=64：1319 ops/s；混合 4 服务 c=16：222 → 202（约 -9%）；加密开销约 5%；c=4 约 -11%（双 fsync 块层串行的诚实代价）。
+
+### 验证
+- v5.27 专项 15/15：信封无明文泄漏/往返/明文兼容/篡改 fail-closed/密钥更换 fail-closed/加密 WAL 回放/SIGKILL 崩溃回放（30 条）/组提交 200 并发最终一致/密钥文件 0600 自动生成/重启可读等。
+- 磁盘写满混沌 9/9、故障注入 36/36、deep-hardening 24、Vault 宕机 15/15、KMS 本地 25、组提交回归 7/7；浸泡 3 种子全绿。
+
 ## v5.26 — 深层加固（生命周期 / 状态完整性 / 验证器严格化）
 
 ### 修复

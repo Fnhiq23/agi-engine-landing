@@ -190,6 +190,15 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - **运维入口**：`resetStateCache(file?)`——磁盘上手工恢复/替换状态文件后调用，worker 下次 load 重新读盘（worker 内存缓存无法从外部进程清除，跨进程恢复需重启服务）。
 - **性能**（同环境压测）：c=16 并发写 39-45 → 407-428 ops/s（约 ×10），p50 408ms → 37ms；串行路径 26.6 ops/s（fsync 主导，换取崩溃安全，属诚实代价）；HTTP 网关健康 c=64 约 30k rps / p99 4.2ms。
 
+## v5.27 断电级 WAL / 状态静态加密 / 密钥语义增强
+
+- **断电级 WAL**（v5.27.2）：每条操作入队即异步 `write+fsync` 到 `<file>.gwal`（tmp+rename 原子替换，与主文件 fsync 并行、每窗口最多 1 次 fsync）。恢复语义：进程/线程崩溃 → 回放到最后一条操作；断电 → 回放到最后一次 WAL fsync 完成的快照（同 tick 批量入队全覆盖；相比 v5.26"断电丢整个 12ms 窗口"为严格改进）。`resolve` 的持久性始终由主文件 fsync 保证。
+- **状态静态加密**：`setStateEncKey` 后全部状态落盘（主文件 + gwal）为 AES-256-GCM 信封（`{enc:"agi-state-enc", keyId, iv, ct, tag}`）。密钥解析：`AGI_STATE_ENC_KEY`（hex 注入，云部署推荐——密钥与数据盘分离）→ `AGI_STATE_ENC_KEY_FILE` → `<dataDir>/state-enc.key`（0600 自动生成）；`AGI_STATE_ENC=0` 显式退出。明文旧文件兼容读取；密文篡改/密钥更换 fail-closed（`state_corrupt`）。运维/测试读取用 `readStateFile`（自动解密）。**边界**：密钥与数据同机时持 root 仍可解密；加密防御的是数据文件单独泄露（备份/快照/误传目录）。
+- **WAL 模式开关**：`AGI_STATE_WAL_MODE=buffered` 退回 v5.26 行为（缓冲写、断电丢窗口）。
+- **云 KMS 语义增强**：mock 验收服务端新增真实云语义校验——AWS x-amz-date 与 Credential 日期不一致 / 时间漂移>15min 拒绝（403）、阿里云 Timestamp 漂移>15min 拒绝（400 InvalidTimeStamp.Expired）；适配器签名算法在服务端独立重算验证为正确（16 项）。真实云连通性仍待云凭据（`platform/kms-cloud-acceptance.mjs`）。
+- **性能**（同环境同负载三方对比，N=256/320、快照 ~200KB）：串行 c=1 零退化（27.6 vs 26.6 ops/s）；单服务 c=16 **408 vs 132（×3.1）**、c=64 1319 ops/s；混合 4 服务 c=16 202 vs 222（约 -9%）；加密开销约 5%。低并发 lane（c=4）约 -11%（WAL fsync 与主 fsync 在块层串行的诚实代价）。
+- **专项验证**（`/tmp` 脚本随轮次归档）：加密信封无明文泄漏、密文往返、明文兼容、篡改 fail-closed、密钥更换 fail-closed、加密 WAL 回放、SIGKILL 崩溃恢复（子进程窗口内入队 30 条后自杀，父进程从 WAL 回放 seq=30）、组提交 200 并发最终一致、ControlPlane 密钥自动生成 0600 / 重启可读 / 错误密钥 fail-closed，共 15 项。
+
 ## MCP Server（stdio）
 
 ```bash

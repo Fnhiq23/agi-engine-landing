@@ -2,14 +2,56 @@
 // 网关只通过消息 RPC 调用；单服务崩溃/超时不影响其它服务。
 import { Worker } from 'node:worker_threads';
 import path from 'node:path';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
 
 export const SERVICE_NAMES = ['identity', 'grant', 'sync', 'content', 'agent', 'ledger', 'audit', 'observability', 'gateway'];
 
+// v5.27 状态文件静态加密：密钥解析顺序
+//   1) AGI_STATE_ENC_KEY（64 位 hex，热注入，推荐云部署用——密钥与数据盘分离）
+//   2) AGI_STATE_ENC_KEY_FILE 指向的 0600 文件
+//   3) <dataDir>/state-enc.key（0600，缺失时自动生成）
+// 解析失败（文件存在但无效 / 无写权限）时返回 ''：明文模式并给出警告，不阻塞启动。
+function resolveStateEncKeyHex(dataDir) {
+  // v5.27 运维开关：AGI_STATE_ENC=0 显式禁用静态加密（明文落盘）
+  if (String(process.env.AGI_STATE_ENC || '').trim() === '0') return '';
+  const envHex = String(process.env.AGI_STATE_ENC_KEY || '').trim();
+  if (/^[0-9a-fA-F]{64}$/.test(envHex)) return envHex;
+  let kf = String(process.env.AGI_STATE_ENC_KEY_FILE || '').trim();
+  if (!kf) {
+    try { fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 }); } catch (e) {}
+    kf = path.join(dataDir, 'state-enc.key');
+  }
+  try {
+    const raw = fs.readFileSync(kf, 'utf8').trim();
+    if (/^[0-9a-fA-F]{64}$/.test(raw)) return raw;
+    console.warn('[service-host] state-enc key 文件无效，状态文件将以明文落盘:', kf);
+    return '';
+  } catch (e) {
+    if (e && e.code === 'ENOENT') {
+      try {
+        const hex = crypto.randomBytes(32).toString('hex');
+        const tmp = kf + '.tmp-' + crypto.randomBytes(4).toString('hex');
+        fs.writeFileSync(tmp, hex + '\n', { mode: 0o600 });
+        try { fs.chmodSync(tmp, 0o600); } catch (e2) {}
+        fs.renameSync(tmp, kf);
+        return hex;
+      } catch (e2) {
+        console.warn('[service-host] state-enc key 生成失败，状态文件将以明文落盘:', String(e2 && e2.message || e2));
+        return '';
+      }
+    }
+    console.warn('[service-host] state-enc key 读取失败，状态文件将以明文落盘:', String(e && e.message || e));
+    return '';
+  }
+}
+
 class SvcProc {
-  constructor(name, dataDir, rootDir) {
+  constructor(name, dataDir, rootDir, stateEncKeyHex) {
     this.name = name;
     this.dataDir = dataDir;
     this.rootDir = rootDir;
+    this.stateEncKeyHex = stateEncKeyHex || '';
     this.worker = null;
     this.ready = null;
     this.pending = new Map();
@@ -27,7 +69,7 @@ class SvcProc {
     const moduleUrl = new URL(`./services/${this.name}.mjs`, import.meta.url).href;
     const dataPath = path.join(this.dataDir, this.name + '.json');
     const w = new Worker(new URL('./service-worker.mjs', import.meta.url), {
-      workerData: { name: this.name, moduleUrl, dataPath, rootDir: this.rootDir },
+      workerData: { name: this.name, moduleUrl, dataPath, rootDir: this.rootDir, stateEncKey: this.stateEncKeyHex || '' },
     });
     this.worker = w;
     this.ready = new Promise((resolve) => {
@@ -121,8 +163,13 @@ export class ControlPlane {
   constructor({ dataDir, rootDir }) {
     this.dataDir = dataDir;
     this.rootDir = rootDir;
+    // v5.27：静态加密密钥在本实例构造时解析一次，所有 worker 共享
+    this.stateEncKeyHex = resolveStateEncKeyHex(dataDir);
+    this.stateEncryption = this.stateEncKeyHex
+      ? { enabled: true, alg: 'AES-256-GCM', keyFile: String(process.env.AGI_STATE_ENC_KEY_FILE || '') || path.join(dataDir, 'state-enc.key') }
+      : { enabled: false };
     this.procs = new Map();
-    for (const n of SERVICE_NAMES) this.procs.set(n, new SvcProc(n, dataDir, rootDir));
+    for (const n of SERVICE_NAMES) this.procs.set(n, new SvcProc(n, dataDir, rootDir, this.stateEncKeyHex));
   }
   async call(service, action, body = {}, query = {}, timeoutMs) {
     const p = this.procs.get(service);
