@@ -21,6 +21,13 @@
 - R5 段任务全失败 → ok=false + relay-unavailable，不吐假成功
 - v537（18 项）并行扩容、v536（21 项）分层两套件回归全绿；CI-ALL-PASS。
 
+### 追加：单段长文回归（internal/e2e/e2e-round-v538-single-segment-longform.py，28 项 ×3 全绿）
+- 钉住 v5.38 对「一次成文」路径的零回归：<600 字（550/599）单段直出（segments=null、capable 池各 1 次、900 档 0 次、预算提升 1160、outputBudget 如实）；600 字边界跳变 2 段（per=300、每池 +2 含 900 档、段预算 578）
+- 关闭分段（`AGI_SEG_TRIGGER=99999`）下 800 字单段一次成文：segments=null、单池 1 次、880 字、预算 1628、缓存命中、全失败 `ok=false/relay-unavailable` 不吐假成功且失败不入缓存（恢复后同请求真实成功）
+- 单段长文短输出守卫：shortSuspect=true、ok=true、finishReason=stop、不缓存
+- 诚实边界逐条断言：配额对照 550 字单段 2 次 vs 600 字 2 段 6 次（段数×N 池）；第 2 段 prompt 含 `[分段续写 2/2]` + 前文尾 240 字；3000 字封顶 4 段、per=750、段预算 1253（段变大→更易撞超时）
+- mock v536-mock-pool 增记 `stats[pool].lastPrompt`（仅观测，不改行为）；测试加端口释放等待避免背靠背重跑偶发连到旧实例；`ci-all.sh` 已纳入，CI-ALL-PASS
+
 ## v5.37 — 常态并行扩容（闲置渠道从保险丝变为常态算力）
 
 ### 调度语义升级
