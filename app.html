@@ -15310,12 +15310,32 @@ function chatSyncAriaLabel(bubble) {
 }
 // 流式气泡渲染。正文/思考链分开；正文走 chatAnswerHtml 白名单渲染，绝不 innerHTML 拼原文。
 // done=false 时显示闪烁光标，done=true 时移除；滚动节流 100ms，避免每 chunk 抖动。
+// v5.35 长文全链路渲染守卫：超长正文（>12万字）流式期间不再每帧全量转义+重绘整段 DOM
+//   （500万字 × 600帧 = 30亿字符重绘，必然卡死浏览器），改为节流 + 首尾节选预览；
+//   dataset.raw 始终保留完整正文，成稿/停止/续写链路不受影响。
+let chatStreamPaintAt = 0;
+function chatStreamPaint(bubble, acc, done) {
+  if (!bubble) return;
+  const text = String(acc || '');
+  const n = text.length;
+  bubble.dataset.raw = text;
+  const now = Date.now();
+  if (!done && n > 20000 && now - chatStreamPaintAt < 250) return;
+  chatStreamPaintAt = now;
+  const shown = (!done && n > 120000)
+    ? '…（正在生成，已输出约 ' + (n / 10000).toFixed(1) + ' 万字；流式期间仅展示末段，完整内容将在完成后呈现）\n' + text.slice(-4000)
+    : text;
+  bubble.innerHTML = esc(shown).replace(/\n/g, '<br>') + '<span style="opacity:.6">▍</span>';
+  chatSyncAriaLabel(bubble);
+  chatScroll();
+}
 function chatStreamRender(pending, content, reasoning, done) {
   if (!pending || !pending.isConnected) return;
   const bubble = pending.querySelector('.demo-msg');
   if (!bubble) return;
   const text = String(content || '');
   const thought = String(reasoning || '');
+  if (text.length > 120000 && !done) { chatStreamPaint(bubble, text, false); bubble.dataset.reasoning = thought; return; }
   bubble.innerHTML = chatAnswerHtml(text, thought) + (done ? '' : '<span class="chat-cursor" aria-hidden="true">▍</span>');
   bubble.dataset.raw = text;
   bubble.dataset.reasoning = thought;
@@ -31689,7 +31709,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.34-short-guard';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.35-longform-stream';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -32057,7 +32077,16 @@ async function sendChat(preset, opts) {
         }
       } catch (e) {}
       const b = pending.querySelector('.demo-msg');
-      let html = chatAnswerHtml(content, '');
+      // v5.35：>12万字成稿只渲染首尾节选，避免 5M 字 markdown 解析把页面冻死；
+      //   b.dataset.raw 保留完整正文，停止/续写/导出链路照常可用。
+      let html = content.length > 120000
+        ? '<div class="chat-longform-note" style="font-size:12px;color:var(--muted);padding:8px 10px;margin-bottom:8px;border:1px solid var(--border,#2a3550);border-radius:8px;">' +
+          esc(bi('全文共 ' + content.length + ' 字已完整生成；为保持页面流畅，仅展示首尾节选，完整正文保留在对话数据中。',
+            'Full answer (' + content.length + ' chars) generated; showing head/tail preview for performance.')) + '</div>' +
+          esc(content.slice(0, 4000)).replace(/\n/g, '<br>') +
+          '<div style="margin:10px 0;color:var(--muted);font-size:11px;">… 中间省略 …</div>' +
+          esc(content.slice(-4000)).replace(/\n/g, '<br>')
+        : chatAnswerHtml(content, '');
       // v5.00 简洁化：合并两条近乎逐字重复的来源卡分支为单一中性来源卡（保留「联网算力」「诚实边界」
       //   关键词与保密口径：不展示具体上游供应商/模型/量化/许可/基础设施细节）。
       // v5.09 简洁化：来源与诚实边界收敛为一行轻提示，保留全部中性关键词与保密口径，
@@ -32148,8 +32177,7 @@ async function sendChat(preset, opts) {
           }
         }
         const bb = pending.querySelector('.demo-msg');
-        if (bb) { bb.innerHTML = esc(acc).replace(/\n/g, '<br>') + '<span style="opacity:.6">▍</span>'; chatSyncAriaLabel(bb); bb.dataset.raw = acc; }
-        chatScroll();
+        chatStreamPaint(bb, acc, false);
       }).then(function (d) {
         if (idleTimer) clearTimeout(idleTimer);
         if (!pending.isConnected || myGen !== chatGen) return;
