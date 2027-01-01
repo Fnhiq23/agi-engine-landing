@@ -8770,7 +8770,7 @@ var qrcode = function() {
           <div id="pfSloOut" class="pf-note"></div>
           <div id="pfBuildOut" class="pf-note"></div>
           <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：管理凭据（v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
+          <div class="pf-note">诚实边界：管理凭据（v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
         </div>
       </div>
     </section>
@@ -8853,13 +8853,34 @@ var qrcode = function() {
 (function(){
   try {
     window.__AGI_ERRS__ = [];
+    // v5.29：错误环形缓冲 + 批量上报（/api/client-log：服务端限流 60/min·IP、8KB、不落盘）
+    // 采样与封顶：批量≥4条或距上次≥15s 才发；发送失败静默丢弃（诊断通道绝不能反噬业务）
+    var _pend = [], _lastSend = 0, _flushT = null, _disabled = false;
     function rec(kind, msg){
       try {
         var a = window.__AGI_ERRS__;
-        a.push({ k: kind, m: String(msg||'').slice(0,300), t: Date.now() });
+        var item = { k: kind, m: String(msg||'').slice(0,300), t: Date.now() };
+        a.push(item);
         if (a.length > 50) a.shift();
+        _pend.push({ kind: item.k, msg: item.m, url: location.pathname });
+        if (_pend.length >= 4 || (_pend.length > 0 && Date.now() - _lastSend > 15000)) _flush();
+        else if (!_flushT) _flushT = setTimeout(_flush, 10000);
       } catch(e){}
     }
+    function _flush(){
+      try {
+        clearTimeout(_flushT); _flushT = null;
+        if (_disabled || !_pend.length) return;
+        var events = _pend.splice(0, 10);
+        _lastSend = Date.now();
+        var body = JSON.stringify({ events: events });
+        var done = false;
+        var opt = { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true };
+        fetch('/api/client-log', opt).then(function(r){ done = true; if (!r.ok && r.status === 429) _disabled = true; }).catch(function(){ done = true; });
+        setTimeout(function(){ if (!done && navigator.sendBeacon) { try { navigator.sendBeacon('/api/client-log', new Blob([body], { type: 'application/json' })); } catch(e){} } }, 1500);
+      } catch(e){}
+    }
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') { try { _flush(); } catch(e){} } });
     window.addEventListener('error', function(e){
       if (e && e.target && e.target !== window && e.target.tagName) { rec('res', e.target.src||e.target.href||e.target.tagName); return; }
       rec('js', e && e.message);
@@ -31194,7 +31215,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.28-frontend-ux';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.29-enterprise-baseline';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）

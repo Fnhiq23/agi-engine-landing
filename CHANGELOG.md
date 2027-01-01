@@ -2,6 +2,32 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.29 — 大厂工程基线（安全 / 可观测 / 缓存 / 工程闸门）
+
+以前后端全链路的大厂工程标准做一次系统性基线升级：
+
+### 后端（运行时 server.mjs）
+- **安全响应头**（全部出口统一注入）：CSP（`object-src 'none'`、`base-uri 'self'`、`frame-ancestors 'self'`、`form-action 'self'`——BYOK 架构下 connect-src 保持 `https: http:` 宽容）、`X-Frame-Options: SAMEORIGIN`、`Permissions-Policy`（麦克风/摄像头保留给应用自身）、`Cross-Origin-Opener-Policy: same-origin`、`x-forwarded-proto=https` 时 `Strict-Transport-Security`。
+- **可观测性**：全链路 `x-request-id`（信任上游合法 ID 透传，否则 UUID 生成，全响应回显）；结构化 JSON 访问日志（ts/level/event/method/path/status/ms/reqId）；启动日志结构化。
+- **健康分级**：`/healthz`（liveness，进程存活即 200）与 `/readyz`（readiness：数据目录可写 + 平台 metrics 可响应，否则 503）分离；`/api/health` 保持兼容。
+- **缓存分层**：HTML/sw.js `no-cache`（更新即时可达）→ JS/配置 `public, max-age=300` → 媒体/二进制 `public, max-age=86400`。
+- **429 语义**：并发超限响应携带 `Retry-After: 5` 并记录结构化告警。
+- **客户端错误上报端点** `POST /api/client-log`：每 IP 60 条/分钟限流、单条 8KB、内存环形 200 条不落盘（重启即清，恶意注入面=一次性内存）；`/api/client-log/stats` 最近 20 条诊断视图。
+
+### 前端
+- **错误上报接线**：全局错误环形缓冲（JS 异常/rejection/资源失败）批量上报——≥4 条或 15s 触发、页签隐藏立即冲刷、`fetch keepalive` + sendBeacon 兜底、服务端 429 自动熔断上报（诊断通道绝不反噬业务）。
+- **营销页 meta 统一**：pricing/verify/transparency 补 description；faq/privacy/terms/refund 补 theme-color；全站补 OG 标签。
+
+### 工程闸门
+- `package.json`（公开安全最小集：`npm start` + engines node>=20；内部 lint/CI 快捷方式保留在私有 `tools/ci-all.sh`，公开仓不泄露 internal/ 路径，通过发布门禁 G1/G3）。
+- `internal/tools/lint-frontend.mjs`（16 内联脚本块语法）+ `lint-backend.mjs`（38 个 mjs 语法）——双绿。
+- `internal/tools/ci-all.sh` 一键 CI：lint → smoke → Node e2e → Python e2e。
+- 版本标记 `rust-core-v5.29-enterprise-baseline`（三份 HTML + 全部回归断言同步）。
+
+### 验证
+- v5.29 专项回归 40+ 项：安全头/请求 ID 透传/缓存分层/健康分级/客户端日志（含限流 429、超长截断）/11 页 meta 完备度/工程闸门文件。
+- CSP 上线后浏览器无新增控制台错误（app.html 内联脚本、blob Worker、srcdoc iframe 均兼容）。
+
 ## v5.28 — 前端交互性 / 人性化整体升级
 
 对全站前端做系统性交互审计与修复（桌面 1280px + 移动 390px 浏览器实测）：

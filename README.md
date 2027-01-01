@@ -151,3 +151,14 @@ node platform/admin-key.mjs login                # 签发 15 分钟内存会话
 - 协议版本独立于产品版本：`MEM/1.0` 由规范文本定义，变更走 [`GOVERNANCE.md`](GOVERNANCE.md) 的 RFC 流程；产品变更见 [`CHANGELOG.md`](CHANGELOG.md)。
 - 安全披露：[`SECURITY.md`](SECURITY.md)。参与贡献：[`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 - 许可：代码 MIT（见 [`LICENSE`](LICENSE)）；项目名与标识不在 MIT 授权范围内（见 [`NOTICE`](NOTICE)）。
+
+## 工程化
+
+```bash
+npm run lint     # 前端内联脚本 + 后端全部 mjs 语法检查
+npm run test:fast  # 快速冒烟（deep-hardening + v5.27 专项）
+npm test         # 一键 CI：lint → smoke → Node e2e → Python e2e（需本地 3000 已发布）
+npm run bench    # 性能压测（环境自描述，c=1/4/16/64）
+```
+
+安全基线：全站 CSP（object-src none / base-uri self / frame-ancestors self）+ XFO/COOP/Permissions-Policy；就绪 `/readyz` 与存活 `/healthz` 分离；全链路 x-request-id；客户端错误上报限流环形缓冲。

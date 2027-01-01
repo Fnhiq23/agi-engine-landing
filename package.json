@@ -1,0 +1,14 @@
+{
+  "name": "agi-engine-landing",
+  "version": "5.29.0",
+  "private": true,
+  "description": "AGI Engine — private, local-first memory foundation for AGI digital humans (PWA + self-host control plane)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "cd .publish-runtime && sh start.sh"
+  }
+}
