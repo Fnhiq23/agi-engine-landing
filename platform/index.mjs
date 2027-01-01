@@ -304,13 +304,15 @@ export function createPlatform({ dataDir, rootDir }) {
       services.push({ name: n, health: h, worker: proc ? proc.status() : null });
     }
     const up = services.filter((s) => s.health && s.health.ok).length;
+    // v5.24：公开健康面不回传完整路由表（探测路径可能暴露内部文件与攻击痕迹）；明细只在受保护的 /metrics
+    const ms = metrics.summary();
     const data = Object.assign({
       ok: up === SERVICE_NAMES.length,
       architecture: 'in-process worker_threads control plane (9 isolated services)',
       serviceCount: SERVICE_NAMES.length,
       up,
       services,
-      metrics: metrics.summary(),
+      metrics: { samples: ms.samples, uptimeSec: ms.uptimeSec },
       generatedAt: new Date().toISOString(),
     }, tokenMeta());
     healthCache = { at: Date.now(), data };

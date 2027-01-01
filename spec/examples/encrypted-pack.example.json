@@ -1,0 +1,24 @@
+{
+  "format": "memory-pack/2-enc",
+  "v": 1,
+  "kdf": "argon2id",
+  "alg": "aes-256-gcm",
+  "iter": 210000,
+  "m": 65536,
+  "t": 3,
+  "p": 1,
+  "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+  "iv": "AAAAAAAAAAAAAAAA",
+  "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "manifest": {
+    "merkleRoot": "1ede07fff828c9bb8c4724c521454a4bb37079fbd9615d889f870123e3056b89",
+    "counts": {
+      "semantic": 2,
+      "episodic": 1,
+      "procedural": 0,
+      "leaves": 3
+    },
+    "exportedAt": "2027-01-01T03:00:00.000Z",
+    "plaintext": false
+  }
+}

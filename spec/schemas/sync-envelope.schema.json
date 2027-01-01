@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agi-engine.local/spec/schemas/sync-envelope.schema.json",
+  "title": "MEM/1.0 Sync Ciphertext Envelope（中继仅接受此字段集合）",
+  "type": "object",
+  "required": ["format", "alg", "kdf", "salt", "iv", "data"],
+  "properties": {
+    "format": { "type": "string", "minLength": 1 },
+    "v": { "type": "integer", "minimum": 1 },
+    "alg": { "type": "string", "minLength": 1 },
+    "kdf": { "type": "string", "minLength": 1 },
+    "iter": { "type": "integer", "minimum": 1 },
+    "m": { "type": "integer", "minimum": 1024 },
+    "t": { "type": "integer", "minimum": 1 },
+    "p": { "type": "integer", "minimum": 1 },
+    "salt": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$" },
+    "iv": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$" },
+    "data": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$", "minLength": 48 }
+  },
+  "additionalProperties": false
+}

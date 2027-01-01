@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "引用本项目时请使用以下信息（协议规范 MEM/1.0 与参考实现一并引用）。"
+title: "AGI Engine — 记忆全球基础设施与 MEM/1.0 协议"
+type: software
+authors:
+  - name: "Fnhiq23"
+license: MIT
+repository-code: "https://github.com/Fnhiq23/agi-engine-landing"
+url: "https://fnhiq23.github.io/agi-engine-landing/"
+version: "5.24"
+date-released: "2027-01-01"
+keywords:
+  - memory-infrastructure
+  - protocol
+  - privacy
+  - local-first
+  - verifiable-erasure
+  - end-to-end-encryption
+abstract: >-
+  隐私优先的记忆全球基础设施与开放协议（MEM/1.0）：记忆以开放格式留在用户设备，
+  可携带、可审阅、可验证擦除；跨设备同步只走密文中继；管理面采用 Ed25519 签名与
+  KMS 封装的令牌托管。仓库包含协议规范、一致性套件、参考 SDK、端侧核心与控制面源码。

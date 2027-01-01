@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agi-engine.local/spec/schemas/encrypted-pack.schema.json",
+  "title": "MEM/1.0 Encrypted Pack（memory-pack/2-enc）",
+  "type": "object",
+  "required": ["format", "v", "kdf", "alg", "salt", "iv", "data", "manifest"],
+  "properties": {
+    "format": { "const": "memory-pack/2-enc" },
+    "v": { "const": 1 },
+    "kdf": { "enum": ["pbkdf2", "argon2id"] },
+    "alg": { "enum": ["aes-256-gcm", "xchacha20-poly1305"] },
+    "iter": { "type": "integer", "minimum": 1 },
+    "m": { "type": "integer", "minimum": 8192 },
+    "t": { "type": "integer", "minimum": 1 },
+    "p": { "type": "integer", "minimum": 1 },
+    "salt": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$", "minLength": 20 },
+    "iv": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$", "minLength": 12 },
+    "data": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$", "minLength": 40 },
+    "manifest": {
+      "type": "object",
+      "required": ["merkleRoot", "counts", "exportedAt", "plaintext"],
+      "properties": {
+        "merkleRoot": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "counts": { "type": "object" },
+        "exportedAt": { "type": "string" },
+        "plaintext": { "const": false }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

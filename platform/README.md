@@ -147,6 +147,14 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
   - 推理服务对外提供明文 API 查询：可被黑盒调用/蒸馏，不等于权重文件可下载；本红队只覆盖「文件/内存外带」路径，不覆盖模型窃取类攻击。
   - 云 KMS 仍为 mock；真实云凭据与云 HSM Auto-unseal 未接入。
 
+## v5.24 工程化落盘（协议规范与一致性套件）
+
+- 协议规范：`spec/`（`MEM-1` 记忆模型 / `MEM-2` 线路协议 / `MEM-3` 信任与擦除）、`spec/schemas/`（JSON Schema 2020-12）、`spec/errors.json`（错误码唯一来源）、`spec/examples/`（可重算 Merkle 根的样例，已用 `agi-core pack verify` 交叉校验）。
+- 一致性套件：`node conformance/runner.mjs --self-test`（L0 离线 14 项）与 `--base <url> --level L2`（在线只读探针 + conformance 命名空间密文回读）。
+- 参考 SDK：`sdk/node/agi-memory.mjs`（零依赖：规范化 JSON / Merkle / Pack 校验 / LWW / Ed25519 管理签名 / HTTP 客户端）。
+- 生产加固：`/api/cp/health` 不再回传完整路由表（避免路由明细暴露内部探测路径）；`/api/core/health` 的 `db` 由网关脱敏为文件名（不再泄露部署绝对路径）。
+- 治理与运维：`README.md`、`GOVERNANCE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CHANGELOG.md`、`ROADMAP.md`、`docs/`（架构、威胁模型、运维手册、隐私设计、ADR）。
+
 ## MCP Server（stdio）
 
 ```bash

@@ -1,0 +1,15 @@
+{
+  "ns": "example-ns-0001",
+  "key": "block-example-0001",
+  "at": 1798770000000,
+  "env": {
+    "format": "memory-pack/2-enc",
+    "v": 1,
+    "alg": "aes-256-gcm",
+    "kdf": "pbkdf2",
+    "iter": 210000,
+    "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+    "iv": "AAAAAAAAAAAAAAAA",
+    "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  }
+}

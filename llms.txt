@@ -31,6 +31,7 @@
 - [FAQ](https://fnhiq23.github.io/agi-engine-landing/faq.html)
 - [隐私政策](https://fnhiq23.github.io/agi-engine-landing/privacy.html)
 - [透明看板](https://fnhiq23.github.io/agi-engine-landing/transparency.html)
+- [协议规范 MEM/1.0](https://github.com/Fnhiq23/agi-engine-landing/blob/main/spec/README.md)（记忆数据模型 / 线路协议 / 信任与擦除；含 JSON Schema、错误码登记、一致性套件与参考 SDK）
 
 ## 官方身份
 - 官网：https://fnhiq23.github.io/agi-engine-landing/

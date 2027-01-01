@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agi-engine.local/spec/schemas/memory-pack.schema.json",
+  "title": "MEM/1.0 Memory Pack v2（memory-pack/2）",
+  "type": "object",
+  "required": ["format", "manifest", "persona", "semantic", "episodic", "procedural", "audit", "grants"],
+  "properties": {
+    "format": { "const": "memory-pack/2" },
+    "manifest": {
+      "type": "object",
+      "required": ["format", "version", "exportedAt", "app", "counts", "hashAlg", "integrity", "policyHash", "merkleRoot", "privacy"],
+      "properties": {
+        "format": { "const": "memory-pack/2" },
+        "version": { "const": 2 },
+        "exportedAt": { "type": "string", "minLength": 10 },
+        "app": { "type": "string", "minLength": 1 },
+        "counts": {
+          "type": "object",
+          "required": ["semantic", "episodic", "procedural", "leaves"],
+          "properties": {
+            "semantic": { "type": "integer", "minimum": 0 },
+            "episodic": { "type": "integer", "minimum": 0 },
+            "procedural": { "type": "integer", "minimum": 0 },
+            "leaves": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "hashAlg": { "const": "sha256" },
+        "integrity": { "type": "string", "minLength": 1 },
+        "policyHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "merkleRoot": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "privacy": {
+          "type": "object",
+          "required": ["grantsExcluded", "externalIsolation", "plaintextOnDeviceOnly"],
+          "properties": {
+            "grantsExcluded": { "const": true },
+            "externalIsolation": { "const": true },
+            "plaintextOnDeviceOnly": { "const": true }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "persona": { "type": "string" },
+    "semantic": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "content", "content_hash", "tags", "category", "kind", "created_at", "occurred_at", "confidence", "source_type", "taint_level", "sensitivity", "version"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+              "type": { "const": "semantic" },
+              "content": { "type": "string", "maxLength": 20000 },
+              "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "tags": { "type": "array", "items": { "type": "string" } },
+              "category": { "type": "string", "maxLength": 40 },
+              "kind": { "type": "string", "maxLength": 20 },
+              "created_at": { "type": "string" },
+              "occurred_at": { "type": "string" },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "source_type": { "type": "string" },
+              "taint_level": { "type": "integer", "minimum": 0 },
+              "sensitivity": { "type": "string" },
+              "version": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "episodic": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 300,
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "content", "occurred_at", "created_at", "valid_to", "source_type", "confidence", "taint_level", "sensitivity", "version"],
+            "properties": {
+              "id": { "type": "string" },
+              "type": { "const": "episodic" },
+              "content": { "type": "string", "maxLength": 4000 },
+              "occurred_at": { "type": "string" },
+              "created_at": { "type": "string" },
+              "valid_to": { "type": "string" },
+              "source_type": { "type": "string" },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "taint_level": { "type": "integer", "minimum": 0 },
+              "sensitivity": { "type": "string" },
+              "version": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "procedural": {
+      "type": "object",
+      "required": ["items"],
+      "properties": { "items": { "type": "array" } },
+      "additionalProperties": false
+    },
+    "audit": {
+      "type": "object",
+      "required": ["algorithm", "leaves", "root"],
+      "properties": {
+        "algorithm": { "const": "sha256-merkle" },
+        "leaves": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
+        "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "additionalProperties": true
+    },
+    "grants": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": { "type": "array", "maxItems": 0 },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spec-and-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Credential pattern scan（无密钥，仅模式扫描）
+        run: python3 .github/security/secret_gate.py --path . --patterns-only
+
+      - name: MEM/1.0 一致性套件（L0 离线）
+        run: node conformance/runner.mjs --self-test
+
+      - name: 参考 SDK 自检
+        run: node sdk/node/agi-memory.mjs --selftest
+
+      - name: 规范 JSON 完整性（schema/错误码/样例）
+        run: |
+          python3 - <<'PY'
+          import json, glob, sys
+          files = sorted(glob.glob('spec/**/*.json', recursive=True))
+          assert files, 'no spec json found'
+          for f in files:
+              json.load(open(f, encoding='utf-8'))
+          errs = json.load(open('spec/errors.json', encoding='utf-8'))['errors']
+          codes = [e['code'] for e in errs]
+          assert len(codes) == len(set(codes)), 'duplicate error codes'
+          print(f'json ok: {len(files)} files, {len(codes)} error codes')
+          PY
+
+      - name: 公开文档自检（不引用不可公开的内部路径）
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+          targets = ['README.md', 'GOVERNANCE.md', 'CONTRIBUTING.md', 'SECURITY.md',
+                     'CODE_OF_CONDUCT.md', 'CHANGELOG.md', 'ROADMAP.md']
+          targets += glob.glob('docs/**/*.md', recursive=True)
+          targets += glob.glob('spec/**/*.md', recursive=True)
+          targets += glob.glob('conformance/**/*.md', recursive=True)
+          targets += glob.glob('sdk/**/*.md', recursive=True)
+          bad = []
+          for f in targets:
+              text = open(f, encoding='utf-8', errors='ignore').read()
+              if re.search(r'(?<![\w.-])internal/', text):
+                  bad.append(f)
+          if bad:
+              print('internal path references in public docs:', bad); sys.exit(1)
+          print(f'public docs self-check ok: {len(targets)} files')
+          PY

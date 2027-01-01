@@ -1,0 +1,14 @@
+{
+  "name": "@agi-engine/mem-sdk",
+  "version": "1.0.0",
+  "description": "MEM/1.0 参考客户端（Memory Pack v2 校验 / 端侧核心 / 密文中继 / Ed25519 管理签名），零第三方依赖",
+  "type": "module",
+  "main": "agi-memory.mjs",
+  "exports": { ".": "./agi-memory.mjs" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "scripts": {
+    "selftest": "node agi-memory.mjs --selftest"
+  },
+  "files": ["agi-memory.mjs", "README.md"]
+}

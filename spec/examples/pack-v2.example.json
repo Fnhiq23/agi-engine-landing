@@ -1,0 +1,100 @@
+{
+  "format": "memory-pack/2",
+  "manifest": {
+    "format": "memory-pack/2",
+    "version": 2,
+    "exportedAt": "2027-01-01T03:00:00.000Z",
+    "app": "agi-engine",
+    "counts": {
+      "semantic": 2,
+      "episodic": 1,
+      "procedural": 0,
+      "leaves": 3
+    },
+    "hashAlg": "sha256",
+    "integrity": "merkle-sha256（完整性校验，非密码学签名）",
+    "policyHash": "beefc44c3ab7fee6729d399c2134041307ae9824da525fd9e88c7d4821cee62b",
+    "merkleRoot": "1ede07fff828c9bb8c4724c521454a4bb37079fbd9615d889f870123e3056b89",
+    "privacy": {
+      "grantsExcluded": true,
+      "externalIsolation": true,
+      "plaintextOnDeviceOnly": true
+    }
+  },
+  "persona": "# Persona\n\n- 名称：（未设置）\n- 语言：zh-CN\n- 语义记忆：2 条；情景记忆：1 条\n",
+  "semantic": {
+    "items": [
+      {
+        "id": "mem_pref_coffee",
+        "type": "semantic",
+        "content": "用户偏好手冲咖啡，偏爱耶加雪菲浅烘",
+        "content_hash": "95286c4332ddad012bc8e82d6babf674c787009ba2a96b9552c4cdab22e036b6",
+        "tags": [
+          "咖啡",
+          "偏好"
+        ],
+        "category": "preference",
+        "kind": "text",
+        "created_at": "2027-01-01T02:00:00.000Z",
+        "occurred_at": "2027-01-01T02:00:00.000Z",
+        "confidence": 0.9,
+        "source_type": "manual",
+        "taint_level": 0,
+        "sensitivity": "private",
+        "version": 1
+      },
+      {
+        "id": "mem_routine_weekly",
+        "type": "semantic",
+        "content": "每周日早上做一次周计划复盘",
+        "content_hash": "8140533fc7ab4c53442d1ed21087faf6af7f74bb526bf5de3d7bf0e9cdc36ba0",
+        "tags": [
+          "习惯",
+          "计划"
+        ],
+        "category": "routine",
+        "kind": "text",
+        "created_at": "2027-01-01T02:05:00.000Z",
+        "occurred_at": "2027-01-01T02:05:00.000Z",
+        "confidence": 0.8,
+        "source_type": "manual",
+        "taint_level": 0,
+        "sensitivity": "private",
+        "version": 1
+      }
+    ]
+  },
+  "episodic": {
+    "items": [
+      {
+        "id": "epi_20270101_review",
+        "type": "episodic",
+        "content": "2027-01-01 上午完成了记忆协议规范评审",
+        "occurred_at": "2027-01-01T02:30:00.000Z",
+        "created_at": "2027-01-01T02:30:00.000Z",
+        "valid_to": "",
+        "source_type": "chat",
+        "confidence": 0.7,
+        "taint_level": 1,
+        "sensitivity": "private",
+        "version": 1
+      }
+    ]
+  },
+  "procedural": {
+    "items": []
+  },
+  "audit": {
+    "algorithm": "sha256-merkle",
+    "leaves": [
+      "d286ff2b96a60fcd63b54b47f024fcbaf9d19ced357608729e53a0d42073b88e",
+      "70535789ff6874ace7af5f13c88880dc68451fe93364568c46a45dd203bd5d0c",
+      "b7422d03e64c30a571590c9d24665f67ff079c84cf04aff034905fa500163d2b"
+    ],
+    "root": "1ede07fff828c9bb8c4724c521454a4bb37079fbd9615d889f870123e3056b89"
+  },
+  "grants": {
+    "items": [],
+    "note": "授权决策按设计保留在本机隔离区，不随记忆包外带"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agi-engine.local/spec/schemas/control-plane-health.schema.json",
+  "title": "MEM/1.0 Control Plane Health（GET /api/cp/health 公开响应）",
+  "type": "object",
+  "required": ["ok", "serviceCount", "up", "services"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "architecture": { "type": "string" },
+    "serviceCount": { "type": "integer", "minimum": 1 },
+    "up": { "type": "integer", "minimum": 0 },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "health", "worker"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "health": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean" } } },
+          "worker": {
+            "type": "object",
+            "required": ["up"],
+            "properties": {
+              "up": { "type": "boolean" },
+              "restarts": { "type": "integer", "minimum": 0 },
+              "calls": { "type": "integer", "minimum": 0 },
+              "errors": { "type": "integer", "minimum": 0 },
+              "lastLatencyMs": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "adminTokenSource": { "type": ["string", "null"] },
+    "kms": {
+      "type": ["object", "null"],
+      "properties": {
+        "provider": { "type": "string" },
+        "available": { "type": "boolean" },
+        "keyId": { "type": ["string", "null"] }
+      }
+    },
+    "adminInitError": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}
