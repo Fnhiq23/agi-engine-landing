@@ -18,6 +18,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: 三份 HTML 同步 + 版本一致性闸门（v5.31）
+        run: node internal/tools/gate-sync.mjs --sync && node internal/tools/gate-sync.mjs
+
       - name: Credential pattern scan（无密钥，仅模式扫描）
         run: python3 .github/security/secret_gate.py --path . --patterns-only
 

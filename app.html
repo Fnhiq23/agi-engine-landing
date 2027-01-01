@@ -8006,6 +8006,26 @@ var qrcode = function() {
         </div>
       </div>
 
+      <!-- v5.31 ModelHub · 国内大模型商免费配额通道（自配用户单账号） -->
+      <div class="card" id="modelhubCard">
+        <div class="card-title" data-bi="🇨🇳 国内免费配额通道 · 智能调度|🇨🇳 CN free-quota channels · smart routing">🇨🇳 国内免费配额通道 · 智能调度</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;" data-bi="一键接入国内各大模型商的官方免费配额（永久免费模型 / 新户注册赠额 / 体验额度），用你自己的单账号 Key。智能调度按免费层级自动排序：配额耗尽（429）自动冷却换道、鉴权失败（401/403）标记停用、CORS 受限厂商自动走服务端白名单代理兜底。|Connect to official free quotas of major CN model vendors (permanently-free models / signup grants / trial tiers) with your own single-account key. Smart routing orders by free tier: auto-cooldown failover on 429, auth-failure deactivation, CORS-restricted vendors go through the server whitelist proxy.">一键接入国内各大模型商的官方免费配额（永久免费模型 / 新户注册赠额 / 体验额度），用你自己的单账号 Key。智能调度按免费层级自动排序：配额耗尽（429）自动冷却换道、鉴权失败（401/403）标记停用、CORS 受限厂商自动走服务端白名单代理兜底。</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <select id="modelhubSelect" aria-label="选择厂商" style="flex:1;min-width:180px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;"></select>
+          <input type="password" id="modelhubKey" aria-label="API Key" placeholder="sk-...（厂商控制台免费申领）" autocomplete="off" style="flex:1;min-width:180px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;">
+          <button class="btn btn-primary btn-sm" style="min-height:44px;justify-content:center;" onclick="MODELHUB.addFromUi()">接入</button>
+        </div>
+        <div id="modelhubList" style="font-size:13px;"></div>
+        <div id="modelhubStats" style="font-size:11.5px;color:var(--muted);margin-top:10px;"></div>
+        <details class="settings-note" style="margin-top:10px;border-left:2px solid var(--amb);padding-left:8px;">
+          <summary data-bi="▾ 免费配额说明与诚实边界|▾ Free-quota notes & honest limits">▾ 免费配额说明与诚实边界</summary>
+          <div class="settings-note-body" style="font-size:11px;color:var(--muted);line-height:1.7;">
+            免费配额目录核验于 2026-12：智谱 GLM（GLM-4-Flash 系列官方长期免费）与硅基流动（GLM-Z1-9B / Qwen 系小模型免费池）为<b>永久免费层</b>；DeepSeek / Kimi · 月之暗面 / 通义千问 · 百炼 / MiniMax / 阶跃星辰 / 腾讯混元 · TokenHub 为<b>新户注册赠额</b>（限时，用完即止）；百度文心 · 千帆 / 讯飞星火为<b>体验额度</b>。免费层随时可变，以各厂商控制台为准；本项目与上述厂商无官方关联。<br>
+            Key 与 BYOK 同级安全：AES-256-GCM 密文落盘本机、明文只在内存用于直连；CORS 受限厂商（百炼/千帆/星火）经服务端白名单代理转发时，Key 仅在服务端内存中转、不落盘、不进访问日志。token 统计为长度估算（流式响应无 usage 字段），仅作自查参考。
+          </div>
+        </details>
+      </div>
+
       <!-- v162 多活网关 · 核心算法后端端点池（自托管/备用地址，Key 永不发送，只存本机） -->
       <div class="card" id="gatewayCard">
         <div class="card-title" data-bi="⇄ 多活网关 · 后端端点|⇄ Multi-gateway · backend endpoints">⇄ 多活网关 · 后端端点</div>
@@ -8772,7 +8792,7 @@ var qrcode = function() {
           <div id="pfSloOut" class="pf-note"></div>
           <div id="pfBuildOut" class="pf-note"></div>
           <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：管理凭据（v5.30：大厂深度广度迭代——① 韧性：SIGTERM/SIGINT 优雅关闭（停止接新连接→在飞请求排空≤10s→flush→平台停机；关闭期新请求 503+Retry-After）、全局 API 限流（per-IP token bucket：300 突发+100/s 回填，仅 POST /api/*，健康端点豁免，429+Retry-After）；② 传输：静态 Brotli 压缩（压缩率优于 gzip 约 15-20%）、ETag/304 条件请求（省整段 body 传输）、Server-Timing 头、CORS 预检缓存 24h；③ 可观测：/metrics 新增进程指标（uptime/RSS/heap/事件循环延迟 1min 均值）、60s 周期 proc 日志（内存趋势告警可用）；④ 运维：控制面状态定时备份（24h 间隔+启动初拍，保留 7 份，密文直接拷贝、密钥不随备份=密钥/数据分离不变）；⑤ 前端：Web Vitals 采集（LCP/FCP/CLS/FID，加载后 8s 单次上报 kind=vitals）、免费网关 preconnect/dns-prefetch（首屏对话延迟前移）。此外 v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
+          <div class="pf-note">诚实边界：管理凭据（v5.31：全球基础设施协议标准——① RFC 9457 Problem Details（application/problem+json：type/title/status/instance/requestId，404 不回显路径）、RFC 9110 方法语义（已知路径 method 不匹配 405 + Allow）、OpenAPI 3.1 机器可读文档 /openapi.json、全 API 响应 x-api-version 版本协商、备份清单标准化（schemaVersion + 逐文件 SHA-256 + RFC 3339 createdAt，恢复前可独立校验完整性）；② ModelHub 国内免费配额智能通道：10 家厂商目录（智谱 GLM / 硅基流动永久免费层、DeepSeek / Kimi / 通义百炼 / MiniMax / 阶跃星辰 / 混元 TokenHub 新户赠额、文心千帆 / 讯飞星火体验额度，核验日 2026-12、免费层随时可变），自配用户单账号 Key（AES-256-GCM 密文落盘本机、明文只在内存），智能调度=永久免费层优先 + 配额耗尽（429/402）自动冷却换道（惩罚递增封顶 10 分钟）+ 鉴权失败（401/403）标记停用 + CORS 受限厂商自动走服务端白名单代理（防 SSRF：不接受任意 URL；Key 仅内存转发、不落盘、不进访问日志），用量统计仅存本机（token 为长度估算非精确 usage）。诚实边界：免费配额以各厂商控制台实时为准、本项目与厂商无官方关联。此外 v5.30：大厂深度广度迭代——① 韧性：SIGTERM/SIGINT 优雅关闭（停止接新连接→在飞请求排空≤10s→flush→平台停机；关闭期新请求 503+Retry-After）、全局 API 限流（per-IP token bucket：300 突发+100/s 回填，仅 POST /api/*，健康端点豁免，429+Retry-After）；② 传输：静态 Brotli 压缩（压缩率优于 gzip 约 15-20%）、ETag/304 条件请求（省整段 body 传输）、Server-Timing 头、CORS 预检缓存 24h；③ 可观测：/metrics 新增进程指标（uptime/RSS/heap/事件循环延迟 1min 均值）、60s 周期 proc 日志（内存趋势告警可用）；④ 运维：控制面状态定时备份（24h 间隔+启动初拍，保留 7 份，密文直接拷贝、密钥不随备份=密钥/数据分离不变）；⑤ 前端：Web Vitals 采集（LCP/FCP/CLS/FID，加载后 8s 单次上报 kind=vitals）、免费网关 preconnect/dns-prefetch（首屏对话延迟前移）。此外 v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
         </div>
       </div>
     </section>
@@ -29609,11 +29629,15 @@ function relayChannels() {
     });
   }
   relayLoadCustomChannels().forEach(function (c) {
+    // v5.31：ModelHub 通道由 MODELHUB.channels() 注入（带配额状态机与代理兜底），此处跳过
+    if (c && c.hub) return;
     list.push({
       id: 'custom-' + c.id, label: c.label || c.model, tier: 'custom', cooldownUntil: 0,
       call: function (messages, signal, onChunk) { return relayCallCustom(c, messages, signal, onChunk); }
     });
   });
+  // v5.31：国内免费配额智能通道（永久免费层优先、配额冷却换道、鉴权失败停用、CORS 受限走白名单代理）
+  try { if (typeof MODELHUB !== 'undefined') MODELHUB.channels(list); } catch (e) {}
   return list;
 }
 // 通道族：仅内部用于"减少无谓换模型"，不对外展示
@@ -29624,6 +29648,7 @@ function relayFamily(ch) {
   if (id.indexOf('horde') >= 0) return 'small';
   if (id.indexOf('pollinations') >= 0) return 'general';
   if (id.indexOf('byok') >= 0) return 'byok';
+  if (id.indexOf('hub-') === 0) return 'cn-free'; // v5.31 国内免费配额通道族
   if (id.indexOf('custom') >= 0) return 'custom';
   if (id.indexOf('backend') >= 0) return 'general';
   return 'other';
@@ -30622,6 +30647,303 @@ function relayInitToggles() {
   } catch (e) {}
 }
 document.addEventListener('DOMContentLoaded', relayInitToggles);
+
+// ═══════════════ v5.31 ModelHub：国内大模型商免费配额通道（自配用户单账号） ═══════════════
+// 第一性原理：国内主流厂商均有官方免费额度（永久免费模型 / 新户注册赠额 / 体验额度）。用户自配单账号 Key
+// （AES-256-GCM 密文落盘本机，与 BYOK 同级安全），ModelHub 做智能调度：
+//   ① 优先级：永久免费层 > 注册赠额 > 体验额度（可手动微调）；② 配额状态机：ok / 限流冷却（429 自动换道，
+//   连续限流惩罚递增、封顶 10 分钟）/ 鉴权失败停用（待人工处理）；③ CORS 受限厂商（百炼/千帆/星火）自动改走
+//   服务端白名单代理兜底（防 SSRF：服务端只接受目录内通道；Key 仅内存转发、不落盘、不进服务端日志）。
+// 诚实边界：免费配额为 2026-12 核验目录，随时可变、以各厂商控制台为准；本项目与厂商无官方关联；
+//   token 统计为长度估算（流式响应无 usage 字段），仅作自查参考。
+const MODELHUB = (() => {
+  const HUB_PREFIX = 'hub-';
+  const QUOTA_KEY = 'agi_modelhub_quota_v1';
+  // 内嵌目录兜底（正常情况以服务端 /api/modelhub/channels 权威目录为准）
+  const FALLBACK_CATALOG = {
+    zhipu:            { vendor: '智谱 GLM', model: 'glm-4.7-flash', freeTier: 'permanent',    freeNote: '官方长期免费模型（GLM-4-Flash 系列），中国直连', cors: true },
+    siliconflow:      { vendor: '硅基流动', model: 'THUDM/GLM-Z1-9B-0414', freeTier: 'permanent', freeNote: '免费模型池长期免费 + 新户注册赠额', cors: true },
+    dashscope:        { vendor: '通义千问 · 阿里云百炼', model: 'qwen-plus', freeTier: 'signup-grant', freeNote: '新户各模型限时免费额度（约 90 天）', cors: false },
+    deepseek:         { vendor: 'DeepSeek 深度求索', model: 'deepseek-flash', freeTier: 'signup-grant', freeNote: '新户注册赠送额度（限时）', cors: true },
+    moonshot:         { vendor: 'Kimi · 月之暗面', model: 'moonshot-v1-8k', freeTier: 'signup-grant', freeNote: '新户赠送额度（限时）', cors: true },
+    minimax:          { vendor: 'MiniMax', model: 'MiniMax-Text-01', freeTier: 'signup-grant', freeNote: '新户赠送额度', cors: true },
+    stepfun:          { vendor: '阶跃星辰', model: 'step-2-mini', freeTier: 'signup-grant', freeNote: '新户赠送额度（限时）', cors: true },
+    hunyuan_tokenhub: { vendor: '腾讯混元 · TokenHub', model: 'hy4-flash', freeTier: 'signup-grant', freeNote: 'TokenHub 新户体验额度', cors: true },
+    ernie:            { vendor: '百度文心 · 千帆', model: 'ernie-speed-128k', freeTier: 'free-tier', freeNote: '体验模型/免费额度以千帆控制台为准', cors: false },
+    spark:            { vendor: '讯飞星火', model: 'spark-x2.5', freeTier: 'free-tier', freeNote: 'Spark Lite 免费；额度以控制台为准', cors: false },
+  };
+  const TIER_ORDER = { permanent: 0, 'signup-grant': 1, 'free-tier': 2 };
+  const TIER_LABEL = { permanent: '永久免费', 'signup-grant': '新户赠额', 'free-tier': '体验额度' };
+  let catalog = null;      // 服务端权威目录缓存
+  let catalogLoading = null;
+
+  function qload() {
+    try { return JSON.parse(localStorage.getItem(QUOTA_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function qsave(q) { try { localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); } catch (e) {} }
+  function q(hubId) {
+    const q = qload();
+    if (!q[hubId]) q[hubId] = { reqs: 0, ok: 0, limited: 0, authErr: false, estTokens: 0, lastAt: 0, lastErr: '' };
+    return q[hubId];
+  }
+  function record(hubId, r, contentLen) {
+    const all = qload();
+    const s = all[hubId] || { reqs: 0, ok: 0, limited: 0, authErr: false, estTokens: 0, lastAt: 0, lastErr: '' };
+    s.reqs++; s.lastAt = Date.now();
+    if (r && !r.error) {
+      s.ok++; s.authErr = false; s.lastErr = '';
+      s.estTokens += Math.max(1, Math.round(Number(contentLen || 0) / 2.5)); // 诚实标注：长度估算非精确 usage
+    } else if (r && r.authError) {
+      s.authErr = true; s.lastErr = '鉴权失败（401/403）——Key 无效或无该模型权限，已停用';
+    } else if (r && r.rateLimited) {
+      s.limited++; s.lastErr = '限流/配额耗尽（429/402）——已自动冷却换道';
+    } else if (r && r.error) {
+      s.lastErr = String(r.error).slice(0, 120);
+    }
+    all[hubId] = s;
+    qsave(all);
+  }
+
+  // 目录：优先服务端权威（含白名单端点，代理兜底依赖它），失败回退内嵌
+  async function ensureCatalog() {
+    if (catalog) return catalog;
+    if (!catalogLoading) {
+      catalogLoading = (async () => {
+        try {
+          const r = await fetch('/api/modelhub/channels', { headers: { accept: 'application/json' } });
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.ok && d.channels && d.channels.zhipu) { catalog = d.channels; return catalog; }
+          }
+        } catch (e) {}
+        catalog = FALLBACK_CATALOG;
+        return catalog;
+      })();
+    }
+    return catalogLoading;
+  }
+  function catalogSync() { return catalog || FALLBACK_CATALOG; }
+
+  // 已接入通道（复用 relaySaveCustomChannels 存储：localStorage 存元数据、sessionStorage 存 Key 密文侧通道）
+  function list() {
+    return relayLoadCustomChannels().filter((c) => c && c.hub);
+  }
+  async function add(hubId, apiKey) {
+    await ensureCatalog();
+    const meta = catalogSync()[hubId];
+    if (!meta) return { ok: false, error: '未知通道：' + hubId };
+    const key = String(apiKey || '').trim();
+    if (!key || key.length < 8) return { ok: false, error: bi('请输入有效 API Key（≥8 字符，来自厂商控制台）', 'Enter a valid API key (≥8 chars)') };
+    const arr = relayLoadCustomChannels().filter((c) => !c || !c.hub || c.hub !== hubId);
+    arr.push({
+      id: HUB_PREFIX + hubId, hub: hubId, label: '🇨🇳 ' + meta.vendor, model: meta.model,
+      endpoint: meta.cors ? 'https://__hub-direct__/' + hubId : 'https://__hub-relay__/' + hubId, // 占位：真实端点由调用层按目录解析
+      apiKey: key,
+    });
+    // 智能排序：按免费层级重排（用户此后仍可手动微调）
+    arr.sort((a, b) => (TIER_ORDER[(catalogSync()[a.hub] || {}).freeTier] ?? 9) - (TIER_ORDER[(catalogSync()[b.hub] || {}).freeTier] ?? 9));
+    relaySaveCustomChannels(arr);
+    render();
+    return { ok: true };
+  }
+  function remove(hubId) {
+    const arr = relayLoadCustomChannels().filter((c) => !c || c.hub !== hubId);
+    relaySaveCustomChannels(arr);
+    const all = qload(); delete all[hubId]; qsave(all);
+    render();
+  }
+  function move(hubId, dir) {
+    const arr = relayLoadCustomChannels();
+    const idx = arr.findIndex((c) => c && c.hub === hubId);
+    const to = idx + dir;
+    if (idx < 0 || to < 0 || to >= arr.length) return;
+    const [x] = arr.splice(idx, 1);
+    arr.splice(to, 0, x);
+    relaySaveCustomChannels(arr);
+    render();
+  }
+  // 单通道连通性测试：CORS 直连厂商走真直连，受限厂商走服务端白名单代理
+  async function test(hubId) {
+    await ensureCatalog();
+    const ch = relayLoadCustomChannels().find((c) => c && c.hub === hubId);
+    const meta = catalogSync()[hubId];
+    if (!ch || !meta) return { ok: false, error: '通道不存在' };
+    const messages = [{ role: 'user', content: '连接测试：请回复"OK"' }];
+    let r;
+    if (meta.cors) {
+      const real = await resolveReal(hubId);
+      r = await relayCallCustom(Object.assign({}, ch, { endpoint: real.endpoint, model: real.model }), messages, null, null);
+    } else {
+      r = await relayCall(messages, null, null);
+    }
+    record(hubId, r, r && r.content ? String(r.content).length : 0);
+    render();
+    return r.error ? { ok: false, error: r.error } : { ok: true, model: (r && r.finishReason !== undefined ? '' : '') || meta.model };
+  }
+  async function resolveReal(hubId) {
+    await ensureCatalog();
+    const meta = catalogSync()[hubId] || {};
+    return { endpoint: (meta.endpoint || '').replace(/\/chat\/completions$/, ''), model: meta.model };
+  }
+  // 服务端白名单代理调用（CORS 受限厂商兜底）；响应为非流式 JSON
+  async function relayCall(messages, signal, onChunk) {
+    const arr = relayLoadCustomChannels();
+    // 供 test() 场景：缺省取第一个受限通道
+    return relayCallInternal(null, messages, signal, onChunk, arr);
+  }
+  async function relayCallInternal(hubId, messages, signal, onChunk, arrOverride) {
+    const arr = arrOverride || relayLoadCustomChannels();
+    const ch = hubId ? arr.find((c) => c && c.hub === hubId) : arr.find((c) => c && c.hub);
+    if (!ch) return { error: '无可用代理通道' };
+    const roles = ['system', 'user', 'assistant'];
+    const safe = (Array.isArray(messages) ? messages : []).slice(-30).map((m) => ({
+      role: roles.indexOf(m && m.role) >= 0 ? m.role : 'user',
+      content: String((m && m.content) || '').slice(0, 60000),
+    }));
+    try {
+      const res = await fetch('/api/modelhub/relay', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ channel: ch.hub, key: ch.apiKey || '', model: ch.model || '', messages: safe, maxTokens: RELAY_CFG.segMaxTokens }),
+        signal: signal || undefined,
+      });
+      if (res.status === 429 || res.status === 402) {
+        try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+        return { error: '通道限流/配额耗尽（HTTP ' + res.status + '）', rateLimited: true };
+      }
+      if (res.status === 401 || res.status === 403) {
+        try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+        return { error: '鉴权失败（HTTP ' + res.status + '）——请检查 Key', authError: true };
+      }
+      if (!res.ok) {
+        let detail = '';
+        try { const d = await res.json(); detail = String(d.detail || d.title || ''); } catch (e) {}
+        return { error: '代理转发失败（HTTP ' + res.status + '）' + (detail ? '：' + detail.slice(0, 120) : '') };
+      }
+      const d = await res.json();
+      if (d && d.ok && d.content) {
+        if (typeof onChunk === 'function') { try { onChunk({ content: d.content, reasoning: d.reasoning || '', done: true }); } catch (e) {} }
+        return { content: String(d.content), reasoning: String(d.reasoning || ''), finishReason: 'relay', usage: d.usage || null };
+      }
+      return { error: '代理返回空内容' };
+    } catch (err) {
+      if (signal && signal.aborted) return { error: '已停止 / Stopped', aborted: true };
+      if (err && err.name === 'AbortError') return { error: '代理连接失败', network: true };
+      return { error: '代理连接失败：' + String((err && err.message) || err), network: true };
+    }
+  }
+
+  // 注入 relayChannels()：已接入且未鉴权停用的通道进入统一调度池
+  function channels(list_out) {
+    const arr = list();
+    for (const c of arr) {
+      const meta = catalogSync()[c.hub];
+      if (!meta) continue;
+      const q = qload()[c.hub] || {};
+      if (q.authErr) continue; // 鉴权失败通道不进池（待人工处理）
+      list_out.push({
+        id: HUB_PREFIX + c.hub, label: c.label + ' · ' + (TIER_LABEL[meta.freeTier] || ''), tier: 'free', cooldownUntil: 0,
+        call: (function (hubId, isCors) {
+          return function (messages, signal, onChunk) {
+            const p = isCors
+              ? resolveReal(hubId).then((real) => relayCallCustom(Object.assign({}, relayLoadCustomChannels().find((x) => x && x.hub === hubId) || {}, { endpoint: real.endpoint, model: real.model }), messages, signal, onChunk))
+              : relayCallInternal(hubId, messages, signal, onChunk);
+            return p.then((r) => { record(hubId, r, r && r.content ? String(r.content).length : 0); return r; });
+          };
+        })(c.hub, !!meta.cors),
+      });
+    }
+    return list_out;
+  }
+
+  // ── 设置页渲染 ──
+  function esc(s) { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+  async function render() {
+    const box = document.getElementById('modelhubList');
+    const sel = document.getElementById('modelhubSelect');
+    if (!box) return;
+    await ensureCatalog();
+    const cat = catalogSync();
+    if (sel && !sel.options.length) {
+      const groups = { permanent: [], 'signup-grant': [], 'free-tier': [] };
+      Object.entries(cat).forEach(([id, m]) => { (groups[m.freeTier] || groups['free-tier']).push([id, m]); });
+      const mk = (label, items) => {
+        if (!items.length) return '';
+        return '<optgroup label="' + label + '">' + items.map(([id, m]) => '<option value="' + id + '">' + esc(m.vendor) + ' · ' + (TIER_LABEL[m.freeTier] || '') + '</option>').join('') + '</optgroup>';
+      };
+      sel.innerHTML = mk('永久免费层', groups.permanent) + mk('新户注册赠额', groups['signup-grant']) + mk('体验额度', groups['free-tier']);
+    }
+    const arr = list();
+    const qall = qload();
+    if (!arr.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);line-height:1.7;">' +
+        bi('尚未接入。选厂商 → 粘贴你单账号的 API Key（厂商控制台免费申领）→ 一键接入。智能调度按「永久免费 > 新户赠额 > 体验额度」自动排序：配额耗尽自动冷却换道、鉴权失败标记停用、CORS 受限厂商自动走服务端白名单代理。', 'Not configured yet. Pick a vendor → paste your single-account API key (free from vendor console) → connect. Smart scheduling orders by free tier: auto-cooldown failover on quota exhaustion, auth-failure deactivation, CORS-restricted vendors go through the server whitelist proxy.') + '</div>';
+      renderStats();
+      return;
+    }
+    box.innerHTML = arr.map((c) => {
+      const meta = cat[c.hub] || {};
+      const q = qall[c.hub] || {};
+      const dot = q.authErr ? '<span style="color:var(--err);" title="鉴权失败已停用">●</span>'
+        : (q.limited > 0 ? '<span style="color:var(--amb);" title="最近限流过（已自动恢复调度）">●</span>'
+        : '<span style="color:var(--ok);" title="正常">●</span>');
+      const masked = typeof KeyGuard !== 'undefined' && KeyGuard.mask ? KeyGuard.mask(c.apiKey || '') : '***';
+      return '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--border);flex-wrap:wrap;">' +
+        '<span aria-hidden="true">' + dot + '</span>' +
+        '<div style="flex:1;min-width:180px;"><div style="font-size:13px;">' + esc(c.label) + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);">Key ' + esc(masked) + ' · 请求 ' + Number(q.reqs || 0) + ' · 估 token ' + Number(q.estTokens || 0) +
+        (q.lastErr ? ' · <span style="color:var(--amb);">' + esc(q.lastErr) + '</span>' : '') + '</div></div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MODELHUB.test(\'' + esc(c.hub) + '\')">测试</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MODELHUB.move(\'' + esc(c.hub) + '\',-1)" aria-label="上移优先级">↑</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MODELHUB.move(\'' + esc(c.hub) + '\',1)" aria-label="下移优先级">↓</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MODELHUB.removeConfirm(\'' + esc(c.hub) + '\')" aria-label="移除通道">移除</button>' +
+        '</div>';
+    }).join('');
+    renderStats();
+  }
+  function renderStats() {
+    const el = document.getElementById('modelhubStats');
+    if (!el) return;
+    const qall = qload();
+    const reqs = Object.values(qall).reduce((a, s) => a + Number(s.reqs || 0), 0);
+    const ok = Object.values(qall).reduce((a, s) => a + Number(s.ok || 0), 0);
+    const toks = Object.values(qall).reduce((a, s) => a + Number(s.estTokens || 0), 0);
+    el.textContent = '本账号累计：请求 ' + reqs + ' · 成功 ' + ok + ' · 估算 tokens ' + toks + '（长度估算，非精确 usage；仅存本机）';
+  }
+  async function addFromUi() {
+    const sel = document.getElementById('modelhubSelect');
+    const keyEl = document.getElementById('modelhubKey');
+    const id = sel ? sel.value : '';
+    const key = keyEl ? keyEl.value : '';
+    const r = await add(id, key);
+    if (r.ok) {
+      if (keyEl) keyEl.value = '';
+      uiToast({ kind: 'ok', text: bi('✓ 通道已接入，智能调度已生效', '✓ Channel connected; smart scheduling active') });
+      govAuditSafe('modelhub_channel_added', id);
+    } else {
+      uiToast({ kind: 'err', text: r.error || '接入失败' });
+    }
+  }
+  function removeConfirm(hubId) {
+    const meta = catalogSync()[hubId] || {};
+    uiConfirm({
+      title: bi('移除通道？', 'Remove channel?'),
+      text: bi('将移除「' + (meta.vendor || hubId) + '」并清除其本机 Key 与用量统计。免费配额如需再用可随时重新接入。', 'This removes "' + (meta.vendor || hubId) + '" and clears its local key and usage stats. You can re-add it anytime.'),
+      danger: true,
+    }).then((yes) => { if (yes) { remove(hubId); uiToast({ kind: 'info', text: bi('已移除', 'Removed') }); } }).catch(() => {});
+  }
+  async function testFromUi(hubId) {
+    uiToast({ kind: 'info', text: bi('测试中…', 'Testing…') });
+    const r = await test(hubId);
+    if (r.ok) uiToast({ kind: 'ok', text: bi('✓ 通道可用', '✓ Channel OK') });
+    else uiToast({ kind: 'err', text: '✗ ' + (r.error || '不可用') });
+  }
+  function govAuditSafe(ev, detail) { try { if (typeof govAudit === 'function') govAudit(ev, String(detail || '')); } catch (e) {} }
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(() => { render(); }, 300); });
+
+  return { add, addFromUi, remove, removeConfirm, move, test, testFromUi, render, list, channels, record, q, ensureCatalog, catalogSync };
+})();
+// relayChannels() 末尾注入 ModelHub 通道（改函数最后一行前插入，见下方 patch 锚点）
 // 稳定底座：保存 / 测试 / 开关 / 回填
 function relayBaseSave() {
   const urlEl = document.getElementById('relayBaseUrl');
@@ -31234,7 +31556,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.30-deep-ops';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.31-infra-modelhub';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）

@@ -2,6 +2,31 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.31 — 全球基础设施协议标准 + ModelHub 国内免费配额智能通道
+
+### 后端（协议标准层）
+- **RFC 9457 Problem Details**：结构化错误统一 `application/problem+json`（type/title/status/instance/requestId，instance 仅 pathname 绝不回显 query/正文）。
+- **RFC 9110 方法语义**：已知路径 method 不匹配返回 405 + `Allow` 头（此前误导为 404）；路由方法表声明式管理。
+- **OpenAPI 3.1**：`/openapi.json` 机器可读文档（11 条路径 + Problem schema + ModelHub 全参数 schema），协议即文档。
+- **版本协商**：全 API 响应统一 `x-api-version` 头。
+- **备份清单标准化**：`manifest.json` 带 schemaVersion/createdAt(RFC 3339)/逐文件 SHA-256，恢复前可独立校验完整性。
+
+### ModelHub：国内大模型商免费配额通道（自配用户单账号）
+- **目录权威**：`GET /api/modelhub/channels` — 10 家厂商白名单端点 + 免费层级（permanent / signup-grant / free-tier）+ 核验日 2026-12 + 诚实说明（免费层随时可变、无官方关联）。
+- **代理转发**：`POST /api/modelhub/relay` — OpenAI 兼容统一入口；**防 SSRF**（只接受目录内 channel，不接受任意 URL）；Key 仅内存转发、不落盘、不进访问日志；上游 429/402 → 智能冷却（Retry-After 优先，惩罚递增封顶 10 分钟）+ 429 + Retry-After；401/403 → 401 problem；502 → 上游不可达/空内容分类。
+- **转发统计**：`GET /api/modelhub/status` — 按通道聚合（成功/限流/鉴权失败/冷却），内存态不含 Key。
+
+### 前端（ModelHub 智能调度）
+- **设置页「🇨🇳 国内免费配额通道 · 智能调度」卡片**：厂商目录（按免费层级分组）、单账号 Key 接入（AES-256-GCM 密文落盘本机，与 BYOK 同级）、一键测试、优先级上下移、移除确认（uiConfirm）。
+- **配额状态机**：ok / 限流冷却 / 鉴权失败停用（不进调度池待人工处理）；用量统计仅存本机（token 为长度估算、诚实标注）。
+- **调度集成**：接入通道自动进入统一 relayChannels() 调度池（tier=free、族=cn-free），复用既有的冷却换道/健康评分/首段竞速；CORS 受限厂商（百炼/千帆/星火）自动改走服务端白名单代理。
+- **目录双保险**：服务端权威目录优先，离线回退内嵌目录。
+
+### 工程闸门
+- `internal/tools/gate-sync.mjs`：三份 HTML 同步 + 版本一致性闸门（`--sync` 同步模式 / 默认校验模式），根治"根文件改完忘拷贝运行时"类事故，可入 CI。
+- `docs/API.md`：协议文档（RFC 9457/9110 落地、x-request-id、限流、缓存分层、ModelHub 协议与安全边界）。
+- 专项回归 `e2e-round-v531-infra-modelhub.py`（协议 10 项 + ModelHub 15 项 + 备份清单 2 项 + 前端 3 项）。
+
 ## v5.30 — 大厂深度广度迭代（韧性 / 传输 / 可观测 / 运维）
 
 ### 后端

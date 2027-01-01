@@ -1,0 +1,76 @@
+# AGI Engine Gateway API 协议文档（v5.31）
+
+机器可读规范：`GET /openapi.json`（OpenAPI 3.1）。本文为人读摘要 + 协议决策记录。
+
+## 全球基础设施协议标准
+
+| 标准 | 落地 | 说明 |
+|---|---|---|
+| RFC 9457 / 7807 | `application/problem+json` | 所有结构化错误：`type`（URI）、`title`、`status`、`detail`、`instance`（仅 pathname）、`requestId` |
+| RFC 9110 §9.1 | 405 + `Allow` | 已知路径 method 不匹配返回 405 与 Allow 头，不再误导为 404 |
+| RFC 9110 §12.6 | `x-api-version` | 全 API 响应携带版本头，客户端可据此适配 |
+| RFC 8941 不是当前范围 | — | 结构化字段头暂未采用（诚实边界） |
+| OpenAPI 3.1 | `/openapi.json` | 机器可读文档，第三方可生成 SDK |
+| Prometheus text 0.0.4 | `/metrics` | 进程指标 uptime/RSS/heap/eventloop-lag（需管理员令牌） |
+| RFC 3339 | 备份清单 `createdAt` | `manifest.json` 带 schemaVersion=2 + 逐文件 SHA-256 |
+
+### 错误响应示例
+
+```json
+HTTP/1.1 404 Not Found
+content-type: application/problem+json; charset=utf-8
+x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
+
+{
+  "type": "https://agi-engine.dev/problems/not-found",
+  "title": "Resource not found",
+  "status": 404,
+  "instance": "/api/nonexistent",
+  "requestId": "0b65b472-cdab-42d9-bea4-56fb8989664e",
+  "detail": "The requested path does not exist on this gateway."
+}
+```
+
+诚实边界：`instance` 只含路径，绝不回显 query/正文（防反射）；429/405 附 `Retry-After` / `Allow`。
+
+## 既有协议基线（v5.29–v5.30）
+
+- **追踪**：全响应 `x-request-id`（信任上游合法 ID 透传，否则 UUID）。
+- **健康分级**：`/healthz`（liveness）与 `/readyz`（readiness，503 携带原因）。
+- **限流**：POST `/api/*` per-IP token bucket（300 突发 + 100/s），429 + `Retry-After`；健康端点豁免。
+- **缓存分层**：HTML/sw.js `no-cache`；JS/配置 5min；媒体/二进制 1d；条件请求 ETag/304。
+- **压缩**：Brotli（静态 quality 4）+ gzip 协商；`Server-Timing: total;dur=…`。
+
+## ModelHub — 国内大模型商免费配额通道（自配用户单账号）
+
+### `GET /api/modelhub/channels`
+
+返回白名单厂商目录：`vendor / endpoint / model / freeTier(permanent|signup-grant|free-tier) / freeNote / docs / cors` 与 `verified`（目录核验日）。诚实边界：免费配额随时可变，以各厂商控制台为准。
+
+### `POST /api/modelhub/relay`
+
+```json
+{ "channel": "zhipu", "key": "sk-…", "model": "glm-4.7-flash", "messages": [{"role":"user","content":"…"}], "maxTokens": 1024 }
+```
+
+- 仅接受目录内 `channel` —— **不接受任意 URL（防 SSRF）**。
+- `key` 为用户自配单账号 Key：仅在服务端内存转发，不落盘、不进访问日志；响应不回显。
+- `messages` ≤ 30 条、单条 ≤ 60000 字符；`maxTokens` ≤ 2048。
+- 成功：`{ ok:true, channel, model, content, reasoning, usage }`（usage 为上游原值或 null）。
+- 失败全部 problem+json：400 unknown-channel/bad-key/bad-messages/bad-json；429 channel-cooling-down / channel-rate-limited（带 Retry-After）；401 channel-auth-failed；502 upstream-unreachable / upstream-error / upstream-invalid-response / upstream-empty-content。
+- 智能冷却：上游带 `Retry-After` 则尊重；否则按连续限流次数二次惩罚递增，封顶 10 分钟。前端调度器据此自动换道。
+
+### `GET /api/modelhub/status`
+
+服务端转发统计（按通道聚合：ok/rateLimited/authFailed/network/cooldownUntil）。内存态、重启清零、不含 Key 与用户标识。
+
+### 前端调度契约
+
+- 接入通道进入统一 relayChannels() 调度池（tier=free，族=cn-free），与既有冷却换道/健康评分/首段竞速共用一套协议。
+- CORS 直连可行厂商（`cors:true`）浏览器直连（本地主权优先）；受限厂商自动改走本代理。
+- 鉴权失败（401/403）通道标记停用、不进调度池，待人工处理；用量统计仅存本机 localStorage。
+
+## 版本化与同步闸门
+
+- `gate-sync`（工程闸门）：校验三份 HTML（根 `app.html` ↔ 运行时 `public/app.html`、`public/index.html`）与版本标记一致性；`--sync` 为同步模式。通过仓库工程闸门脚本 `gate-sync` 运行（默认校验模式，`--sync` 为同步模式）。
+- 运行时 `server.mjs` 不入 git（部署产物）；`platform/` 为平台源码。

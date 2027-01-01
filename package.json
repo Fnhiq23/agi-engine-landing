@@ -1,6 +1,6 @@
 {
   "name": "agi-engine-landing",
-  "version": "5.29.0",
+  "version": "5.31.0",
   "private": true,
   "description": "AGI Engine — private, local-first memory foundation for AGI digital humans (PWA + self-host control plane)",
   "license": "MIT",
