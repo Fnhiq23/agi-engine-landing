@@ -31709,7 +31709,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.36-hyper-pool';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.38-segmented-longform';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -32101,6 +32101,7 @@ async function sendChat(preset, opts) {
         (d.webFailed ? '<span style="color:var(--warn,#e0a34a);">🌐 ' + bi('检索未果·本次未联网引用', 'search failed') + '</span>' : '') +
         (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + (d.webLate ? ' · <span style="color:var(--warn,#e0a34a);">' + bi('晚到·本次未引用', 'late·uncited') + '</span>' : '') + '</span>' : '') +
         (d.shortSuspect ? '<span style="color:var(--warn,#e0a34a);">' + bi('回答偏短·疑似上游截断', 'short·suspected truncation') + (d.outputBudget && d.outputBudget.expectedChars ? '（要求约' + d.outputBudget.expectedChars + '字/实际' + d.outputBudget.actualChars + '字）' : '') + '</span>' : '') +
+        (d.segments && d.segments.count ? '<span>' + bi('分段续写 ', 'segments ') + (d.segments.completed || 0) + '/' + d.segments.count + bi(' 段', '') + '</span>' : '') +
         (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
@@ -50689,6 +50690,7 @@ function cortexCompute() {
           el2.textContent = baseText + '\n' +
             (zh ? '── 聚合池实时态（匿名节点 · 进程内累计）──' : '── Aggregate pool live (anonymous · since start) ──') + '\n' +
             (zh ? '就绪 ' : 'ready ') + (d.ready || 0) + '/' + (d.nodes || 0) + ' · ' + (zh ? '从未调用 ' : 'never called ') + (d.idle || 0) +
+            ' · ' + (zh ? '常态并行 ' : 'fanout ') + (d.fanout || 0) + (zh ? '（每节点 ' : ' (per-node ') + (d.fanoutPerMin || 0) + (zh ? ' 次/分）' : '/min)') +
             ' · ' + (zh ? '主层/弹性 ' : 'layers ') + (Array.isArray(d.layers) ? d.layers.join('/') : '') +
             ' · hedge ' + d.hedgeMs + 'ms · ' + (zh ? '弹性接管 ' : 'backup@') + (d.backupAtMs || 0) + 'ms\n' +
             parts.join('  ');

@@ -2,6 +2,44 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.38 — 分段续写入池（长文根治 · 与常态并行扩容协同）
+
+### 根因与做法
+- 长文失败根因（v5.36 实测）：免费上游单节点 8~9s 内吐不完 800 字以上，单次请求超时前拿不齐 → 无论怎么调度单点都接不住。
+- **分段续写（v534 方案 P2 落地）**：`chatSegPlan()` 从字数要求取原始字数，≥`segTrigger=600` 时拆段（每段 `segChars=450` 字，最多 `segMax=4` 段），**每段作为独立任务入聚合算力池**（`chatRelaySegmented` 逐段调用 `chatRelayRace`）——自动复用 v5.37 常态并行扩容、令牌桶护栏、冷却/429 降级、fallback 兜底。
+- **段间连贯**：第 k 段 prompt 带「第 k/n 段 + 原始要求 + 前文结尾 240 字」，只输出本段正文；段间 `\n\n` 拼接；每段完成即推 SSE delta（前端流式/守卫照常），done 帧带 `segments{count,completed,per,failed}`。
+- **与闲置算力协同**：段任务负载小（`segOf` → needTok = per×1.4+64，例 400 字段 624），v5.36 长文门槛下被排除的 900/1024 档小容量节点（poll/horde）也能参与长文生产；段仍在 t=0 全池并行发起（令牌桶限速）。
+- **失败语义**：每段最多重试 2 次；首段全失败 → `done ok:false, error:relay-unavailable`（不假装成功、不吐半截）；部分段失败 → 返回已得段并如实 `segments.failed` + `shortSuspect/outputBudget` 标注。
+- **诚实边界**：串行链式（第 k 段等第 k−1 段完成才开工），总时延 ≈ 段数 × 单段时延（800 字 2 段约 8-10s）；段间衔接依赖 prompt 尾部 240 字，可能不如一次性生成自然；最多 4 段（≈1800 字需求封顶），更大需求按 4 段均分。
+- 配置：`RELAY_TUNE.segChars/segTrigger/segMax`；env `AGI_SEG_CHARS` / `AGI_SEG_TRIGGER` 可调，用于 e2e 与调参。
+
+### 专项验证（internal/e2e/e2e-round-v538-segmented-longform.py，11 项 ×3 全绿）
+- R1 800 字 → 2 段：3 池各收 2 次段请求（含 900 档小池，fanoutUsed=2）、done.segments{count:2,completed:2}、正文 882 字、outputBudget 一致、shortSuspect=false
+- R2 500 字（<600）不分段：segments=null、单请求；900 档按长文门槛不 capable
+- R3 2000 字 → 4 段（segMax 封顶）：令牌（6/分）在 4 段前耗尽 → 自动降级时序补位完成；拼接 2206 字
+- R4 段顺序与分隔正确（段首文本在开头、空行分隔）
+- R5 段任务全失败 → ok=false + relay-unavailable，不吐假成功
+- v537（18 项）并行扩容、v536（21 项）分层两套件回归全绿；CI-ALL-PASS。
+
+## v5.37 — 常态并行扩容（闲置渠道从保险丝变为常态算力）
+
+### 调度语义升级
+- **常态并行扩容（fan-out）**：capable 节点中持有并行令牌的全部在 **t=0 同时并发发起**（不再等 hedge/backupAt）——闲置渠道成为常态算力，首答即最快者，P99 由最慢变最快，且每次请求都会真实调用各渠道（闲置可归零）。
+- **配额护栏（每节点令牌桶）**：`RELAY_TUNE.fanoutPerMin=6`（每节点每分钟 6 次并行发起，60s/6 回填 1 个，容量 6；env `CHAT_POOL_N_FANOUT` 逐节点覆写，0=禁用并行）。令牌耗尽自动降级回 v5.36 的 core/burst 时序补位（永不停补），主层正常完成时定时器仍被清除——**并行扩容与分层补位正交共存**。
+- **429/403 自动清空令牌**：限流立即 `fanoutDrain`（令牌归零回补位档），冷却到期后也不立刻并行回归，等令牌慢慢回填再渐进恢复常态并行——不被限流打死、也不需要重启。
+- **长文能力分级在并行下继续生效**：并行只扩 capable（`maxOut×0.8 ≥ needTok`），接不住长文的小池不会进并行层（仍作 fallback 兜底）。
+- **兜底不抢跑**：fanout 在跑时，无令牌的时序节点从 hedgeMs 起补位（不抢先），fallbackAtMs 仅在无 fanout 且单层 capable 时定时；fanout 节点 settle 仍触发 fallback（永不停补不变）。
+
+### 观测补数
+- `GET /api/chat/stream`：每节点新增 `fanoutUsed / fanoutTokens / fanoutPerMin`，顶层新增 `fanout`（当前可并行节点数）与 `fanoutPerMin`。前端「算力调度」实时态显示「常态并行 N（每节点 M 次/分）」。
+
+### 专项验证（internal/e2e/e2e-round-v537-parallel-fanout.py，18 项 ×3 全绿）
+- R1 短问 4 池全部真实发起且 firstAt 极差 1ms（同刻并发，非分波）、最快者 201ms 胜出、fanout=4、每节点 fanoutUsed=1、令牌 5/6
+- R2 长文 800 字：只有 capable 三池并行（小容量池 0 新增）、shortSuspect=false、观测 used 计数正确
+- R3 令牌桶护栏（FANOUT=1）：首次并行，第二次该节点令牌耗尽不再并行（fanoutUsed 保持 1），另一节点继续并行（=2），整体仍 ok
+- R4 429 降级：限流节点令牌立即归零 + 冷却；冷却恢复后仍不并行（等回填），另一节点正常兜底完成
+- v536 套件显式 `CHAT_POOL_N_FANOUT=0` 固定验证分层路径（21/21）；v536-mock 修复 `fail=429` 规则带空格解析 bug。CI-ALL-PASS。
+
 ## v5.36 — 超图算力池化 · 永不停补（分层竞速 + 观测补数 + P1 修复）
 
 ### 修复（真实缺陷，此前 e2e 假阳性）

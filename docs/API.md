@@ -72,7 +72,7 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 
 ## 对话全网检索 · SSE 双帧并行协议（v5.33）
 
-`POST /api/chat/stream`（`x-api-version: v5.36-hyper-pool`）在联网场景（`web:true` 强制或意图词自动）下的帧序契约：
+`POST /api/chat/stream`（`x-api-version: v5.38-segmented-longform`）在联网场景（`web:true` 强制或意图词自动）下的帧序契约：
 
 | 帧 | 时机 | 语义 |
 |---|---|---|
@@ -80,12 +80,12 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 | `web:{requested:true,used:N,items,engines,tookMs,late:false}` | 快窗 600ms 内检索完成 | 结果注入模型上下文，来源条就绪（绝大多数请求，实测 180-410ms） |
 | `web:{...,late:true}` | 检索 >600ms 晚到 | 正文已先行开跑；来源条流式中原地更新；**晚到来源本次回答未引用**（诚实标注） |
 | `web:{pending:false,used:0,failed:true}` | 检索终局失败/超时（6.5s 有界） | **v5.33b 兜底**：终局必须交代——实时条落到「检索未果·本次未联网引用」，绝不吊死在「检索中」 |
-| `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果 |
+| `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...,segments}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果；`segments={count,completed,per,failed}` 表示分段续写（v5.38，长文拆段入池；null=未分段）；`outputBudget={expectedChars,actualChars,shortSuspect}` 与 `shortSuspect` 为 v5.34 短输出守卫 |
 | `done:{shortSuspect,outputBudget}` | 生成完成 | `outputBudget={expectedChars,actualChars,shortSuspect}`；问题含明确写作字数要求（如「写一篇800字」）而产出 < 期望 35% 时 `shortSuspect=true`（疑似上游短输出截断，免费端点常见「早停还报 stop」）；该类回答不写 90s 答案缓存，前端橙色标注。仅写作指令场景启用，无指令时 `expectedChars=0` 不判定 |
 
-### `GET /api/chat/stream`（聚合算力池状态，v5.36 观测补数）
+### `GET /api/chat/stream`（聚合算力池状态，v5.37 观测补数）
 
-匿名节点列表 `pools[]`：`node(n1..nN) / ready / latencyMs / successRate / cooldownLeftMs / streak / role(core|burst) / maxOut / launched / calls / ok / fail / lastAtAgoMs`；顶层 `ready / idle / layers / fallback / hedgeMs / backupAtMs / deadlineMs`。语义：`calls=ok+fail`（进程内累计，重启清零）；`idle`=启动以来从未被调用过的节点数；`layers=[主层节点数, 弹性层节点数]`；`backupAtMs`=主层全部发出仍未完成时弹性层一次性全开接管的时间点（永不停补）。仍不暴露上游品牌/端点/密钥。
+匿名节点列表 `pools[]`：`node(n1..nN) / ready / latencyMs / successRate / cooldownLeftMs / streak / role(core|burst) / maxOut / fanoutUsed / fanoutTokens / fanoutPerMin / launched / calls / ok / fail / lastAtAgoMs`；顶层 `ready / idle / fanout / fanoutPerMin / layers / fallback / hedgeMs / backupAtMs / deadlineMs`。语义：`calls=ok+fail`（进程内累计，重启清零）；`idle`=启动以来从未被调用过的节点数；`fanout`=当前持有并行令牌、会参与 t=0 常态并行扩容的节点数（summary 以空任务画像计算）；`fanoutTokens`=该节点剩余并行令牌（每分钟 `fanoutPerMin` 个，耗尽自动降级回分层补位，429/403 立即归零）；`layers=[主层节点数, 弹性层节点数]`（无令牌节点的时序补位层）；`backupAtMs`=弹性层一次性全开接管的时间点（永不停补）。仍不暴露上游品牌/端点/密钥。
 
 非联网请求不产生任何 `web` 帧。`/api/websearch`（GET）语义不变（限流 20/min/IP、5min 缓存、q≤120、n 1-10）。
 
