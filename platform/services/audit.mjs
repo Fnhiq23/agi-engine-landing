@@ -1,12 +1,12 @@
 // 控制面服务 7/9 · audit：只追加审计链（每条含 prev/hash），提供 Merkle 根与区间查询。
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 
 export const meta = { name: 'audit', version: '1.0.0', description: '只追加审计链 + Merkle 根（不含内容正文）' };
 
 function sf(dp) { return path.join(path.dirname(dp), 'audit.json'); }
-function load(dp) { return loadState(sf(dp), { entries: [], seq: 0, head: '0000000000000000', anchor: '0000000000000000' }); }
+function load(dp) { return loadStateCached(sf(dp), { entries: [], seq: 0, head: '0000000000000000', anchor: '0000000000000000' }); }
 function sha(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
 function entryHash(prev, e) { return sha(prev + '|' + e.seq + '|' + e.ts + '|' + e.kind + '|' + JSON.stringify(e.meta)); }
 
@@ -44,7 +44,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
       st.anchor = dropped[dropped.length - 1].hash;
     }
     st.seq = seq; st.head = e.hash;
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, entry: e };
   }
   if (action === 'query') {

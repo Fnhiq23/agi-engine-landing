@@ -1,7 +1,7 @@
 // 控制面服务 4/9 · content：内容管线（人格权/多模态/AI 标识）+ 人工审核闸门 + 签名发布清单。
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 import { loadOrCreateKey, signJws } from '../lib/crypto.mjs';
 import { analyzeContent } from '../lib/moderation.mjs';
 
@@ -9,7 +9,7 @@ export const meta = { name: 'content', version: '1.0.0', description: '人格权
 const MAX_DOCS = 300;
 
 function sf(dp) { return path.join(path.dirname(dp), 'content.json'); }
-function load(dp) { return loadState(sf(dp), { docs: {}, seq: 0 }); }
+function load(dp) { return loadStateCached(sf(dp), { docs: {}, seq: 0 }); }
 function key(dp) { return loadOrCreateKey(path.join(path.dirname(dp), 'content-key.pem')); }
 
 export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
@@ -37,7 +37,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     st.seq = (st.seq || 0) + 1;
     const ids = Object.keys(st.docs);
     if (ids.length > MAX_DOCS) delete st.docs[ids[0]];
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, id, status: doc.status, decision: a.decision, riskScore: a.riskScore,
       riskLevel: a.riskLevel, aiLabel: a.aiLabel, stages: a.stages,
       gate: { required: true, action: doc.status === 'blocked' ? 'rejected-by-policy' : 'awaiting-human-review' } };
@@ -68,7 +68,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
       d.approvalToken = signJws(k, { jti: id, sub: 'content:' + id, scope: ['content.publish'], contentHash: d.textHash,
         iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600 });
     }
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, id, status: d.status, review: d.review, approvalToken: d.approvalToken || null };
   }
   if (action === 'publish') {
@@ -101,7 +101,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     d.publishSignature = jws;
     d.status = 'published';
     d.updatedAt = new Date().toISOString();
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, id, status: 'published', manifest, signature: jws };
   }
   if (action === 'verify-manifest') {

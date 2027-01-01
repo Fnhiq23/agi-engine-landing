@@ -182,6 +182,14 @@ Node 内置模块实现的控制面，9 个服务各自运行在独立 `worker_t
 - **网关静态层**（`.publish-runtime/server.mjs`，私有运行层）：静态文件按 mtime+size 内存缓存（LRU 8 条），`Accept-Encoding: gzip` 时惰性压缩缓存（index.html 6.25MB → 1.9MB）；`headersTimeout=20s` / `requestTimeout=120s` / `keepAliveTimeout=65s`。
 - **混沌/压测脚本**（`internal/e2e/`，内部不公开）：`chaos-fault-injection.mjs` 36 项（worker 崩溃/重建、不可克隆消息、超时、状态截断、落盘失败、并发一致性、半截请求断连、半开连接、413/400、混合异常并发、并发热覆盖写、限流分桶隔离）；`chaos-vault-outage.mjs` 15 项（真实停 Vault → 控制面降级/轮换 503+审计 → 自动 unseal 恢复 → 轮换成功/旧令牌与旧会话失效）；`bench-v526-load.mjs`（HTTP 并发梯度 + 控制面写路径，结果 `internal/reports/v526-bench-results.json`）。
 
+## v5.26 组提交 / 快照 WAL / 磁盘写满韧性
+
+- **组提交**（`lib/store.mjs` `saveStateGrouped`）：8 个服务写路径在 12ms 窗口内合并为一次"临时文件写入 + fsync + rename + 目录 fsync"；调用方 `await`，响应语义仍是"返回即已持久化"；`loadStateCached` 保证同一状态文件在 worker 内是同一对象引用（窗口内并发写共享内存态，flush 序列化最终聚合状态）。
+- **快照 WAL**：入队时尽力写 `<file>.gwal`（缓冲写、不 fsync，覆盖进程崩溃场景；断电仍以最终 fsync 主文件为准），崩溃后 `loadState` 回放较新的 gwal 快照，窗口内写入不丢；flush 成功后删除 gwal。
+- **失败路径**：flush 失败（ENOSPC/EACCES/EISDIR）拒绝全部等待者并清内存缓存（fail-closed，不带着脏内存态继续）；错误统一为 `state_write_failed:<file>:<code>`，控制面映射 503。写满期间读路径（verify/health）不受影响，释放空间后自愈。
+- **运维入口**：`resetStateCache(file?)`——磁盘上手工恢复/替换状态文件后调用，worker 下次 load 重新读盘（worker 内存缓存无法从外部进程清除，跨进程恢复需重启服务）。
+- **性能**（同环境压测）：c=16 并发写 39-45 → 407-428 ops/s（约 ×10），p50 408ms → 37ms；串行路径 26.6 ops/s（fsync 主导，换取崩溃安全，属诚实代价）；HTTP 网关健康 c=64 约 30k rps / p99 4.2ms。
+
 ## MCP Server（stdio）
 
 ```bash

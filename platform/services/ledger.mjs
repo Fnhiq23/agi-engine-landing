@@ -1,12 +1,12 @@
 // 控制面服务 6/9 · ledger：仅本机/平台内演示型用量账本（哈希链），非资金通道、非代币、不可提现。
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 
 export const meta = { name: 'ledger', version: '1.0.0', description: '演示型用量账本（哈希链，无资金通道）' };
 
 function sf(dp) { return path.join(path.dirname(dp), 'ledger.json'); }
-function load(dp) { return loadState(sf(dp), { entries: [], seq: 0, head: 'genesis', anchor: 'genesis' }); }
+function load(dp) { return loadStateCached(sf(dp), { entries: [], seq: 0, head: 'genesis', anchor: 'genesis' }); }
 function h(prev, e) {
   return crypto.createHash('sha256').update(prev + '|' + e.seq + '|' + e.ts + '|' + e.account + '|' + e.kind + '|' + e.delta + '|' + e.memo).digest('hex');
 }
@@ -32,7 +32,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
       st.anchor = dropped[dropped.length - 1].hash;
     }
     st.seq = seq; st.head = e.hash;
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, entry: e, balanceHint: st.entries.filter((x) => x.account === account).reduce((a, x) => a + x.delta, 0),
       note: '演示积分记账，非资金/非代币/不可提现' };
   }

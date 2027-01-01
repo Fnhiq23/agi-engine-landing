@@ -1,6 +1,6 @@
 // 控制面服务 3/9 · sync：密文块中继（只收加密信封，拒绝明文/未知字段）+ 无状态 CRDT 合并校验。
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 import { mergeMany, digestDoc, statsDoc } from '../lib/crdt.mjs';
 
 export const meta = { name: 'sync', version: '1.0.0', description: '密文块中继 + CRDT 合并（仅存密文）' };
@@ -13,7 +13,7 @@ const MAX_TOTAL_BLOCKS = 2048;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 
 function sf(dp) { return path.join(path.dirname(dp), 'sync.json'); }
-function load(dp) { return loadState(sf(dp), { namespaces: {} }); }
+function load(dp) { return loadStateCached(sf(dp), { namespaces: {} }); }
 function nsOk(ns) { return /^[A-Za-z0-9_-]{8,80}$/.test(String(ns || '')); }
 function keyOk(k) { return /^[A-Za-z0-9_.:-]{8,128}$/.test(String(k || '')); }
 function envOk(env) {
@@ -60,7 +60,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
       return { ok: false, error: 'quota_exceeded', scope: totalBlocks > MAX_TOTAL_BLOCKS ? 'blocks' : 'bytes',
         limits: { namespaces: MAX_NAMESPACES, blocks: MAX_TOTAL_BLOCKS, bytes: MAX_TOTAL_BYTES } };
     }
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, ns, key, at, size: rec.size, blocks: nso.blocks.length };
   }
   if (action === 'pull') {

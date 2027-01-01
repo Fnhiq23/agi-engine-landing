@@ -1,13 +1,13 @@
 // 控制面服务 1/9 · identity：设备身份（DID）与可验证会话令牌（Ed25519 JWS）。
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 import { loadOrCreateKey, exportPub, signJws, verifyJws, sha256hex } from '../lib/crypto.mjs';
 
 export const meta = { name: 'identity', version: '1.0.0', description: '设备 DID、Ed25519 身份密钥与会话令牌' };
 
 function stateFile(dataPath) { return path.join(path.dirname(dataPath), 'identity.json'); }
-function load(dataPath) { return loadState(stateFile(dataPath), { devices: {}, seq: 0 }); }
+function load(dataPath) { return loadStateCached(stateFile(dataPath), { devices: {}, seq: 0 }); }
 function priv(dataPath) { return loadOrCreateKey(path.join(path.dirname(dataPath), 'identity-key.pem')); }
 
 export async function handle({ action, body = {}, dataPath: dp }) {
@@ -28,7 +28,7 @@ export async function handle({ action, body = {}, dataPath: dp }) {
     const rec = { did, publicKey: pub, label: String(body.label || 'device').slice(0, 64), createdAt: new Date().toISOString(), revoked: false };
     st.devices[did] = rec;
     st.seq = (st.seq || 0) + 1;
-    saveState(stateFile(dp), st);
+    await saveStateGrouped(stateFile(dp), st);
     const now = Math.floor(Date.now() / 1000);
     const token = signJws(key, { sub: did, scope: ['identity', 'grant:request'], iat: now, exp: now + 3600, iss: 'agi:identity' });
     return { ok: true, did, publicKey: pub, label: rec.label, token, expiresIn: 3600,
@@ -46,7 +46,7 @@ export async function handle({ action, body = {}, dataPath: dp }) {
     const did = String(body.did || '');
     if (!st.devices[did]) return { ok: false, error: 'not_found' };
     st.devices[did].revoked = true;
-    saveState(stateFile(dp), st);
+    await saveStateGrouped(stateFile(dp), st);
     return { ok: true, did, revoked: true };
   }
   if (action === 'list') {

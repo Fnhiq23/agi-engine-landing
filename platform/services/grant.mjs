@@ -1,14 +1,14 @@
 // 控制面服务 2/9 · grant：能力令牌（scope + 过期 + 可吊销），默认最小权限。
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 import { loadOrCreateKey, signJws, verifyJws } from '../lib/crypto.mjs';
 
 export const meta = { name: 'grant', version: '1.0.0', description: '能力令牌签发/校验/吊销（默认拒绝）' };
 const ALLOWED_SCOPES = ['memory.read', 'memory.write', 'content.submit', 'agent.run', 'sync.sync', 'ledger.read'];
 
 function sf(dp) { return path.join(path.dirname(dp), 'grants.json'); }
-function load(dp) { return loadState(sf(dp), { grants: {}, seq: 0 }); }
+function load(dp) { return loadStateCached(sf(dp), { grants: {}, seq: 0 }); }
 function key(dp) { return loadOrCreateKey(path.join(path.dirname(dp), 'grant-key.pem')); }
 
 export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
@@ -29,7 +29,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     const token = signJws(k, payload);
     st.grants[id] = { id, subject, scope, iat: now, exp: now + ttl, revoked: false, createdAt: new Date().toISOString() };
     st.seq = (st.seq || 0) + 1;
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, id, token, scope, exp: now + ttl, note: '令牌仅代表显式 scope；撤销即时生效' };
   }
   if (action === 'list') return { ok: true, grants: Object.values(st.grants || {}), count: Object.keys(st.grants || {}).length };
@@ -37,7 +37,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     const id = String(body.id || '');
     if (!st.grants[id]) return { ok: false, error: 'not_found' };
     st.grants[id].revoked = true;
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return { ok: true, id, revoked: true };
   }
   if (action === 'verify' || action === 'evaluate') {

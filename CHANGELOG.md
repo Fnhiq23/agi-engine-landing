@@ -27,8 +27,15 @@
 - `spec/errors.json` 新增 `state_corrupt`、`state_read_failed`(503)、`rotate_persist_failed`(500)，共 94 条，`registryVersion 1.3.0`。
 - 新增 `internal/e2e/chaos-fault-injection.mjs`（36 项）、`chaos-vault-outage.mjs`（15 项）、`bench-v526-load.mjs`；结果见 `internal/reports/v526-chaos-and-load.md`。
 
+### 韧性补丁（磁盘写满 / 随机化浸泡驱动）
+- **组提交 + 快照 WAL**（`lib/store.mjs`）：新增 `saveStateGrouped`（12ms 窗口合并 fsync，响应语义仍是"返回即已持久化"）与 `loadStateCached`（worker 内存态缓存，窗口内并发写共享同一状态对象）；入队时尽力写 `<file>.gwal` 快照，崩溃后 `loadState` 回放（覆盖进程崩溃；断电仍以最终 fsync 主文件为准）；flush 失败清缓存 fail-closed。压测：c=16 并发写 39-45 → 407-428 ops/s（×10），p50 408ms → 37ms；串行路径因 fsync 持久化为 26.6 ops/s（诚实代价）。
+- **磁盘写满 fail-closed**：`saveState` 统一 `state_write_failed:<file>:<code>` 错误前缀（ENOSPC/EACCES/EISDIR），控制面映射 503；释放空间后自愈；写满期间读路径（verify）不受影响。
+- **`resetStateCache`**：磁盘手工恢复状态文件后显式重载的运维/测试入口。
+- **错误码登记**：新增 `state_write_failed`(503)，共 95 条，`registryVersion 1.4.0`。
+- **新增脚本**：`chaos-diskfull.mjs`（9 项，32MB tmpfs 真实写满）、`soak-v526.mjs`（6 项不变量 + 运维恢复闭环，90s 固定种子随机注入）。
+
 ### 验证
-- 见 `internal/reports/v526-deep-hardening.md`、`internal/reports/v526-chaos-and-load.md`。
+- 见 `internal/reports/v526-deep-hardening.md`、`internal/reports/v526-chaos-and-load.md`、`internal/reports/v526-hardening-changelog.md`。
 
 ## v5.25 — 全量审计与加固
 

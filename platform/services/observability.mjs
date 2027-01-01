@@ -1,6 +1,6 @@
 // 控制面服务 8/9 · observability：SLO 计算/轨迹摘要（指标采集在网关主进程，服务层负责预算判定）。
 import path from 'node:path';
-import { loadState, saveState } from '../lib/store.mjs';
+import { loadStateCached, saveStateGrouped } from '../lib/store.mjs';
 
 export const meta = { name: 'observability', version: '1.0.0', description: 'SLO/错误预算/轨迹摘要（Prometheus /metrics 由网关暴露）' };
 export const SLO_DEFS = [
@@ -9,7 +9,7 @@ export const SLO_DEFS = [
 ];
 
 function sf(dp) { return path.join(path.dirname(dp), 'observability.json'); }
-function load(dp) { return loadState(sf(dp), { evaluated: 0, lastEval: '' }); }
+function load(dp) { return loadStateCached(sf(dp), { evaluated: 0, lastEval: '' }); }
 
 export function computeSlo(samples) {
   const arr = Array.isArray(samples) ? samples : [];
@@ -38,7 +38,7 @@ export async function handle({ action, body = {}, query = {}, dataPath: dp }) {
     const r = computeSlo(body.samples || []);
     st.evaluated = (st.evaluated || 0) + 1;
     st.lastEval = new Date().toISOString();
-    saveState(sf(dp), st);
+    await saveStateGrouped(sf(dp), st);
     return Object.assign({ ok: true, evaluatedAt: st.lastEval, definitions: SLO_DEFS,
       metrics: body.metricsSummary || null, note: '窗口为本进程内存最近请求；重启归零，非持久化 TSDB' }, r);
   }

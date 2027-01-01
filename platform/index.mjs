@@ -277,7 +277,7 @@ export function createPlatform({ dataDir, rootDir }) {
     if (!r || r.ok !== false) return 200;
     const e = String(r.error || '');
     // v5.26：服务内部状态损坏/读取失败按 503 暴露（错误串含文件名与备份信息，不做精确集合匹配）
-    if (e.startsWith('state_corrupt') || e.startsWith('state_read_failed')) return 503;
+    if (e.startsWith('state_corrupt') || e.startsWith('state_read_failed') || e.startsWith('state_write_failed')) return 503;
     if (CP_404.has(e)) return 404;
     if (CP_403.has(e)) return 403;
     if (CP_401.has(e)) return 401;
