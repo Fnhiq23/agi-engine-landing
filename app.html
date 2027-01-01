@@ -17257,25 +17257,74 @@ const LongContext = {
     const s = String(fullText == null ? '' : fullText);
     const key = this._key(s);
     this._texts[key] = s;
-    const blocks = Math.max(1, Math.ceil(s.length / LONG_CFG.VIRTUAL_BLOCK));
-    const totalH = blocks * LONG_CFG.VIRTUAL_H;
-    const viewH = Math.min(totalH, 560);
+    // v5.40 真机修复：20k 字长文原先走 320px 高的虚拟块 + 块内 overflow:auto ——
+    //   实测单块 2000 字内容高 2124px 被塞进 320px，形成嵌套滚动（外层滚到块就卡住，
+    //   必须在小盒子里再滚 6 屏才能读完一块），移动端几乎不可读。
+    //   改为「分页阅读」：每页约 1200 字、高度自适应、上下各一组翻页按钮，
+    //   无嵌套滚动；整篇仍存 _texts 与 dataset.raw（可复制/导出/搜索）。
     const label = (typeof bi === 'function')
-      ? bi('本机已存 ' + s.length + ' 字 · 长文分段浏览',
+      ? bi('本机已存 ' + s.length + ' 字 · 分页阅读',
            s.length + ' chars stored on device · paged long-text view')
       : ('本机已存 ' + s.length + ' 字');
-    return '<div class="lc-virtual" data-lc-key="' + key + '" data-lc-ready="0" style="height:' + viewH +
-      'px;overflow:auto;position:relative;border:1px solid var(--border);border-radius:8px;">' +
-      '<div class="lc-spacer" style="height:' + totalH + 'px;position:relative;">' +
-      '<div class="lc-window" style="position:absolute;top:0;left:0;right:0;"></div></div></div>' +
-      '<div class="lc-note" style="font-size:11px;color:var(--muted);margin-top:4px;opacity:.75;">' + (typeof esc === 'function' ? esc(label) : label) + '</div>';
+    const bar = function () {
+      return '<div class="lc-pager" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">' +
+        '<button type="button" class="chat-icon-btn" data-lc-act="prev">' + bi('← 上一页', '← Prev') + '</button>' +
+        '<span class="lc-info"></span>' +
+        '<button type="button" class="chat-icon-btn" data-lc-act="next">' + bi('下一页 →', 'Next →') + '</button>' +
+        '</div>';
+    };
+    return '<div class="lc-virtual lc-paged" data-lc-key="' + key + '" data-lc-ready="0" data-lc-page="1" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">' +
+      bar().replace('border-top', 'border-bottom') +
+      '<div class="lc-page" style="height:auto;padding:8px 10px;line-height:1.75;"></div>' +
+      bar() +
+      '<div class="lc-note" style="font-size:11px;color:var(--muted);padding:0 8px 6px;opacity:.75;">' + (typeof esc === 'function' ? esc(label) : label) + '</div>' +
+      '</div>';
   },
   _mount: function (el) {
     if (!el || el.getAttribute('data-lc-ready') === '1') return;
     const key = el.getAttribute('data-lc-key') || '';
     const full = this._texts[key] || '';
     const win = el.querySelector('.lc-window');
-    if (!win) return;
+    if (!win) {
+      // v5.40 分页阅读模式（无嵌套滚动）
+      const pageEl = el.querySelector('.lc-page');
+      if (!pageEl) return;
+      const PS = 1200;
+      const cuts = [0];
+      let i0 = 0;
+      while (i0 < full.length) {
+        let j = Math.min(full.length, i0 + PS);
+        if (j < full.length) {
+          const nl = full.lastIndexOf('\n', j);
+          if (nl > i0 + PS * 0.6) j = nl + 1;
+        }
+        cuts.push(j); i0 = j;
+      }
+      const total = Math.max(1, cuts.length - 1);
+      const draw = function (p) {
+        p = Math.min(total, Math.max(1, p | 0 || 1));
+        el.setAttribute('data-lc-page', String(p));
+        const seg = full.slice(cuts[p - 1], cuts[p]);
+        pageEl.innerHTML = '<div class="lc-block">' + ((typeof renderAi === 'function') ? renderAi(seg) : (typeof esc === 'function' ? esc(seg) : seg)) + '</div>';
+        el.querySelectorAll('.lc-info').forEach(function (sp) {
+          sp.textContent = bi('第 ' + p + ' / ' + total + ' 页', 'Page ' + p + ' / ' + total);
+        });
+        el.querySelectorAll('[data-lc-act="prev"]').forEach(function (b) { b.disabled = p <= 1; b.style.opacity = p <= 1 ? '0.4' : '1'; });
+        el.querySelectorAll('[data-lc-act="next"]').forEach(function (b) { b.disabled = p >= total; b.style.opacity = p >= total ? '0.4' : '1'; });
+        el.setAttribute('data-lc-ready', '1');
+      };
+      el.addEventListener('click', function (ev) {
+        const t = ev.target && ev.target.closest ? ev.target.closest('[data-lc-act]') : null;
+        if (!t) return;
+        const cur = Number(el.getAttribute('data-lc-page') || 1);
+        const np = t.getAttribute('data-lc-act') === 'next' ? cur + 1 : cur - 1;
+        if (np < 1 || np > total) return;
+        draw(np);
+        try { const r = el.getBoundingClientRect(); if (r.top < 0) el.scrollIntoView({ block: 'start' }); } catch (e) {}
+      });
+      draw(1);
+      return;
+    }
     const H = LONG_CFG.VIRTUAL_H, BS = LONG_CFG.VIRTUAL_BLOCK, OV = LONG_CFG.OVERSCAN;
     const count = Math.max(1, Math.ceil(full.length / BS));
     let raf = 0;
@@ -31561,6 +31610,8 @@ var SelfLLM = (function () {
       temperature: (opts.temperature != null) ? opts.temperature : 0.7,
       web: opts.web === true,
     };
+    // v5.40 长文接力：续写轮显式带本轮剩余目标字数（服务端优先采用，避免 prompt 数字污染）
+    if (opts.targetChars) payload.targetChars = opts.targetChars;
     return fetch(base() + '/api/brain/chat' + scSuffix(), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload), signal: signal,
@@ -31582,7 +31633,8 @@ var SelfLLM = (function () {
     // 单次 SSE 流式读取（同一解析器复用于聚合入口与旧主通道）
     function readStream(path, viaRelay, msgsOverride) {
       var bodyObj = msgsOverride
-        ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature, web: opts.web === true }
+        ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature, web: opts.web === true,
+            targetChars: payload.targetChars }
         : Object.assign({}, payload, { web: opts.web === true });
       return fetch(base() + path + scSuffix(), {
         method: 'POST', headers: { 'content-type': 'application/json' },
@@ -31661,6 +31713,12 @@ var SelfLLM = (function () {
                        webFailed: !!(meta.webFailed || km.webFailed),
                        shortSuspect: !!(meta.shortSuspect || km.shortSuspect),
                        outputBudget: meta.outputBudget || km.outputBudget || null,
+                       // v5.40 长文接力：把 done 帧的分段/接力元数据透出（此前被丢弃，前端永远看不到分段进度）
+                       segments: meta.segments || null,
+                       longform: meta.longform || null,
+                       finishReason: meta.finishReason || '',
+                       cached: !!meta.cached,
+                       brain: meta.brain || null,
                        latencyMs: meta.latencyMs };
             }
             buf += decoder.decode(part.value, { stream: true });
@@ -31710,7 +31768,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.39-neural-compute-brain';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.40-longform-relay';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -32102,7 +32160,7 @@ async function sendChat(preset, opts) {
         (d.webFailed ? '<span style="color:var(--warn,#e0a34a);">🌐 ' + bi('检索未果·本次未联网引用', 'search failed') + '</span>' : '') +
         (Array.isArray(d.webItems) && d.webItems.length ? '<span>🌐 ' + bi('全网检索', 'Web search') + ' ' + (d.webUsed || d.webItems.length) + ' 条' + (Array.isArray(d.webEngines) && d.webEngines.length ? ' · ' + d.webEngines.join('/') : '') + (d.webLate ? ' · <span style="color:var(--warn,#e0a34a);">' + bi('晚到·本次未引用', 'late·uncited') + '</span>' : '') + '</span>' : '') +
         (d.shortSuspect ? '<span style="color:var(--warn,#e0a34a);">' + bi('回答偏短·疑似上游截断', 'short·suspected truncation') + (d.outputBudget && d.outputBudget.expectedChars ? '（要求约' + d.outputBudget.expectedChars + '字/实际' + d.outputBudget.actualChars + '字）' : '') + '</span>' : '') +
-        (d.segments && d.segments.count ? '<span>' + bi('分段续写 ', 'segments ') + (d.segments.completed || 0) + '/' + d.segments.count + bi(' 段', '') + '</span>' : '') +
+        (d.segments && d.segments.relayRounds ? '<span>' + bi('长文接力 ', 'long-form relay ') + d.segments.relayRounds + bi(' 轮 · 每轮 ', ' rounds · ') + (d.segments.completed || 0) + '/' + d.segments.count + bi(' 段', ' seg') + '</span>' : (d.segments && d.segments.count ? '<span>' + bi('分段续写 ', 'segments ') + (d.segments.completed || 0) + '/' + d.segments.count + bi(' 段', '') + '</span>' : '')) +
         (d.knowledgeUsed ? '<button type="button" class="chat-icon-btn" data-action="knowledge-open" data-verify-q="' + escAttr(text.slice(0, 120)) + '">' +
           esc(bi('📚 知识库 ' + d.knowledgeUsed + ' 条', '📚 Knowledge: ' + d.knowledgeUsed)) + '</button>' : '') +
         '</div>';
@@ -32147,11 +32205,13 @@ async function sendChat(preset, opts) {
           selfFallback(String((err && err.message) || err));
         });
     };
-    // v4.19 流式优先：首 token 早达逐字渲染；失败自动回退非流式（零副作用）
+    // v4.19 流式优先 + v5.40 长文接力（Long-form relay）
+    //   第一性原理：单次请求有硬时限（~10.5s deadline / 每段可交付约 450 字 / 单次最多 4 段），
+    //   而「20000 字解决方案」是 45 个可交付单元的流水线——把「一次请求内交付全部」改为
+    //   「服务端只交付本轮可交付的段并如实报告 moreChars；前端以剩余目标续写下一轮」，
+    //   每轮都是一次独立请求（复用冷却/令牌桶/兜底/缓存/超时语义），直到写满目标或用户停止。
     const canStream = (typeof SelfLLM.chatStream === 'function' && chatAbort);
     if (canStream) {
-      // v5.03 断半根治：流中纯文本渲染（避免 Markdown 中间态正则失配造成视觉断裂），
-      //   并加首字后 idle 超时；中途断流先固化已出正文，提供「继续生成」而非清空重发。
       let idleTimer = null;
       const armIdle = function () {
         if (idleTimer) clearTimeout(idleTimer);
@@ -32165,37 +32225,164 @@ async function sendChat(preset, opts) {
           }
         }, 15000);
       };
-      SelfLLM.chatStream(messages, { signal: myAbort ? myAbort.signal : null, maxTokens: 512, web: webToggleOn() }, function (acc) {
-        if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
+      const relay = { target: 0, round: 0, maxRound: 24, full: '', truncated: false, last: null, segments: null, err: '' };
+      try { relay.target = (typeof parseLengthTarget === 'function' && parseLengthTarget(text)) || 0; } catch (e) {}
+      // 进度行独立于气泡正文（流式 paint 每次重写 bubble，不会冲掉它）
+      let noteEl = null;
+      try {
+        noteEl = document.createElement('div');
+        noteEl.className = 'chat-longform-progress';
+        noteEl.style.cssText = 'display:none;font-size:11px;color:var(--muted);margin:2px 0 6px;line-height:1.6;';
+        noteEl.setAttribute('role', 'status');
+        pending.insertBefore(noteEl, pending.firstChild);
+      } catch (e) { noteEl = null; }
+      const setNote = function (t) { if (!noteEl) return; try { noteEl.style.display = t ? 'block' : 'none'; noteEl.textContent = t || ''; } catch (e) {} };
+      const fmtN = function (n) { return String(Math.max(0, Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+      const isStopped = function () { return !!(chatStopped || (myAbort && myAbort.signal && myAbort.signal.aborted)); };
+      const streamOnce = function (msgs, targetChars, roundIdx) {
+        if (idleTimer) clearTimeout(idleTimer);
         armIdle();
-        if (acc) {
-          clearSelfStall(); // 已有正文到达：解除卡死兜底
-          // v4.89：首个正文到达 → 记录自适应延迟（ET 窗口与冷却由此自动推导）
-          if (!window.__agiFirstAt) {
-            window.__agiFirstAt = Date.now();
-            if (typeof ChatPacing !== 'undefined') {
-              ChatPacing.noteLatency('online', Math.max(0, window.__agiFirstAt - Number(window.__chatTurnStartedAt || window.__agiFirstAt)));
+        const o = { signal: (myAbort && myAbort.signal) ? myAbort.signal : null, maxTokens: 512, web: webToggleOn() };
+        if (targetChars) o.targetChars = targetChars;
+        return SelfLLM.chatStream(msgs, o, function (acc) {
+          if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
+          armIdle();
+          if (acc) {
+            clearSelfStall();
+            if (!window.__agiFirstAt) {
+              window.__agiFirstAt = Date.now();
+              if (typeof ChatPacing !== 'undefined') {
+                ChatPacing.noteLatency('online', Math.max(0, window.__agiFirstAt - Number(window.__chatTurnStartedAt || window.__agiFirstAt)));
+              }
+            }
+            const bb = pending.querySelector('.demo-msg');
+            const shown = roundIdx === 0 ? acc : (relay.full ? relay.full + '\n\n' + acc : acc);
+            chatStreamPaint(bb, shown, false);
+            if (roundIdx > 0) setNote(bi('长文接力 第 ' + (roundIdx + 1) + ' 轮 · 已写 ' + fmtN(relay.full.length + acc.length) + ' / 约 ' + fmtN(relay.target) + ' 字…',
+              'Long-form relay round ' + (roundIdx + 1) + ' · ' + fmtN(relay.full.length + acc.length) + ' / ~' + fmtN(relay.target) + ' chars…'));
+          }
+        });
+      };
+      const settleStop = function () {
+        const bb = pending.querySelector('.demo-msg');
+        const streamed = bb ? String(bb.dataset.raw || '') : '';
+        const content = (relay.full && relay.full.length > streamed.length) ? relay.full : (streamed || relay.full || '');
+        if (content && String(content).trim()) settleStoppedChat(pending, { result: { content: content }, truncated: true });
+        else settleStoppedChat(pending, null);
+        chatStopped = false;
+        setNote('');
+      };
+      const drive = async function () {
+        for (let round = 0; round <= relay.maxRound; round++) {
+          if (!pending.isConnected || myGen !== chatGen) return;
+          if (isStopped()) { settleStop(); return; }
+          let targetChars = 0;
+          let msgs = messages;
+          if (round > 0) {
+            const rem = Math.max(0, relay.target - relay.full.length);
+            if (rem <= 60) break;
+            targetChars = Math.min(20000, rem);
+            const tail = relay.full.slice(-600);
+            const ask = bi('继续写下去：全文目标约 ' + relay.target + ' 字，目前已写 ' + relay.full.length + ' 字，还需约 ' + targetChars + ' 字。请接着上文结尾继续写，不要重复、不要重新开头、不要加总结。',
+                           'Keep writing: full target about ' + relay.target + ' chars, ' + relay.full.length + ' written, about ' + targetChars + ' more needed. Continue right after the tail above — no repetition, no restart, no summary.');
+            msgs = [{ role: 'user', content: chatClipText(ask + '\n\n【上文结尾】\n' + tail + '\n\n【原始要求】\n' + chatClipText(text, 1200), 12000) }];
+            setNote(bi('长文接力 第 ' + (round + 1) + ' 轮 · 已写 ' + fmtN(relay.full.length) + ' / 约 ' + fmtN(relay.target) + ' 字…',
+              'Long-form relay round ' + (round + 1) + ' · ' + fmtN(relay.full.length) + ' / ~' + fmtN(relay.target) + ' chars…'));
+          }
+          let r = null, ok = false;
+          for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+            if (attempt > 0) await new Promise(function (res) { setTimeout(res, 700); });
+            if (!pending.isConnected || myGen !== chatGen) return;
+            if (isStopped()) { settleStop(); return; }
+            try {
+              r = await streamOnce(msgs, targetChars, round);
+              ok = !!(r && r.ok !== false && String(r.content || '').length > 0);
+              if (!ok && r && r.error) relay.err = String(r.error);
+            } catch (e) {
+              relay.err = String((e && e.message) || e);
+              r = { ok: false, error: relay.err };
+              if (isStopped()) { settleStop(); return; }
             }
           }
+          if (!ok) {
+            if (round === 0) {
+              if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+              if (!pending.isConnected || myGen !== chatGen) return;
+              const bb = pending.querySelector('.demo-msg');
+              const partial = bb ? String(bb.dataset.raw || '').trim() : '';
+              if (partial) {
+                settleStoppedChat(pending, { result: { content: partial }, truncated: true });
+                try { chatMarkTruncated(bb, partial); } catch (e) {}
+                if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
+                setNote('');
+                return;
+              }
+              if (bb) bb.innerHTML = '';
+              setNote('');
+              nonStream();
+              return;
+            }
+            relay.truncated = true;
+            break;
+          }
+          const piece = String(r.content || '');
+          relay.full = round === 0 ? piece : (relay.full ? relay.full + '\n\n' + piece : piece);
+          relay.round = round + 1;
+          relay.last = r;
+          if (r.segments) relay.segments = r.segments;
+          const lf = r.longform || null;
+          const remNow = relay.target - relay.full.length;
+          const more = !!(lf && lf.partial && Number(lf.moreChars) > 0) && remNow > 60;
+          if (!more) break;
+          if (round + 1 >= relay.maxRound) { relay.truncated = true; break; }
+          await new Promise(function (res) { setTimeout(res, 0); });
+          if (isStopped()) { settleStop(); return; }
         }
-        const bb = pending.querySelector('.demo-msg');
-        chatStreamPaint(bb, acc, false);
-      }).then(function (d) {
-        if (idleTimer) clearTimeout(idleTimer);
+        if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
         if (!pending.isConnected || myGen !== chatGen) return;
-        if (chatStopped) { settleStoppedChat(pending, d && d.ok ? { result: { content: d.content } } : null); chatStopped = false; return; }
-        return renderDone(d);
-      }).catch(function (err) {
-        if (idleTimer) clearTimeout(idleTimer);
+        if (isStopped()) { settleStop(); return; }
+        const finalContent = String(relay.full || '');
+        if (!finalContent) {
+          const bb = pending.querySelector('.demo-msg');
+          if (bb) bb.innerHTML = '';
+          setNote('');
+          nonStream();
+          return;
+        }
+        const base = relay.last || {};
+        const d2 = Object.assign({}, base, { ok: true, content: finalContent });
+        if (relay.round >= 1 && relay.target >= 600) {
+          if (relay.round > 1 || (relay.segments && relay.segments.count)) {
+            d2.segments = Object.assign({}, relay.segments || {}, { relayRounds: relay.round, more: 0, partial: false });
+          }
+          d2.longform = { targetRaw: relay.target, deliveredChars: finalContent.length, moreChars: Math.max(0, relay.target - finalContent.length), partial: false };
+          d2.truncated = !!relay.truncated;
+          d2.shortSuspect = !!relay.truncated && finalContent.length < relay.target * 0.35;
+        } else if (relay.truncated) {
+          d2.truncated = true;
+          d2.shortSuspect = false;
+        }
+        if (relay.round >= 1 && relay.target && finalContent.length < relay.target * 0.85) d2.truncated = true;
+        if (relay.round > 0) {
+          const pct = relay.target ? Math.round((finalContent.length / relay.target) * 100) : 0;
+          setNote(relay.truncated
+            ? bi('长文接力已暂停 · ' + relay.round + ' 轮 / ' + fmtN(finalContent.length) + ' / ' + fmtN(relay.target) + ' 字（' + pct + '%）· 可点下方「继续生成」接着写',
+                 'Long-form relay paused · ' + relay.round + ' rounds / ' + fmtN(finalContent.length) + ' of ' + fmtN(relay.target) + ' chars (' + pct + '%) · tap Continue below')
+            : bi('长文接力完成 · ' + relay.round + ' 轮 / ' + fmtN(finalContent.length) + ' 字（目标约 ' + fmtN(relay.target) + ' 字）',
+                 'Long-form relay done · ' + relay.round + ' rounds / ' + fmtN(finalContent.length) + ' chars (target ~' + fmtN(relay.target) + ')'));
+        }
+        return renderDone(d2);
+      };
+      drive().catch(function () {
+        if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
         if (!pending.isConnected || myGen !== chatGen) return;
-        // v4.98：只有用户主动停止（或本轮 AbortController 被中止）才静默收尾；
-        if (chatStopped || (myAbort && myAbort.signal.aborted)) return;
+        if (isStopped()) { settleStop(); return; }
         const bb = pending.querySelector('.demo-msg');
         const partial = bb ? String(bb.dataset.raw || '').trim() : '';
-        // v5.03：已有半截正文 → 固化落盘 + 给「继续生成」，绝不静默丢弃造成「断半、接不上」
-        if (partial) {
-          settleStoppedChat(pending, { result: { content: partial }, truncated: true });
-          try { chatMarkTruncated(bb, partial); } catch (e) {}
+        if (relay.full || partial) {
+          const content = (relay.full && relay.full.length > partial.length) ? relay.full : partial;
+          settleStoppedChat(pending, { result: { content: content }, truncated: true });
+          try { if (bb) chatMarkTruncated(bb, content); } catch (e) {}
           if (chatAbort === myAbort) { chatAbort = null; chatSetBusy(false); }
           return;
         }

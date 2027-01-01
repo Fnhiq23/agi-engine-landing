@@ -72,7 +72,7 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 
 ## 对话全网检索 · SSE 双帧并行协议（v5.33）
 
-`POST /api/chat/stream`（`x-api-version: v5.39-neural-compute-brain`）在联网场景（`web:true` 强制或意图词自动）下的帧序契约：
+`POST /api/chat/stream`（`x-api-version: v5.40-longform-relay`）在联网场景（`web:true` 强制或意图词自动）下的帧序契约：
 
 | 帧 | 时机 | 语义 |
 |---|---|---|
@@ -80,7 +80,7 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 | `web:{requested:true,used:N,items,engines,tookMs,late:false}` | 快窗 600ms 内检索完成 | 结果注入模型上下文，来源条就绪（绝大多数请求，实测 180-410ms） |
 | `web:{...,late:true}` | 检索 >600ms 晚到 | 正文已先行开跑；来源条流式中原地更新；**晚到来源本次回答未引用**（诚实标注） |
 | `web:{pending:false,used:0,failed:true}` | 检索终局失败/超时（6.5s 有界） | **v5.33b 兜底**：终局必须交代——实时条落到「检索未果·本次未联网引用」，绝不吊死在「检索中」 |
-| `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...,segments,brain}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果；`segments={count,completed,per,failed}` 表示分段续写（v5.38，长文拆段入池；null=未分段）；`outputBudget={expectedChars,actualChars,shortSuspect}` 与 `shortSuspect` 为 v5.34 短输出守卫；`brain={model,cls,route,entropy,node,p,predLatMs,predOk,pTop,steps}` 为 v5.39 神经网络算力大脑的本次决策/预测快照（匿名节点 `n1..nN`，不含端点/密钥/品牌） |
+| `done:{webUsed,webLate,webFailed,webItems,webEngines,webRequested,...,segments,brain}` | 生成完成 | 终态元数据，`webLate=true` 时 `webItems` 为晚到来源，`webFailed=true` 时检索未果；`segments={count,completed,per,failed,total,raw,more,partial}` 表示分段续写（v5.38 起，长文拆段入池；v5.40 起固定 per 段长并报 `total` 总段数 / `more` 剩余原始字数 / `partial` 本轮是否为部分交付；null=未分段）；`longform={targetRaw,totalSegs,deliveredChars,moreChars,partial}` 为 v5.40 长文接力交底（`partial=true` 时前端以 `targetChars` 续写下一轮）；`outputBudget={expectedChars,actualChars,shortSuspect}` 与 `shortSuspect` 为 v5.34 短输出守卫；`brain={model,cls,route,entropy,node,p,predLatMs,predOk,pTop,steps}` 为 v5.39 神经网络算力大脑的本次决策/预测快照（匿名节点 `n1..nN`，不含端点/密钥/品牌） |
 | `done:{shortSuspect,outputBudget}` | 生成完成 | `outputBudget={expectedChars,actualChars,shortSuspect}`；问题含明确写作字数要求（如「写一篇800字」）而产出 < 期望 35% 时 `shortSuspect=true`（疑似上游短输出截断，免费端点常见「早停还报 stop」）；该类回答不写 90s 答案缓存，前端橙色标注。仅写作指令场景启用，无指令时 `expectedChars=0` 不判定 |
 
 ### `GET /api/chat/stream`（聚合算力池状态，v5.37 观测补数 + v5.39 神经网络算力大脑）
@@ -97,6 +97,21 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 - 安全反射（冷却/令牌桶/fanout/fallback/分段）由执行器硬保证，学习不可关闭；大脑不创造算力、不增加免费配额、不绕过限流。语义：`calls=ok+fail`（进程内累计，重启清零）；`idle`=启动以来从未被调用过的节点数；`fanout`=当前持有并行令牌、会参与 t=0 常态并行扩容的节点数（summary 以空任务画像计算）；`fanoutTokens`=该节点剩余并行令牌（每分钟 `fanoutPerMin` 个，耗尽自动降级回分层补位，429/403 立即归零）；`layers=[主层节点数, 弹性层节点数]`（无令牌节点的时序补位层）；`backupAtMs`=弹性层一次性全开接管的时间点（永不停补）。仍不暴露上游品牌/端点/密钥。
 
 非联网请求不产生任何 `web` 帧。`/api/websearch`（GET）语义不变（限流 20/min/IP、5min 缓存、q≤120、n 1-10）。
+
+## 长文接力协议（v5.40）
+
+第一性原理：单次请求有硬时限（~10.5s deadline），而 2 万字是 45 个可交付单元的流水线——把「一次请求交付全部」改为「服务端只交付本轮可交付的段，并如实报告还差多少；前端以剩余目标续写下一轮」。
+
+**请求扩展**：`POST /api/chat/stream` 可选字段 `targetChars`（50–20000 的原始目标字数）。存在时优先于 prompt 里的「N 字」正则（避免「已写 1800 字 / 原要求 20000 字」等数字污染）；`targetChars < 600` 不触发分段，单段直出。
+
+**服务端分段（定长段）**：`per=450`（`AGI_SEG_CHARS` 可调）、单次最多 `segMax=4` 段；`total=ceil(raw/per)`、`more=max(0, raw - n×per)`。本轮仅部分交付时 `shortSuspect=false`（不误报偏短）、不写答案缓存以外无副作用；缓存键含 `targetChars`。全部池失败仍 `done:{ok:false,error:'relay-unavailable'}`。
+
+**前端接力**：首轮用原消息；若 `done.longform.partial===true && moreChars>0` 且剩余 >60 字，则以
+`{messages:[续写提示(含 targetChars 剩余目标 + 上文尾 600 字 + 原始要求)], targetChars: 剩余字数}`
+发起下一轮（每轮独立 HTTP 请求，复用超时/冷却/令牌桶/兜底/缓存语义），把本轮正文以空行追加到同一气泡；每轮失败重试 1 次；达到目标或轮次上限（24）即收尾；用户点停止立即中止并固化已写内容；进度行（`.chat-longform-progress`）实时显示「第 k 轮 · 已写 X / 约 Y 字」。全部完成后 `done.segments.relayRounds` 标注轮次。
+
+**长文阅读（>2 万字）**：最终气泡走分页阅读（`.lc-paged`，每页约 1200 字、高度自适应、上下翻页按钮），不再使用 320px 高的虚拟块内滚动（该方式实测 2000 字内容高 2124px 会形成嵌套滚动）。全文始终保存在 `dataset.raw` 与 `LongContext._texts`，复制/导出/搜索/续写不受影响。
+
 
 ## 版本化与同步闸门
 

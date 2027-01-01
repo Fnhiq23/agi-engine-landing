@@ -2,6 +2,28 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.40 — 长文接力（Long-form relay）：真机 2 万字一次跑通 + 分页阅读
+
+### 发现的问题（真机 20000 字「人工智能整体解决方案」实测）
+1. **20000 字在 v5.39 直接断在 1/4 段**：`chatSegPlan` 把 20000 字压成 4 段、每段 5000 字 → 段需求 `needTok=7064` 无任何节点能接（maxOut≤4096），且 5000 字远超单段 10.5s 时限 → 实测 27s 只吐 792 字、`segments.completed=1/4`、`shortSuspect=true`。
+2. **前端拿不到分段元数据**：`SelfLLM.chatStream` 返回对象丢弃了 done 帧的 `segments` / `longform` / `finishReason`，来源卡「分段续写 x/y 段」永远不显示。
+3. **>2 万字虚拟块嵌套滚动**：旧虚拟滚动每块 2000 字塞进 320px 高、`overflow:auto` → 实测块内容高 2124px，外层滚到块即被内层滚动卡住（移动端几乎不可读）。
+
+### 修复（第一性原理：单次请求有时限 → 长文是多个可交付单元的流水线）
+- **服务端定长分段**：`per` 固定 450（不再随目标膨胀）、单次最多 `segMax=4` 段，`total=ceil(raw/per)`、`more=max(0, raw - n*per)`；`done.segments` 增 `total/raw/more/partial`，`done.longform{targetRaw,totalSegs,deliveredChars,moreChars,partial}`；部分交付不误报 `shortSuspect`；段预算 `per×2+160`（450→1060，留余量）。
+- **请求扩展 `targetChars`**（50–20000，优先于 prompt 正则；接入缓存键与 `chatBoostMaxTokens`）：续写轮由前端显式给剩余目标，避免提示词里的历史数字污染。
+- **前端多轮接力**：`done.longform.partial && moreChars>0` 时自动续写下一轮（每轮独立请求，带「上文尾 600 字 + 原始要求 + 剩余目标」），最多 24 轮；单轮失败重试 1 次；停止即固化；进度行 `.chat-longform-progress` 实时显示「第 k 轮 · 已写 X / 约 Y 字」；完成后来源卡标注「长文接力 N 轮」；`chatStream` 透传 `segments/longform/finishReason/cached/brain`。
+- **分页阅读**（`LongContext.virtualHtml`）：>2 万字改为 `.lc-paged` 每页约 1200 字（按换行回退切页）、高度自适应、上下翻页按钮；无嵌套滚动；旧 `lc-window` 结构保留兼容既有测试。
+
+### 真机实测（本地 3000 发布版 v5.40，真实上游）
+- 移动端（390×844 / iPhone UA / touch）：输入「请写一篇20000字的人工智能整体解决方案」→ **6 轮 / 23,087 字 / 84s**，首字 1.4s，0 pageerror，长任务 2 个（≤~350ms），落盘一致；>2 万字自动进入分页阅读（21 页）。
+- PC（1440×900）：同题 → **6 轮 / 22,833 字 / 109s**，首字 1.4s，0 pageerror，UI 复位正常。
+- 停止路径（真机 7s 点停止）：保留 1,177 字并落盘，不再增长，按钮复位；来源卡/内容无丢失。
+
+### 验证
+- 新增 `internal/e2e/e2e-round-v540-longform-relay.py` **30 项 ×3**（API：20000 字第 1 轮 4×450 / 总 45 段 / more=18200；targetChars 优先；800 边界 partial=false；500 单段；缓存隔离；全失败诚实；浏览器：20000 字 11 轮 21,866 字达标、进度轮次≥5、落盘一致、分页无嵌套滚动且可翻页、停止固化不再增长）
+- 回归：v534 13、v535、v536 21、v537 18、v538 11、v538-single 28、v539 26、round54 37 全绿；`ci-all.sh` 纳入 v540。
+
 ## v5.39 — 神经网络算力大脑（Neural Compute Brain · 统一所有算力问题/供给/免费池）
 
 ### 第一性原理
