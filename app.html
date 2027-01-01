@@ -15329,6 +15329,7 @@ function chatAutoGrow(el) {
   } catch (e) {}
 }
 function chatSetBusy(busy) {
+  if (!busy) { try { chatWebLiveUnmount(); } catch (e) {} }
   const send = document.getElementById('chatSendBtn');
   const stop = document.getElementById('chatStopBtn');
   if (send) setBi(send, busy ? '发送中…' : '发送', busy ? 'Sending…' : 'Send');
@@ -15415,9 +15416,41 @@ function chatWebToggle() {
   try { uiToast(on ? '🌐 已开启联网搜索：每条对话先全网扫描再作答' : '已关闭联网搜索', 'ok'); } catch (e) {}
   return on;
 }
+// v5.32b：实时条挂载/卸载——兄弟节点方案，渲染器无关
+function chatWebLiveMount() {
+  try {
+    const p = document.querySelector('.chat-pending');
+    if (!p) return;
+    let ex = p.querySelector('.chat-web-live');
+    if (!ex) {
+      const b = p.querySelector('.demo-msg');
+      if (!b || !b.parentNode) return;
+      ex = document.createElement('div');
+      ex.className = 'chat-web-live';
+      b.parentNode.insertBefore(ex, b);
+    }
+    ex.innerHTML = chatWebLiveBar();
+  } catch (e) {}
+}
+function chatWebLiveUnmount() {
+  try { document.querySelectorAll('.chat-web-live').forEach(function (n) { n.remove(); }); } catch (e) {}
+}
 function chatWebRestore() {
   const b = document.getElementById('chatWebBtn');
   if (b && webToggleOn()) { b.classList.add('web-on'); b.setAttribute('aria-pressed', 'true'); }
+}
+// v5.32b 实时搜索：检索结果早帧一到即渲染来源条（正文流式期间持续置顶，不等生成完成）
+function chatWebLiveBar() {
+  try {
+    const w = window.__chatWebLive;
+    if (!w || !w.requested || !w.used) return '';
+    const links = (w.items || []).slice(0, 3).map(function (x, i) {
+      return '<a href="' + escAttr(String(x.url || '')) + '" target="_blank" rel="noopener noreferrer" style="color:var(--accent,#4da3ff);text-decoration:none;">[' + (i + 1) + ']</a>';
+    }).join(' ');
+    return '<div style="font-size:11px;color:var(--muted);margin:0 0 6px;padding:4px 8px;border:1px solid var(--border,#2a3550);border-radius:8px;background:rgba(77,163,255,.08);">🌐 ' +
+      bi('已实时检索', 'Live search') + ' ' + w.used + ' 条' + (w.engines && w.engines.length ? ' · ' + w.engines.join('/') : '') +
+      (w.tookMs ? ' · ' + w.tookMs + 'ms' : '') + (links ? ' · 来源 ' + links : '') + '</div>';
+  } catch (e) { return ''; }
 }
 document.addEventListener('DOMContentLoaded', chatWebRestore);
 let chatSendBtnPrevLabel = null; // v4.98：原标签只记录一次，避免连点把「准备附件…」误当原标签
@@ -31510,7 +31543,17 @@ var SelfLLM = (function () {
           }
           if (typeof ev.webUsed === 'number' || Array.isArray(ev.webItems)) {
             kmeta = Object.assign(kmeta || {}, { webUsed: ev.webUsed || 0, webItems: ev.webItems || [],
-              webEngines: ev.webEngines || [], webRequested: !!ev.webRequested });
+              webEngines: ev.webEngines || [], webRequested: !!ev.webRequested, webTookMs: ev.webTookMs || 0 });
+          }
+          if (ev.web && typeof ev.web.requested === 'boolean') {
+            // v5.32b 实时搜索早帧：检索结果一到即存全局，并作为 .demo-msg 的兄弟节点插入——
+            // 任何流式渲染器都只重写 .demo-msg 内部，兄弟节点不会被冲掉，正文流式期间持续可见
+            window.__chatWebLive = { requested: !!ev.web.requested, used: ev.web.used || 0,
+              items: ev.web.items || [], engines: ev.web.engines || [], tookMs: ev.web.tookMs || 0 };
+            kmeta = Object.assign(kmeta || {}, { webUsed: window.__chatWebLive.used, webItems: window.__chatWebLive.items,
+              webEngines: window.__chatWebLive.engines, webRequested: window.__chatWebLive.requested,
+              webTookMs: window.__chatWebLive.tookMs });
+            try { chatWebLiveMount(); } catch (e2) {}
           }
           if (ev.done) meta = Object.assign({}, kmeta || {}, ev);
         }
@@ -31795,6 +31838,7 @@ async function sendChat(preset, opts) {
     const pending = appendChatMsg('ai', chatDotsHtml(), new Date().toISOString(), '', text);
     // v5.32：联网开启时先显示「全网检索中」状态，服务端检索完成后由首个 delta 覆盖
     if (typeof webToggleOn === 'function' && webToggleOn()) {
+      try { window.__chatWebLive = null; } catch (e) {}
       try { const pb = pending.querySelector('.demo-msg'); if (pb) pb.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">🌐 ' + (typeof bi === 'function' ? bi('全网检索中…', 'Scanning the web…') : '全网检索中…') + '</div>' + pb.innerHTML; } catch (e) {}
     }
     if (!pending) return;
