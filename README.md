@@ -2,9 +2,9 @@
 
 > **定位**：隐私优先的**记忆全球基础设施**。以「记忆属于用户」为第一公理：记忆用开放格式留在用户设备，可携带、可审阅、可验证擦除；跨设备只走**密文中继**；云端只托管密文、策略与可审计的控制面。
 >
-> **协议版本**：`MEM/1.0`（本仓库 `spec/` 为规范性文本） · **参考实现**：`agi-engine v5.26`（`rust-core` 端侧核心 + `platform` 控制面 + 加密运行时）
+> **协议版本**：`MEM/1.0`（本仓库 `spec/` 为规范性文本） · **参考实现**：`agi-engine v5.26`（端侧核心与控制面源码存放于私有源仓）
 
-本仓库是 AGI Engine 的公开工程落盘：协议规范（`spec/`）、可执行一致性套件（`conformance/`）、零依赖参考 SDK（`sdk/`）、生产工程文档（`docs/`）与端侧/控制面公开源码（`rust-core/`、`platform/`）。
+本仓库是 AGI Engine 的公开工程落盘：协议规范（`spec/`）、可执行一致性套件（`conformance/`）、零依赖参考 SDK（`sdk/`）、生产工程文档（`docs/`）与公开落地产物。端侧核心和控制面源码位于私有源仓 [`Fnhiq23/agi-engine-src`](https://github.com/Fnhiq23/agi-engine-src)。
 
 ---
 
@@ -76,8 +76,6 @@ spec/          协议规范（MEM-1/2/3）、JSON Schema、错误码登记、规
 conformance/   可执行一致性套件（离线自检 + 在线探测），零第三方依赖
 sdk/           参考客户端（Node.js，零依赖）
 docs/          架构、威胁模型、运维手册、隐私设计、ADR
-rust-core/     端侧记忆核心（Rust：SQLCipher/向量检索/审计链/Passkey attestation）
-platform/      控制面 9 服务、MCP、KMS 适配器、资产密封工具
 app.html       本地优先 PWA 应用壳（公开面）
 ```
 
@@ -87,19 +85,11 @@ app.html       本地优先 PWA 应用壳（公开面）
 
 ## 5. 快速开始
 
-### 5.1 端侧核心（Rust）
+### 5.1 端侧核心与控制面（私有源）
 
-```bash
-cd rust-core
-cargo test                 # 知识与格式/加密/审计/Passkey 自测
-cargo build --release      # 产出 target/release/agi-core
-agi-core remember "用户偏好手冲咖啡，耶加雪菲" --tags 咖啡,偏好 --category preference
-agi-core search "咖啡" --k 5
-agi-core pack export out.json          # Memory Pack v2（明文可审阅）
-agi-core pack verify out.json          # 重算 Merkle 根
-```
+端侧 Rust 核心与控制面源码位于 [`Fnhiq23/agi-engine-src`](https://github.com/Fnhiq23/agi-engine-src)，不随公开落地镜像分发。
 
-语义向量模型（bge-small-zh-v1.5，Apache-2.0）不随公开仓库分发：设置 `AGI_CORE_EMBED_MODEL` 指向自备模型目录，缺失时回退 `hash:sha256-512` 词法哈希并在 health 中标注模式。
+语义向量模型（bge-small-zh-v1.5，Apache-2.0）不随公开仓库分发：私有实现可设置 `AGI_CORE_EMBED_MODEL` 指向自备模型目录，缺失时回退 `hash:sha256-512` 词法哈希并在 health 中标注模式。
 
 ### 5.2 一致性套件
 
@@ -107,14 +97,6 @@ agi-core pack verify out.json          # 重算 Merkle 根
 node conformance/runner.mjs --self-test                      # 离线：Schema/样例/规范化 JSON/Merkle 自检
 node conformance/runner.mjs --base http://127.0.0.1:3000     # 在线：只读探针（不改数据）
 node conformance/runner.mjs --base <url> --level L2          # 含密文中继写入-回读（仅测试命名空间）
-```
-
-### 5.3 控制面与管理面
-
-```bash
-node platform/kms-cloud-acceptance.mjs --json    # 验收当前配置的远程 KMS（vault-transit / aws-kms / aliyun-kms）
-node platform/admin-key.mjs generate             # 生成 Ed25519 管理密钥
-node platform/admin-key.mjs login                # 签发 15 分钟内存会话
 ```
 
 运维步骤（Vault 引导、令牌轮换 `rekey` / `reseal`、备份恢复、事故响应）见 [`docs/OPERATIONS.md`](docs/OPERATIONS.md)。

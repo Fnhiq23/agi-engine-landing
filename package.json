@@ -1,6 +1,6 @@
 {
   "name": "agi-engine-landing",
-  "version": "5.31.0",
+  "version": "5.46.0",
   "private": true,
   "description": "AGI Engine — private, local-first memory foundation for AGI digital humans (PWA + self-host control plane)",
   "license": "MIT",
@@ -9,6 +9,10 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "start": "cd .publish-runtime && sh start.sh"
+    "start": "cd .publish-runtime && sh start.sh",
+    "lint": "node tools/lint.mjs",
+    "test:fast": "node conformance/runner.mjs --self-test && node sdk/node/agi-memory.mjs --selftest && node tools/gate-sync.mjs",
+    "test": "npm run lint && npm run test:fast",
+    "bench": "node tools/bench.mjs"
   }
 }

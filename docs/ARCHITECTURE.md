@@ -6,11 +6,11 @@
 
 | 组件 | 位置 | 职责 | 不做什么 |
 |------|------|------|----------|
-| 端侧核心 `agi-core` | `rust-core/`（本地侧车 `127.0.0.1:8791`） | SQLCipher 记忆库、FTS5 + sqlite-vec 混合检索、Memory Pack 导入导出、审计链与 Ed25519 检查点、Passkey 验签/attestation、本地金库 | 不联网、不持有云端凭据、不做模型推理 |
+| 端侧核心 `agi-core` | 私有源仓 `rust-core/`（本地侧车 `127.0.0.1:8791`） | SQLCipher 记忆库、FTS5 + sqlite-vec 混合检索、Memory Pack 导入导出、审计链与 Ed25519 检查点、Passkey 验签/attestation、本地金库 | 不联网、不持有云端凭据、不做模型推理 |
 | 应用壳 PWA | `app.html` / `platform-ui.js` | 本地优先交互、记忆管理、平台面板 | 不上传明文记忆 |
 | 运行时网关 | `.publish-runtime/server.mjs`（`:3000`） | 静态资源、`/api/core/*` 同源反代、`/api/sync/*` 密文中继、既有业务接口 | 不解密同步块、不落盘记忆明文 |
-| 控制面 | `platform/index.mjs` + `platform/services/*`（9 个 worker 线程服务） | identity / grant / sync / content / agent / ledger / audit / observability / gateway | 不存记忆正文 |
-| 管理面 | `platform/lib/adminsign.mjs`、`kms.mjs` | Ed25519 签名校验、短时内存会话、令牌 KMS 封装、轮换、限流、审计 | 不把令牌/私钥写入日志或磁盘明文 |
+| 控制面 | 私有源仓 `platform/index.mjs` + `platform/services/*`（9 个 worker 线程服务） | identity / grant / sync / content / agent / ledger / audit / observability / gateway | 不存记忆正文 |
+| 管理面 | 私有源仓 `platform/lib/adminsign.mjs`、`kms.mjs` | Ed25519 签名校验、短时内存会话、令牌 KMS 封装、轮换、限流、审计 | 不把令牌/私钥写入日志或磁盘明文 |
 | 密钥托管 | Vault Transit（本机）或云 KMS 适配器 / 本地 KEK | 封装 `admin-token.sealed` | 不保管用户记忆密钥（口令派生在设备侧） |
 | 模型运行时 | `.publish-runtime/{plm,llm,bridge,fabric}` | 推理服务（回环端口） | 明文权重不落磁盘（tmpfs 运行） |
 

@@ -116,4 +116,4 @@ x-request-id: 0b65b472-cdab-42d9-bea4-56fb8989664e
 ## 版本化与同步闸门
 
 - `gate-sync`（工程闸门）：校验三份 HTML（根 `app.html` ↔ 运行时 `public/app.html`、`public/index.html`）与版本标记一致性；`--sync` 为同步模式。通过仓库工程闸门脚本 `gate-sync` 运行（默认校验模式，`--sync` 为同步模式）。
-- 运行时 `server.mjs` 不入 git（部署产物）；`platform/` 为平台源码。
+- 运行时 `server.mjs` 不入 git（部署产物）；`platform/` 平台源码位于私有源仓 `Fnhiq23/agi-engine-src`。

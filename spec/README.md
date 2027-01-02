@@ -41,12 +41,12 @@
 
 | 规范条款 | 参考实现位置（v5.26） |
 |----------|------------------------|
-| MEM-1 数据模型 / Pack / 密文包 | `rust-core/src/memory.rs`、`pack.rs`、`crypto.rs` |
-| MEM-2 端侧核心接口 | `rust-core/src/http.rs` |
-| MEM-2 同步中继 | `.publish-runtime/server.mjs`（`/api/sync/*`）、`platform/services/sync.mjs` |
-| MEM-2 控制面与管理面 | `platform/index.mjs`、`platform/lib/adminsign.mjs` |
-| MEM-3 KMS 托管 | `platform/lib/kms.mjs`、`platform/vault-bootstrap.mjs`、`platform/admin-token.mjs` |
-| MEM-3 资产密封 | `platform/private-assets.mjs`、`platform/runtime-assets.mjs` |
+| MEM-1 数据模型 / Pack / 密文包 | 私有源仓 `rust-core/src/memory.rs`、`pack.rs`、`crypto.rs` |
+| MEM-2 端侧核心接口 | 私有源仓 `rust-core/src/http.rs` |
+| MEM-2 同步中继 | `.publish-runtime/server.mjs`（`/api/sync/*`）、私有源仓 `platform/services/sync.mjs` |
+| MEM-2 控制面与管理面 | 私有源仓 `platform/index.mjs`、`platform/lib/adminsign.mjs` |
+| MEM-3 KMS 托管 | 私有源仓 `platform/lib/kms.mjs`、`platform/vault-bootstrap.mjs`、`platform/admin-token.mjs` |
+| MEM-3 资产密封 | 私有源仓 `platform/private-assets.mjs`、`platform/runtime-assets.mjs` |
 
 ## 6. 与产品版本的关系
 

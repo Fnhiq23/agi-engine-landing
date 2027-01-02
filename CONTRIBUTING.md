@@ -3,16 +3,14 @@
 ## 可以贡献什么
 
 - 协议规范修订（走 `GOVERNANCE.md` 的 RFC 流程）
-- 参考实现修复与测试（`rust-core/`、`platform/`、`conformance/`、`sdk/`）
+- 公开协议与落地产物修复（`conformance/`、`sdk/`、公开文档）
+- 私有端侧核心与控制面修复请在 [`Fnhiq23/agi-engine-src`](https://github.com/Fnhiq23/agi-engine-src) 提交
 - 文档、威胁模型、运维手册改进
 - 第三方实现与互操作报告（请附一致性套件输出，勿附任何真实用户数据）
 
 ## 开发环境
 
 ```bash
-# 端侧核心
-cd rust-core && cargo test && cargo build --release
-
 # 一致性套件与 SDK（零依赖）
 node conformance/runner.mjs --self-test
 node sdk/node/agi-memory.mjs --selftest
