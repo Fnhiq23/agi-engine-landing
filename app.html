@@ -281,7 +281,7 @@ body {
 #pmAssetSel { font-size: 12px !important; padding: 4px 3px !important; }
 
 .landing-footer {
-  position: absolute; bottom: 24px;
+  position: static; margin-top: 12px;
   font-size: 11px; color: var(--muted);
   z-index: 1;
 }
@@ -1952,7 +1952,7 @@ html.kb-open #aiGenProgress { display: none !important; }
 .arm-phase { font-size:11px; font-weight:700; color:var(--muted); }
 .arm-slogan { font-size:13px; font-weight:700; margin:5px 0; line-height:1.4; }
 .arm-evidence { font-size:11px; color:var(--muted); line-height:1.5; min-height:32px; }
-.arm-badge { display:inline-block; margin-top:8px; font-size:10px; font-weight:700; color:#fff; background:var(--pri); border-radius:20px; padding:3px 8px; }
+.arm-badge { display:inline-block; margin-top:8px; font-size:10px; font-weight:700; color:#04121d; background:var(--pri); border-radius:20px; padding:3px 8px; }
 .arm-badge.arm-plan { background:transparent; color:var(--muted); border:1px solid var(--border); }
 .arm-disclaimer { font-size:11px; color:var(--muted); line-height:1.6; text-align:center; margin-top:10px; padding:8px 10px; border:1px dashed var(--border); border-radius:8px; }
 .id-file-card { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--surface2); }
@@ -6118,6 +6118,14 @@ var qrcode = function() {
     <span class="value-pill" data-i18n="pill_server">◇ No Server Required</span>
   </div>
 
+  <div class="landing-actions">
+    <button class="btn btn-primary" onclick="startFreeTrial()" data-i18n="btn_start">Start Free Trial →</button>
+    <button class="btn btn-secondary" onclick="restoreFromBackup()" data-i18n="btn_have_account">Restore my data</button>
+  </div>
+
+  <div class="landing-footer" data-i18n="landing_footer">
+    Free trial · No credit card required · Cancel anytime
+  </div>
   <!-- build: AGI 路线图——北极星不是今天的卖点；每阶段绑定可交付证据，明确当前边界 -->
   <div class="agi-roadmap" id="agiRoadmapLanding">
     <div class="arm-head" data-i18n="arm_head">路线图 · AGI 是北极星，不是今天的能力声明</div>
@@ -6152,14 +6160,6 @@ var qrcode = function() {
     <div class="arm-disclaimer" data-i18n="arm_disclaimer">当前产品是记忆底座，尚未实现 AGI 或数字人。以上为路线图愿景，不是已交付功能。</div>
   </div>
 
-  <div class="landing-actions">
-    <button class="btn btn-primary" onclick="startFreeTrial()" data-i18n="btn_start">Start Free Trial →</button>
-    <button class="btn btn-secondary" onclick="restoreFromBackup()" data-i18n="btn_have_account">Restore my data</button>
-  </div>
-
-  <div class="landing-footer" data-i18n="landing_footer">
-    Free trial · No credit card required · Cancel anytime
-  </div>
   <!-- change: 可见构建版本徽标，用户可一眼确认看到的是否最新版（配合 SW 缓存清理）。 -->
   <div style="text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin-top:10px;letter-spacing:.05em;" data-build-version>
     AGI Engine · build
@@ -12863,7 +12863,10 @@ const ChatStudioHD = (function () {
       x.fillText((ep.no || (idx + 1)) + '. ' + (ep.title || ''), 80, 210);
       // 正文（高清大字，自动换行，最多 12 行）
       x.fillStyle = '#eaf3ff'; x.font = '400 40px system-ui';
-      const lines = wrap(x, ep.text || '', 1760).slice(0, 12);
+      const allLines = wrap(x, ep.text || '', 1760);
+      const MAXL = 10;
+      const lines = allLines.slice(0, MAXL);
+      if (allLines.length > MAXL && lines.length) lines[MAXL - 1] = lines[MAXL - 1].slice(0, -1) + '…';
       let y = 320;
       for (const ln of lines) { x.fillText(ln, 80, y); y += 62; }
       // 若有高清图片附件，画右下角缩略
@@ -13018,7 +13021,7 @@ const ChatStudioHD = (function () {
       '<div style="width:100%;max-width:960px;height:88vh;display:flex;flex-direction:column;background:#0a1426;border:1px solid #1e3350;border-radius:14px;overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,.7);">' +
         '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1e3350;flex:0 0 auto;">' +
           '<b id="hdFilmTitle" style="font-size:13px;color:#e8f1ff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></b>' +
-          '<button type="button" id="hdFilmClose" aria-label="' + esc(B('关闭播放', 'Close player')) + '" style="min-height:32px;padding:4px 10px;border:1px solid #2b4669;border-radius:8px;background:#101e33;color:#e8f1ff;cursor:pointer;font-size:12px;font-family:inherit;">✕ ' + esc(B('关闭', 'Close')) + '</button>' +
+          '<button type="button" id="hdFilmClose" aria-label="' + esc(B('关闭播放', 'Close player')) + '" style="min-height:40px;padding:8px 14px;border:1px solid #2b4669;border-radius:10px;background:#101e33;color:#e8f1ff;cursor:pointer;font-size:13px;font-family:inherit;">✕ ' + esc(B('关闭', 'Close')) + '</button>' +
         '</div>' +
         '<div id="hdFilmBody" style="flex:1 1 auto;min-height:0;position:relative;background:#05080f;">' +
           '<div id="hdFilmMsg" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8aa4c2;font-size:13px;text-align:center;padding:20px;line-height:1.7;"></div>' +
@@ -13286,7 +13289,9 @@ const ChatStudioHD = (function () {
       const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
       dl((w.title || 'memory-book').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD.html', bookHtml(w), 'text/html;charset=utf-8');
       markTheater(w, 'book'); pts(2, 'hd_book');
-      return B('已从剧场《' + w.title + '》导出高清书（1200×1600 高清封面 + A4 印刷级排版，浏览器打印即得高清 PDF；+2 分）', 'Exported HD book from "' + w.title + '" (1200×1600 cover + A4 print layout; +2 pts)');
+      const m = B('已导出高清书《' + w.title + '》（HTML 已下载：1200×1600 高清封面 + A4 印刷排版，用浏览器打开后可「打印 → 另存为 PDF」；+2 分）', 'Exported HD book "' + w.title + '" (HTML downloaded: 1200×1600 cover + A4 print layout; open it and Print → Save as PDF; +2 pts)');
+      try { if (window.uiToast) window.uiToast(m, 'ok', 4600); } catch (e) {}
+      return m;
     },
     exportFilm: async function (id) {
       const w = getWork(id); if (!w) return B('剧场还没有作品，先创建一部', 'No work in theater yet — create one first');
@@ -13296,7 +13301,10 @@ const ChatStudioHD = (function () {
       _filmCache[w.id] = { frames: frames, sig: String((w.eps || []).length) + ':' + String(w.updated || 0), html: '' };
       dl((w.title || 'memory-film').replace(/[^\w\u4e00-\u9fff-]+/g, '_') + '-HD-Film.html', filmHtml(w, frames), 'text/html;charset=utf-8');
       markTheater(w, 'film'); pts(3, 'hd_film');
-      return B('已从剧场《' + w.title + '》导出高清电影（1920×1080 逐幕高清帧 + 影厅播放/录 WebM；可在对话卡片点「▶ 播放电影」直接观看；本机分镜渲染非 AI 文生视频；+3 分）', 'Exported HD film from "' + w.title + '" (1920×1080 scenes + player/WebM; tap "▶ Play film" on the chat card to watch; on-device storyboard, not AI text-to-video; +3 pts)');
+      // v5.41：点击即在当前页弹出高清影厅（不再只给一个下载文件、让用户自己找播放入口）
+      try { playFilm(w.id); } catch (e) {}
+      const m = B('已打开高清影厅并导出影厅 HTML《' + w.title + '》（1920×1080 逐幕帧，可切幕/自动播放/保存帧/录 WebM；本机分镜渲染，非 AI 文生视频；+3 分）', 'Opened HD theater and exported its HTML "' + w.title + '" (1920×1080 frames; switch/autoplay/save frame/record WebM; on-device storyboard, not AI text-to-video; +3 pts)');
+      return m;
     },
     // 对话一键成书/成片：从一句话建剧场作品 -> 高清导出（深度关联）
     fromLine: async function (text, kind) {
@@ -15833,8 +15841,12 @@ function appendChatMsg(role, html, timeISO, raw, question, reasoning, silent) {
     const mint = mkBtn('◈ 铸造', '◈ Mint', 'chatMintAsset(this)');
     mint.title = bi('把这段回答铸成本机凭证（仅 SHA-256 哈希可验，非确权/非上链/非真实收益）', 'Wrap this reply as a local credential (SHA-256 verifiable only; not ownership, not on-chain, no real revenue)');
     mint.setAttribute('aria-label', mint.title);
+    const exportBtn = mkBtn('⬇ 导出', '⬇ Export', 'chatExport(this)');
+    exportBtn.title = bi('导出为办公文件：Word / Excel / PowerPoint / PDF / Markdown / HTML 等（真文件，本机生成）', 'Export as office file: Word / Excel / PowerPoint / PDF / Markdown / HTML (real files, on-device)');
+    exportBtn.setAttribute('aria-label', exportBtn.title);
     actions.appendChild(copy); actions.appendChild(regen);
     actions.appendChild(good); actions.appendChild(bad); actions.appendChild(speak); actions.appendChild(share);
+    actions.appendChild(exportBtn);
     actions.appendChild(mint);
     meta.appendChild(actions);
   }
@@ -31612,6 +31624,7 @@ var SelfLLM = (function () {
     };
     // v5.40 长文接力：续写轮显式带本轮剩余目标字数（服务端优先采用，避免 prompt 数字污染）
     if (opts.targetChars) payload.targetChars = opts.targetChars;
+    if (opts.writtenChars) payload.writtenChars = opts.writtenChars;
     return fetch(base() + '/api/brain/chat' + scSuffix(), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload), signal: signal,
@@ -31634,7 +31647,7 @@ var SelfLLM = (function () {
     function readStream(path, viaRelay, msgsOverride) {
       var bodyObj = msgsOverride
         ? { messages: msgsOverride, max_tokens: payload.max_tokens, temperature: payload.temperature, web: opts.web === true,
-            targetChars: payload.targetChars }
+            targetChars: payload.targetChars, writtenChars: payload.writtenChars }
         : Object.assign({}, payload, { web: opts.web === true });
       return fetch(base() + path + scSuffix(), {
         method: 'POST', headers: { 'content-type': 'application/json' },
@@ -31768,7 +31781,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.40-longform-relay';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.42-ui-pass';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -32225,7 +32238,7 @@ async function sendChat(preset, opts) {
           }
         }, 15000);
       };
-      const relay = { target: 0, round: 0, maxRound: 24, full: '', truncated: false, last: null, segments: null, err: '' };
+      const relay = { target: 0, round: 0, maxRound: 24, full: '', truncated: false, last: null, segments: null, err: '', outline: null };
       try { relay.target = (typeof parseLengthTarget === 'function' && parseLengthTarget(text)) || 0; } catch (e) {}
       // 进度行独立于气泡正文（流式 paint 每次重写 bubble，不会冲掉它）
       let noteEl = null;
@@ -32244,6 +32257,7 @@ async function sendChat(preset, opts) {
         armIdle();
         const o = { signal: (myAbort && myAbort.signal) ? myAbort.signal : null, maxTokens: 512, web: webToggleOn() };
         if (targetChars) o.targetChars = targetChars;
+        if (roundIdx > 0 && relay.full) o.writtenChars = relay.full.length;
         return SelfLLM.chatStream(msgs, o, function (acc) {
           if (!pending.isConnected || myGen !== chatGen || chatStopped) return;
           armIdle();
@@ -32285,7 +32299,22 @@ async function sendChat(preset, opts) {
             const tail = relay.full.slice(-600);
             const ask = bi('继续写下去：全文目标约 ' + relay.target + ' 字，目前已写 ' + relay.full.length + ' 字，还需约 ' + targetChars + ' 字。请接着上文结尾继续写，不要重复、不要重新开头、不要加总结。',
                            'Keep writing: full target about ' + relay.target + ' chars, ' + relay.full.length + ' written, about ' + targetChars + ' more needed. Continue right after the tail above — no repetition, no restart, no summary.');
-            msgs = [{ role: 'user', content: chatClipText(ask + '\n\n【上文结尾】\n' + tail + '\n\n【原始要求】\n' + chatClipText(text, 1200), 12000) }];
+            let anchor = '';
+            try {
+              const ol = relay.outline;
+              if (ol && ol.sections && ol.sections.length) {
+                const S = ol.sections.length;
+                const idx = Math.max(0, Math.min(S - 1, Math.floor((relay.full.length / Math.max(1, relay.target)) * S)));
+                const doneS = ol.sections.slice(0, idx);
+                const todoS = ol.sections.slice(idx);
+                anchor = '【主题锚定】全文主题：' + (ol.topic || '') + (ol.points && ol.points.length ? '；全文必须覆盖的要点：' + ol.points.join('、') : '') + '\n' +
+                  '【章节骨架】全文按「' + ol.sections.join(' → ') + '」展开' +
+                  (doneS.length ? '；已写章节：' + doneS.join('、') : '') +
+                  '；下一章节：' + todoS[0] + '。本轮只写尚未写完的章节，不要重写已写章节、不要提前写完全部后续章节。\n' +
+                  '【写作约束】① 禁止复述上文已出现的句子、例子或句式；② 每段至少给出 2 个具体场景、数据或步骤；③ 不要写"总结全文/综上所述"这类收尾语，除非写到最后章节。\n\n';
+              }
+            } catch (e) {}
+            msgs = [{ role: 'user', content: chatClipText(ask + '\n' + anchor + '\n【上文结尾】\n' + tail + '\n\n【原始要求】\n' + chatClipText(text, 1200), 12000) }];
             setNote(bi('长文接力 第 ' + (round + 1) + ' 轮 · 已写 ' + fmtN(relay.full.length) + ' / 约 ' + fmtN(relay.target) + ' 字…',
               'Long-form relay round ' + (round + 1) + ' · ' + fmtN(relay.full.length) + ' / ~' + fmtN(relay.target) + ' chars…'));
           }
@@ -32329,7 +32358,7 @@ async function sendChat(preset, opts) {
           relay.full = round === 0 ? piece : (relay.full ? relay.full + '\n\n' + piece : piece);
           relay.round = round + 1;
           relay.last = r;
-          if (r.segments) relay.segments = r.segments;
+          if (r.segments) { relay.segments = r.segments; if (r.segments.outline) relay.outline = r.segments.outline; }
           const lf = r.longform || null;
           const remNow = relay.target - relay.full.length;
           const more = !!(lf && lf.partial && Number(lf.moreChars) > 0) && remNow > 60;
@@ -44626,6 +44655,7 @@ const MemoryTheater = {
     h = heroHtml + h;
 
     // v4.75 顶级 UI：首屏主线只有「搜索 → 题材 → 卡片网格」；其余全部收进默认收起的「更多筛选」
+    if (m.works.length) {
     h += '<div class="mt-filter-bar">';
     h += '<div class="mt-searchbar">' +
       '<div class="mt-search-wrap"><span aria-hidden="true" style="font-size:13px;color:var(--muted);">🔍</span>' +
@@ -44697,6 +44727,7 @@ const MemoryTheater = {
         selRow('access', TI.ACCESS, '按观看方式筛选', 'Filter by access') + selRow('sort', TI.SORTS, '排序方式', 'Sort by') + '</div></details>';
     }
     h += '</div></details></div>';
+    }
 
     if (catOn) {
       h += '<div class="mt-catalog-note">' + B('本机作品 ', 'On-device works ') + m.works.length + B(' 部 · 已接入分片目录源，可直达海量书架；目录由服务端按需取页，不一次载入全量。', ' · Sharded catalog connected; pages are fetched on demand, never loaded all at once.') + '</div>';
@@ -44704,9 +44735,15 @@ const MemoryTheater = {
     // 书架结果区抽成纯函数：同步目录直接渲染，异步分片目录在回填时复用同一套卡片/分页
     function shelfHtml(r) {
       if (!r.items || !r.items.length) {
-        return '<div class="mt-empty">' + (m.works.length ?
-          B('这个条件下暂时没有作品 · 换一个频道、题材，或清空筛选再找。', 'No works under these filters · try another channel/genre or clear filters.') :
-          B('还没有作品。在上面创建第一部，或从对话生成章节。', 'No works yet. Create your first above, or generate episodes from a chat.')) + '</div>';
+        if (!m.works.length) {
+          return '<div class="mt-empty">' +
+            B('还没有作品。两种方式马上开始：创建一部，或把刚聊过的内容直接变成一本书。', 'No works yet. Two quick ways to start: create one, or turn your recent chat into a book.') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="MemoryTheater.uiOpenCreate()">' + B('＋ 创建第一部作品', '+ Create your first work') + '</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiQuickBook()">' + B('✦ 从最近对话生成一部书', 'Turn recent chat into a book') + '</button>' +
+            '</div></div>';
+        }
+        return '<div class="mt-empty">' + B('这个条件下暂时没有作品 · 换一个频道、题材，或清空筛选再找。', 'No works under these filters · try another channel/genre or clear filters.') + '</div>';
       }
       var out = '<div class="mt-shelf-grid">' + r.items.map(function (w) {
         var on = w.id === cur;
@@ -44756,9 +44793,9 @@ const MemoryTheater = {
         '<div style="font-size:11px;color:var(--muted);">' + (TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) + ' · ' : '') + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
         '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
-        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('⬇ 导出成书','⬇ Export book') + '</button>' +
-        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportBook(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('📖 高清书','📖 HD book') + '</button>' +
-        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportFilm(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('🎬 高清电影','🎬 HD film') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('↓ 导出成书','↓ Export book') + '</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportBook(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('◈ 高清书','◈ HD book') + '</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportFilm(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('▶ 高清电影','▶ HD film') + '</button>' +
         '<button class="btn btn-grn btn-sm" onclick="ChatStudioHD.uiShare(\'' + w.id + '\')">' + B('↗ 分享作品 +3 分·裂变','↗ Share +3 pts · spread') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiRemove(\'' + w.id + '\')">' + B('删除','Delete') + '</button>' +
         '</div></div>';
@@ -44788,14 +44825,14 @@ const MemoryTheater = {
           h += '<div style="font-size:11px;color:var(--muted);line-height:1.6;">' + B('视频本体不写入本机 localStorage（容量上限），刷新后需重新生成或选择本机视频文件即时播放：', 'Video binaries are not stored in localStorage (size cap). After refresh, regenerate or pick a local video to play now:') + '</div>';
         }
         h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">' +
-          '<label class="btn btn-secondary btn-sm" style="cursor:pointer;">🎞 ' + B('选择本机视频播放（本次会话）','Pick local video to play (this session)') +
+          '<label class="btn btn-secondary btn-sm" style="cursor:pointer;">▣ ' + B('选择本机视频播放（本次会话）','Pick local video to play (this session)') +
           '<input type="file" id="mtPlayerFile" accept="video/*" style="display:none;" onchange="MemoryTheater.uiPickLocalVideo(\'' + w.id + '\',event)"></label>' +
           (epVids.length ? '<span style="font-size:10.5px;color:var(--muted);">' + epVids.length + B(' 个影像幕',' video scenes') + '</span>' : '') +
           '<span style="font-size:10px;color:var(--muted);">' + B('本机分镜渲染/上传影像 · 非 AI 文生视频大模型','On-device storyboard / uploaded media · not AI text-to-video') + '</span>' +
           '</div></div>';
       }
       // v4.76 顶级 UI：定价 / 解锁 / 剧集 / 续写 / 打赏统一收进默认折叠，作品与播放区一眼可见
-      h += '<details class="mt-work-manage"><summary>' + B('▾ 管理 · 定价 · 续写','▾ Manage · access · add episodes') + '</summary><div class="mt-manage-body">';
+      h += '<details class="mt-work-manage"' + (w.eps.length ? '' : ' open') + '><summary>' + B('▾ 续写一幕 · 定价 · 管理','▾ Add an episode · access · manage') + '</summary><div class="mt-manage-body">';
       // 价格设定（用户自定无偿/有偿）
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:8px;background:var(--card-bg);border-radius:8px;">' +
         '<span style="font-size:12px;font-weight:600;">' + B('观看设定','Access') + '：</span>' +
@@ -44813,7 +44850,11 @@ const MemoryTheater = {
       // 章节列表（追剧）
       h += '<div style="font-size:12px;font-weight:700;color:var(--pri);margin:10px 0 6px;">' + B('剧集 / 篇章','Episodes') + ' (' + w.eps.length + ')</div>';
       if (!w.eps.length) {
-        h += '<div style="font-size:11px;color:var(--muted);">' + B('还没有章节。从对话生成，或上传图片视频写成一幕。','No episodes yet. Generate from a chat, or upload media to write one.') + '</div>';
+        h += '<div style="font-size:11px;color:var(--muted);line-height:1.7;">' + B('还没有章节。可以直接把最近对话变成章节，或写第一幕。','No episodes yet. Turn your recent chat into episodes, or write scene one.') +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="MemoryTheater.uiFromChat(\'' + w.id + '\')">' + B('✦ 从对话生成章节','Generate from chat') + '</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiFocusEp()">' + B('✎ 写第一幕','Write scene one') + '</button>' +
+          '</div></div>';
       } else {
         h += w.eps.map(function (e) {
           var canShow = w.free || w.unlocked;
@@ -44984,6 +45025,43 @@ const MemoryTheater = {
       { 'max-episodes':this._bi('章节已达上限','Episode limit reached'), 'max-media':this._bi('媒体数量已达上限','Media limit reached') });
     this.render();
   },
+  uiOpenCreate: function () {
+    try {
+      var d = document.querySelector('.mt-create-drawer');
+      if (d) { d.open = true; try { d.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) {} }
+      setTimeout(function () { var t = document.getElementById('mtTitle'); if (t) { try { t.focus({ preventScroll:true }); } catch (e) { try { t.focus(); } catch (e2) {} } } }, 60);
+    } catch (e) {}
+  },
+  uiFocusEp: function () {
+    try {
+      var x = document.getElementById('mtEpText');
+      if (x) { x.scrollIntoView({ behavior:'smooth', block:'center' }); setTimeout(function () { try { x.focus(); } catch (e) {} }, 260); }
+    } catch (e) {}
+  },
+  uiQuickBook: function () {
+    var hist = (typeof GAME !== 'undefined' && Array.isArray(GAME.chatHistory)) ? GAME.chatHistory : [];
+    var q = '';
+    for (var i = hist.length - 1; i >= 0; i--) if (hist[i] && hist[i].role === 'user' && String(hist[i].content || '').trim()) { q = String(hist[i].content).trim(); break; }
+    if (!q) {
+      try { if (window.uiToast) window.uiToast(this._bi('还没有对话可成书：先去聊两句，再回来点这个按钮', 'No chat yet — say a few words in Chat first'), 'info'); } catch (e) {}
+      return;
+    }
+    var qs = q.replace(/[#*`\n]/g, ' ').replace(/\s+/g, ' ').trim();
+    var tidy = qs.replace(/^(请|帮我|帮|麻烦|给我)?\s*(写|撰写|生成|创作|输出|做)\s*(一)?(篇|份|个)?\s*\d*\s*字?\s*(的)?\s*/i, '').trim();
+    var seg = (tidy || qs).split(/[，,。；;：:（(]/)[0].trim();
+    var title = (seg || tidy || qs).slice(0, 20) || this._bi('我的第一本书', 'My first book');
+    var r = this.createWork({ title: title, desc: q.slice(0, 120), kind: 'book', free: true, author: this._bi('我', 'Me') });
+    if (!r.ok) {
+      try { if (window.uiToast) window.uiToast(this._bi('创建失败：作品已达本机上限', 'Create failed: local work limit reached'), 'err'); } catch (e) {}
+      return;
+    }
+    window.__theaterCur = r.work.id;
+    var f = this.fromChat(r.work.id, 4);
+    var msg = f.ok ? this._bi('已从最近对话生成一部书（' + f.added + ' 幕），下面可以直接读', 'Book created from recent chat (' + f.added + ' scenes)') : this._bi('已创建书，但对话还不够成章：先写一幕吧', 'Book created, but not enough chat yet — write scene one');
+    try { if (window.uiToast) window.uiToast(msg, f.ok ? 'ok' : 'info', 3600); } catch (e) {}
+    this.render();
+    try { var det = document.querySelector('.mt-detail'); if (det) det.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) {}
+  },
   uiCreate: function () {
     var t = document.getElementById('mtTitle'), a = document.getElementById('mtAuthor'), d = document.getElementById('mtDesc'),
       k = document.getElementById('mtKind'), g = document.getElementById('mtGenre'), f = document.getElementById('mtFree'), p = document.getElementById('mtPrice');
@@ -44993,6 +45071,7 @@ const MemoryTheater = {
     this._toast(r, function () { return MemoryTheater._bi('已创建作品：','Created: ') + r.work.title; },
       { 'max-works':this._bi('作品数量已达上限','Work limit reached') });
     this.render();
+    if (r.ok) { try { var det = document.querySelector('.mt-detail'); if (det) det.scrollIntoView({ behavior:'smooth', block:'start' }); } catch (e) {} }
   },
   uiSeal: function (id) {
     var r = this.sealCopyright(id);
@@ -55051,5 +55130,633 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
   } catch (e) {}
 })();
 </script>
+<script>
+/* ============ v5.41 办公文件导出中心（OfficeExport）============
+   第一性原理：用户要的不是「一段文本换个后缀」，而是「能在 Word / Excel / PowerPoint 里直接打开、还能改」的真文件。
+   因此这里用最小 OOXML 包（docx/xlsx/pptx，ZIP + XML，本机拼装、零依赖、零上传）生成真格式；
+   md/html/txt/csv/json 为纯文本；PDF 诚实走「打印友好 HTML → 浏览器另存为 PDF」（不伪造 .pdf 字节）。
+   模板：同一份内容可按「研究报告 / 商务方案 / 简洁文档」三种版式导出；PPT 支持「标题要点 / 分章过渡」；
+   Excel 支持「逐段清单 / 章节矩阵」。全部本机完成，不上传任何内容。 */
+(function () {
+  'use strict';
+  function T(zh, en) { try { return (typeof bi === 'function') ? bi(zh, en) : zh; } catch (e) { return zh; } }
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // ---------- ZIP（store，无压缩；任何解压工具/Office 都能开） ----------
+  function crc32(bytes) {
+    var c = -1, i, k;
+    for (i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+    }
+    return (c ^ -1) >>> 0;
+  }
+  function zipStore(files) {
+    if (window.SmartStudio && typeof window.SmartStudio.zipStore === 'function') {
+      try { return window.SmartStudio.zipStore(files); } catch (e) {}
+    }
+    var enc = new TextEncoder(), chunks = [], central = [], off = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = f.data, crc = crc32(data);
+      var lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+      lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true); lh.set(name, 30);
+      chunks.push(lh, data);
+      var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true); cv.setUint32(42, off, true); ch.set(name, 46);
+      central.push(ch); off += lh.length + data.length;
+    });
+    var cd = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eo = new Uint8Array(22), ev = new DataView(eo.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cd, true); ev.setUint32(16, off, true);
+    return new Blob(chunks.concat(central, [eo]), { type: 'application/zip' });
+  }
+  function u8(s) { return new TextEncoder().encode(s); }
+
+  // ---------- 文档结构解析：标题 / 章节 / 段落 ----------
+  function stripMd(s) {
+    return String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#+\s*/, '').trim();
+  }
+  function parseDoc(text) {
+    var raw = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    var blocks = [], i;
+    for (i = 0; i < raw.length; i++) {
+      var line = raw[i].trim();
+      if (!line) continue;
+      var m = /^#{1,6}\s+(.*)$/.exec(line);
+      var h2 = /^([一二三四五六七八九十百]+)[、.．]\s*(.*)$/.exec(line);
+      var h3 = /^(\d+(?:\.\d+){0,2})[、.．)]?\s+(.{1,60})$/.exec(line);
+      var h4 = /^(第[一二三四五六七八九十百\d]+[章节部分篇])\s*(.*)$/.exec(line);
+      if (m) blocks.push({ type: 'h', text: stripMd(m[1]) });
+      else if (h4) blocks.push({ type: 'h', text: stripMd(h4[1] + (h4[2] ? ' ' + h4[2] : '')) });
+      else if (h2 && h2[2] && h2[2].length <= 40) blocks.push({ type: 'h', text: stripMd(h2[1] + '、' + h2[2]) });
+      else if (h3 && h3[2] && h3[2].length <= 40 && !/[。；;]/.test(h3[2])) blocks.push({ type: 'h', text: stripMd(h3[1] + ' ' + h3[2]) });
+      else blocks.push({ type: 'p', text: stripMd(line) });
+    }
+    return blocks;
+  }
+  function splitSents(s) {
+    return String(s || '').split(/(?<=[。！？!?；;])/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+  }
+
+  // ---------- DOCX ----------
+  var TPL_DOCX = {
+    report: { name: '研究报告', accent: '1F3A5F', font: 'Microsoft YaHei', serif: false, cover: false, line: 380 },
+    proposal: { name: '商务方案', accent: '0B5FFF', font: 'Microsoft YaHei', serif: false, cover: true, line: 400 },
+    minimal: { name: '简洁文档', accent: '333333', font: 'SimSun', serif: true, cover: false, line: 360 },
+    academic: { name: '学术论文', accent: '1B365D', font: 'SimSun', serif: true, cover: true, line: 360 },
+    memo: { name: '备忘录 / 周报', accent: '0F766E', font: 'Microsoft YaHei', serif: false, cover: false, line: 340 }
+  };
+  function docxPara(text, o) {
+    o = o || {};
+    var rpr = '<w:rPr>' + (o.bold ? '<w:b/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+      '<w:rFonts w:ascii="' + (o.font || 'Microsoft YaHei') + '" w:hAnsi="' + (o.font || 'Microsoft YaHei') + '" w:eastAsia="' + (o.font || 'Microsoft YaHei') + '"/>' +
+      (o.sz ? '<w:sz w:val="' + o.sz + '"/><w:szCs w:val="' + o.sz + '"/>' : '') + '</w:rPr>';
+    return '<w:p><w:pPr><w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after || 120) + '" w:line="' + (o.line || 360) + '" w:lineRule="auto"/>' +
+      (o.align ? '<w:jc w:val="' + o.align + '"/>' : '') + (o.indent ? '<w:ind w:firstLineChars="200"/>' : '') + '</w:pPr>' +
+      '<w:r>' + rpr + '<w:t xml:space="preserve">' + E(text) + '</w:t></w:r></w:p>';
+  }
+  function buildDocx(title, blocks, tplKey, meta) {
+    var t = TPL_DOCX[tplKey] || TPL_DOCX.report, body = '';
+    if (t.cover) {
+      body += docxPara('', { after: 1200, line: 360 });
+      body += docxPara(title, { bold: true, color: t.accent, sz: 56, align: 'center', after: 300, font: t.font });
+      body += docxPara(meta || '', { color: '666666', sz: 22, align: 'center', after: 1600, font: t.font });
+      body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    } else {
+      body += docxPara(title, { bold: true, color: t.accent, sz: 44, after: 200, font: t.font });
+      if (meta) body += docxPara(meta, { color: '888888', sz: 18, after: 300, font: t.font });
+    }
+    blocks.forEach(function (b) {
+      if (b.type === 'h') body += docxPara(b.text, { bold: true, color: t.accent, sz: 30, before: 240, after: 120, font: t.font });
+      else body += docxPara(b.text, { sz: 22, indent: true, line: t.line, after: 100, font: t.font });
+    });
+    body += '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>';
+    var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '</w:body></w:document>';
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    return zipStore([{ name: '[Content_Types].xml', data: u8(ct) }, { name: '_rels/.rels', data: u8(rels) },
+      { name: 'word/document.xml', data: u8(doc) }]);
+  }
+
+  // ---------- XLSX ----------
+  var TPL_XLSX = {
+    outline: { name: '逐段清单' },
+    matrix: { name: '章节矩阵' },
+    summary: { name: '统计总览' }
+  };
+  function colName(n) { // 1->A
+    var s = '';
+    while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function xCell(ref, v, s) {
+    var isNum = typeof v === 'number' && isFinite(v);
+    return '<c r="' + ref + '"' + (isNum ? '' : ' t="inlineStr"') + (s ? ' s="' + s + '"' : '') + '>' + (isNum ? '<v>' + v + '</v>' : '<is><t xml:space="preserve">' + E(v) + '</t></is>') + '</c>';
+  }
+  function buildXlsx(title, blocks, tplKey) {
+    var rows = [], sections = [], cur = '';
+    blocks.forEach(function (b) { if (b.type === 'h') { cur = b.text; sections.push({ name: cur, paras: [] }); } else if (sections.length) sections[sections.length - 1].paras.push(b.text); else { cur = cur || '正文'; sections.push({ name: cur, paras: [b.text] }); } });
+    var r = 1, xml = '';
+    if (tplKey === 'summary') {
+      var sTotal = blocks.reduce(function (a, b) { return a + b.text.length; }, 0);
+      var sParas = blocks.filter(function (b) { return b.type === 'p'; }).length;
+      var sHeads = blocks.filter(function (b) { return b.type === 'h'; }).length;
+      xml += '<row r="' + r + '">' + xCell('A' + r, title, 1) + '</row>'; r += 2;
+      xml += '<row r="' + r + '">' + xCell('A' + r, '指标', 1) + xCell('B' + r, '数值', 1) + '</row>'; r++;
+      [[ '章节数', sHeads || sections.length ], [ '段落数', sParas ], [ '总字数', sTotal ], [ '平均段长', sParas ? Math.round(sTotal / sParas) : 0 ]].forEach(function (kv) {
+        xml += '<row r="' + r + '">' + xCell('A' + r, kv[0]) + xCell('B' + r, kv[1]) + '</row>'; r++;
+      });
+      r += 1;
+      xml += '<row r="' + r + '">' + xCell('A' + r, '章节', 1) + xCell('B' + r, '段落数', 1) + xCell('C' + r, '字数', 1) + xCell('D' + r, '占比', 1) + '</row>'; r++;
+      sections.forEach(function (sec) {
+        var chars = sec.paras.join('').length;
+        var pct = sTotal ? Math.round((chars / sTotal) * 1000) / 10 + '%' : '0%';
+        xml += '<row r="' + r + '">' + xCell('A' + r, sec.name) + xCell('B' + r, sec.paras.length) + xCell('C' + r, chars) + xCell('D' + r, pct) + '</row>';
+        r++;
+      });
+    } else if (tplKey === 'matrix') {
+      xml += '<row r="' + r + '">' + xCell('A' + r, title, 1) + '</row>'; r += 2;
+      xml += '<row r="' + r + '">' + xCell('A' + r, '章节', 1) + xCell('B' + r, '段落数', 1) + xCell('C' + r, '字数', 1) + '</row>';
+      r++;
+      sections.forEach(function (sec) {
+        var chars = sec.paras.join('').length;
+        xml += '<row r="' + r + '">' + xCell('A' + r, sec.name) + xCell('B' + r, sec.paras.length) + xCell('C' + r, chars) + '</row>';
+        r++;
+      });
+    } else {
+      xml += '<row r="' + r + '">' + xCell('A' + r, '序号', 1) + xCell('B' + r, '章节', 1) + xCell('C' + r, '段落内容', 1) + xCell('D' + r, '字数', 1) + '</row>';
+      r++;
+      var n = 1;
+      sections.forEach(function (sec) {
+        sec.paras.forEach(function (p) {
+          xml += '<row r="' + r + '">' + xCell('A' + r, n++) + xCell('B' + r, sec.name) + xCell('C' + r, p) + xCell('D' + r, p.length) + '</row>';
+          r++;
+        });
+      });
+    }
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="2" width="28" customWidth="1"/><col min="3" max="3" width="90" customWidth="1"/><col min="4" max="4" width="10" customWidth="1"/></cols>' +
+      '<sheetData>' + xml + '</sheetData></worksheet>';
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + E(String(title || 'Sheet1').slice(0, 28).replace(/[\[\]:*?\/\\]/g, ' ')) + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="11"/><name val="Microsoft YaHei"/></font><font><b/><sz val="11"/><name val="Microsoft YaHei"/></font></fonts>' +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+      '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>';
+    return zipStore([{ name: '[Content_Types].xml', data: u8(ct) }, { name: '_rels/.rels', data: u8(rels) },
+      { name: 'xl/workbook.xml', data: u8(wb) }, { name: 'xl/_rels/workbook.xml.rels', data: u8(wbRels) },
+      { name: 'xl/styles.xml', data: u8(styles) }, { name: 'xl/worksheets/sheet1.xml', data: u8(sheet) }]);
+  }
+
+  // ---------- PPTX ----------
+  var TPL_PPTX = { brief: { name: '标题要点' }, sectioned: { name: '分章过渡' } };
+  function pptTextShape(id, x, y, cx, cy, runs, opt) {
+    opt = opt || {};
+    var ps = runs.map(function (t) {
+      return '<a:p><a:pPr algn="' + (opt.align || 'l') + '"/><a:r><a:rPr lang="zh-CN" altLang="en-US" sz="' + (opt.sz || 2000) + '"' + (opt.bold ? ' b="1"' : '') + ' dirty="0"><a:solidFill><a:srgbClr val="' + (opt.color || '1F2937') + '"/></a:solidFill></a:rPr><a:t>' + E(t) + '</a:t></a:r></a:p>';
+    }).join('');
+    return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="T' + id + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>' +
+      '<p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720"><a:normAutofit/></a:bodyPr><a:lstStyle/>' + ps + '</p:txBody></p:sp>';
+  }
+  var PT_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+  function slideXml(shapes) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ' + PT_NS + '><p:cSld><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+      shapes + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+  }
+  function buildPptx(title, blocks, tplKey, meta) {
+    var S = 12192000, W = S, H = 6858000, slides = [];
+    // 封面
+    slides.push(slideXml(
+      pptTextShape(2, 800000, 2200000, W - 1600000, 1400000, [title], { sz: 4000, bold: true, color: '0B2B5B', align: 'ctr' }) +
+      pptTextShape(3, 800000, 3800000, W - 1600000, 700000, [meta || ''], { sz: 1600, color: '64748B', align: 'ctr' })
+    ));
+    var sec = null, bullets = [];
+    function flush() {
+      if (!sec && !bullets.length) return;
+      var i = 0;
+      while (i < bullets.length) {
+        var page = bullets.slice(i, i + 5);
+        slides.push(slideXml(
+          pptTextShape(2, 600000, 400000, W - 1200000, 900000, [sec || title], { sz: 2800, bold: true, color: '0B2B5B' }) +
+          pptTextShape(3, 700000, 1600000, W - 1400000, 4600000, page.map(function (x) { return '• ' + x; }), { sz: 2000, color: '1F2937' })
+        ));
+        i += 5;
+      }
+      bullets = [];
+    }
+    blocks.forEach(function (b) {
+      if (b.type === 'h') {
+        flush();
+        sec = b.text;
+        if (sec && tplKey === 'sectioned') {
+          slides.push(slideXml(pptTextShape(2, 800000, 2600000, W - 1600000, 1200000, [sec], { sz: 3600, bold: true, color: '0B5FFF', align: 'ctr' })));
+        }
+      } else {
+        splitSents(b.text).forEach(function (s) { if (s.length > 4) bullets.push(s.length > 110 ? s.slice(0, 108) + '…' : s); });
+      }
+    });
+    flush();
+    if (slides.length > 60) slides = slides.slice(0, 60);
+    var files = [], sldIds = '';
+    for (var i = 0; i < slides.length; i++) {
+      var n = i + 1;
+      files.push({ name: 'ppt/slides/slide' + n + '.xml', data: u8(slides[i]) });
+      files.push({ name: 'ppt/slides/_rels/slide' + n + '.xml.rels', data: u8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/></Relationships>') });
+      sldIds += '<p:sldId id="' + (256 + i) + '" r:id="rId' + (i + 2) + '"/>';
+    }
+    var pres = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation ' + PT_NS + ' saveSubsetFonts="1">' +
+      '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' + sldIds + '</p:sldIdLst>' +
+      '<p:sldSz cx="' + W + '" cy="' + H + '"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>';
+    var presRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>' +
+      slides.map(function (_, i) { return '<Relationship Id="rId' + (i + 2) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + (i + 1) + '.xml"/>'; }).join('') +
+      '</Relationships>';
+    var emptyTree = '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree>';
+    var master = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster ' + PT_NS + '><p:cSld>' + emptyTree + '</p:cSld>' +
+      '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+      '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>';
+    var masterRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>';
+    var layout = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout ' + PT_NS + ' type="blank" preserve="1">' +
+      '<p:cSld name="Blank">' + emptyTree + '</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
+    var layoutRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>';
+    var theme = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements>' +
+      '<a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme>' +
+      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface="Microsoft YaHei"/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface="Microsoft YaHei"/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+      '<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
+      '<a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>' +
+      '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>' +
+      '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme>' +
+      '</a:themeElements></a:theme>';
+    var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>' +
+      '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>' +
+      '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>' +
+      '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' +
+      slides.map(function (_, i) { return '<Override PartName="/ppt/slides/slide' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'; }).join('') +
+      '</Types>';
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>';
+    // 幻灯片顺序：presentation 在前，其余按路径无关
+    var out = [{ name: '[Content_Types].xml', data: u8(ct) }, { name: '_rels/.rels', data: u8(rels) },
+      { name: 'ppt/presentation.xml', data: u8(pres) }, { name: 'ppt/_rels/presentation.xml.rels', data: u8(presRels) },
+      { name: 'ppt/slideMasters/slideMaster1.xml', data: u8(master) }, { name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: u8(masterRels) },
+      { name: 'ppt/slideLayouts/slideLayout1.xml', data: u8(layout) }, { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: u8(layoutRels) },
+      { name: 'ppt/theme/theme1.xml', data: u8(theme) }].concat(files);
+    return { blob: zipStore(out), slides: slides.length };
+  }
+
+  // ---------- 文本类格式 ----------
+  function buildText(fmt, title, text, blocks) {
+    var foot = T('本机导出 · 内容来自本机对话，未经上传', 'Exported on-device · content comes from local chat, never uploaded');
+    if (fmt === 'md') return '# ' + title + '\n\n' + text + '\n\n---\n' + foot + '\n';
+    if (fmt === 'txt') return title + '\n\n' + text + '\n\n' + foot + '\n';
+    if (fmt === 'json') return JSON.stringify({ title: title, content: text, chars: text.length, exportedAt: new Date().toISOString(), note: foot, sections: blocks.filter(function (b) { return b.type === 'h'; }).map(function (b) { return b.text; }) }, null, 2);
+    if (fmt === 'csv') {
+      var rows = [['类型', '章节', '内容', '字数']];
+      blocks.forEach(function (b) { rows.push([b.type === 'h' ? '标题' : '正文', b.type === 'h' ? b.text : '', b.type === 'h' ? '' : b.text, String(b.text.length)]); });
+      return '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n') + '\r\n';
+    }
+    // html / pdf(打印)
+    var body = '';
+    blocks.forEach(function (b) {
+      if (b.type === 'h') body += '<h2>' + E(b.text) + '</h2>';
+      else body += '<p>' + E(b.text) + '</p>';
+    });
+    var tip = fmt === 'pdf' ? '<div class="tip">' + E(T('这是打印友好 HTML：在打开的打印对话框里选择「另存为 PDF」即得真 PDF（本机无内置中文字体，不伪造 .pdf 字节）。', 'Print-ready HTML: choose "Save as PDF" in the print dialog to get a real PDF (no bundled CJK font, we do not fake .pdf bytes).')) + '</div>' : '';
+    return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + E(title) + '</title><style>' +
+      'body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:32px auto;padding:0 20px;line-height:1.85;color:#0f172a}' +
+      'h1{font-size:28px}h2{font-size:20px;margin:28px 0 10px;color:#1e3a8a}p{margin:8px 0 14px}' +
+      '.tip{padding:10px 14px;background:#eff6ff;border-radius:8px;color:#1e40af;font-size:13px;margin:10px 0}' +
+      '@media print{body{margin:0;max-width:none}}hr{margin:24px 0;border:0;border-top:1px solid #e2e8f0}small{color:#64748b}</style></head>' +
+      '<body><h1>' + E(title) + '</h1>' + tip + body + '<hr><small>' + E(foot) + '</small></body></html>';
+  }
+
+  // ---------- 面板 ----------
+  var state = { source: '', title: '', fmt: 'docx', tpl: 'report', item: null };
+  var modal = null;
+  function close() { if (modal && modal.parentNode) modal.parentNode.removeChild(modal); modal = null; }
+  function download(name, blob) {
+    try {
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+    } catch (e) {}
+  }
+  function fmtList() {
+    return [
+      ['docx', 'Word .docx', ['report', 'proposal', 'minimal', 'academic', 'memo']],
+      ['xlsx', 'Excel .xlsx', ['outline', 'matrix', 'summary']],
+      ['pptx', 'PowerPoint .pptx', ['brief', 'sectioned']],
+      ['pdf', 'PDF（打印另存）', []],
+      ['md', 'Markdown .md', []],
+      ['html', 'HTML .html', []],
+      ['txt', '纯文本 .txt', []],
+      ['csv', 'CSV .csv', []],
+      ['json', 'JSON .json', []]
+    ];
+  }
+  function render() {
+    if (!modal) return;
+    var box = modal.querySelector('.oe-box');
+    box.innerHTML = '';
+    var h = document.createElement('div'); h.className = 'oe-h';
+    h.textContent = T('导出为办公文件 · 选格式与模板', 'Export as office file · pick format & template');
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'oe-x'; x.textContent = '✕';
+    x.setAttribute('aria-label', T('关闭', 'Close')); x.onclick = close; h.appendChild(x);
+    box.appendChild(h);
+
+    var sub = document.createElement('div'); sub.className = 'oe-sub';
+    sub.textContent = T('内容来源：本条回答（约 ' + state.source.length + ' 字）· 全部本机生成、不上传', 'Source: this reply (~' + state.source.length + ' chars) · generated on-device, nothing uploaded');
+    box.appendChild(sub);
+
+    var lab1 = document.createElement('div'); lab1.className = 'oe-lab'; lab1.textContent = T('① 文件格式', '① Format'); box.appendChild(lab1);
+    var row1 = document.createElement('div'); row1.className = 'oe-row';
+    fmtList().forEach(function (f) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'oe-chip' + (state.fmt === f[0] ? ' on' : '');
+      b.textContent = f[1]; b.dataset.fmt = f[0];
+      b.onclick = function () { state.fmt = f[0]; var tl = fmtList().filter(function (z) { return z[0] === state.fmt; })[0][2]; if (tl.length && tl.indexOf(state.tpl) < 0) state.tpl = tl[0]; if (!tl.length) state.tpl = ''; render(); };
+      row1.appendChild(b);
+    });
+    box.appendChild(row1);
+
+    var cur = fmtList().filter(function (z) { return z[0] === state.fmt; })[0];
+    if (cur && cur[2].length) {
+      var lab2 = document.createElement('div'); lab2.className = 'oe-lab'; lab2.textContent = T('② 模板', '② Template'); box.appendChild(lab2);
+      var row2 = document.createElement('div'); row2.className = 'oe-row';
+      var TPLN = { report: ['研究报告', 'Research report'], proposal: ['商务方案', 'Business proposal'], minimal: ['简洁文档', 'Minimal doc'],
+        academic: ['学术论文', 'Academic paper'], memo: ['备忘录 / 周报', 'Memo / weekly'],
+        outline: ['逐段清单', 'Paragraph list'], matrix: ['章节矩阵', 'Section matrix'], summary: ['统计总览', 'Summary'],
+        brief: ['标题要点', 'Title + bullets'], sectioned: ['分章过渡', 'Section dividers'] };
+      cur[2].forEach(function (t) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'oe-chip' + (state.tpl === t ? ' on' : '');
+        b.textContent = T(TPLN[t][0], TPLN[t][1]); b.dataset.tpl = t;
+        b.onclick = function () { state.tpl = t; render(); };
+        row2.appendChild(b);
+      });
+      box.appendChild(row2);
+    }
+
+    var lab3 = document.createElement('div'); lab3.className = 'oe-lab'; lab3.textContent = T('③ 文件名', '③ File name'); box.appendChild(lab3);
+    var inp = document.createElement('input'); inp.className = 'oe-input'; inp.type = 'text'; inp.value = state.title; inp.maxLength = 80;
+    inp.setAttribute('aria-label', T('文件名', 'File name'));
+    inp.oninput = function () { state.title = inp.value; };
+    box.appendChild(inp);
+
+    var info = document.createElement('div'); info.className = 'oe-info';
+    info.textContent = state.info || T('生成后自动下载；Word / Excel / PowerPoint 为真 OOXML 文件，可直接打开编辑。', 'Auto-downloads after generation; Word / Excel / PowerPoint are real OOXML files that open and edit directly.');
+    box.appendChild(info);
+
+    var act = document.createElement('div'); act.className = 'oe-act';
+    var go = document.createElement('button'); go.type = 'button'; go.className = 'oe-go'; go.id = 'oeGo';
+    go.textContent = T('生成并下载', 'Generate & download');
+    go.onclick = function () { doExport(go, info); };
+    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'oe-cancel'; cancel.textContent = T('取消', 'Cancel');
+    cancel.onclick = close;
+    var zipBtn = document.createElement('button'); zipBtn.type = 'button'; zipBtn.className = 'oe-cancel'; zipBtn.id = 'oeZip';
+    zipBtn.textContent = T('打包全部格式 ZIP', 'All formats .zip');
+    zipBtn.title = T('一次打包 Word / Excel / PowerPoint / Markdown / HTML / TXT / CSV / JSON', 'Pack Word / Excel / PowerPoint / Markdown / HTML / TXT / CSV / JSON in one zip');
+    zipBtn.onclick = function () { doZip(zipBtn, info); };
+    act.appendChild(go); act.appendChild(zipBtn); act.appendChild(cancel); box.appendChild(act);
+  }
+  async function doZip(btn, info) {
+    try {
+      var text = String(state.source || '').trim();
+      if (!text) { if (info) info.textContent = T('没有可导出的内容', 'Nothing to export'); return; }
+      var title = String(state.title || '').trim() || T('未命名文档', 'Untitled');
+      var blocks = parseDoc(text);
+      var stamp = new Date().toISOString().slice(0, 10);
+      var safe = title.replace(/[\\/:*?"<>|\n\r]/g, ' ').slice(0, 40).trim() || 'document';
+      var base = safe + '-' + stamp;
+      var docTpl = (state.tpl && TPL_DOCX[state.tpl]) ? state.tpl : 'report';
+      var xlsTpl = (state.tpl && TPL_XLSX[state.tpl]) ? state.tpl : 'outline';
+      if (btn) btn.textContent = T('打包中…', 'Packing…');
+      if (info) info.textContent = T('正在生成 8 个文件并打包…', 'Generating 8 files and packing…');
+      var blobs = [
+        { name: base + '.docx', blob: buildDocx(title, blocks, docTpl, stamp + ' · ' + T('共 ' + text.length + ' 字 · 本机导出', text.length + ' chars · on-device export')) },
+        { name: base + '.xlsx', blob: buildXlsx(title, blocks, xlsTpl) },
+        { name: base + '.pptx', blob: buildPptx(title, blocks, 'brief', stamp + ' · ' + text.length + T(' 字', ' chars')).blob },
+        { name: base + '.md', blob: new Blob([buildText('md', title, text, blocks)], { type: 'text/markdown;charset=utf-8' }) },
+        { name: base + '.html', blob: new Blob([buildText('html', title, text, blocks)], { type: 'text/html;charset=utf-8' }) },
+        { name: base + '.txt', blob: new Blob([buildText('txt', title, text, blocks)], { type: 'text/plain;charset=utf-8' }) },
+        { name: base + '.csv', blob: new Blob([buildText('csv', title, text, blocks)], { type: 'text/csv;charset=utf-8' }) },
+        { name: base + '.json', blob: new Blob([buildText('json', title, text, blocks)], { type: 'application/json;charset=utf-8' }) }
+      ];
+      var packed = [];
+      for (var i = 0; i < blobs.length; i++) {
+        var buf = blobs[i].blob.arrayBuffer ? new Uint8Array(await blobs[i].blob.arrayBuffer()) : new TextEncoder().encode(String(blobs[i].blob));
+        packed.push({ name: blobs[i].name, data: buf });
+      }
+      var zip = zipStore(packed);
+      var zname = base + '-kit.zip';
+      download(zname, zip);
+      state.info = T('已打包下载：' + zname + '（8 个文件 · ' + Math.max(1, Math.round(zip.size / 1024)) + ' KB）', 'Packed & downloaded: ' + zname + ' (8 files · ' + Math.max(1, Math.round(zip.size / 1024)) + ' KB)');
+      if (info) info.textContent = state.info;
+      if (btn) btn.textContent = T('已打包 ✓', 'Packed ✓');
+      try { if (typeof toast === 'function') toast(T('已导出全格式包 ' + zname, 'Exported all-formats kit ' + zname), 'ok'); } catch (e) {}
+      window.__lastExport = { name: zname, fmt: 'zip', tpl: state.tpl, size: zip.size, chars: text.length, at: Date.now() };
+    } catch (e) {
+      if (info) info.textContent = T('打包失败：', 'Pack failed: ') + String((e && e.message) || e);
+      if (btn) btn.textContent = T('打包全部格式 ZIP', 'All formats .zip');
+      console.error('[office-export-zip]', e);
+    }
+  }
+  function doExport(btn, info) {
+    try {
+      var text = String(state.source || '').trim();
+      if (!text) { info.textContent = T('没有可导出的内容', 'Nothing to export'); return; }
+      var title = String(state.title || '').trim() || T('未命名文档', 'Untitled');
+      var blocks = parseDoc(text);
+      var stamp = new Date().toISOString().slice(0, 10);
+      var safe = title.replace(/[\\/:*?"<>|\n\r]/g, ' ').slice(0, 40).trim() || 'document';
+      var base = safe + '-' + stamp, fmt = state.fmt, blob = null, name = '', extra = '';
+      if (fmt === 'docx') { blob = buildDocx(title, blocks, state.tpl, stamp + ' · ' + T('共 ' + text.length + ' 字 · 本机导出', text.length + ' chars · on-device export')); name = base + '.docx'; }
+      else if (fmt === 'xlsx') { blob = buildXlsx(title, blocks, state.tpl); name = base + '.xlsx'; }
+      else if (fmt === 'pptx') { var r = buildPptx(title, blocks, state.tpl, stamp + ' · ' + text.length + T(' 字', ' chars')); blob = r.blob; name = base + '.pptx'; extra = T('（' + r.slides + ' 页幻灯片）', ' (' + r.slides + ' slides)'); }
+      else if (fmt === 'pdf') {
+        var html = buildText('html', title, text, blocks).replace('<body>', '<body>');
+        // PDF 走打印窗口：新窗口写打印稿并调用 print()，失败则下载打印稿 HTML
+        var w = null;
+        try { w = window.open('', '_blank'); } catch (e) {}
+        if (w && w.document) {
+          w.document.open(); w.document.write(html); w.document.close();
+          setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 350);
+          info.textContent = T('已打开打印视图：在打印对话框选「另存为 PDF」即可。', 'Print view opened: choose "Save as PDF" in the dialog.');
+          if (btn) btn.textContent = T('已打开打印视图', 'Print view opened');
+          return;
+        }
+        blob = new Blob([html], { type: 'text/html;charset=utf-8' }); name = base + '-print.html';
+        extra = T('（浏览器拦截弹窗，已改为下载打印稿）', ' (popup blocked, downloaded print file)');
+      } else {
+        var content = buildText(fmt, title, text, blocks);
+        var mime = fmt === 'md' ? 'text/markdown;charset=utf-8' : fmt === 'json' ? 'application/json;charset=utf-8' : fmt === 'csv' ? 'text/csv;charset=utf-8' : fmt === 'html' ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8';
+        blob = new Blob([content], { type: mime }); name = base + '.' + fmt;
+      }
+      download(name, blob);
+      state.info = T('已生成并下载：' + name + extra + '（' + Math.max(1, Math.round(blob.size / 1024)) + ' KB）', 'Generated & downloaded: ' + name + extra + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)');
+      if (info) info.textContent = state.info;
+      if (btn) btn.textContent = T('已下载 ✓', 'Downloaded ✓');
+      try { if (typeof toast === 'function') toast(T('已导出 ' + name, 'Exported ' + name), 'ok'); } catch (e) {}
+      try { if (typeof points === 'function') points(1, 'export_office'); } catch (e) {}
+      window.__lastExport = { name: name, fmt: fmt, tpl: state.tpl, size: blob.size, chars: text.length, at: Date.now() };
+    } catch (e) {
+      if (info) { info.textContent = T('导出失败：', 'Export failed: ') + String((e && e.message) || e); }
+      console.error('[office-export]', e);
+    }
+  }
+  function open(sourceText, titleHint) {
+    state.source = String(sourceText || '');
+    state.title = String(titleHint || '').replace(/[\\/:*?"<>|\n\r]/g, ' ').slice(0, 40).trim() || T('人工智能整体解决方案', 'Document');
+    state.info = '';
+    close();
+    modal = document.createElement('div'); modal.className = 'oe-mask'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    var box = document.createElement('div'); box.className = 'oe-box';
+    modal.appendChild(box);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.body.appendChild(modal);
+    render();
+    return true;
+  }
+  function ensureCss() {
+    if (document.getElementById('oe-css')) return;
+    var st = document.createElement('style'); st.id = 'oe-css';
+    st.textContent = '.oe-mask{position:fixed;inset:0;background:rgba(8,15,30,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px}' +
+      '.oe-box{background:#fff;color:#0f172a;border-radius:16px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:18px 18px 14px;box-shadow:0 24px 64px rgba(0,0,0,.28);font-size:14px}' +
+      '.oe-h{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;margin-bottom:6px}' +
+      '.oe-x{border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:4px 8px}' +
+      '.oe-sub{font-size:12px;color:#64748b;margin-bottom:10px}' +
+      '.oe-lab{font-size:12px;font-weight:700;color:#334155;margin:12px 0 6px}' +
+      '.oe-row{display:flex;flex-wrap:wrap;gap:6px}' +
+      '.oe-chip{border:1px solid #cbd5e1;background:#f8fafc;border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer;color:#0f172a}' +
+      '.oe-chip.on{background:#0b5fff;border-color:#0b5fff;color:#fff}' +
+      '.oe-input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:13px;margin-top:2px;background:#fff;color:#0f172a}' +
+      '.oe-info{font-size:12px;color:#475569;margin:12px 0 4px;line-height:1.6;min-height:18px}' +
+      '.oe-act{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}' +
+      '.oe-go{background:#0b5fff;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:13.5px;font-weight:700;cursor:pointer}' +
+      '.oe-cancel{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:10px;padding:10px 16px;font-size:13.5px;cursor:pointer}' +
+      '@media(max-width:520px){.oe-box{padding:14px}.oe-chip{padding:6px 10px;font-size:12px}}';
+    document.head.appendChild(st);
+  }
+  window.OfficeExport = { open: function (text, title) { ensureCss(); return open(text, title); }, close: close, parseDoc: parseDoc,
+    buildDocx: buildDocx, buildXlsx: buildXlsx, buildPptx: buildPptx, buildText: buildText, state: state };
+  // 消息操作条入口：从本条 AI 回答导出
+  window.chatExport = function (btn) {
+    try {
+      var wrap = btn && btn.closest ? btn.closest('.chat-msg') : null;
+      var bubble = wrap ? wrap.querySelector('.demo-msg') : null;
+      var raw = bubble ? String(bubble.dataset.raw || '') : '';
+      if (!raw.trim()) { try { if (typeof toast === 'function') toast(T('这条回答还没有可导出的正文', 'No text to export yet'), 'info'); } catch (e) {} return; }
+      var q = wrap ? String(wrap.dataset.q || '') : '';
+      var title = (q || raw.split('\n')[0] || '文档').replace(/^(请|帮我|帮|麻烦)?\s*(写|撰写|生成|创作|输出)\s*(一)?(篇|份|个)?\s*\d*\s*字?\s*(的)?\s*/, '').slice(0, 40) || T('文档', 'Document');
+      ensureCss();
+      open(raw, title);
+    } catch (e) { console.error('[chatExport]', e); }
+  };
+})();
+</script>
+<style id="ui542fix">
+/* v5.42 大厂 UI 走查修复层（移动端为主的触控/首屏/提示/阅读） */
+@media (max-width: 768px) {
+  /* 窄屏「找功能」按钮已有放大镜 SVG，去掉 CSS 追加的 ⌕ 避免双图标 */
+  .hdr-cmd-btn::before { content: none !important; }
+}
+@media (max-width: 520px) {
+  /* ① 顶栏触控目标 >=40px（此前 26-34px） */
+  .hdr-sess-btn { width:40px !important; height:40px !important; min-height:40px !important; border-radius:20px !important; font-size:16px !important; }
+  .hdr-cmd-btn { width:40px !important; height:40px !important; border-radius:20px !important; }
+  .app-header .hdr-more { width:40px !important; height:40px !important; min-height:40px !important; border-radius:20px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-sess-btn { width:40px !important; height:40px !important; min-height:40px !important; font-size:16px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-cmd-btn { width:40px !important; height:40px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-more { width:40px !important; height:40px !important; }
+  html.chat-view:not(.kb-open) #screen-app .hdr-sess { gap:6px !important; }
+  /* ② 剧场筛选/分页/搜索 触控 >=34-36px */
+  .mt-quick-btn { min-height:36px !important; font-size:11.5px !important; padding:5px 10px !important; }
+  .mt-chip { min-height:36px !important; font-size:11.5px !important; padding:5px 9px !important; }
+  /* 首页/对话 快捷胶囊与工具图标 >=36-40px */
+  .cs-demo-chip { min-height:36px !important; }
+  .cs-smart-btn, .cs-more-btn, .cs-min-btn { min-height:36px !important; padding-top:4px !important; padding-bottom:4px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .chat-ico-btn { min-width:36px !important; width:36px !important; min-height:40px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn.chat-voice-btn { min-width:36px !important; width:36px !important; min-height:40px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row .chat-ico-btn.chat-tools-fab { min-width:36px !important; width:36px !important; min-height:40px !important; }
+  html.chat-view:not(.kb-open) #tab-chat .demo-chat-input-row { gap:5px !important; }
+  .chat-msg-actions .chat-icon-btn { min-height:36px !important; }
+  .chat-msg-actions .chat-fb-btn { min-width:36px !important; }
+  .oe-box .oe-x { min-width:40px !important; min-height:40px !important; display:inline-flex; align-items:center; justify-content:center; }
+  #theaterBox .mt-detail details > summary { min-height:40px !important; }
+  .ui-toast-x { min-width:36px !important; min-height:36px !important; }
+  .cs-min-btn { min-width:36px !important; width:36px !important; }
+  #tab-chat .lc-pager .chat-icon-btn { min-height:40px !important; min-width:44px !important; }
+  .mt-pager .chat-icon-btn, .lc-paged .chat-icon-btn { min-height:40px !important; }
+  #theaterBox select.demo-memory-input { min-height:36px !important; }
+  .mt-pager button { min-height:36px !important; min-width:36px !important; font-size:12px !important; padding:4px 10px !important; }
+  .mt-pager input { min-height:36px !important; }
+  .mt-filter-drawer > summary, .mt-work-manage > summary { min-height:44px !important; }
+  .mt-search-clear { min-height:36px !important; min-width:36px !important; }
+  #theaterBox .mt-detail .btn-sm { min-height:40px; }
+  /* ③ 落地页移动端紧凑：首屏露出主 CTA */
+  #screen-landing { padding: 16px 18px 22px; justify-content: flex-start; overflow: visible; }
+  .landing-logo { width:64px; height:64px; margin-bottom:8px; }
+  .landing-logo img { width:40px; height:40px; }
+  .landing-title { font-size:24px; margin-bottom:6px; }
+  .landing-sub { font-size:13px; margin-bottom:12px; }
+  .value-pills { margin-bottom:12px; gap:6px; }
+  .value-pill { padding:5px 10px; font-size:11.5px; }
+  .landing-actions { max-width:320px; gap:8px; }
+  #screen-landing .btn { padding:13px 16px; }
+  .landing-footer { margin-top:10px; }
+  .agi-roadmap { margin-top:14px; }
+}
+@media (max-width: 640px) {
+  /* ④ 提示条移至底部导航上方，不再压住顶栏/搜索 */
+  .ui-toast-wrap { top:auto !important; bottom:86px !important; padding:0 12px; width:100%; }
+}
+/* ⑤ 剧场 label（含 checkbox 行）触控区 / toast 关闭按钮可点性 */
+#theaterBox label { min-height:36px; display:inline-flex; align-items:center; gap:4px; }
+.ui-toast-x { min-width:36px !important; min-height:36px !important; padding:0 6px !important; display:inline-flex; align-items:center; justify-content:center; }
+/* 亮蓝底按钮用深色字（白字对比 2.14 → 10.4） */
+.chat-jump-bottom { color:#04121d !important; }
+/* ⑥ 导出面板：全局暗色 input 透到白底弹层 → 强制白底深字 */
+.oe-box .oe-input { background:#fff !important; color:#0f172a !important; border-color:#cbd5e1 !important; }
+.oe-box .oe-input::placeholder { color:#94a3b8 !important; }
+/* ⑥ 剧场章节阅读正文更大字号 */
+#theaterBox .mt-detail details div[style*="white-space"] { font-size:14px !important; line-height:1.9 !important; }
+</style>
 </body>
 </html>
