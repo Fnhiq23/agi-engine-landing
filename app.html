@@ -31839,7 +31839,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.45-product-fullchain';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.46-sixsigma-ux';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -56163,5 +56163,65 @@ html.kb-open #tab-chat .demo-chat-input-row .chat-send-btn { min-width: 50px !im
   window.__AGI_FAB_PLACE__ = placeFabs;
 })();
 </script>
+
+<!-- v5.46 六西格玛人性化优化：按 DMAIC 帕累托修复触控人体工学与最小字号下限 -->
+<style id="ui546human">
+/* ① CTQ-02 触控人体工学：社交官方文档链接此前仅 12px 高（50 处），治理授权/撤销宽 30px，
+      官网链接高 14px；抬到 >=36px 可点区，不改变卡片列数与配色。 */
+#tab-social .conn-doc {
+  display: inline-flex !important; align-items: center !important;
+  min-height: 36px !important; font-size: 11.5px !important;
+}
+#tab-govern button[onclick^="govAuthorizeConnector"],
+#tab-govern button[onclick^="govRevokeConnector"] {
+  min-width: 36px !important; padding-left: 8px !important; padding-right: 8px !important;
+}
+#tab-settings #officialSiteLink {
+  display: inline-flex !important; align-items: center !important;
+  min-height: 36px !important; font-size: 11.5px !important;
+}
+#tab-social .conn-mark {
+  min-height: 36px !important; display: inline-flex !important; align-items: center !important;
+  padding: 4px 9px !important;
+}
+/* ② CTQ-03 文字可读性：移动端消除 9px/9.5px/10px 极小字，统一 >=10.5px 下限；
+      高特异性仅放大字号，不触碰颜色/背景，保持 WCAG AA 像素对比度。 */
+@media (max-width: 768px) {
+  #screen-app small,
+  #screen-app .value-entry-next-d, #screen-app .value-entry-foot,
+  #screen-app .sv-step-d, #screen-app .sv-step-go, #screen-app .sv-foot,
+  #screen-app .vm-stat, #screen-app .metric-label,
+  #screen-app .cs-smart-btn, #screen-app .cs-more-btn, #screen-app .cs-min-btn,
+  #screen-app .ss-how-d, #screen-app .cs-agent-badge, #screen-app .cs-quick-badge,
+  #screen-app .chat-extras-count, #screen-app .chat-data-notice, #screen-app .chat-think-note,
+  #screen-app .cs-entry-tx small, #screen-app .cs-quick-tx small, #screen-app #csAgentBar small,
+  #screen-app .ci-tag, #screen-app .ci-foot, #screen-app .ci-foot button,
+  #screen-app .mt-hero-kicker, #screen-app .mt-kind-tag, #screen-app .mt-chip i,
+  #screen-app .mt-badge, #screen-app .mt-genre-entry i,
+  #screen-app .usd-eq, #screen-app .value-pill,
+  #screen-app .id-file-kind, #screen-app .ai-badge, #screen-app .provenance-badge,
+  #screen-app .sdp, #screen-app .conn-meta, #screen-app .conn-state,
+  #screen-app .conn-mark, #screen-app .conn-foot, #screen-app .import-foot,
+  #screen-app .av-banner, #screen-app .av-status,
+  #screen-app .soc-group-badge, #screen-app .sci-meta, #screen-app .sci-off,
+  #screen-app .sci-docs, #screen-app .econ-cockpit-stat-k, #screen-app .econ-act-foot,
+  #screen-app .econ-fly-hint, #screen-app .econ-feed-sig, #screen-app .econ-feed-time,
+  #screen-app .econ-cockpit-rail-state, #screen-app .aigen-meta, #screen-app .aigen-tip,
+  #screen-app .ss-foot, #screen-app .bgt-note, #screen-app .token-pill,
+  #screen-app .level-badge, #screen-app .streak-badge, #screen-app .arm-badge,
+  #screen-app .lang-group-label, #screen-app .lang-note, #screen-app .bottom-btn span,
+  #screen-app .cs-entry-tx strong, #screen-app .privacy-note,
+  #screen-app [style*="font-size:10px"], #screen-app [style*="font-size:9px"],
+  #screen-app svg text, #tab-platform .pf-card-m, #tab-platform .pf-pill,
+  #screen-app .chat-tool-btn, #screen-app .chat-tool-btn span {
+    font-size: 10.5px !important;
+  }
+  /* 目标面板在 chat-view 下有更高特异性的 10px !important 规则，需同等覆盖 */
+  html.chat-view:not(.kb-open) #screen-app #tab-chat .local-goals-panel,
+  html.chat-view:not(.kb-open) #screen-app #tab-chat .local-goals-panel > * {
+    font-size: 10.5px !important;
+  }
+}
+</style>
 </body>
 </html>
