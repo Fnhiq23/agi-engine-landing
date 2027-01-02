@@ -6295,7 +6295,6 @@ var qrcode = function() {
             <button type="button" class="hdr-mod-btn" data-drawer-tab="settings" onclick="drawerTab('settings')"><span class="hdr-mod-ic" aria-hidden="true">◇</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="设置|Settings">设置</span><span class="hdr-mod-desc" data-bi="模型、语言、通道与安全|Models, language, channels & safety">模型、语言、通道与安全</span></span></button>
             <button type="button" class="hdr-mod-btn" data-drawer-tab="pro" onclick="drawerTab('pro')"><span class="hdr-mod-ic" aria-hidden="true">★</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="Pro|Pro">Pro</span><span class="hdr-mod-desc" data-bi="解锁更多权益与能力|Unlock more benefits & features">解锁更多权益与能力</span></span></button>
             <button type="button" class="hdr-mod-btn" data-drawer-tab="govern" onclick="drawerTab('govern')"><span class="hdr-mod-ic" aria-hidden="true">⚖</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="治理中心|Governance">治理中心</span><span class="hdr-mod-desc" data-bi="本机数据主权与授权|On-device data sovereignty & consent">本机数据主权与授权</span></span></button>
-            <button type="button" class="hdr-mod-btn" data-drawer-tab="platform" onclick="drawerTab('platform')"><span class="hdr-mod-ic" aria-hidden="true">▦</span><span class="hdr-mod-tx"><span class="hdr-mod-name" data-bi="平台控制面|Platform">平台控制面</span><span class="hdr-mod-desc" data-bi="9 服务/CRDT/内容管线/沙箱/可观测|9 services, CRDT, pipeline, sandbox, observability">9 服务/CRDT/内容管线/沙箱/可观测</span></span></button>
           </div>
         </div>
         <div class="hdr-drawer-sec">
@@ -6324,7 +6323,6 @@ var qrcode = function() {
     <button class="tab-btn" data-tab="settings" data-i18n="nav_settings">◇ Settings</button>
     <button class="tab-btn" data-tab="pro" data-i18n="nav_pro">Pro</button>
     <button class="tab-btn" data-tab="govern" data-bi="治理中心|Governance">治理中心</button>
-    <button class="tab-btn" data-tab="platform" data-bi="平台控制面|Platform">平台</button>
     <button type="button" class="tab-more-btn" id="tabMoreBtn" onclick="toggleHdrDrawer()" data-bi="⋯ 全部|⋯ All">⋯ 全部</button>
   </nav>
 
@@ -8725,90 +8723,6 @@ var qrcode = function() {
     </section>
 
 
-    <!-- v5.18 平台控制面：9 服务 / CRDT 密文同步 / 内容管线 / WASM+MCP / 可观测与构建签名 -->
-    <section class="tab-panel" id="tab-platform">
-      <style>
-        #tab-platform .pf-wrap{max-width:1080px;margin:0 auto;padding:14px;}
-        #tab-platform .pf-box{border:1px solid var(--line,#243244);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card,#0f1726);}
-        #tab-platform .pf-title{font-weight:700;font-size:14px;margin-bottom:6px;color:var(--pri,#38bdf8);}
-        #tab-platform .pf-note{font-size:11px;color:var(--muted,#8aa);line-height:1.6;margin-bottom:8px;}
-        #tab-platform .pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;}
-        #tab-platform .pf-card{border:1px solid var(--line,#243244);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02);}
-        #tab-platform .pf-card-h{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;}
-        #tab-platform .pf-card-d{font-size:11px;color:var(--muted,#8aa);margin-top:3px;}
-        #tab-platform .pf-card-m{font-size:10px;color:var(--muted,#8aa);margin-top:4px;font-family:monospace;}
-        #tab-platform .pf-pill{font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid;}
-        #tab-platform .pf-ok{color:#00e5a0;border-color:#00e5a0;}
-        #tab-platform .pf-bad{color:#ff5c7a;border-color:#ff5c7a;}
-        #tab-platform .pf-stage{font-size:11px;padding:4px 0;border-bottom:1px dashed var(--line,#243244);}
-        #tab-platform .pf-tag{display:inline-block;font-size:10px;padding:1px 6px;margin:2px;border:1px solid var(--line,#243244);border-radius:6px;}
-        #tab-platform textarea,#tab-platform input{width:100%;box-sizing:border-box;background:var(--bg2,#0b1220);color:inherit;border:1px solid var(--line,#243244);border-radius:8px;padding:7px;font-size:12px;}
-        #tab-platform .pf-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0;}
-        #tab-platform .pf-row input{flex:1;min-width:160px;}
-        #tab-platform .mono{font-family:monospace;}
-      </style>
-      <div class="pf-wrap">
-        <h2 style="margin:8px 0 4px;font-size:18px;">▦ 平台控制面 · v5.18</h2>
-        <div class="pf-note">9 个控制面服务以独立 worker 线程隔离运行（各自状态文件/密钥/路由）；CRDT 与内容加密在浏览器端完成，中继只存密文；内容发布前强制经过人工审核闸门。</div>
-
-        <div class="pf-box">
-          <div class="pf-title">1 · 控制面 9 服务 <button class="btn btn-sm btn-secondary" onclick="PlatformUI.loadHealth()">刷新</button></div>
-          <div class="pf-row"><input id="pfAdminToken" type="password" placeholder="管理凭据：会话码 ags_…（admin-key login，15 分钟）或管理令牌；仅经请求头传输、仅本会话保存" oninput="PlatformUI.saveAdminToken(this.value)" autocomplete="off"></div>
-          <div class="pf-note" id="pfAdminState">管理令牌未填写：仅 /api/cp/health、/sbom.json、/build-attestation.json 公开只读，其余控制面接口返回 401。</div>
-          <div class="pf-note" id="pfHealthState">正在探测…</div>
-          <div class="pf-grid" id="pfServices"></div>
-        </div>
-
-        <div class="pf-box">
-          <div class="pf-title">2 · CRDT 多设备同步（HLC LWW-Map + 墓碑，仅密文中继）</div>
-          <div class="pf-note">同一口令 + 同一同步口令在两台设备使用即可；文档在浏览器内用 PBKDF2-SHA256(210k) + AES-256-GCM 加密，中继只存密文块。冲突按 (HLC 时钟, 节点) 全序收敛，支持删除墓碑。</div>
-          <div class="pf-row"><input id="pfSyncPass" type="password" placeholder="同步口令（两端一致，不上传）" autocomplete="off"><input id="pfSyncCode" type="text" placeholder="同步空间口令（可选，默认同口令）" autocomplete="off"></div>
-          <div class="pf-row">
-            <button class="btn btn-sm btn-primary" onclick="PlatformUI.crdtPush()">上传 CRDT 密文快照</button>
-            <button class="btn btn-sm btn-primary" onclick="PlatformUI.crdtPull()">拉取并合并</button>
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.crdtSelfTest()">CRDT 合并自测</button>
-          </div>
-          <div id="pfCrdtOut" class="pf-note" style="margin-top:4px;"></div>
-        </div>
-
-        <div class="pf-box">
-          <div class="pf-title">3 · 内容管线：人格权检测 / AI 标识 / 多模态 / 人工闸门</div>
-          <div class="pf-note">确定性规则引擎（非神经审核模型）；发布必须由人工闸门通过，红线内容直接阻断；发布时附签名清单（AI 标识 + 内容哈希）。</div>
-          <textarea id="pfContentText" rows="3" placeholder="输入待检测文本，例如：总结今天的会议要点"></textarea>
-          <div class="pf-row"><input id="pfContentPerson" type="text" placeholder="可选：涉及的真实人物标识（有则触发行人/人格权复核）"><button class="btn btn-sm btn-primary" onclick="PlatformUI.contentSubmit()">提交管线检测</button></div>
-          <div id="pfContentOut" class="pf-note" style="margin-top:4px;"></div>
-        </div>
-
-        <div class="pf-box">
-          <div class="pf-title">4 · Agent WASM 沙箱 + MCP 工具面</div>
-          <div class="pf-note">WASM 沙箱只允许零导入模块并在隔离 worker 限时（400ms）执行；MCP 提供 stdio（platform/mcp-server.mjs）与 HTTP（POST /api/mcp）两种入口。</div>
-          <textarea id="pfWasmInput" rows="2" placeholder="WASM base64（可点填入示例）"></textarea>
-          <div class="pf-row">
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.wasmSample()">填入示例</button>
-            <button class="btn btn-sm btn-primary" onclick="PlatformUI.wasmRun()">沙箱执行 run(41)</button>
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.wasmImportsTest()">带 import 模块（应拒绝）</button>
-          </div>
-          <div id="pfWasmNote" class="pf-note"></div>
-          <div id="pfWasmOut" class="pf-note"></div>
-          <div id="pfMcpOut" class="pf-note" style="margin-top:6px;"></div>
-        </div>
-
-        <div class="pf-box">
-          <div class="pf-title">5 · 可观测性 / SBOM / 签名构建</div>
-          <div class="pf-note">Prometheus 文本指标在 /metrics；SLO 窗口为进程内存最近 2000 次请求；构建清单对源码与二进制哈希做 Ed25519 签名；SBOM 为 CycloneDX 1.5 组件清单（无漏洞扫描结论）。</div>
-          <div class="pf-row">
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.refreshSlo()">刷新 SLO</button>
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.loadAttestation()">刷新构建签名</button>
-            <button class="btn btn-sm btn-secondary" onclick="PlatformUI.loadSbom()">加载 SBOM</button>
-          </div>
-          <div id="pfSloOut" class="pf-note"></div>
-          <div id="pfBuildOut" class="pf-note"></div>
-          <div id="pfSbomOut" class="pf-note"></div>
-          <div class="pf-note">诚实边界：管理凭据（v5.32：全网检索/对话联网扫描——输入栏 🌐 开关开启后（或问题命中时效意图词时自动触发），服务端先用固定白名单搜索引擎（Bing 中国站 + 百度兜底）扫描全网，把标题/摘要/链接作为参考素材注入对话上下文再作答，回答标注来源编号、答案下方附来源链接；独立端点 /api/websearch（限流 20 次/分/IP、5min 缓存、OpenAPI 3.1 已收录）。防 SSRF：只接受固定引擎、绝不抓取用户传入 URL；查询词只发往搜索引擎、不落盘不进日志；搜索结果为引擎摘要可能过时，重要事实请点来源核实。诚实边界：免费引擎随时可能改版限流，届时自动降级为无检索作答并如实说明。此外 v5.31：全球基础设施协议标准——① RFC 9457 Problem Details（application/problem+json：type/title/status/instance/requestId，404 不回显路径）、RFC 9110 方法语义（已知路径 method 不匹配 405 + Allow）、OpenAPI 3.1 机器可读文档 /openapi.json、全 API 响应 x-api-version 版本协商、备份清单标准化（schemaVersion + 逐文件 SHA-256 + RFC 3339 createdAt，恢复前可独立校验完整性）；② ModelHub 国内免费配额智能通道：10 家厂商目录（智谱 GLM / 硅基流动永久免费层、DeepSeek / Kimi / 通义百炼 / MiniMax / 阶跃星辰 / 混元 TokenHub 新户赠额、文心千帆 / 讯飞星火体验额度，核验日 2026-12、免费层随时可变），自配用户单账号 Key（AES-256-GCM 密文落盘本机、明文只在内存），智能调度=永久免费层优先 + 配额耗尽（429/402）自动冷却换道（惩罚递增封顶 10 分钟）+ 鉴权失败（401/403）标记停用 + CORS 受限厂商自动走服务端白名单代理（防 SSRF：不接受任意 URL；Key 仅内存转发、不落盘、不进访问日志），用量统计仅存本机（token 为长度估算非精确 usage）。诚实边界：免费配额以各厂商控制台实时为准、本项目与厂商无官方关联。此外 v5.30：大厂深度广度迭代——① 韧性：SIGTERM/SIGINT 优雅关闭（停止接新连接→在飞请求排空≤10s→flush→平台停机；关闭期新请求 503+Retry-After）、全局 API 限流（per-IP token bucket：300 突发+100/s 回填，仅 POST /api/*，健康端点豁免，429+Retry-After）；② 传输：静态 Brotli 压缩（压缩率优于 gzip 约 15-20%）、ETag/304 条件请求（省整段 body 传输）、Server-Timing 头、CORS 预检缓存 24h；③ 可观测：/metrics 新增进程指标（uptime/RSS/heap/事件循环延迟 1min 均值）、60s 周期 proc 日志（内存趋势告警可用）；④ 运维：控制面状态定时备份（24h 间隔+启动初拍，保留 7 份，密文直接拷贝、密钥不随备份=密钥/数据分离不变）；⑤ 前端：Web Vitals 采集（LCP/FCP/CLS/FID，加载后 8s 单次上报 kind=vitals）、免费网关 preconnect/dns-prefetch（首屏对话延迟前移）。此外 v5.29：大厂工程基线——① 安全响应头：CSP（object-src none/base-uri self/frame-ancestors self/form-action self，BYOK 架构下 connect-src 保持宽容）、X-Frame-Options、Permissions-Policy、COOP、HTTPS 透传时 HSTS；② 可观测性：全链路 x-request-id（上游透传/自动生成）、结构化 JSON 访问日志（method/path/status/ms）、/healthz 存活与 /readyz 就绪分级（数据目录可写+平台可响应）；③ 缓存分层：HTML/sw.js no-cache、JS/配置 5min、媒体/二进制 1d；④ 429 携带 Retry-After；⑤ 客户端错误上报：批量+采样+限流（60/min·IP、8KB、环形 200 条不落盘），页面页签隐藏时立即冲刷，429 自动熔断上报；⑥ 营销页 meta 统一（viewport/description/theme-color/OG 全站补齐）；⑦ 工程闸门：package.json（npm start/lint/test）、前后端 lint（16 内联脚本块+38 mjs 语法零错误）、一键 CI 脚本（lint→smoke→Node e2e→Python e2e）。此外 v5.28：前端交互性/人性化整体升级——① 统一交互层：uiToast 轻提示（成功/错误/警示/信息四态、aria-live、堆叠≤3、可点关）+ uiModal Promise 化模态（uiConfirm/uiPrompt/uiAlert：焦点圈定、Escape/Enter、滚动锁、焦点归还、危险操作红色确认键），替换全站 24 处原生 confirm、4 处 prompt、11 处 alert（治理高危人审门保留原生同步 confirm，属语义需要）；② 复制反馈闭环：书签插件与分享文案复制成功/失败均有可见反馈（此前静默吞掉）；③ 键盘可达：标签栏 role=tablist/tab/tabpanel + 方向键/Home/End 循环导航 + aria-selected 同步；④ Escape 顶层栈统一关闭头部抽屉/分享海报；⑤ 构建版本单一来源：修复多处硬编码 v5.05 过期徽标，全部 [data-build-version] 由 __AGI_SELF_LLM__ 尾段动态填充；⑥ 表单校验/导出失败/模块未加载等静默失败全部改为可见提示。桌面+移动端（390px）浏览器实测通过，无横向溢出。此外 v5.27：以第一性原理消除上轮诚实边界——① 断电级 WAL：每条操作入队即异步 write+fsync（与主文件 fsync 并行、每窗口仅 1 次），进程崩溃恢复到最后一条操作、断电恢复到最后一次 WAL fsync 快照（相比 v5.26 丢整个 12ms 窗口为严格改进；同环境同负载对比：串行零退化、c=16 写 408 ops/s 持平、c=64 达 1319 ops/s、混合 4 服务 c=16 约 -9%）；② 状态文件静态加密：AES-256-GCM 信封落盘（密钥 0600 state-enc.key 自动生成，或 AGI_STATE_ENC_KEY 注入实现密钥与数据盘分离），备份/快照/单目录泄露不再泄露明文，密文篡改与密钥更换均 fail-closed（state_corrupt），旧明文文件兼容读取（加密开销约 5%，AGI_STATE_ENC=0 可显式退出；诚实边界：密钥与数据同机时持 root 仍可解密——云部署务必用环境变量注入密钥）；③ 云 KMS 语义增强：mock 服务端新增时间漂移>15分钟、x-amz-date 与 Credential 日期不一致的拒绝路径（C14-C16），适配器签名算法在服务端独立重算验证为正确，真实云连通性仍待云凭据（kms-cloud-acceptance.mjs 一键验收）；④ 压测报告环境自描述（CPU 型号/内存/Node/负载元数据）并扩展并发级 1/4/16/64 扫描，跨环境对比可先对齐 env；⑤ 浸泡多种子扫描（3 种子 × 45 秒）。本轮专项验证 15/15（加密信封、WAL 崩溃回放 SIGKILL 恢复、密钥更换 fail-closed）。此外 v5.26：深层加固——服务宿主生命周期修复（首启不计 restarts、worker 任意退出码即失效重建）、状态文件 fsync 原子落盘、损坏服务密钥 fail-closed、账本/审计链截断锚点校验、人工审核通过 1 小时过期、同步状态全局配额与时间戳规整、nonce 缓存上限；SDK/一致性套件修复规范化 JSON 边缘语义（undefined/非有限数/码点序）并严格校验 counts/audit.leaves/grants；错误码登记表 95 条（registryVersion 1.4.0）。此外 v5.26 韧性补丁：控制面 8 服务写路径改为组提交（12ms 窗口合并 fsync，c=16 并发写吞吐 ×10：约 40→408 ops/s，p50 408ms→37ms，串行响应语义"返回即已持久化"不变）并带快照 WAL（进程崩溃后 loadState 回放窗口内写入）；磁盘写满 fail-closed（state_write_failed 503，释放后自愈）；90 秒随机化浸泡（2 万+ 控制面操作 / 2.2 万 HTTP 请求 / 139 次 worker 崩溃 / 123 次状态损坏 / 64 次磁盘写满）零未捕获异常。此前 v5.26 混沌/压测补丁：状态文件损坏改为 0600 备份+fail-closed（state_corrupt 503），不再静默清空账本；Vault 宕机时令牌轮换返回 503 kms_unavailable 并记审计（令牌不变）；静态资源内存缓存 + gzip 协商（index 6.25MB→1.9MB，GET / 压测 p99 降 13 倍）；HTTP headersTimeout 20s / requestTimeout 120s / keepAliveTimeout 65s。运行态：匿名挑战/回执/贡献者条目内存上限、ZK 挑战原子核销并发锁、退出前同步落盘、公开密文中继配额与原子写。此前 v5.25：全量审计修复——管理面客户端 IP 取信顺序改为 x-real-ip → X-Forwarded-For 最右一跳 → socket；认证失败计数桶设内存上限；健康探测 9 服务并行为并行；/api/cp 授权类错误按登记表返回 403/404/409/429（不再一律 400）；畸形 URL 编码路径返回 400 bad_request（不再 500）；404 不回显请求路径；控制面/同步/织物接口 body 上限收紧至 8MB；指标路由标签归一化防高基数；SBOM 版本动态读取；错误码登记表补全至 89 条（registryVersion 1.1.0）。此前 v5.24：MEM/1.0 规范集（spec/）、一致性套件（conformance/）、参考 SDK（sdk/）、威胁模型/运维手册/治理文档已工程化落盘；线上 admin token 仍由本机 HashiCorp Vault Transit 封装——file 存储 + 自动解封，最小权限策略 agi-kms 仅允许 transit encrypt/decrypt 单个 key，Vault 令牌 0600 文件；aws-kms(SigV4) / aliyun-kms(RPC 签名) 适配器已用本地 HTTP mock 做端到端验收（mock 端按厂商规则真实验签、拒绝错密钥、审计不落明文，并完成 vault-transit→aws-kms→aliyun-kms 迁移演练），但**未接真实云账号**（环境无云凭据，拿到凭据后用 kms-cloud-acceptance.mjs 验收再 reseal 切换）；runtime 明文在 tmpfs 运行并做外泄红队：推理端口仅回环、无磁盘明文副本、禁 core dump、无 swap，公开面路径穿越 17 类探测均不可拷走（边界：同机 root 仍可读 tmpfs）；local-kek 仅作无 Vault 时的显式回退；推荐 Ed25519 签名 + 15 分钟内存会话；私有资产归档 AES-256-GCM，runtime 模型/权重只在 runtime-assets.pack 密文中落盘、启动时解密到 tmpfs，磁盘无明文）；信任边界：Vault unseal key 仍是本机 0600 文件（非云 HSM Auto-unseal），拿到服务端 root 仍可控制服务；控制面为同进程 worker 隔离而非 9 台独立主机；WASM 沙箱不做指令级 fuel 计量；内容审核为规则词法，不是语义/视觉模型；无资金账本/无 KYC；MCP 仅暴露只读/分析类工具。</div>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <!-- Achievement Toast -->
@@ -8974,31 +8888,6 @@ window.__AGI_NO_REMOTE_PROBE__ = (function () {
   } catch (e) { return false; }
 })();
 // v5.43：本地/离线演示移除静态跨域预连接（避免 TLS/证书噪声）；远端模式保留预连接
-if (window.__AGI_NO_REMOTE_PROBE__) {
-  try {
-    document.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"]').forEach(function (l) {
-      if (String(l.getAttribute('href') || '').indexOf('agi-gateway') >= 0) l.remove();
-    });
-  } catch (e) {}
-}
-if (window.__AGI_NO_REMOTE_PROBE__) {
-  const _origFetch = window.fetch.bind(window);
-  window.fetch = function (input, init) {
-    const u = typeof input === 'string' ? input : (input && input.url) || '';
-    const hdrs = (init && init.headers) || (input && input.headers) || {};
-    const hk = Object.keys(hdrs).join(' ').toLowerCase();
-    const authed = /x-agi-admin-token|x-agi-admin-session|authorization/.test(hk) ||
-      (typeof hdrs.get === 'function' && !!(hdrs.get('x-agi-admin-token') || hdrs.get('x-agi-admin-session') || hdrs.get('authorization')));
-    if (!authed && /\/api\/cp\//.test(u) && !/\/api\/cp\/health(?:[?/]|$)/.test(u)) {
-      return Promise.resolve(new Response(JSON.stringify({
-        ok: false, error: 'local-demo-admin-token-required', localOnly: true,
-        note: '本地演示模式：平台控制面需服务端管理令牌，未发起鉴权请求'
-      }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-    }
-    return _origFetch(input, init);
-  };
-}
-
 // ════════════════════════════════════════════════════════════════════════════
 // KernelBridge · 核心算法后端化桥接层（合规准则 v4.0：核心资产在服务端，前端只交互）
 // ----------------------------------------------------------------------------
@@ -10736,7 +10625,6 @@ function switchTab(tab) {
   }
   if (tab === 'settings' && typeof iddevInit === 'function') iddevInit(); // change: 身份与设备
   if (tab === 'govern' && typeof govRenderAll === 'function') govRenderAll(); // 治理中心
-  if (tab === 'platform' && typeof PlatformUI !== 'undefined') { try { PlatformUI.refresh(); } catch (e) {} }
   if (tab === 'earn') renderEarn();
   if (tab === 'pro') {
     // FIX(change): 补发 pro_view 漏斗事件（此前付费墙浏览从未上报，导致 proViewToPayment 分母恒 0）
@@ -55130,7 +55018,6 @@ const ModuleBackplane = (function () {
 try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
 
 </script>
-<script src="./platform-ui.js"></script>
 
 <!-- v5.28 统一交互层：toast / modal(confirm·prompt·alert) / busy / Escape 栈 / tab 键盘导航 / 构建版本单一来源 -->
 <script id="ui28kit">
@@ -56058,7 +55945,7 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
 @media (min-width:521px) { .gov-inline-close { min-width:26px; min-height:26px; } }
 @media (max-width:520px) {
   .btn.btn-sm, #tab-home .btn.btn-sm { min-height:36px !important; }
-  #tab-pro a, #tab-platform a { display:inline-flex; align-items:center; min-height:36px !important; padding:6px 8px; }
+  #tab-pro a { display:inline-flex; align-items:center; min-height:36px !important; padding:6px 8px; }
   #claim-link { min-width:36px !important; justify-content:center; }
 }
 @media (max-width:520px) {
@@ -56073,7 +55960,7 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
   #screen-app #tab-home .value-entry-copy,
   #screen-app #tab-home .social-value-copy,
   #screen-app #tab-home .quick-act { min-height:26px !important; }
-  #tab-pro a, #tab-platform a { display:inline-flex; align-items:center; min-height:26px !important; padding:4px 6px; }
+  #tab-pro a { display:inline-flex; align-items:center; min-height:26px !important; padding:4px 6px; }
   #claim-link { min-width:26px !important; justify-content:center; }
 }
 </style>
@@ -56212,7 +56099,7 @@ html.kb-open #tab-chat .demo-chat-input-row .chat-send-btn { min-width: 50px !im
   #screen-app .lang-group-label, #screen-app .lang-note, #screen-app .bottom-btn span,
   #screen-app .cs-entry-tx strong, #screen-app .privacy-note,
   #screen-app [style*="font-size:10px"], #screen-app [style*="font-size:9px"],
-  #screen-app svg text, #tab-platform .pf-card-m, #tab-platform .pf-pill,
+  #screen-app svg text,
   #screen-app .chat-tool-btn, #screen-app .chat-tool-btn span {
     font-size: 10.5px !important;
   }
