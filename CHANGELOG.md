@@ -2,6 +2,21 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.45 — 产品负责人全平台深度广度验收：生产可验证性 / 接口契约 / 应用页面 / 全组件交互
+
+### 方法
+新增 `internal/e2e/v545-product-fullchain.py`，把「首次进入 → 20000 字人工智能整体解决方案 → 10 套办公模板 → 书影深度广度 → 14 tab 全组件交互 → 接口契约 → 应用页面 → 生产产物」串成一次可复现验收，移动 390×844 DPR3 与 PC 1440×900 双端同步跑；生产基准覆盖 18 个静态/元数据端点、32 个只读 GET 契约、2 个 POST 语义路由、37 个构建证明产物哈希与 Ed25519 签名验签。
+
+### 发现的问题与修复
+1. **生产可验证性缺口：`platform/index.mjs` 源码根落后于实际运行产物**：运行时包含 v5.30 进程级 SLO 指标（uptime/RSS/heap/事件循环延迟），源码根缺少实现，导致 `/build-attestation.json`（对源码根签名）不覆盖真实运行的控制面代码。把运行时实现同步回源码根，两者 SHA 一致，构建证明覆盖真实运行代码。
+2. **推广页 `/promo.html` 每次打开都产生 `/api/event` 404 console.error**：推广页把匿名埋点直接 POST 到同源 `/api/event`，而自托管运行时不提供远端聚合网关接口。改为本地/自托管演示门控，同源静默跳过；显式配置 `AGI_BACKEND_BASE` 或 `AGI_REMOTE_PROBE=true` 时恢复上报到聚合网关。同步运行时副本。
+3. **静态站点源码与线上 SEO 元数据漂移**：`faq/pricing/privacy/refund/terms/transparency/verify.html` 运行时版含 `theme-color`、`og:*`、`description` 增量，源码根缺失；`llms.txt` 相反（根新增 MEM/1.0 规范链接而运行时缺失）。双向同步，源码与运行时静态页面一致（`index.html` 保持 GitHub Pages 官网首页与自托管应用入口的部署形态差异，非缺陷）。
+
+### 验证
+- `v545-product-fullchain.py` 移动/PC 均 **0 问题**：18 静态端点 200、32 GET + 2 POST 契约合规、37 产物哈希 0 漂移、Ed25519 验签通过、三份 HTML 同步、14 tab 展开态真实交互 0 失败、静态页 0 横向溢出 / 0 pageerror / 0 console.error、平台控制面 4 个生产入口可用。
+- 20000 字全链路双端同步复测：21866 字 / 11 轮、10 套模板（PPT 138 vs 149 页、尾部覆盖 100%）、由长文成书 1245 字、120 部上限 / 12 张每页、localStorage 243KB、0 运行时错误。
+- 新增 `v545-product-fullchain.py --skip-chain` 纳入 `ci-all.sh`（20000 字全链路由 `v544-ai-engine-audit.py` 覆盖）。
+
 ## v5.43.2 — 大厂 AI 工程师全链路审计：导出保真度 / 算力大脑遥测 / 漂移判定口径
 
 ### 方法

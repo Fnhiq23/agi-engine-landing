@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
 <title>AGI Engine · 把记忆留在你自己的设备</title>
 <link rel="canonical" href="https://fnhiq23.github.io/agi-engine-landing/promo.html">
 <meta name="description" content="AGI 数字人的记忆底座（当前交付记忆层，尚未实现 AGI 或数字人）。记忆默认只存你的设备，身份数据可导出；自带 API Key，云模型直连你选的模型商。免费开始。">
@@ -108,10 +109,20 @@ footer a{color:var(--acc);text-decoration:none;margin:0 8px}
 
 <script>
 // 推广页埋点：与官网 /api/event 对齐，只上报匿名事件，不含正文/Key
+// v5.45：自托管/本机运行时不提供远端聚合网关的 /api/event，改为同源静默跳过（消除 console 404）；
+//   显式配置 window.AGI_BACKEND_BASE 或 AGI_REMOTE_PROBE=true 时恢复上报。
 (function(){
   var params=new URLSearchParams(location.search);
   if(params.get('noanalytics')==='1'){window.AGI_SITE_ANALYTICS_OPTOUT=true;}
   if(window.AGI_SITE_ANALYTICS_OPTOUT)return;
+  var localDemo=(function(){
+    try{
+      if(window.AGI_REMOTE_PROBE===true||window.AGI_BACKEND_BASE)return false;
+      return /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/.test(String(location.hostname||''));
+    }catch(e){return false;}
+  })();
+  if(localDemo)return;
+  var backend=(window.AGI_BACKEND_BASE||'https://agi-gateway.gewu-quote.workers.dev').replace(/\/$/,'');
   var src=params.get('src')||'wechat';
   var ref=params.get('ref')||'';
   var cid=params.get('cid')||'';
@@ -119,7 +130,7 @@ footer a{color:var(--acc);text-decoration:none;margin:0 8px}
     try{
       if(window.AGI_SITE_ANALYTICS_OPTOUT)return;
       var body=Object.assign({type:name,clientId:cid||('wx-'+Math.random().toString(36).slice(2,10)),channel:'wechat',src:src,ref:ref,ts:Date.now()},extra||{});
-      fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(function(){});
+      fetch(backend+'/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(function(){});
     }catch(e){}
   }
   fire('promo_view');

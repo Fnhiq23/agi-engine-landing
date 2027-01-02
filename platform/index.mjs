@@ -4,6 +4,24 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { ControlPlane, SERVICE_NAMES } from './service-host.mjs';
 import { Metrics } from './metrics.mjs';
+
+// v5.30：事件循环延迟手动采样（本 Node 版本 histogram 无 mean()；采样法与 prom-client eventLoopLag 同源）
+//   每 5s 调度一次 1s 定时器，实际延迟-1000ms 即本样本 lag；保留最近 12 个样本求均值
+const _LAG_SAMPLES = [];
+function _sampleLoopLag() {
+  const t0 = process.hrtime.bigint();
+  setTimeout(() => {
+    try {
+      _LAG_SAMPLES.push(Math.max(0, Number(process.hrtime.bigint() - t0) / 1e6 - 1000));
+      if (_LAG_SAMPLES.length > 12) _LAG_SAMPLES.shift();
+    } catch (e) {}
+  }, 1000).unref();
+}
+setInterval(_sampleLoopLag, 5000).unref();
+_sampleLoopLag();
+function loopLagMs() {
+  return _LAG_SAMPLES.length ? Math.round(_LAG_SAMPLES.reduce((a, b) => a + b, 0) / _LAG_SAMPLES.length) : null;
+}
 import { MCP_TOOLS, callMcpTool, jsonRpcOk, jsonRpcErr } from './mcp-tools.mjs';
 import {
   createKms, tokenFingerprint, sealedPath, legacyTokenPath, kekPrevPath,
@@ -563,7 +581,25 @@ export function createPlatform({ dataDir, rootDir }) {
       return jr({ ok: true, note: '核心资产由服务端私有卷持有，不随公开仓库分发', manifest: man });
     }
     if (p === '/metrics' && req.method === 'GET') {
-      return new Response(metrics.prometheus(), { status: 200, headers: {
+      // v5.30：进程级指标——uptime/RSS/heap/事件循环延迟（大厂 SLO 排障基线）
+      const mu = process.memoryUsage();
+      const lag = loopLagMs();
+      const procBlock = [
+        '# HELP process_uptime_seconds Process uptime in seconds',
+        '# TYPE process_uptime_seconds gauge',
+        'process_uptime_seconds ' + Math.round(process.uptime()),
+        '# HELP process_resident_memory_bytes Resident memory size in bytes',
+        '# TYPE process_resident_memory_bytes gauge',
+        'process_resident_memory_bytes ' + mu.rss,
+        '# HELP nodejs_heap_used_bytes V8 heap used bytes',
+        '# TYPE nodejs_heap_used_bytes gauge',
+        'nodejs_heap_used_bytes ' + mu.heapUsed,
+        '# HELP nodejs_eventloop_lag_milliseconds Mean event loop lag in ms (minute window)',
+        '# TYPE nodejs_eventloop_lag_milliseconds gauge',
+        'nodejs_eventloop_lag_milliseconds ' + (lag == null ? 'NaN' : lag),
+        '',
+      ].join('\n');
+      return new Response(metrics.prometheus() + procBlock, { status: 200, headers: {
         'content-type': 'text/plain; version=0.0.4; charset=utf-8', 'cache-control': 'no-store' } });
     }
     if (p === '/sbom.json' && req.method === 'GET') {
