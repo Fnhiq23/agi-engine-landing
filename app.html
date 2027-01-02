@@ -8851,13 +8851,13 @@ var qrcode = function() {
   <nav class="bottom-nav">
     <button class="bottom-btn nav-core active" data-tab="home">⬡<span data-i18n="nav_home">Home</span></button>
     <button class="bottom-btn nav-core" data-tab="chat">○<span data-i18n="nav_chat">Chat</span></button>
-    <button class="bottom-btn nav-core" data-tab="memory">◆<span data-i18n="nav_memory">Memory</span></button>
-    <button class="bottom-btn nav-core" data-tab="theater">◈<span data-bi="剧场|Theater">剧场</span></button>
+    <button class="bottom-btn nav-core" data-tab="memory">▣<span data-i18n="nav_memory">Memory</span></button>
+    <button class="bottom-btn nav-core" data-tab="theater">▶<span data-bi="剧场|Theater">剧场</span></button>
     <button class="bottom-btn" data-tab="identity">◈<span data-i18n="nav_identity">身份层</span></button>
     <button class="bottom-btn" data-tab="knowledge">▤<span data-i18n="nav_knowledge">知识库</span></button>
     <button class="bottom-btn" data-tab="vault">◈<span data-i18n="nav_vault">保险库</span></button>
     <button class="bottom-btn" data-tab="social">◇<span data-i18n="nav_social">社交</span></button>
-    <button class="bottom-btn nav-core" data-tab="earn">◆<span data-i18n="nav_earn">Earn</span></button>
+    <button class="bottom-btn nav-core" data-tab="earn">★<span data-i18n="nav_earn">Earn</span></button>
       <button class="bottom-btn" data-tab="settings">◇<span data-i18n="nav_settings">LLM</span></button>
       <button class="bottom-btn" data-tab="pro">⭐<span data-i18n="nav_pro">Pro</span></button>
       <button class="bottom-btn" data-tab="govern">⚙<span data-bi="治理|Govern">治理</span></button>
@@ -9948,6 +9948,19 @@ function sessSwitch(id) {
 function sessNew() {
   if (typeof abortActiveChat === 'function') abortActiveChat({ silent: true, reason: 'switch' });
   sessSyncCurrent();
+  // v5.44：当前会话本就为空则直接复用，避免连点「+」堆积一串「新对话 · 0 轮」
+  const cur = (GAME.chatSessions || []).find(function (x) { return x && x.id === GAME.activeSessionId; });
+  if (cur && (!Array.isArray(cur.messages) || cur.messages.length === 0)) {
+    cur.updatedAt = Date.now();
+    GAME.chatHistory = [];
+    try { document.documentElement.classList.remove('chat-started'); } catch (e) {}
+    saveGame(); sessRedrawChat(); sessRenderList();
+    return cur.id;
+  }
+  // 顺手清理历史遗留空会话，保留有内容的会话与当前会话
+  GAME.chatSessions = (GAME.chatSessions || []).filter(function (x) {
+    return x && ((x.id === GAME.activeSessionId) || (Array.isArray(x.messages) && x.messages.length > 0));
+  });
   const id = sessNewId();
   GAME.chatSessions.unshift({
     id: id, title: bi('新对话', 'New chat'),
@@ -10035,8 +10048,14 @@ function sessRenderList() {
   if (!box) return;
   if (!Array.isArray(GAME.chatSessions)) GAME.chatSessions = [];
   const sorted = GAME.chatSessions.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-  if (!sorted.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">' + esc(bi('还没有对话。', 'No chats yet.')) + '</div>'; return; }
-  box.innerHTML = sorted.map(function (s) {
+  // v5.44：空会话（0 轮且非当前）不刷屏；保留当前会话避免列表空白
+  const visible = sorted.filter(function (s) {
+    return s && (s.id === GAME.activeSessionId || (Array.isArray(s.messages) && s.messages.length > 0));
+  });
+  if (!visible.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">' + esc(bi('还没有对话。', 'No chats yet.')) + '</div>'; return; }
+  // v5.44：线性 SVG 导出箭头替代 ⬇，避免 iOS 渲染为彩色系统 emoji
+  const EX = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M5 7.5 8 10.5l3-3M2.5 12.5h11"/></svg>';
+  box.innerHTML = visible.map(function (s) {
     const active = s.id === GAME.activeSessionId;
     const when = s.updatedAt ? new Date(s.updatedAt).toLocaleDateString() : '';
     const cnt = Array.isArray(s.messages) ? Math.ceil(s.messages.length / 2) : 0;
@@ -10046,7 +10065,7 @@ function sessRenderList() {
         '<span class="sess-title">' + esc(String(s.title || bi('新对话', 'New chat'))) + '</span>' +
         '<span class="sess-meta">' + esc(when) + ' · ' + cnt + ' ' + esc(bi('轮', 'turns')) + '</span>' +
       '</button>' +
-      '<button type="button" class="sess-act" onclick="chatExportSessionMd(\'' + sid + '\')" aria-label="' + escAttr(bi('导出对话', 'Export chat')) + '" title="' + escAttr(bi('导出对话', 'Export chat')) + '" data-bi-title="导出对话|Export chat">⬇</button>' +
+      '<button type="button" class="sess-act" onclick="chatExportSessionMd(\'' + sid + '\')" aria-label="' + escAttr(bi('导出对话', 'Export chat')) + '" title="' + escAttr(bi('导出对话', 'Export chat')) + '" data-bi-title="导出对话|Export chat">' + EX + '</button>' +
       '<button type="button" class="sess-act" onclick="sessRename(\'' + sid + '\')" aria-label="' + escAttr(bi('重命名', 'Rename')) + '" title="' + escAttr(bi('重命名', 'Rename')) + '">✎</button>' +
       '<button type="button" class="sess-act" onclick="sessDelete(\'' + sid + '\')" aria-label="' + escAttr(bi('删除', 'Delete')) + '" title="' + escAttr(bi('删除', 'Delete')) + '">×</button>' +
     '</div>';
@@ -56030,5 +56049,91 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
   #claim-link { min-width:26px !important; justify-content:center; }
 }
 </style>
+
+<!-- v5.43.1 真机截图走查定点修复：悬浮球遮挡发送、页脚/底栏重叠、键盘输入裁切、会话列表 emoji 与空会话 -->
+<style id="ui544fix">
+/* ① 悬浮球永不遮挡输入/发送区：chat-view 下抬到输入行上方，键盘弹起时隐藏 */
+html.chat-view:not(.kb-open) { --fab-bottom: 148px; }
+@media (max-width: 768px) {
+  html.chat-view:not(.kb-open) #csRestoreFab,
+  html.chat-view:not(.kb-open) #bgtFab {
+    bottom: calc(var(--fab-bottom, 148px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.chat-view:not(.kb-open) #bgtFab {
+    bottom: calc(var(--fab-bottom, 148px) + 54px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.kb-open #csRestoreFab,
+  html.kb-open #bgtFab { display: none !important; }
+  html.kb-open #screen-app > footer { display: none !important; }
+  /* 页脚不再被固定底栏覆盖；对话单视口下无需页脚，改为给 app 壳留出底栏高度 */
+  html.chat-view:not(.kb-open) #screen-app > footer { display: none !important; }
+  html.chat-view:not(.kb-open) #screen-app {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #screen-app > footer { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+}
+/* ② 粘性顶栏不与内容重叠：独立 flex 项、滚动容器留顶距 */
+.app-header { flex: 0 0 auto !important; }
+html.chat-view:not(.kb-open) #screen-app .app-header { position: relative !important; }
+#screen-app .main-content { scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
+/* ③ 键盘弹起时：隐藏低频工具按钮，把宽度还给输入框，placeholder 单行完整可见 */
+html.kb-open #tab-chat .demo-chat-input-row #chatToolsFab { display: none !important; }
+html.kb-open #tab-chat .demo-chat-input-row { gap: 4px !important; padding-left: 6px !important; padding-right: 6px !important; }
+html.kb-open #tab-chat .demo-chat-input-row textarea {
+  min-height: 44px !important; max-height: 120px !important;
+  padding: 8px !important;
+  font-size: 16px !important; line-height: 1.35 !important;
+}
+html.kb-open #tab-chat .demo-chat-input-row .chat-ico-btn {
+  min-width: 32px !important; width: 32px !important; min-height: 40px !important;
+}
+html.kb-open #tab-chat .demo-chat-input-row .chat-send-btn { min-width: 50px !important; }
+#tab-chat .demo-chat-input-row textarea { box-sizing: border-box !important; overflow-y: auto !important; }
+/* ④ 会话列表：线性 SVG 图标、触控 >=36px，无彩色系统 emoji */
+.sess-act {
+  min-width: 36px !important; min-height: 36px !important; padding: 4px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+.sess-act svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.sess-drawer-close { min-width: 36px !important; min-height: 36px !important; }
+/* ⑤ 会话列表选中态与新建按钮统一冷蓝主题（此前红色描边与整体配色冲突） */
+.sess-item.active { border-color: var(--pri) !important; background: rgba(56,189,248,.08) !important; }
+.sess-btn:hover, .sess-btn.sess-new { border-color: var(--pri) !important; color: var(--pri) !important; }
+</style>
+<script>
+/* v5.43.1：动态计算悬浮球底距，始终落在输入行上方；键盘弹起时由 CSS 隐藏。 */
+(function(){
+  function placeFabs(){
+    try {
+      const rt = document.documentElement;
+      if (rt.classList.contains('kb-open') || !rt.classList.contains('chat-view')) return;
+      const row = document.querySelector('#tab-chat .demo-chat-input-row');
+      if (!row) return;
+      const r = row.getBoundingClientRect();
+      if (!r.height) return;
+      const gap = Math.max(8, Math.round(window.innerHeight - r.top + 8));
+      if (rt.style.getPropertyValue('--fab-bottom') !== gap + 'px') rt.style.setProperty('--fab-bottom', gap + 'px');
+    } catch (e) {}
+  }
+  window.addEventListener('resize', placeFabs, { passive: true });
+  window.addEventListener('orientationchange', placeFabs, { passive: true });
+  window.addEventListener('load', placeFabs);
+  const ci = document.getElementById('chatInput');
+  if (ci) { ci.addEventListener('input', placeFabs, { passive: true }); ci.addEventListener('focus', placeFabs, { passive: true }); }
+  try {
+    const mo = new MutationObserver(placeFabs);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    ['csRestoreFab', 'bgtFab'].forEach(function(id){
+      const e = document.getElementById(id);
+      if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    });
+  } catch (e) {}
+  placeFabs();
+  window.__AGI_FAB_PLACE__ = placeFabs;
+})();
+</script>
 </body>
 </html>
