@@ -55480,6 +55480,14 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
   function buildXlsx(title, blocks, tplKey) {
     var rows = [], sections = [], cur = '';
     blocks.forEach(function (b) { if (b.type === 'h') { cur = b.text; sections.push({ name: cur, paras: [] }); } else if (sections.length) sections[sections.length - 1].paras.push(b.text); else { cur = cur || '正文'; sections.push({ name: cur, paras: [b.text] }); } });
+    // v5.44：上游未输出 Markdown 标题时，按每 6 段合成逻辑章节，避免矩阵/总览退化成单行「正文」
+    if (sections.length <= 1 && blocks.filter(function (b) { return b.type === 'p'; }).length > 8) {
+      var ps = blocks.filter(function (b) { return b.type === 'p'; });
+      sections = [];
+      for (var si = 0; si < ps.length; si += 6) {
+        sections.push({ name: T('第 ', 'Part ') + (Math.floor(si / 6) + 1) + T(' 部分', ''), paras: ps.slice(si, si + 6).map(function (b) { return b.text; }) });
+      }
+    }
     var r = 1, xml = '';
     if (tplKey === 'summary') {
       var sTotal = blocks.reduce(function (a, b) { return a + b.text.length; }, 0);
@@ -55576,7 +55584,12 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
       pptTextShape(2, 800000, 2200000, W - 1600000, 1400000, [title], { sz: 4000, bold: true, color: '0B2B5B', align: 'ctr' }) +
       pptTextShape(3, 800000, 3800000, W - 1600000, 700000, [meta || ''], { sz: 1600, color: '64748B', align: 'ctr' })
     ));
-    var sec = null, bullets = [];
+    var sec = null, bullets = [], truncated = false;
+    var hasHead = blocks.some(function (b) { return b.type === 'h'; });
+    function divider(name) {
+      slides.push(slideXml(pptTextShape(2, 800000, 2600000, W - 1600000, 1200000,
+        [name], { sz: 3600, bold: true, color: '0B5FFF', align: 'ctr' })));
+    }
     function flush() {
       if (!sec && !bullets.length) return;
       var i = 0;
@@ -55590,19 +55603,34 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
       }
       bullets = [];
     }
-    blocks.forEach(function (b) {
-      if (b.type === 'h') {
+    if (tplKey === 'sectioned' && !hasHead) {
+      // v5.44：无 Markdown 标题时按每 6 段合成「分章过渡」页，保证模板选择产生真实版式差异
+      var pbs = blocks.filter(function (b) { return b.type === 'p'; });
+      for (var pi = 0; pi < pbs.length; pi += 6) {
+        var part = Math.floor(pi / 6) + 1;
+        sec = T('第 ', 'Part ') + part + T(' 部分', '');
+        var first = splitSents(pbs[pi].text)[0] || '';
+        divider(sec + (first ? ' · ' + first.slice(0, 18) : ''));
+        pbs.slice(pi, pi + 6).forEach(function (b) {
+          splitSents(b.text).forEach(function (s) { if (s.length > 4) bullets.push(s.length > 110 ? s.slice(0, 108) + '…' : s); });
+        });
         flush();
-        sec = b.text;
-        if (sec && tplKey === 'sectioned') {
-          slides.push(slideXml(pptTextShape(2, 800000, 2600000, W - 1600000, 1200000, [sec], { sz: 3600, bold: true, color: '0B5FFF', align: 'ctr' })));
-        }
-      } else {
-        splitSents(b.text).forEach(function (s) { if (s.length > 4) bullets.push(s.length > 110 ? s.slice(0, 108) + '…' : s); });
       }
-    });
-    flush();
-    if (slides.length > 60) slides = slides.slice(0, 60);
+    } else {
+      blocks.forEach(function (b) {
+        if (b.type === 'h') {
+          flush();
+          sec = b.text;
+          if (sec && tplKey === 'sectioned') divider(sec);
+        } else {
+          splitSents(b.text).forEach(function (s) { if (s.length > 4) bullets.push(s.length > 110 ? s.slice(0, 108) + '…' : s); });
+        }
+      });
+      flush();
+    }
+    // v5.44：20000 字长文按每页 5 条要点需 >100 页；原 60 页硬截断会静默丢掉约一半内容
+    var MAX_SLIDES = 240;
+    if (slides.length > MAX_SLIDES) { slides = slides.slice(0, MAX_SLIDES); truncated = true; }
     var files = [], sldIds = '';
     for (var i = 0; i < slides.length; i++) {
       var n = i + 1;
@@ -55651,7 +55679,7 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
       { name: 'ppt/slideMasters/slideMaster1.xml', data: u8(master) }, { name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: u8(masterRels) },
       { name: 'ppt/slideLayouts/slideLayout1.xml', data: u8(layout) }, { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: u8(layoutRels) },
       { name: 'ppt/theme/theme1.xml', data: u8(theme) }].concat(files);
-    return { blob: zipStore(out), slides: slides.length };
+    return { blob: zipStore(out), slides: slides.length, truncated: truncated };
   }
 
   // ---------- 文本类格式 ----------
@@ -55820,7 +55848,7 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
       var base = safe + '-' + stamp, fmt = state.fmt, blob = null, name = '', extra = '';
       if (fmt === 'docx') { blob = buildDocx(title, blocks, state.tpl, stamp + ' · ' + T('共 ' + text.length + ' 字 · 本机导出', text.length + ' chars · on-device export')); name = base + '.docx'; }
       else if (fmt === 'xlsx') { blob = buildXlsx(title, blocks, state.tpl); name = base + '.xlsx'; }
-      else if (fmt === 'pptx') { var r = buildPptx(title, blocks, state.tpl, stamp + ' · ' + text.length + T(' 字', ' chars')); blob = r.blob; name = base + '.pptx'; extra = T('（' + r.slides + ' 页幻灯片）', ' (' + r.slides + ' slides)'); }
+      else if (fmt === 'pptx') { var r = buildPptx(title, blocks, state.tpl, stamp + ' · ' + text.length + T(' 字', ' chars')); blob = r.blob; name = base + '.pptx'; extra = T('（' + r.slides + ' 页幻灯片）', ' (' + r.slides + ' slides)') + (r.truncated ? T('（超出 240 页上限，已截断）', ' (truncated at 240 slides)') : ''); }
       else if (fmt === 'pdf') {
         var html = buildText('html', title, text, blocks).replace('<body>', '<body>');
         // PDF 走打印窗口：新窗口写打印稿并调用 print()，失败则下载打印稿 HTML
@@ -55846,7 +55874,7 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
       if (btn) btn.textContent = T('已下载 ✓', 'Downloaded ✓');
       try { if (typeof toast === 'function') toast(T('已导出 ' + name, 'Exported ' + name), 'ok'); } catch (e) {}
       try { if (typeof points === 'function') points(1, 'export_office'); } catch (e) {}
-      window.__lastExport = { name: name, fmt: fmt, tpl: state.tpl, size: blob.size, chars: text.length, at: Date.now() };
+      window.__lastExport = { name: name, fmt: fmt, tpl: state.tpl, size: blob.size, chars: text.length, slides: r ? r.slides : 0, truncated: !!(r && r.truncated), at: Date.now() };
     } catch (e) {
       if (info) { info.textContent = T('导出失败：', 'Export failed: ') + String((e && e.message) || e); }
       console.error('[office-export]', e);
