@@ -2,6 +2,36 @@
 
 格式遵循 Keep a Changelog 精神；版本为参考实现版本，协议版本独立（`MEM/1.0`）。
 
+## v5.43 — 产品负责人全组件走查：14 tab / Safari 内核 / 像素级对比度 / 长文抗抖 / 零控制台噪声
+
+### 方法
+以「首次进入 → 引导 → 14 个 tab 每个组件 → 20000 字长文 → 分页 → 10 套办公模板 → 剧场书影深度/广度」为路径，新增三套可复跑闸门：
+- `internal/e2e/v543-component-walk.py`：14 个 tab 全量审计 + 顶栏抽屉/找功能/语言/底栏/折叠/断点续写提示条/剧场详情栅格逐组件交互；复用 v542 同一套触控/对比度/溢出/截断判定，支持 `--engine chromium|webkit`。
+- `internal/e2e/v543-pixel-contrast.py`：真实截图逐字像素采样（前景取字形核心 2%、背景取裁剪区主色），按 WCAG AA 大字/小字阈值判定，替代 CSS 近似。
+- `internal/e2e/v543-real-upstream.py`：真实免费聚合池 20000 字端到端实测（字数、首字、轮次、分页、检查点清理、0 pageerror）。
+- `v542-ui-audit.py` 扩展 `--engine webkit`（Safari 27.2 内核）与 `--out`；沙箱内安装 WebKit 系统依赖后真机模拟可跑。
+
+### 解决 v5.42 的 5 条诚实边界
+1. **免费池高峰抖动 / 长任务需留前台**：新增 `LongformGuard`——生成期间 Screen Wake Lock 屏幕常亮（不支持静默降级）、每轮落盘 `localStorage` 检查点（刷新后可一键「继续续写」，完成自动清理）、标题栏实时字数/轮次进度、轮级失败 3 次指数退避换道重试。
+2. **Playwright Chromium 非真 Safari / iOS 聚焦放大未测**：启用 Playwright WebKit（Safari 27.2 内核）跑 14 tab 组件走查；各页可见输入框计算字号均 ≥16px，无 iOS 聚焦放大风险；发现并修复 Safari 独有背景色 bug（见下）。
+3. **对比度为自动近似**：改为真实截图逐字像素采样，初始检出 114 处被 `opacity` 叠暗的 CSS 近似漏检项；加 `ui543fix` 像素修复层后 **304 项全过、0 违规、0 console error**。
+4. **5 条后台探活 console error**：新增 `__AGI_NO_REMOTE_PROBE__` 本地/离线演示门控（localhost/127.0.0.1/file: 且未显式指定后端时生效），覆盖支付链接/埋点/订阅/推荐/模型状态/结算能力/算力网络排行榜/平台控制面 3 个需鉴权接口 + 静态跨域 preconnect 改为条件注入；首屏与 14 tab 全程 console error = 0。显式设置 `AGI_BACKEND_BASE` 或 `AGI_REMOTE_PROBE=true` 恢复全部远端探活。
+5. **剧场详情按钮自然换行 3+2+1**：移动端改 2 行 × 3 列等宽栅格（105×42，零溢出），PC 保持自然弹性。
+
+### 全组件新发现并修复
+- **知识库 Safari 独有对比度 bug**：未激活的 `.kb-seg-btn` 在 WebKit 下回退到 `ButtonFace rgb(192,192,192)`，白字对比度 1.82:1（Chromium 无此问题）→ 显式深色背景 + 亮字，双引擎一致。
+- **首页 10 个 28px 小按钮**：`复制进度` / `打开完整清单` / `新对话` / `保存记忆` / `升级 Pro` / `积分商城` / `算力网络` / `神经织物` / 治理关闭 `×` → 移动 ≥36px、PC ≥26px（含高优先级 `#screen-app` 规则覆盖）。
+- **Pro 页 6 个 12–14px 高法律/支付链接**：Privacy Policy / Terms / Refund / FAQ / PayPal.Me / Claim → 改为 inline-flex ≥36px（移动）/≥26px（PC）。
+- **平台控制面 `/metrics` 链接 12px 高** → ≥36px（移动）/≥26px（PC）。
+- **断点续写提示条**：新增 `#longformResumeHost`，续写按钮 36px、关闭 × 36px，移动端 toast 不遮挡。
+- **真实上游 20000 字抖动中断**：免费聚合池连续多轮全失败时 `drive()` 立即 break 且无条件清空检查点，导致 4954 字进度丢失。→ 增加连续失败轮 3 次冷却续轮（每次 4s 换道），且未达目标 85% 时保留检查点并显示「继续续写」提示条，达标才清理。
+- **本地演示门控与平台鉴权冲突**：拦截 `/api/cp/*` 时未放行携带 `x-agi-admin-token` / `x-agi-admin-session` / `Authorization` 的请求，导致平台控制面填令牌后 F8–F13 回归（58 PASS / 8 FAIL）→ 带凭据请求一律放行，v518 恢复 66 PASS / 0 FAIL。
+
+### 验证（CI-ALL-PASS）
+- 组件走查：Chromium 移动 0 / PC 0；WebKit（Safari 27.2）移动 0（14 tab 全量）。
+- 像素级对比度：304 项 0 违规、0 console error；JS 语法与三份 HTML 同步闸门通过。
+- 完整链路：移动/PC 20000 字 → 21 页分页 → 10 套模板真 OOXML 下载校验 → ZIP → 剧场 120 部广度与影厅；详见 `internal/reports/v543-ui-pass.md`。
+
 ## v5.42 — 大厂 UI 走查：首屏 CTA / 触控标准 / 对比度 / 导出面板 / 书影空态
 
 ### 方法

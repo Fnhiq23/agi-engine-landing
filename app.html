@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<link rel="preconnect" href="https://agi-gateway.gewu-quote.workers.dev" crossorigin>
+<link rel="dns-prefetch" href="https://agi-gateway.gewu-quote.workers.dev">
 <!-- SPDX-License-Identifier: MIT | Copyright (c) 2026 Fnhiq23 | AGI Engine official: https://github.com/Fnhiq23/agi-engine-landing -->
 <meta charset="UTF-8">
 <!-- v4.88：分享链接的 sharecode 带入同源 API 请求（发布网关用；纯静态环境忽略） -->
@@ -13,8 +15,6 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><!-- change: 移除 user-scalable=no，允许缩放（WCAG 无障碍） -->
 <meta name="theme-color" content="#0a0d12">
-<link rel="preconnect" href="https://agi-gateway.gewu-quote.workers.dev" crossorigin>
-<link rel="dns-prefetch" href="https://agi-gateway.gewu-quote.workers.dev">
 <link rel="manifest" href="manifest.webmanifest"><!-- change: 补 PWA manifest，兑现可安装承诺 -->
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <!-- iPhone PWA 体验增强：精确主屏图标 + 沉浸状态栏 + 按设备匹配的启动画面 -->
@@ -8961,6 +8961,43 @@ var qrcode = function() {
 // 生产默认注入后端地址；为空会使埋点/订阅/认领事件无法上报。
 const DEFAULT_BACKEND = 'https://agi-gateway.gewu-quote.workers.dev'; // v262 重建聚合网关：专属 Cloudflare Worker(agi-gateway,健康在线)。承载 payment-links/event/referral/model/subscribe/radar 业务接口；kernel(/api/v1/*)仍走 KERNEL_BASE=agi-engine-deepseek-base。无真实支付密钥处诚实降级，绝不伪造支付链接。window.AGI_BACKEND_BASE 可运行时覆盖
 const BACKEND_BASE = ((window.AGI_BACKEND_BASE || DEFAULT_BACKEND) || '').replace(/\/$/, '');
+// v5.43：本地/离线演示门控——从本机打开（localhost/127.0.0.1/file:）且未显式指定后端时，
+//   后台业务探活（支付/结算/推荐/埋点/模型状态）不自动发起，避免无外网凭证的环境在控制台留下
+//   ERR_CERT 噪声；显式设置 window.AGI_BACKEND_BASE 或 window.AGI_REMOTE_PROBE=true 即恢复探活。
+window.__AGI_NO_REMOTE_PROBE__ = (function () {
+  try {
+    if (window.AGI_NO_REMOTE_PROBE === true) return true;
+    if (window.AGI_NO_REMOTE_PROBE === false || window.AGI_REMOTE_PROBE === true) return false;
+    if (window.AGI_BACKEND_BASE) return false;
+    if (location.protocol === 'file:') return true;
+    return /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)$/.test(String(location.hostname || ''));
+  } catch (e) { return false; }
+})();
+// v5.43：本地/离线演示移除静态跨域预连接（避免 TLS/证书噪声）；远端模式保留预连接
+if (window.__AGI_NO_REMOTE_PROBE__) {
+  try {
+    document.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"]').forEach(function (l) {
+      if (String(l.getAttribute('href') || '').indexOf('agi-gateway') >= 0) l.remove();
+    });
+  } catch (e) {}
+}
+if (window.__AGI_NO_REMOTE_PROBE__) {
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const u = typeof input === 'string' ? input : (input && input.url) || '';
+    const hdrs = (init && init.headers) || (input && input.headers) || {};
+    const hk = Object.keys(hdrs).join(' ').toLowerCase();
+    const authed = /x-agi-admin-token|x-agi-admin-session|authorization/.test(hk) ||
+      (typeof hdrs.get === 'function' && !!(hdrs.get('x-agi-admin-token') || hdrs.get('x-agi-admin-session') || hdrs.get('authorization')));
+    if (!authed && /\/api\/cp\//.test(u) && !/\/api\/cp\/health(?:[?/]|$)/.test(u)) {
+      return Promise.resolve(new Response(JSON.stringify({
+        ok: false, error: 'local-demo-admin-token-required', localOnly: true,
+        note: '本地演示模式：平台控制面需服务端管理令牌，未发起鉴权请求'
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    }
+    return _origFetch(input, init);
+  };
+}
 
 // ════════════════════════════════════════════════════════════════════════════
 // KernelBridge · 核心算法后端化桥接层（合规准则 v4.0：核心资产在服务端，前端只交互）
@@ -9274,7 +9311,7 @@ function initSubscriptionButtons() {
       if (typeof Analytics !== 'undefined') Analytics.track('pro_click', { plan });
     });
   });
-  if (!BACKEND_BASE) return; // no backend → keep static one-time links
+  if (!BACKEND_BASE || window.__AGI_NO_REMOTE_PROBE__) return; // no backend / local demo → keep static one-time links
   fetch(BACKEND_BASE + '/api/payment-links').then(r => r.json()).then(cfg => {
     if (!cfg.subscriptionsEnabled) return; // plans not configured → keep one-time links
     [['paypal-annual','annual'], ['paypal-monthly','monthly']].forEach(([id, plan]) => {
@@ -9375,6 +9412,7 @@ function track(type, channel) {
   // 显式 opt-out——部署方可设 window.AGI_TELEMETRY_OPTOUT=true 彻底关闭埋点，
   // 不依赖协议判断（自托管 https 也能退出），尊重隐私且不影响官方默认漏斗。
   if (typeof window !== 'undefined' && window.AGI_TELEMETRY_OPTOUT === true) return;
+  if (window.__AGI_NO_REMOTE_PROBE__) return;
   try {
     const refCode = (GAME.referrerCode || readRefBy() || '').toString().slice(0,16);
     fetch(BACKEND_BASE + '/api/event', {
@@ -10657,6 +10695,7 @@ function switchTab(tab) {
   if (tab === 'settings' && typeof biokeyRender === 'function') biokeyRender(); // v163 WebAuthn 密钥门禁
   if (tab === 'identity' && typeof idRenderAll === 'function') idRenderAll(); // build: 身份层
   if (tab === 'chat') {
+    if (typeof LongformGuard !== 'undefined') { try { LongformGuard.banner(); } catch (e) {} }
     if (typeof vaultRenderSkillSelect === 'function') vaultRenderSkillSelect();
     if (typeof chatRestore === 'function') chatRestore();
     if (typeof refreshChatEmpty === 'function') refreshChatEmpty();
@@ -31220,7 +31259,7 @@ function checkFreeModelStatus() {
   FREE_MODEL.notice = DIRECT_FREE.notice;
   FREE_MODEL.directMode = true;
   chatRefreshMode();
-  if (!BACKEND_BASE) return Promise.resolve(FREE_MODEL);
+  if (!BACKEND_BASE || window.__AGI_NO_REMOTE_PROBE__) return Promise.resolve(FREE_MODEL);
   let ctl = null;
   let timer = null;
   try {
@@ -31781,7 +31820,7 @@ var SelfLLM = (function () {
       if (document.visibilityState === 'visible' && _entryAuto !== true) reProbeEntry();
     });
   }
-  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.42-ui-pass';
+  if (typeof window !== 'undefined') window.__AGI_SELF_LLM__ = 'v4.15-self-llm-v1+stream-v4.19+adaptive-v4.89+v5.02+local-kb-v5.11+net-meta-v5.12+mem-pack-v5.13+ctx-audit-sync-v5.14+rust-core-v5.43-product-walk';
   return { online: online, probe: probe, probeEntry: probeEntry, readyProbe: readyProbe, base: base, scSuffix: scSuffix, chat: chat, chatStream: chatStream, reset: function () { _state = null; } };
 })();
 // v4.89：启动时自动发现同源聚合入口（已注入标志时零请求；纯静态分发自查一次即缓存）
@@ -31853,6 +31892,92 @@ const KnowledgeDesk = (function () {
   return { status: status, scan: scan, query: query, show: show };
 })();
 try { window.KnowledgeDesk = KnowledgeDesk; } catch (e) {}
+/* ==================== v5.43 长文接力抗抖：WakeLock + 断点续写 + 标题进度 ====================
+   第一性原理：20000 字长文需 12~24 轮，期间锁屏/切后台/刷新会打断进程。
+   ① Screen Wake Lock 在生成期间保持屏幕常亮（不支持则静默降级）；
+   ② 每轮成功落盘 localStorage 检查点（prompt/target/full/round/outline），刷新后可一键续写；
+   ③ 标题栏显示实时进度，切回标签页即可见；④ 轮级失败指数退避重试。 */
+const LongformGuard = (function () {
+  const KEY = 'agi_longform_checkpoint_v1';
+  let wake = null, baseTitle = null, visBound = false;
+  const read = function () {
+    try {
+      const raw = localStorage.getItem(KEY); if (!raw) return null;
+      const cp = JSON.parse(raw);
+      if (!cp || !cp.full || !cp.prompt || Date.now() - Number(cp.ts || 0) > 86400000) return null;
+      if (Number(cp.target || 0) - String(cp.full).length <= 60) return null;
+      return cp;
+    } catch (e) { return null; }
+  };
+  const save = function (cp) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(Object.assign({}, cp, { ts: Date.now(), done: false })));
+    } catch (e) {}
+  };
+  const clear = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  const acquire = function () {
+    if (baseTitle === null) baseTitle = document.title;
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request && !wake) {
+        navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {});
+      }
+    } catch (e) {}
+    if (!visBound) {
+      visBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          try {
+            if (navigator.wakeLock && navigator.wakeLock.request && !wake) {
+              navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {});
+            }
+          } catch (e) {}
+        } else if (wake) {
+          try { wake.release(); } catch (e) {}
+          wake = null;
+        }
+      });
+    }
+  };
+  const release = function () {
+    if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+    if (baseTitle !== null) { try { document.title = baseTitle; } catch (e) {} baseTitle = null; }
+  };
+  const step = function (chars, round, target) {
+    if (baseTitle === null) baseTitle = document.title;
+    try { document.title = '[' + String(chars).replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+      '/' + String(Math.round(target || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+      '字 · 第' + round + '轮] ' + String(baseTitle).replace(/^\[[^\]]*\]\s*/, ''); } catch (e) {}
+  };
+  const banner = function () {
+    let host = document.getElementById('longformResumeHost');
+    if (!host) {
+      const pane = document.getElementById('chatMessages') || document.querySelector('#tab-chat .demo-chat-messages') || document.querySelector('#tab-chat');
+      if (!pane || !pane.parentNode) return;
+      host = document.createElement('div'); host.id = 'longformResumeHost';
+      pane.parentNode.insertBefore(host, pane);
+    }
+    const cp = read();
+    if (!cp) { host.innerHTML = ''; host.style.display = 'none'; return; }
+    const n = String(cp.full.length).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const t = String(Math.round(cp.target || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    host.style.display = 'block';
+    host.innerHTML = '<div class="lf-resume"><span>' + esc(bi('上次长文未完成（' + n + ' / 约 ' + t + ' 字 · ' + (cp.round || 0) + ' 轮）',
+      'Unfinished long-form (' + n + ' / ~' + t + ' chars · ' + (cp.round || 0) + ' rounds)')) + '</span>' +
+      '<button type="button" class="lf-resume-btn" onclick="LongformGuard.resume()">' +
+      esc(bi('继续续写 →', 'Continue →')) + '</button>' +
+      '<button type="button" class="lf-resume-x" onclick="LongformGuard.discard()" aria-label="' +
+      esc(bi('放弃检查点', 'Discard checkpoint')) + '">×</button></div>';
+  };
+  const resume = function () {
+    const cp = read();
+    if (!cp || typeof sendChat !== 'function') return;
+    banner();
+    sendChat(cp.prompt, { resume: cp });
+  };
+  const discard = function () { clear(); banner(); };
+  return { read: read, save: save, clear: clear, acquire: acquire, release: release,
+           step: step, banner: banner, resume: resume, discard: discard };
+})();
 async function sendChat(preset, opts) {
   const myEntryGen = chatGen;
   const input = document.getElementById('chatInput');
@@ -31874,6 +31999,10 @@ async function sendChat(preset, opts) {
     window.__chatBgOwner = null;
   }
   chatLastUserText = text;
+  // v5.43：用户主动发起新对话时清理旧长文检查点（续写走 opts.resume，不触发此清理）
+  if (!(opts && opts.resume) && !(opts && opts.reuseUser)) {
+    try { const _cp = LongformGuard.read(); if (_cp && _cp.prompt !== text) LongformGuard.clear(); } catch (e) {}
+  }
   // v4.67 绝对 3 秒截止：仅用户真正新发一条时重置；reuseUser 重走沿用首次时刻
   if (!(opts && opts.reuseUser)) { try { window.__chatTurnStartedAt = Date.now(); } catch (e) {} }
   // v4.67 每轮重置对话硬约束内存指标（不落盘、不上传）
@@ -32223,7 +32352,18 @@ async function sendChat(preset, opts) {
     //   而「20000 字解决方案」是 45 个可交付单元的流水线——把「一次请求内交付全部」改为
     //   「服务端只交付本轮可交付的段并如实报告 moreChars；前端以剩余目标续写下一轮」，
     //   每轮都是一次独立请求（复用冷却/令牌桶/兜底/缓存/超时语义），直到写满目标或用户停止。
-    const canStream = (typeof SelfLLM.chatStream === 'function' && chatAbort);
+    // v5.43：注入断点续写提示宿主（仅在存在未完成检查点时显示）
+  try {
+    if (!document.getElementById('longformResumeHost')) {
+      const _host = document.createElement('div');
+      _host.id = 'longformResumeHost';
+      const _pane = document.getElementById('chatMessages') || document.querySelector('#tab-chat .demo-chat-messages') || document.querySelector('#tab-chat');
+      if (_pane && _pane.parentNode) _pane.parentNode.insertBefore(_host, _pane);
+      LongformGuard.banner();
+    }
+  } catch (e) {}
+  const cpResume = (opts && opts.resume && opts.resume.full) ? opts.resume : null;
+  const canStream = (typeof SelfLLM.chatStream === 'function' && chatAbort);
     if (canStream) {
       let idleTimer = null;
       const armIdle = function () {
@@ -32240,6 +32380,15 @@ async function sendChat(preset, opts) {
       };
       const relay = { target: 0, round: 0, maxRound: 24, full: '', truncated: false, last: null, segments: null, err: '', outline: null };
       try { relay.target = (typeof parseLengthTarget === 'function' && parseLengthTarget(text)) || 0; } catch (e) {}
+      if (cpResume) {
+        relay.target = Number(cpResume.target) || relay.target;
+        relay.full = String(cpResume.full || '');
+        relay.round = Number(cpResume.round) || 0;
+        relay.outline = cpResume.outline || null;
+        relay.last = { ok: true };
+        try { const _bb = pending.querySelector('.demo-msg'); if (_bb) chatStreamPaint(_bb, relay.full, false); } catch (e) {}
+      }
+      const startRound = cpResume ? Math.max(1, relay.round) : 0;
       // 进度行独立于气泡正文（流式 paint 每次重写 bubble，不会冲掉它）
       let noteEl = null;
       try {
@@ -32287,7 +32436,10 @@ async function sendChat(preset, opts) {
         setNote('');
       };
       const drive = async function () {
-        for (let round = 0; round <= relay.maxRound; round++) {
+        LongformGuard.acquire();
+        try {
+        let failStreak = 0;
+        for (let round = startRound; round <= relay.maxRound; round++) {
           if (!pending.isConnected || myGen !== chatGen) return;
           if (isStopped()) { settleStop(); return; }
           let targetChars = 0;
@@ -32319,8 +32471,12 @@ async function sendChat(preset, opts) {
               'Long-form relay round ' + (round + 1) + ' · ' + fmtN(relay.full.length) + ' / ~' + fmtN(relay.target) + ' chars…'));
           }
           let r = null, ok = false;
-          for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-            if (attempt > 0) await new Promise(function (res) { setTimeout(res, 700); });
+          for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+            if (attempt > 0) {
+              setNote(bi('网络抖动，正在自动换道重试（第 ' + attempt + ' 次）…',
+                'Network jitter — auto retrying on another lane (' + attempt + ')…'));
+              await new Promise(function (res) { setTimeout(res, 700 * attempt); });
+            }
             if (!pending.isConnected || myGen !== chatGen) return;
             if (isStopped()) { settleStop(); return; }
             try {
@@ -32352,12 +32508,25 @@ async function sendChat(preset, opts) {
               return;
             }
             relay.truncated = true;
+            failStreak++;
+            if (failStreak <= 3 && relay.target > 0 && relay.full.length < relay.target * 0.85) {
+              setNote(bi('免费算力池暂时繁忙，正在冷却后自动换道续写（' + failStreak + '/3）…',
+                'Free pool busy — cooling down and switching lane (' + failStreak + '/3)…'));
+              await new Promise(function (res) { setTimeout(res, 4000); });
+              continue;
+            }
             break;
           }
+          failStreak = 0;
           const piece = String(r.content || '');
           relay.full = round === 0 ? piece : (relay.full ? relay.full + '\n\n' + piece : piece);
           relay.round = round + 1;
           relay.last = r;
+          LongformGuard.step(relay.full.length, relay.round, relay.target);
+          if (relay.target >= 600) {
+            LongformGuard.save({ prompt: text, target: relay.target, full: relay.full,
+              round: relay.round, outline: relay.outline });
+          }
           if (r.segments) { relay.segments = r.segments; if (r.segments.outline) relay.outline = r.segments.outline; }
           const lf = r.longform || null;
           const remNow = relay.target - relay.full.length;
@@ -32400,7 +32569,21 @@ async function sendChat(preset, opts) {
             : bi('长文接力完成 · ' + relay.round + ' 轮 / ' + fmtN(finalContent.length) + ' 字（目标约 ' + fmtN(relay.target) + ' 字）',
                  'Long-form relay done · ' + relay.round + ' rounds / ' + fmtN(finalContent.length) + ' chars (target ~' + fmtN(relay.target) + ')'));
         }
+        const _goal = Number(relay.target || 0);
+        const _enough = _goal > 0 && finalContent.length >= _goal * 0.85;
+        if (_enough) {
+          LongformGuard.clear();
+        } else if (_goal >= 600 && finalContent.length > 60) {
+          // 免费池抖动导致未达标：保留检查点，用户可一键「继续续写」而非丢进度
+          LongformGuard.save({ prompt: text, target: _goal, full: finalContent,
+            round: relay.round, outline: relay.outline });
+        }
+        LongformGuard.release();
+        try { LongformGuard.banner(); } catch (e) {}
         return renderDone(d2);
+        } finally {
+          LongformGuard.release();
+        }
       };
       drive().catch(function () {
         if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -37408,7 +37591,7 @@ function showApp() {
     } // 安全审计 P2-8：内层 cleanRef 有效性校验闭合
   }
   // Resolve/issue server-side referral code (best-effort, async)
-  if (BACKEND_BASE && GAME.clientId) {
+  if (BACKEND_BASE && GAME.clientId && !window.__AGI_NO_REMOTE_PROBE__) {
     fetch(BACKEND_BASE + '/api/referral/me?clientId=' + encodeURIComponent(GAME.clientId))
       .then(r => r.json()).then(d => {
         if (d && d.code) {
@@ -37427,7 +37610,7 @@ function showApp() {
 // 旧实现 isPro 只存 localStorage 且恒为 false，用户付款后 App 永远不升级。
 // 这里启动时静默同步；服务端不可达时保留本地状态（离线可用），可达时以服务端为准。
 async function syncSubscriptionStatus(reason) {
-  if (!BACKEND_BASE || !GAME.clientId) return;
+  if (!BACKEND_BASE || !GAME.clientId || window.__AGI_NO_REMOTE_PROBE__) return;
   try {
     const r = await fetch(
       BACKEND_BASE + '/api/subscribe/' + encodeURIComponent(GAME.clientId),
@@ -41121,6 +41304,7 @@ const ComputeGrid = (function () {
   }
   // 拉全局匿名榜；失败返回 null（本机模式照常工作）。
   async function fetchLeaderboard() {
+    if (window.__AGI_NO_REMOTE_PROBE__) return null;
     try {
       const lb = await api('/api/grid/leaderboard', {}, 7000);
       if (lb && lb.ok) return lb;
@@ -41129,6 +41313,7 @@ const ComputeGrid = (function () {
   }
   // 拉推理贡献匿名榜（失败返回 null）。
   async function fetchInferLeaderboard() {
+    if (window.__AGI_NO_REMOTE_PROBE__) return null;
     try {
       const lb = await api('/api/infer/leaderboard', {}, 7000);
       if (lb && lb.ok) return lb;
@@ -41223,6 +41408,7 @@ const ComputeGrid = (function () {
 
   // 服务端可选同步（未配置/离线时静默降级，绝不阻断本机功能）
   async function syncCapability(caps) {
+    if (window.__AGI_NO_REMOTE_PROBE__ === true) return { ok: false, online: false, note: 'offline/local-only' };
     const base = (typeof window !== 'undefined' && window.AGI_BACKEND_BASE)
       ? window.AGI_BACKEND_BASE : 'https://agi-gateway.gewu-quote.workers.dev';
     try {
@@ -44788,10 +44974,10 @@ const MemoryTheater = {
     if (w) {
       var cr = w.copyright ? B('已存证','Recorded') + ' · ' + self._esc(w.copyright.hash) : B('未存证','Not recorded');
       h += '<div class="mt-detail">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
+        '<div class="mt-detail-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
         '<div><div class="mt-detail-title">' + self._esc(w.title) + '</div>' +
         '<div style="font-size:11px;color:var(--muted);">' + (TI ? self._esc(self._bi((TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).zh, (TI.GENRES.find(function (g) { return g.id === TI.inferGenre(w); }) || TI.GENRES[6]).en)) + ' · ' : '') + self._esc(w.desc) + ' · ' + B('作者','By') + ' ' + self._esc(w.author) + ' · © ' + cr + '</div></div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+        '<div class="mt-detail-acts" style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiSeal(\'' + w.id + '\')" title="' + B('本机时间戳+内容哈希存证，非法律著作权登记','Local timestamp + content hash, not legal registration') + '">© ' + B('版权存证','Record authorship') + '</button>' +
         '<button class="btn btn-secondary btn-sm" onclick="MemoryTheater.uiExportBook(\'' + w.id + '\')">' + B('↓ 导出成书','↓ Export book') + '</button>' +
         '<button class="btn btn-primary btn-sm" onclick="ChatStudioHD.exportBook(\'' + w.id + '\').then(function(m){if(typeof vStatus===\'function\')vStatus(m);})">' + B('◈ 高清书','◈ HD book') + '</button>' +
@@ -45343,6 +45529,12 @@ const CreatorSettlement = {
     var self = this;
     if (this._probeDone && !force && Date.now() - this._probeTs < 60000) {
       return Promise.resolve(this._capability);
+    }
+    if (window.__AGI_NO_REMOTE_PROBE__) {
+      self._capability = { topupEnabled:false, payoutRailEnabled:false, realMoneyEnabled:false, status:'not-ready',
+        capabilities:{}, met:0, total:9, probedAt:Date.now(), live:false, localOnly:true };
+      self._probeDone = true; self._probeTs = Date.now();
+      return Promise.resolve(self._capability);
     }
     var url = this._backendBase() + '/api/settlement/capability?cb=' + Date.now();
     return fetch(url, { method:'GET', cache:'no-store' })
@@ -55757,6 +55949,86 @@ try { window.ModuleBackplane = ModuleBackplane; } catch (e) {}
 .oe-box .oe-input::placeholder { color:#94a3b8 !important; }
 /* ⑥ 剧场章节阅读正文更大字号 */
 #theaterBox .mt-detail details div[style*="white-space"] { font-size:14px !important; line-height:1.9 !important; }
+</style>
+
+<!-- v5.43 像素级 WCAG AA 对比度修复（真实截图逐字采样驱动，非 CSS 近似） -->
+<style id="ui543fix">
+:root { --muted: #b9c9d8; }
+/* ① 辅助文案叠加 opacity:.7/.75/.85 后有效色跌破 4.5:1；统一取消文本削弱透明度 */
+.landing-sub, .landing-footer, .arm-phase, .arm-evidence, .xp-label, #onboardStep, .stage-desc,
+.chat-empty-sub, .chat-suggest, .chat-suggest-ic, .cs-bar-title, .cs-smart-btn, .cs-more-btn,
+.cs-min-btn, .bottom-btn, .card-title, .mt-hero-sub, .mt-empty, .mt-count, .mt-card-meta,
+.mt-quick-btn, .mt-chip, .mt-chip-label, .mt-genre-ic, .mt-new-btn, .mt-filter-drawer > summary,
+.mt-work-manage > summary, #theaterBox summary, .econ-cockpit-stat-k, .econ-cockpit-note,
+.econ-cockpit-next-desc, .econ-cockpit-rail-ic, .econ-cockpit-disclaimer, .hdr-sess-btn,
+.mt-detail i, .mt-detail div, #theaterBox .mt-detail div { opacity: 1 !important; }
+/* ② 小号青色交互图标/加号：#38bdf8 在深底上 3.0~4.3，提亮到 #7dd3fc（≈9.5:1） */
+.hdr-sess-new, .chat-suggest-ic * { color:#7dd3fc !important; }
+.chat-suggest-ic { color:#ffffff !important; font-weight:700 !important; }
+/* ③ 亮蓝底「＋ 新建」深色字 3.7 → 纯黑 5.0:1 */
+#theaterBox summary.mt-new-btn, summary.mt-new-btn { color:#000 !important; }
+/* ④ 琥珀色诚实边界提示去掉 opacity 削弱，保留原色 #ffb84d（≈9:1） */
+.econ-cockpit-disclaimer, .econ-cockpit-disclaimer * { color:#ffb84d !important; }
+/* ⑤ 剧场详情 6 按钮：移动端由自然换行 3+2+1 改为规整 2 行 × 3 列等宽栅格 */
+@media (max-width:520px) {
+  #theaterBox .mt-detail-head { display:block !important; }
+  #theaterBox .mt-detail-acts {
+    display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:8px !important; width:100% !important; margin-top:12px !important;
+  }
+  #theaterBox .mt-detail-acts .btn {
+    min-height:42px !important; min-width:0 !important; padding:6px 4px !important;
+    font-size:11.5px !important; line-height:1.3 !important; white-space:normal !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    text-align:center !important;
+  }
+}
+/* ⑥ 长文断点续写提示条 */
+#longformResumeHost { display:none; padding:0 12px; }
+#longformResumeHost .lf-resume {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:8px 10px; margin:6px 0; border-radius:10px;
+  background:#162330; border:1px solid #2d4b66; color:#e2e8f0; font-size:12px; line-height:1.5;
+}
+#longformResumeHost .lf-resume span { flex:1 1 160px; }
+#longformResumeHost .lf-resume-btn {
+  min-height:36px; padding:6px 12px; border-radius:8px; border:0;
+  background:#38bdf8; color:#04121d; font-weight:700; font-size:12px; cursor:pointer;
+}
+#longformResumeHost .lf-resume-x {
+  min-width:36px; min-height:36px; border-radius:8px; border:0;
+  background:transparent; color:#e2e8f0; font-size:18px; cursor:pointer;
+}
+/* ⑦ 14 tab 组件级走查修复：知识库 Safari 背景、首页/Pro 触控、治理关闭按钮 */
+.kb-seg-btn, .kb-cat-btn {
+  background: var(--surface2) !important; color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+.kb-seg-btn.active, .kb-cat-btn.active {
+  background: var(--pri) !important; color: #04120d !important; border-color: var(--pri) !important;
+}
+.gov-inline-close { min-width:36px; min-height:36px; display:inline-flex; align-items:center; justify-content:center; padding:4px 8px; }
+@media (min-width:521px) { .gov-inline-close { min-width:26px; min-height:26px; } }
+@media (max-width:520px) {
+  .btn.btn-sm, #tab-home .btn.btn-sm { min-height:36px !important; }
+  #tab-pro a, #tab-platform a { display:inline-flex; align-items:center; min-height:36px !important; padding:6px 8px; }
+  #claim-link { min-width:36px !important; justify-content:center; }
+}
+@media (max-width:520px) {
+  #screen-app #tab-home .value-entry-cta,
+  #screen-app #tab-home .value-entry-copy,
+  #screen-app #tab-home .social-value-copy,
+  #screen-app #tab-home .quick-act { min-height:36px !important; padding:6px 10px !important; }
+}
+@media (min-width:521px) {
+  .btn.btn-sm { min-height:26px !important; }
+  #screen-app #tab-home .value-entry-cta,
+  #screen-app #tab-home .value-entry-copy,
+  #screen-app #tab-home .social-value-copy,
+  #screen-app #tab-home .quick-act { min-height:26px !important; }
+  #tab-pro a, #tab-platform a { display:inline-flex; align-items:center; min-height:26px !important; padding:4px 6px; }
+  #claim-link { min-width:26px !important; justify-content:center; }
+}
 </style>
 </body>
 </html>
